@@ -23,7 +23,7 @@ return {
 		Frost = { Name = "Frost Tide", Color = { 190, 230, 255 }, Zones = { 3, 6, 10, 15, 16 } }, -- Stonebreak Hills, Frostpeak Pass, Cloud Spire, Aurora Wastes, Astral Expanse
 		Void = { Name = "Void Tide", Color = { 180, 80, 255 }, Zones = { 2, 4, 14, 17, 20 } }, -- Whispering Forest, Glimmer Cave, Glowshroom Hollow, Void Rift, Arcane Archive
 	},
-	Power = 0.2,
+	Power = 0.1, -- was 0.2 (2026-11-28 sim: rising zones won 45% vs 55%, gold/h below calm, L100 stage -8)
 	GoldGain = 1.0,
 	XPGain = 0.25,
 	RuneRolls = 1,

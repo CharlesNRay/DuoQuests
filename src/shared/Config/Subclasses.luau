@@ -115,7 +115,7 @@ return {
 				{ Stat = "MaxHealth", Mode = "Mul", Value = -0.096 },
 				{ Stat = "Defense", Mode = "Mul", Value = 0.25 },
 				{ Stat = "DamageTaken", Mode = "Mul", Value = -0.08 },
-				{ Stat = "Attack", Mode = "Mul", Value = 0.15 }, { Stat = "DamageDealt", Mode = "Mul", Value = -0.410 }, { Stat = "Haste", Mode = "Add", Value = 0.06 } },
+				{ Stat = "Attack", Mode = "Mul", Value = 0.15 }, { Stat = "DamageDealt", Mode = "Mul", Value = -0.20 }, { Stat = "Haste", Mode = "Add", Value = 0.06 } },
 			Skills = { "DeepFreeze", "FrostArmor", "Glacier" },
 		},
 		Sharpshooter = {
