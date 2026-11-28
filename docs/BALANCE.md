@@ -591,3 +591,22 @@ Templar 151,151,149,151 (were 151,151 / 149,151).
 compare fights in rising zones with the rest. At Power 0.2: rising zones took 24-58% of the time, won ~45% vs ~55%,
 gold/h mostly below calm (double gold only pays on wins; Clerics won 28-38% there), L100 stage ~-8. Power 0.2 -> 0.1:
 win ~47% vs ~53%, gold/h median ~1.2x calm, L100 stages no lower than full runs (noise ±15).
+
+## Tidebreak attunement (2026-11-28, owner: drop the spotlight, elemental attunement instead)
+
+Bot mode `tides` attunes every equipped skill of every hero (`TIDEATTUNE`): `best` = the safe counter to the zone
+(none in Void zones), `none`, `void` = always Void. One seed per path (noise +-15 stages), L100 frontier / hours:
+
+| path | best | none | void |
+|---|---|---|---|
+| Priest | 153 / 141 | 151 / 121 | 141 / 105 |
+| Pyromancer | 123 / 137 | 129 / 153 | 115 / 112 |
+| Assassin | 123 / 146 | 123 / 137 | 115 / 124 |
+| Necromancer | 133 / 153 | 129 / 151 | 123 / 144 |
+| Guardian | 179 / 106 | 141 / 101 | 130 / 103 |
+| mean | ~142 | ~135 | ~125 |
+
+Swapping to the right element pays ~+5% stages; staying Void everywhere costs ~-7% (its +30% damage does not make up
+for the +20% hits from every non-Void zone). Void is a trap for idle play as tuned: if the owner wants it to be a real
+gamble, lower `Config/Tides.Attune.Exposed` or let Void take it only from its own beaters. Maelstrom surge (1.0 x attack
+every 15 s) not balance-simmed (the bot does not fight season bosses).

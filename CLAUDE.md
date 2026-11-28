@@ -124,6 +124,11 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   `Shared/Tides`, `Config/Seasons.Drafts[2]`: only the "Start next season" cheat runs it; boss The Maelstrom, prize
   Tidebound aura; Season screen tide card + map card note SEEN). New season clears the party Farm flag. Gear bag can
   exceed its size with lucky finds (`drop.Keep`, "Bag 73/50" seen): not changed, owner to decide.
+- **Tidebreak attunement 2026-11-28** (tests green, NOT seen in Studio): spotlight gone; every zone's monsters have an
+  element while Tides is on (`Tides.StageEnemies`), skills attune per skill (`Season.Attune`, snapshot `GhostAttune`,
+  handler `Attune`), circle in `Combat/TideMatch` (Simulation DealDamage, Damage event `TideHit`); Maelstrom
+  `TideCycle` (TideShift events + TideSurge); client `Battle/TideLook` (tint/aura/orbs), combat card chip in Hud,
+  Skills screen attune row. Element glyphs 🟠 🔵 ⚪ 🟣 (Emoji 12, not yet seen rendering). BALANCE.md "Tidebreak attunement".
 - **Studio test mute**: Workspace attribute `StudioMute = true` (Edit mode, command bar) silences all game sound in Studio
   (owner asked: no sound while Claude tests). Set it before test runs, clear it (nil) before Ctrl+S.
 
