@@ -610,3 +610,19 @@ Swapping to the right element pays ~+5% stages; staying Void everywhere costs ~-
 for the +20% hits from every non-Void zone). Void is a trap for idle play as tuned: if the owner wants it to be a real
 gamble, lower `Config/Tides.Attune.Exposed` or let Void take it only from its own beaters. Maelstrom surge (1.0 x attack
 every 15 s) not balance-simmed (the bot does not fight season bosses).
+
+Softened Void (owner, same day): a Void-attuned hero now takes `Attune.VoidExposed` from its beaters instead of
+`Exposed` 1.2. Bot `TIDEATTUNE=void`, L100 frontier:
+
+| path | VoidExposed 1.08 (2 seeds) | 1.0 (1 seed) |
+|---|---|---|
+| Priest | 149, 146 | 191 |
+| Pyromancer | 109, 124 | 123 |
+| Assassin | 123, 123 | 135 |
+| Necromancer | 126, 126 | 152 |
+| Guardian | 145, 155 | 157 |
+| mean | ~133 | ~152 |
+
+At 1.0 Void-everywhere beats careful swapping (~142), so nobody would swap. Picked 1.08: Void on everything lands about
+level with no attunement (~135): bigger hits, harder hits back, no swapping needed; swapping to the zone's counter stays
+the best play (~+7%).

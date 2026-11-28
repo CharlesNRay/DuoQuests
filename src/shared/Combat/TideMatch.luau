@@ -45,12 +45,13 @@ function TideMatch.HitFactor(monster, attuned)
 	if monster == nil or attuned == nil then
 		return 1
 	end
+	local factor = 1
 	for element in pairs(attuned) do
 		if TideMatch.Beats(monster, element) then
-			return Config.Attune.Exposed
+			factor = math.max(factor, if element == "Void" then Config.Attune.VoidExposed else Config.Attune.Exposed)
 		end
 	end
-	return 1
+	return factor
 end
 
 function TideMatch.Label(factor)

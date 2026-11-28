@@ -21,7 +21,7 @@
 	  Beats[a][d]     element a beats element d
 	  Attune          damage factors: Strong (attuned skill vs an element it beats), Weak (vs one that beats it),
 	                  VoidDull (Void skill vs Void or a non-elemental foe), Exposed (a monster vs a hero attuned to an
-	                  element the monster beats)
+	                  element the monster beats), VoidExposed (the same when that element is Void)
 ]]
 return {
 	Mechanic = "Tides",
@@ -43,5 +43,7 @@ return {
 		Storm = { Fire = true, Void = true },
 		Void = { Fire = true, Frost = true, Storm = true },
 	},
-	Attune = { Strong = 1.3, Weak = 0.85, VoidDull = 0.8, Exposed = 1.2 },
+	-- VoidExposed: a Void-attuned hero is hit harder by every non-Void zone, so it takes less than Exposed (owner
+	-- 2026-11-28: soften Void into a real gamble; at Exposed it was a trap, BALANCE.md "Tidebreak attunement")
+	Attune = { Strong = 1.3, Weak = 0.85, VoidDull = 0.8, Exposed = 1.2, VoidExposed = 1.08 },
 }

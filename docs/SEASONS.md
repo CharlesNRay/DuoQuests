@@ -40,7 +40,8 @@ name, season boss look, prize aura and a title.
   skill to an element on the Skills screen (free, any time; ghosts and companions too). Circle (Combat/TideMatch):
   Fire > Frost > Storm > Fire; Void beats all three AND all three beat it, and Void is dull vs Void and plain foes.
   Attuned skill x1.3 vs what it beats, x0.85 vs what beats it, Void x0.8 vs Void/plain; a monster hits x1.2 harder a
-  hero with an equipped skill attuned to an element the monster beats. Season boss The Maelstrom (storm-blue giant,
+  hero with an equipped skill attuned to an element the monster beats (x1.08 when that element is Void: softened so
+  Void-everywhere is a no-swap gamble about level with no attunement). Season boss The Maelstrom (storm-blue giant,
   glowing cracks, four tide orbs styled fire / sparks / ice / void smoke) turns to the next tide every 15 s with a
   surge on the party (Config/Seasons Boss.TideCycle); prize Tidebound aura (four sparks, one per tide, circling the hero) for
   the Top 20%. Shown on the Season screen (tide card), the HUD map card (a rising zone's name in the tide colour) and
