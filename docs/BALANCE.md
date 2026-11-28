@@ -576,3 +576,18 @@ Both Rogue paths were lowest on every seed, so: Assassin DamageDealt +0.20 -> +0
 After (4 seeds): Assassin 142,146,126,132 (mean 137), Duelist 143,126,126,145 (mean 135); pack mean ~141.
 Open: FrostWeaver reaches a normal stage but levels slowest (180-229 h to L100 vs ~105-185): its control fights
 last longer, so fewer wins an hour. Left as is (control is its job); a question for the owner.
+
+## FrostWeaver, Judgment, Tidebreak (2026-11-28, owner: buff FrostWeaver, fix the Cleric skill, work on season 2)
+**FrostWeaver**: same fight count as other paths but slower from L60 (lost fights at walls). DamageDealt -0.41 -> -0.20
+(-0.30 split the seeds). 4 seeds: L100 stage 141,134,141,138 (was ~139), hours 183,145,215,185 (mean ~182, was ~205).
+Still the slowest leveller; the rest of its gap is its control kit.
+**Judgment** (Cleric, Epic finisher) was the weakest Cleric single-target skill (skillaudit dmg/s 0.23 vs Smite 0.50,
+Divine Smite 0.31) with only the finisher as its extra. Now x3.8 (was 3.2), cd 12 (was 14), and a second purpose: it
+Condemns the target (new status: Attack x0.85 for 6 s +0.15/level), so the big hit on a boss also protects the party.
+dmg/s 0.32. x4.2 + Attack x0.8 put Priest at 149,191,191,151 (mean 170). Final, 4 seeds: Priest 152,151,149,189,
+Templar 151,151,149,151 (were 151,151 / 149,151).
+**Tidebreak** (season 2 draft, Elemental Tides): balance bot mode `tides` (`abl.sh <tag> 100 tides <Path> companion`,
+`Tides.SimClock`, a tide week = `TIDEWEEK` game hours of fighting, default 35 so L100 sees ~4-5 weeks); `TIDE` lines
+compare fights in rising zones with the rest. At Power 0.2: rising zones took 24-58% of the time, won ~45% vs ~55%,
+gold/h mostly below calm (double gold only pays on wins; Clerics won 28-38% there), L100 stage ~-8. Power 0.2 -> 0.1:
+win ~47% vs ~53%, gold/h median ~1.2x calm, L100 stages no lower than full runs (noise ±15).

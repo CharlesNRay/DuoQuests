@@ -127,6 +127,7 @@ return {
 		Burning = { Kind = "Dot", Glyph = "♨", Color = { 255, 130, 50 } },
 		Chilled = { Kind = "Debuff", Glyph = "🥶", Color = { 130, 210, 255 } },
 		Consecrated = { Kind = "Debuff", Glyph = "🌞", Color = { 255, 225, 130 } },
+		Condemned = { Kind = "Debuff", Glyph = "👎", Color = { 255, 200, 120 } },
 		Cursed = { Kind = "Debuff", Glyph = "🧿", Color = { 175, 95, 225 } },
 		DeadEye = { Kind = "Buff", Glyph = "👀", Color = { 245, 185, 70 } },
 		Emboldened = { Kind = "Buff", Glyph = "🦸", Color = { 245, 150, 70 } },

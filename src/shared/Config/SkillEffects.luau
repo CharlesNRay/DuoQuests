@@ -75,6 +75,7 @@ return {
 		Marked = { Buff = "Glyph", Color = { 255, 80, 70 }, Glyph = "🎯" },
 		Cursed = { Buff = "Glyph", Color = { 170, 100, 220 }, Glyph = "💀" },
 		Consecrated = { Buff = "Glyph", Color = { 255, 225, 130 }, Glyph = "☀" },
+		Condemned = { Buff = "Glyph", Color = { 255, 200, 120 }, Glyph = "👎" },
 		Exposed = { Buff = "Glyph", Color = { 240, 150, 90 }, Glyph = "⚔" },
 		ArcaneCharge = { Buff = "Glyph", Color = { 170, 120, 255 }, Glyph = "✨" },
 		Tracked = { Buff = "Glyph", Color = { 120, 220, 140 }, Glyph = "🏹" },

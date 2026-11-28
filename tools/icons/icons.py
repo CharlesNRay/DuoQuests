@@ -65,7 +65,7 @@ STATUSES = {
     "ArcaneSurge": ("Buff", "🌌", (170, 110, 235)), "Bleeding": ("Dot", "🩸", (225, 55, 65)),
     "Blessed": ("Buff", "🙌", (255, 235, 150)), "Burning": ("Dot", "♨", (255, 130, 50)),
     "Chilled": ("Debuff", "🥶", (130, 210, 255)), "Consecrated": ("Debuff", "🌞", (255, 225, 130)),
-    "Cursed": ("Debuff", "🧿", (175, 95, 225)), "DeadEye": ("Buff", "👀", (245, 185, 70)),
+    "Condemned": ("Debuff", "👎", (255, 200, 120)), "Cursed": ("Debuff", "🧿", (175, 95, 225)), "DeadEye": ("Buff", "👀", (245, 185, 70)),
     "Emboldened": ("Buff", "🦸", (245, 150, 70)), "Enraged": ("Buff", "🤬", (235, 70, 60)),
     "Evasive": ("Buff", "💨", (110, 215, 190)), "Exposed": ("Debuff", "🔓", (240, 150, 90)),
     "Fortified": ("Buff", "🏯", (120, 160, 230)), "Frenzied": ("Buff", "😤", (235, 70, 80)),

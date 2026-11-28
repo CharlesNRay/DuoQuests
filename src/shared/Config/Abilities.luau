@@ -363,10 +363,10 @@ return {
 		Id = "Judgment",
 		Reach = "Any",
 		DisplayName = "Judgment",
-		Description = "Calls down devastating holy damage on one enemy. Combo finisher: +30% damage per layer of Judged on the target, then the layers are used up.",
+		Description = "Calls down devastating holy damage on one enemy and Condemns it: it hits 15% weaker for a while. Combo finisher: +30% damage per layer of Judged on the target, then the layers are used up.",
 		Class = "Cleric",
 		Rarity = "Epic",
-		Cooldown = 14,
+		Cooldown = 12, -- was 14 (2026-11-28: weakest Cleric single-target skill, dmg/s 0.23)
 		CooldownPerLevel = -0.3,
 		MinCooldown = 7,
 		Element = "Holy",
@@ -374,10 +374,11 @@ return {
 			{
 				Type = "Damage", Consume = { Status = "Judged", PerStack = 0.3 },
 				Target = "Primary",
-				Multiplier = 3.2,
+				Multiplier = 3.8, -- was 3.2 (4.2 put the Priest ~30 stages above the pack at L100)
 				DamageType = "Magical",
 				PerLevel = { Multiplier = 0.25 },
 			},
+			{ Type = "ApplyStatus", Target = "Primary", Status = "Condemned", Duration = 6, PerLevel = { Duration = 0.15 } }, -- second purpose: the big hit also blunts the boss
 		},
 	},
 

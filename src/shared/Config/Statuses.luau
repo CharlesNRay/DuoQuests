@@ -237,6 +237,12 @@ return {
 		Description = "Takes more damage (busy fighting a taunting Warrior).",
 		Mods = { { Stat = "DamageTaken", Mode = "Mult", Value = 1.1 } },
 	},
+	Condemned = {
+		Id = "Condemned",
+		DisplayName = "Condemned",
+		Description = "Hits weaker (struck by a Cleric's Judgment).",
+		Mods = { { Stat = "Attack", Mode = "Mult", Value = 0.85 } },
+	},
 	Consecrated = {
 		Id = "Consecrated",
 		DisplayName = "Consecrated",
