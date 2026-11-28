@@ -110,6 +110,17 @@ return function(modulesOverride)
 	check("Top 20% of season 2 win the Tidebound aura", table.find(top.Cosmetics, "Aura_Tidebound") ~= nil and m.Cosmetics.Def("Aura_Tidebound") ~= nil)
 
 	Clock.ClearOverride()
+
+	-- the balance bot's clock (tools/sim mode "tides"): on whatever the season, weeks counted from 0
+	local t = 0
+	Tides.SimClock = function() return t end
+	check("Sim clock turns Tides on", Tides.On())
+	check("Sim clock: week 0 at the start", Tides.Week(999999999) == 0 and Tides.Element(0) == Config.Order[1])
+	t = Config.Week * 2 + 5
+	check("Sim clock: week 2 brings the third tide", Tides.Week(0) == 2 and Tides.Element(0) == Config.Order[3])
+	Tides.SimClock = nil
+	check("Without the sim clock Tides follows the season again", Tides.On() == (Clock.Def(Clock.CurrentId()).Mechanic == Config.Mechanic))
+
 	print(("TidesTests done: %d passed, %d failed"):format(passed, failed))
 	return passed, failed
 end

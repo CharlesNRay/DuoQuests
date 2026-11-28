@@ -7,7 +7,7 @@ local m = {
 	PetGear = require("./PetGear"), PetGearConfig = require("./Config/PetGear"), Consumables = require("./Consumables"),
 	Runes = require("./Runes"), RunesConfig = require("./Config/Runes"),
 	Activities = require("./Activities"), Bosses = require("./Bosses"), BossCfg = require("./Config/Bosses"), TableUtil = require("./Util/TableUtil"),
-	Talents = require("./Talents"), DataSafety = require("./Util/DataSafety"), Stages = require("./Stages"), Bonds = require("./Bonds"),
+	Talents = require("./Talents"), DataSafety = require("./Util/DataSafety"), Stages = require("./Stages"), Bonds = require("./Bonds"), Tides = require("./Tides"),
 }
 local ARGS = require("./cfg")
 local MODE = ARGS[4] or "full"
@@ -25,6 +25,8 @@ local doSkill = not (MODE == "lazy" or MODE == "noskill")
 local doPet = not (MODE == "lazy" or MODE == "nopet")
 local doGold = not (MODE == "lazy" or MODE == "nogold")
 local doTalent = not (MODE == "lazy" or MODE == "notalent") -- level-up talent points (2026-11-23)
+-- mode "tides" = full, with the season 2 mechanic Elemental Tides on (Tides.SimClock: week 1 starts at game hour 0)
+local TIDES = MODE == "tides"
 local lcg = 12345
 local function rand() lcg = (lcg * 1103515245 + 12345) % 2147483648 return lcg / 2147483648 end
 
@@ -344,6 +346,11 @@ local function run(classId, pathId, seedBase, goalLevel)
 		end
 	end
 	local clock, stage, seed, fights = 0, 1, seedBase * 1000, 0
+	local tideStat = { Rising = { 0, 0, 0, 0 }, Calm = { 0, 0, 0, 0 } } -- fights, wins, hours, gold
+	if TIDES then
+		local weekHours = ARGS.TideWeekHours or 35 -- a real week holds far fewer fight hours than 7 x 24 (idle play, sleep)
+		m.Tides.SimClock = function() return clock * (7 * 24 / weekHours) end
+	end
 	LEDGER = { Profile = profile, Bands = {} }
 	local levelAt, first = {}, {}
 	local lvAtStage = {}
@@ -392,7 +399,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 		local bossWatch = stage % 10 == 0 and stage >= 60
 		-- season mechanic Bonds (as Party.OnlineTick): the tested hero (and a class partner) get their bond bonus
 		local bondKeys = nil
-		if m.Bonds and m.Bonds.On() then
+		if m.Bonds and m.Bonds.On() and not TIDES then
 			bondKeys = {}
 			for _, member in ipairs(team) do
 				member.BondKey = if member.Snapshot then "c:" .. member.Name else member.Id
@@ -406,8 +413,35 @@ local function run(classId, pathId, seedBase, goalLevel)
 			end
 		end
 		local goldBefore = profile.Season.Currencies.Gold
-		local outcome = m.StageRunner.Run(team, stage, seed, ultimate, false, if bossWatch then { Metrics = true } else nil)
+		local setup = if bossWatch then { Metrics = true } else nil
+		local rising = false
+		if TIDES then -- as Party.OnlineTick: the class in the spotlight fights stronger, a rising zone's monsters are tougher
+			for _, member in ipairs(team) do
+				local cid = if member.Profile then member.Profile.Season.ClassId else member.Snapshot and member.Snapshot.ClassId
+				local mods = m.Tides.ClassMods(cid, clock)
+				if #mods > 0 then
+					member.BondMods = {}
+					for _, mod in ipairs(mods) do table.insert(member.BondMods, mod) end
+				else
+					member.BondMods = nil
+				end
+			end
+			local mult = m.Tides.EnemyMult(stage, clock)
+			if mult ~= 1 then
+				rising = true
+				setup = setup or {}
+				setup.Enemies = m.Stages.NewEnemies(stage, mult)
+			end
+		end
+		local outcome = m.StageRunner.Run(team, stage, seed, ultimate, false, setup)
 		gnote(profile, "Earn", profile.Season.Currencies.Gold - goldBefore)
+		do
+			local row = if rising then tideStat.Rising else tideStat.Calm
+			row[1] += 1
+			if outcome.Won then row[2] += 1 end
+			row[3] += (outcome.Duration + 2) / 3600
+			row[4] += profile.Season.Currencies.Gold - goldBefore
+		end
 		if bondKeys and outcome.Won then
 			for _, member in ipairs(team) do
 				if member.Profile then
@@ -568,6 +602,14 @@ local function run(classId, pathId, seedBase, goalLevel)
 			end
 		end
 		print(("LOOP	%s	%s	%s"):format(classId, pathId, table.concat(parts, " | ")))
+	end
+	-- TIDE (mode "tides"): fights on a rising zone vs the rest: share of time, win rate, gold per hour
+	if TIDES then
+		local r, c = tideStat.Rising, tideStat.Calm
+		local function pct(a, b) return if b > 0 then 100 * a / b else 0 end
+		print(("TIDE	%s	%s	rising %.0f%% of hours, win %.0f%% vs %.0f%% calm, gold/h %.2fx calm, fights %d / %d"):format(
+			classId, pathId, pct(r[3], r[3] + c[3]), pct(r[2], r[1]), pct(c[2], c[1]),
+			if c[3] > 0 and r[3] > 0 and c[4] > 0 then (r[4] / r[3]) / (c[4] / c[3]) else 0, r[1], c[1]))
 	end
 	-- GOLD: per 20-level band, gold earned per game hour (fights + selling) and where it went; Bank = gold held at the band's end
 	do

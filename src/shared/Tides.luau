@@ -14,6 +14,9 @@
 	  Tides.Rewards(stage, now)          -> { GoldGain, XPGain, RuneRolls } extra for a win on this stage (zeros when not rising)
 	  Tides.ClassMods(classId, now)      -> stat mods for a hero of this class in stage fights (the spotlight), or {}
 	  Tides.Status(now)                  -> what the UI shows, or nil when Tides is off
+
+	  Tides.SimClock = fn                for the balance bot only (tools/sim, mode "tides"): Tides is on whatever the season,
+	                                     the season started at 0 and every function reads fn() instead of the time it is given
 ]]
 
 local Config = require(script.Parent.Config.Tides)
@@ -22,6 +25,7 @@ local SeasonClock = require(script.Parent.SeasonClock)
 local Zones = require(script.Parent.Zones)
 
 local Tides = {}
+Tides.SimClock = nil
 
 local zoneElement = {}
 for id, def in pairs(Config.Elements) do
@@ -31,11 +35,17 @@ for id, def in pairs(Config.Elements) do
 end
 
 function Tides.On(seasonId)
+	if Tides.SimClock then
+		return true
+	end
 	local def = SeasonClock.Def(seasonId or SeasonClock.CurrentId())
 	return def ~= nil and def.Mechanic == Config.Mechanic
 end
 
 function Tides.Week(now)
+	if Tides.SimClock then
+		return math.max(0, Tides.SimClock() // Config.Week)
+	end
 	local def = SeasonClock.Def(SeasonClock.CurrentId(now))
 	local start = def and def.StartsAt or 0
 	return math.max(0, (now - start) // Config.Week)
