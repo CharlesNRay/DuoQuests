@@ -30,6 +30,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Zones = require(Shared.Zones)
 local Power = require(Shared.Power)
 local Stages = require(Shared.Stages)
+local Tides = require(Shared.Tides)
+local TideMatch = require(Shared.Combat.TideMatch)
+local TideConfig = require(Shared.Config.Tides)
 local Abilities = require(Shared.Config.Abilities)
 local UltCfg = require(Shared.Config.Ultimates)
 local Short = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Util.NumberFormat).Short
@@ -245,6 +248,17 @@ function Hud.new(root)
 	Kit.Hover(self.CAdvance, function()
 		return "Try the next stage. You stay on this stage until you advance."
 	end)
+	-- season mechanic Tides: under the card, the zone's element with the safe element to attune, a warning when your
+	-- attuned skills are weak here, and in a rising zone the bonus every win pays ("+100% 💰  +25% XP")
+	self.TideChip = Kit.frame({ Size = UDim2.new(1, 0, 0, 0), Position = UDim2.new(0, 0, 1, 14), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = Color3.fromRGB(12, 14, 24), BackgroundTransparency = 0.25, Visible = false, Parent = card })
+	Kit.new("UIPadding", { PaddingTop = UDim.new(0, 3), PaddingBottom = UDim.new(0, 3), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), Parent = self.TideChip })
+	Kit.new("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder, Parent = self.TideChip })
+	self.TideBonus = Kit.label({ Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 1, Text = "", TextSize = 14, Font = Enum.Font.GothamBlack, TextWrapped = false, TextColor3 = C.Accent, Parent = self.TideChip })
+	self.TideZone = Kit.label({ Size = UDim2.new(1, 0, 0, 15), LayoutOrder = 2, Text = "", TextSize = 11, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.new(1, 1, 1), Parent = self.TideChip })
+	self.TideWarn = Kit.label({ Size = UDim2.new(1, 0, 0, 15), LayoutOrder = 3, Text = "", TextSize = 11, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(255, 120, 100), Parent = self.TideChip })
+	Kit.Hover(self.TideChip, function()
+		return "<b>Elemental tides</b>\nEvery zone's monsters carry an element. Attune skills (Skills screen) to the element that beats it: Fire > Frost > Storm > Fire, Void beats and loses to all three.\nAttuned skills hit ▲ harder the element they beat and ▼ softer the one that beats them; monsters hit harder heroes attuned to an element they beat.\nThe week's rising zones are tougher and pay more on every win."
+	end)
 	self.Fight = Kit.frame({ Size = UDim2.fromOffset(180, 5), Position = UDim2.new(0.5, -90, 0, 128), BackgroundColor3 = Color3.fromRGB(16, 18, 30), Parent = combat })
 	self.FightFill = Kit.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Accent, Parent = self.Fight })
 	self.Toast = Kit.label({ Size = UDim2.new(0, 520, 0, 40), Position = UDim2.new(0.5, -260, 0, 135), Text = "", TextSize = 14, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Accent, Parent = combat })
@@ -346,6 +360,7 @@ function Hud.new(root)
 		-- touch screens use the tidy layout (stage card in the corner, bar bottom-left) whenever a fight is watched: the
 		-- screen is too small for a centred bar and card (the map card makes way for the stage card)
 		local compact = hidden or (Kit.Touch and self.Watching.Visible)
+		self.CompactCard = compact
 		-- the party (top-left) and the currencies (top-right) stay; only the map card and the menu dock go
 		self.MapCard.Visible = not compact
 		if self.Travel then
@@ -462,6 +477,39 @@ function Hud.new(root)
 		end
 		self.CAdvance.Visible = holding
 		self.CNote.Text = if holding then "Holding" elseif party then ("Furthest: %d"):format(frontier) else "No party yet"
+
+		-- season mechanic Tides: the chip under the combat card
+		local zoneEl = if tide then Tides.ZoneElement((zone.Index - 1) % Zones.Count() + 1) else nil
+		self.TideChip.Visible = zoneEl ~= nil
+		if zoneEl then
+			local def = TideConfig.Elements[zoneEl]
+			local counter = TideMatch.Counter(zoneEl)
+			self.TideZone.Text = if counter
+				then ("%s %s zone  -  attune %s %s"):format(def.Glyph, def.Short, TideConfig.Elements[counter].Glyph, TideConfig.Elements[counter].Short)
+				else ("%s %s zone  -  any element beats it, but Void hits them harder"):format(def.Glyph, def.Short)
+			self.TideBonus.Visible = rising
+			if rising then
+				self.TideBonus.Text = ("+%d%% 💰   +%d%% XP"):format(math.floor(tide.GoldGain * 100 + 0.5), math.floor(tide.XPGain * 100 + 0.5))
+				self.TideBonus.TextColor3 = Color3.fromRGB(def.Color[1], def.Color[2], def.Color[3]):Lerp(Color3.new(1, 1, 1), 0.2)
+			end
+			-- your own attuned skills that are weak here (the zone beats their element)
+			local weak = {}
+			for _, id in ipairs(me.Loadout or {}) do
+				local el = me.Attune and me.Attune[id]
+				if el and TideMatch.Beats(zoneEl, el) and not table.find(weak, el) then
+					table.insert(weak, el)
+				end
+			end
+			self.TideWarn.Visible = #weak > 0
+			if #weak > 0 then
+				local names = {}
+				for _, el in ipairs(weak) do
+					table.insert(names, TideConfig.Elements[el].Short)
+				end
+				self.TideWarn.Text = ("Your %s skills are weak here and draw harder hits"):format(table.concat(names, "/"))
+			end
+		end
+		self.Toast.Position = UDim2.new(0.5, -260, 0, if zoneEl and not self.CompactCard then 190 else 135)
 
 		self.LevelLabel.Text = tostring(me.Level)
 		if me.IP then

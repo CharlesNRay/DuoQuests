@@ -140,7 +140,7 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 		applyMods(stats, options.ExtraMods) -- timed boosts from consumables
 	end
 
-	return Entity.new({
+	local entity = Entity.new({
 		Id = id,
 		Name = name,
 		Team = "Party",
@@ -151,6 +151,21 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 		Stats = stats,
 		Abilities = StatCalc.WithPetSkill(StatCalc.ClassAbilities(classId, options.AbilityIds, options.SlotLevels), options.PetId, (options.PetRank or 1) + (if options.SubclassId then Subclasses.PetBoost(options.SubclassId).SkillLevels else 0)),
 	})
+	-- season mechanic Tides: options.Attune = { [abilityId] = element }; only equipped skills count (Combat/TideMatch)
+	if options.Attune then
+		local attune, set = {}, {}
+		for _, abilityId in ipairs(options.AbilityIds or {}) do
+			local element = options.Attune[abilityId]
+			if element then
+				attune[abilityId] = element
+				set[element] = true
+			end
+		end
+		if next(attune) then
+			entity.Attune, entity.AttunedSet = attune, set
+		end
+	end
+	return entity
 end
 
 -- `scale` multiplies MaxHealth and Attack (stage difficulty comes later).

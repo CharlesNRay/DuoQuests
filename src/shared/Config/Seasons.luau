@@ -51,6 +51,10 @@ return {
 			Mechanic = "Tides",
 			Boss = {
 				Name = "The Maelstrom", DefId = "Maelstrom",
+				-- its own mechanic: it turns to the next tide every Every seconds (Simulation _tideCycle), and each turn
+				-- breaks over the party as a surge (Surge x its attack), harder on heroes attuned to an element the new
+				-- tide beats. A party with skills attuned to different elements always has something that beats it.
+				TideCycle = { Order = { "Fire", "Storm", "Frost", "Void" }, Every = 15, Surge = 1.0 },
 				Look = {
 					Color = { 50, 90, 140 }, Height = 90, EyeColor = { 120, 220, 255 }, Cracks = true, Material = "Glacier",
 					Orbs = { { 255, 110, 40 }, { 120, 190, 255 }, { 220, 240, 255 }, { 170, 70, 255 } }, -- fire, storm, frost, void

@@ -34,6 +34,7 @@
 	  SetStage(stage)                   pick any unlocked stage from the map (either member)
 	  Advance()                         step up one stage after a loss held the party back
 	  SetGhostLoadout(ids)              edit the PARTNER's ghost skills
+	  Attune(abilityId, element?, targetUserId?) season mechanic Tides: attune a skill (yours, a ghost's or a companion's)
 	  RevertMyGhost()                   undo the latest edit to MY ghost
 	  CreateCode() / JoinByCode(code) / Leave()
 
@@ -240,6 +241,7 @@ local function buildState(player)
 			Runes = Runes.List(profile),
 			RunePouch = RunesConfig.Pouch.Gold,
 			Loadout = table.clone(season.Loadouts[classId]),
+			Attune = if Tides.On() and season.Attune then table.clone(season.Attune) else nil, -- season mechanic Tides: attuned skills
 			SlotLevels = SkillProgress.SlotLevelsFor(season, season.Loadouts[classId], classId),
 			PetGear = PetGear.View(profile, os.time()),
 			SlotBase = table.clone(season.SlotLevels[classId] or {}),
@@ -1464,6 +1466,33 @@ function handlers.SetGhostLoadout(player, _, ids, targetUserId)
 		return false, "NoPartner"
 	end
 	return PartyService.SetGhostLoadout(player, target.UserId, ids)
+end
+
+-- Season mechanic Tides: attune one skill to an element (element nil clears it). targetUserId: a teammate's ghost or
+-- a companion (optional: your own hero). Free, any time, only while the season runs Tides.
+function handlers.Attune(player, profile, abilityId, element, targetUserId)
+	if not Tides.On() then
+		return false, "NotThisSeason"
+	end
+	if type(abilityId) ~= "string" or (element ~= nil and type(element) ~= "string") then
+		return false, "BadArgs"
+	end
+	if targetUserId == nil or targetUserId == player.UserId then
+		local season = profile.Season
+		if not season.OwnedAbilities[abilityId] then
+			return false, "NotOwned"
+		end
+		season.Attune = season.Attune or {}
+		local ok, reason = Tides.SetAttune(season.Attune, abilityId, element)
+		if ok and next(season.Attune) == nil then
+			season.Attune = nil
+		end
+		return ok, reason
+	end
+	if type(targetUserId) ~= "number" then
+		return false, "BadArgs"
+	end
+	return PartyService.SetGhostAttune(player, targetUserId, abilityId, element)
 end
 
 function handlers.RevertMyGhost(player)

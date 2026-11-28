@@ -23,6 +23,7 @@ local Skills = require(Shared.Skills)
 local Subclasses = require(Shared.Subclasses)
 local PassiveCfg = require(Shared.Config.Passives)
 local Passives = require(Shared.Passives)
+local TideConfig = require(Shared.Config.Tides)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
 local Tips = require(script.Parent.Tips)
@@ -247,6 +248,21 @@ function SkillsScreen.Skills(container, state, call, extra)
 			call("EquipPassives", pEquipped)
 		end)
 	end
+	-- season mechanic Tides: skills attuned to an element (yours or the ghost's on screen)
+	local tidesOn = me.Tide ~= nil
+	local attuneMap = if isPartner then (partner.GhostAttune or {}) else (me.Attune or {})
+	local function attune(id, element)
+		attuneMap[id] = element
+		if isPartner then
+			partner.GhostAttune = attuneMap
+		else
+			me.Attune = attuneMap
+		end
+		redraw()
+		task.spawn(function()
+			call("Attune", id, element, if isPartner then partner.UserId else nil)
+		end)
+	end
 	local selectedId = if sel.Slot then equipped[sel.Slot] else sel.Id
 	local selectedDef = selectedId and Abilities[selectedId]
 
@@ -314,6 +330,10 @@ function SkillsScreen.Skills(container, state, call, extra)
 				end
 			end)
 			Kit.label({ Size = UDim2.fromOffset(12, 12), Position = UDim2.fromOffset(3 + (slot - 1) * 58, 17), Text = tostring(slot), TextSize = 10, TextWrapped = false, TextColor3 = C.Dim, ZIndex = 8, Parent = main })
+			local el = tidesOn and attuneMap[id] and TideConfig.Elements[attuneMap[id]]
+			if el then -- the attuned element's glyph in the slot's corner
+				Kit.label({ Size = UDim2.fromOffset(16, 16), Position = UDim2.fromOffset(36 + (slot - 1) * 58, 52), Text = el.Glyph, TextSize = 13, TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 12, Parent = main })
+			end
 		end
 	end
 
@@ -569,7 +589,56 @@ function SkillsScreen.Skills(container, state, call, extra)
 	if info and isOwned then
 		header = ("%s  -  %s  -  Rank %d/%d\n"):format(Kit.tint(info.Tier, Kit.rarityColor(info.Tier)), Kit.tint("Level " .. level, C.Dim), info.Rank, info.MaxRank)
 	end
-	Kit.label({ Size = UDim2.new(1, -16, 1, -(if isOwned and not isPartner then 128 else 104)), Position = UDim2.fromOffset(8, 6), Text = header .. Tips.Skill(selectedDef, level, info and info.Tier), RichText = true, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
+	local attuneRow = tidesOn and isEquipped
+	local bottom = (if isOwned and not isPartner then 128 else 104)
+	Kit.label({ Size = UDim2.new(1, -16, 1, -(bottom + (if attuneRow then 30 else 0))), Position = UDim2.fromOffset(8, 6), Text = header .. Tips.Skill(selectedDef, level, info and info.Tier), RichText = true, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
+	if attuneRow then
+		-- attune this skill: None, then each element (free, any time, this season only)
+		local choices = { false }
+		for _, id in ipairs(TideConfig.Order) do
+			table.insert(choices, id)
+		end
+		local current = attuneMap[selectedId]
+		for index, element in ipairs(choices) do
+			local def = element and TideConfig.Elements[element]
+			local on = (element or nil) == current
+			local color = if def then Color3.fromRGB(def.Color[1], def.Color[2], def.Color[3]) else C.Panel
+			local b = Kit.button({ Size = UDim2.new(1 / #choices, -3, 0, 24), Position = UDim2.new((index - 1) / #choices, if index == 1 then 8 else 4, 1, -(bottom + 28)), Text = if def then def.Glyph .. def.Short else "None", TextSize = 10, BackgroundColor3 = if on then color:Lerp(Color3.new(0, 0, 0), 0.35) else C.Panel, TextColor3 = if on then Color3.new(1, 1, 1) else C.Text, Parent = right }, function()
+				attune(selectedId, element or nil)
+			end)
+			if on then
+				Kit.new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5, Parent = b })
+			end
+			Kit.Hover(b, function()
+				if not def then
+					return "No element: plain damage against everything."
+				end
+				local beats, weakTo, hitBy = {}, {}, {}
+				for _, other in ipairs(TideConfig.Order) do
+					local name = TideConfig.Elements[other].Short
+					if TideConfig.Beats[element][other] then
+						table.insert(beats, name)
+					end
+					if TideConfig.Beats[other][element] then
+						table.insert(hitBy, name)
+						if not TideConfig.Beats[element][other] then
+							table.insert(weakTo, name)
+						end
+					end
+				end
+				local a = TideConfig.Attune
+				local lines = { ("<b>%s %s</b>"):format(def.Glyph, def.Short), ("▲ +%d%% damage vs %s monsters"):format(math.floor((a.Strong - 1) * 100 + 0.5), table.concat(beats, ", ")) }
+				if #weakTo > 0 then
+					table.insert(lines, ("▼ %d%% damage vs %s monsters"):format(math.floor((a.Weak - 1) * 100 + 0.5), table.concat(weakTo, ", ")))
+				end
+				if element == "Void" then
+					table.insert(lines, ("▼ %d%% damage vs Void and non-elemental foes"):format(math.floor((a.VoidDull - 1) * 100 + 0.5)))
+				end
+				table.insert(lines, ("%s monsters hit you +%d%% harder while this skill is equipped"):format(table.concat(hitBy, ", "), math.floor((a.Exposed - 1) * 100 + 0.5)))
+				return table.concat(lines, "\n")
+			end)
+		end
+	end
 
 	-- Rank up / Upgrade are pressed by hand (copies from the Wishing Tree become XP and tier upgrades that wait for you)
 	local function progressButtons()

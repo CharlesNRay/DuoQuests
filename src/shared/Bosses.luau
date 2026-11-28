@@ -60,6 +60,7 @@ function Bosses.Challenge(members, cfg, frontier, seed, record)
 		Abilities = cfg.Abilities, -- telegraphed big hits, a party-wide stomp and a berserk phase make it a real fight
 	})
 	boss.Flags.StunImmune = true
+	boss.TideCycle = cfg.TideCycle -- the season 2 Maelstrom changes element as the fight goes (Simulation _tideCycle)
 	local sim = Simulation.new({
 		Party = StageRunner.NewParty(members),
 		Enemies = { boss },
@@ -92,6 +93,7 @@ function Bosses.Challenge(members, cfg, frontier, seed, record)
 					Id = entity.Id, Name = entity.Name, Team = entity.Team, DefId = entity.DefId, PetId = entity.PetId,
 					Ghost = ghosts[entity.Id] or nil, Look = looks[entity.Id], MaxHealth = maxHealth, Row = sim:RowOf(entity),
 					UserId = if entity.Team == "Party" then tonumber(entity.Id) else nil,
+					TideCycle = entity.TideCycle and entity.TideCycle.Order, -- the season 2 Maelstrom's orbs (client TideLook)
 				})
 			end
 		end

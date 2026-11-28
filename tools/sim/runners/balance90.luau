@@ -7,7 +7,7 @@ local m = {
 	PetGear = require("./PetGear"), PetGearConfig = require("./Config/PetGear"), Consumables = require("./Consumables"),
 	Runes = require("./Runes"), RunesConfig = require("./Config/Runes"),
 	Activities = require("./Activities"), Bosses = require("./Bosses"), BossCfg = require("./Config/Bosses"), TableUtil = require("./Util/TableUtil"),
-	Talents = require("./Talents"), DataSafety = require("./Util/DataSafety"), Stages = require("./Stages"), Bonds = require("./Bonds"), Tides = require("./Tides"),
+	Talents = require("./Talents"), DataSafety = require("./Util/DataSafety"), Stages = require("./Stages"), Bonds = require("./Bonds"), Tides = require("./Tides"), TideMatch = require("./Combat/TideMatch"),
 }
 local ARGS = require("./cfg")
 local MODE = ARGS[4] or "full"
@@ -25,7 +25,8 @@ local doSkill = not (MODE == "lazy" or MODE == "noskill")
 local doPet = not (MODE == "lazy" or MODE == "nopet")
 local doGold = not (MODE == "lazy" or MODE == "nogold")
 local doTalent = not (MODE == "lazy" or MODE == "notalent") -- level-up talent points (2026-11-23)
--- mode "tides" = full, with the season 2 mechanic Elemental Tides on (Tides.SimClock: week 1 starts at game hour 0)
+-- mode "tides" = full, with the season 2 mechanic Elemental Tides on (Tides.SimClock: week 1 starts at game hour 0);
+-- env TIDEATTUNE (ARGS.TideAttune) = best | none | void: how the bot attunes skills
 local TIDES = MODE == "tides"
 local lcg = 12345
 local function rand() lcg = (lcg * 1103515245 + 12345) % 2147483648 return lcg / 2147483648 end
@@ -415,23 +416,31 @@ local function run(classId, pathId, seedBase, goalLevel)
 		local goldBefore = profile.Season.Currencies.Gold
 		local setup = if bossWatch then { Metrics = true } else nil
 		local rising = false
-		if TIDES then -- as Party.OnlineTick: the class in the spotlight fights stronger, a rising zone's monsters are tougher
+		if TIDES then -- as Party.OnlineTick: every zone's monsters carry its element, a rising zone's are tougher;
+			-- the bot attunes every equipped skill of every hero (TIDEATTUNE: best = the safe counter to the zone, none
+			-- for Void zones; none; void = always Void)
+			local zoneEl = m.Tides.StageElement(stage)
+			local how = ARGS.TideAttune or "best"
+			local el = if how == "void" then "Void" elseif how == "none" then nil else (zoneEl and m.TideMatch.Counter(zoneEl))
 			for _, member in ipairs(team) do
-				local cid = if member.Profile then member.Profile.Season.ClassId else member.Snapshot and member.Snapshot.ClassId
-				local mods = m.Tides.ClassMods(cid, clock)
-				if #mods > 0 then
-					member.BondMods = {}
-					for _, mod in ipairs(mods) do table.insert(member.BondMods, mod) end
-				else
-					member.BondMods = nil
+				member.BondMods = nil
+				local map = nil
+				if el then
+					map = {}
+					local ids = if member.Profile then member.Profile.Season.Loadouts[member.Profile.Season.ClassId] else member.Snapshot.GhostLoadout
+					for _, id in ipairs(ids or {}) do
+						map[id] = el
+					end
+				end
+				if member.Profile then
+					member.Profile.Season.Attune = map
+				elseif member.Snapshot then
+					member.Snapshot.GhostAttune = map
 				end
 			end
-			local mult = m.Tides.EnemyMult(stage, clock)
-			if mult ~= 1 then
-				rising = true
-				setup = setup or {}
-				setup.Enemies = m.Stages.NewEnemies(stage, mult)
-			end
+			rising = m.Tides.Rising(stage, clock) ~= nil
+			setup = setup or {}
+			setup.Enemies = m.Tides.StageEnemies(stage, clock)
 		end
 		local outcome = m.StageRunner.Run(team, stage, seed, ultimate, false, setup)
 		gnote(profile, "Earn", profile.Season.Currencies.Gold - goldBefore)

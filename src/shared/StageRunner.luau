@@ -54,6 +54,7 @@ local SkillProgress = require(script.Parent.SkillProgress)
 local Talents = require(script.Parent.Talents)
 local Bestiary = require(script.Parent.Bestiary)
 local ClassMastery = require(script.Parent.ClassMastery)
+local Tides = require(script.Parent.Tides)
 
 local StageRunner = {}
 
@@ -129,6 +130,7 @@ function StageRunner.NewParty(members)
 				Equipped = equipped,
 				SubclassId = subclassId,
 				ExtraMods = extraMods,
+				Attune = Tides.AttuneOf(member), -- season mechanic Tides: skills attuned to an element
 			})
 		)
 	end
@@ -203,6 +205,8 @@ function StageRunner.Run(members, stage, seed, ultimate, record, setup)
 					MaxHealth = entity.Stats.MaxHealth,
 					Row = sim:RowOf(entity),
 					UserId = if entity.Team == "Party" then tonumber(entity.Id) else nil,
+					Tide = entity.Tide, -- season mechanic Tides: the monster's element (the client draws its aura)
+					TideRising = entity.TideRising,
 				})
 			end
 		end

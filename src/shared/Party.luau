@@ -233,6 +233,14 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 		history = {}
 	end
 
+	-- season mechanic Tides: the ghost's attuned skills follow the player's own until a party mate edits them
+	local ghostAttune, attuneEdited = nil, nil
+	if previous and previous.ClassId == classId and previous.AttuneEdited and previous.GhostAttune then
+		ghostAttune, attuneEdited = table.clone(previous.GhostAttune), true
+	elseif season.Attune and next(season.Attune) then
+		ghostAttune = table.clone(season.Attune)
+	end
+
 	local petId, petLevel, petRank = Pets.Active(profile)
 	return {
 		UserId = userId,
@@ -271,6 +279,8 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 		PassiveLevels = copyList(season.PassiveSlotLevels[classId] or {}),
 		Owned = owned,
 		GhostLoadout = ghostLoadout,
+		GhostAttune = ghostAttune, -- { [abilityId] = element } (season mechanic Tides)
+		AttuneEdited = attuneEdited,
 		History = history,
 		SavedAt = now,
 	}
@@ -470,6 +480,30 @@ function Party.SetGhostLoadout(party, editorUserId, targetUserId, abilityIds, no
 		table.remove(snapshot.History, 1)
 	end
 	snapshot.GhostLoadout = copyList(abilityIds)
+	return true
+end
+
+-- Season mechanic Tides: either member may attune a skill of any member's ghost (or a companion's) to an element;
+-- element nil clears it. Only skills the ghost owns.
+function Party.SetGhostAttune(party, editorUserId, targetUserId, abilityId, element)
+	local companion = Party.CompanionById(party, targetUserId)
+	if not isMember(party, editorUserId) or not (isMember(party, targetUserId) or companion) then
+		return false, "NotMember"
+	end
+	local snapshot = companion or party.Snapshots[key(targetUserId)]
+	if snapshot == nil then
+		return false, "NoSnapshot"
+	end
+	if not (snapshot.Owned and snapshot.Owned[abilityId]) then
+		return false, "NotOwned"
+	end
+	local map = snapshot.GhostAttune or {}
+	local ok, reason = Tides.SetAttune(map, abilityId, element)
+	if not ok then
+		return false, reason
+	end
+	snapshot.GhostAttune = if next(map) then map else nil
+	snapshot.AttuneEdited = true
 	return true
 end
 
@@ -731,26 +765,13 @@ function Party.OnlineTick(party, online, seed, now)
 	end
 
 	local stage = party.Stage
-	-- season mechanic Tides: the class in the spotlight fights stronger, a rising zone's monsters are tougher
+	-- season mechanic Tides: every zone's monsters carry its element, a rising zone's are tougher too
 	local setup = nil
 	if Tides.On() then
-		for _, member in ipairs(members) do
-			local classId = if member.Profile then member.Profile.Season.ClassId else member.Snapshot and member.Snapshot.ClassId
-			local mods = Tides.ClassMods(classId, now)
-			if #mods > 0 then
-				member.BondMods = member.BondMods or {} -- the season's extra mods (StageRunner.NewParty adds them)
-				for _, mod in ipairs(mods) do
-					table.insert(member.BondMods, mod)
-				end
-			end
-		end
-		local mult = Tides.EnemyMult(stage, now)
-		if mult ~= 1 then
-			setup = { Enemies = Stages.NewEnemies(stage, mult) }
-		end
+		setup = { Enemies = Tides.StageEnemies(stage, now) }
 	end
 	local outcome = StageRunner.Run(members, stage, seed, StageRunner.UltimateFor(members, party.Frontier, party.UltimateId), true, setup)
-	outcome.Tide = if setup then true else nil
+	outcome.Tide = if Tides.Rising(stage, now) then true else nil
 	if bondsOn and outcome.Won then
 		for _, member in ipairs(online) do
 			local ups = Bonds.Gain(member.Profile, key(member.UserId), bondKeys, bondNames)

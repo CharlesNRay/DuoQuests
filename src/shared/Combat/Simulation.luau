@@ -73,6 +73,7 @@ local Hooks = require(script.Parent.Hooks)
 local Abilities = require(script.Parent.Parent.Config.Abilities)
 local Statuses = require(script.Parent.Parent.Config.Statuses)
 local Ultimates = require(script.Parent.Parent.Config.Ultimates)
+local TideMatch = require(script.Parent.TideMatch) -- season mechanic Tides: the element circle
 local Minions = require(script.Parent.Parent.Config.Minions)
 local AbilityStats = require(script.Parent.AbilityStats)
 local PetConfig = require(script.Parent.Parent.Config.Pets)
@@ -881,6 +882,19 @@ function Simulation:DealDamage(source, target, amount, info)
 		ctx.Amount *= self:GetStat(source, "PhysicalDamageDealt")
 	end
 
+	-- season mechanic Tides (Combat/TideMatch): a skill attuned to an element against the foe's element, or a monster
+	-- of an element against a hero who has a skill attuned to an element the monster beats
+	local tide = 1
+	if source.Attune and ctx.Tag ~= nil and source.Attune[ctx.Tag] then
+		tide = TideMatch.SkillFactor(source.Attune[ctx.Tag], target.Tide)
+	elseif source.Tide and target.AttunedSet then
+		tide = TideMatch.HitFactor(source.Tide, target.AttunedSet)
+	end
+	if tide ~= 1 then
+		ctx.Amount *= tide
+		ctx.TideHit = TideMatch.Label(tide)
+	end
+
 	self.Hooks:Fire("OnCalculateDamage", ctx)
 
 	-- Defense mitigation. (Magical damage also uses Defense for now; a
@@ -977,6 +991,7 @@ function Simulation:DealDamage(source, target, amount, info)
 		Tag = ctx.Tag,
 		Element = ctx.Element,
 		Dot = ctx.Dot,
+		TideHit = ctx.TideHit, -- "Strong" | "Weak" (season mechanic Tides)
 		TargetHealth = target.Health,
 	})
 
@@ -1384,6 +1399,13 @@ function Simulation:Step()
 	self.Ticks += 1
 	self.Time = self.Ticks * Simulation.TICK
 
+	-- season mechanic Tides: a monster with a TideCycle (the season 2 boss) changes element as the fight goes on
+	for _, entity in ipairs(self.Enemies) do
+		if entity.TideCycle and entity.Alive then
+			self:_tideCycle(entity)
+		end
+	end
+
 	-- Everyone alive at the start of the tick acts, even if killed by an
 	-- earlier actor this same tick. Deaths resolve at the end, so neither
 	-- team gets an advantage from list order.
@@ -1443,6 +1465,25 @@ function Simulation:Step()
 	end
 
 	self:_checkEnd()
+end
+
+-- entity.TideCycle = { Order = { element... }, Every = seconds, Surge = attack multiple }: the element turns every
+-- `Every` seconds (a TideShift event); each turn after the first breaks over the party as a surge that hits every hero,
+-- harder the heroes attuned to an element the new one beats (Combat/TideMatch HitFactor)
+function Simulation:_tideCycle(entity)
+	local cycle = entity.TideCycle
+	local element = cycle.Order[math.floor(self.Time / cycle.Every) % #cycle.Order + 1]
+	if entity.Tide == element then
+		return
+	end
+	local first = entity.Tide == nil
+	entity.Tide = element
+	self:_record({ Type = "TideShift", Target = entity.Id, Tide = element })
+	if not first and cycle.Surge then
+		for _, hero in ipairs(livingOf(self.Party)) do
+			self:DealDamage(entity, hero, self:GetStat(entity, "Attack") * cycle.Surge, { Tag = "TideSurge", DamageType = "Magical" })
+		end
+	end
 end
 
 -- Runs the whole fight instantly and returns the Result.

@@ -29,6 +29,7 @@ local StatusLook = require(script.Parent.StatusLook)
 local CosmeticsVisuals = require(script.Parent.CosmeticsVisuals)
 local SkillEffects = require(script.Parent.SkillEffects)
 local Models = require(script.Parent.Models)
+local TideLook = require(script.Parent.TideLook) -- season mechanic Tides: monster elements, the Maelstrom's orbs
 local Sound = require(script.Parent.Parent.Sound)
 
 local Replay = {}
@@ -403,7 +404,16 @@ function Replay:Play(info, onDone)
 			self:_enlist(actor, "Enemy", entry.Row)
 		else
 			enemyIndex += 1
-			local actor = Actor.new(scene, Models.Enemy(entry.DefId), { Name = entry.Name, Facing = -1, MaxHealth = entry.MaxHealth })
+			local model = Models.Enemy(entry.DefId)
+			local name = entry.Name
+			if entry.Tide then -- season mechanic Tides: the monster's element shows as a tint, an aura and a glyph
+				pcall(TideLook.Apply, model, entry.Tide, entry.TideRising)
+				name = TideLook.Glyph(entry.Tide) .. " " .. tostring(name)
+			end
+			if entry.TideCycle then -- the Maelstrom: one orb per tide round its body
+				pcall(TideLook.Orbs, model, entry.TideCycle)
+			end
+			local actor = Actor.new(scene, model, { Name = name, Facing = -1, MaxHealth = entry.MaxHealth })
 			actor.AttackStyle = Models.AttackStyle(entry.DefId)
 			self.Enemies[entry.Id] = actor
 			self:_enlist(actor, "Enemy", entry.Row)
@@ -517,6 +527,11 @@ function Replay:_event(e)
 			color = (Kit.Colors[hitter.ClassId] or Color3.new(1, 1, 1)):Lerp(Color3.new(1, 1, 1), 0.35)
 			size = if isPet then 22 else 28
 		end
+		if e.TideHit == "Strong" then -- season mechanic Tides: an attuned skill against the element it beats (or a
+			text ..= "▲" -- monster against a hero attuned to an element it beats)
+		elseif e.TideHit == "Weak" then
+			text ..= "▼"
+		end
 		if e.Crit then
 			-- crits stand out: the body flashes red, a burst and slashes at the hit, a big popping number
 			target:Tint(Color3.fromRGB(255, 40, 30), 0.7, 0.35)
@@ -524,6 +539,19 @@ function Replay:_event(e)
 			critText(scene, target:Pos() + Vector3.new(0, 2, 0), text, far, if hitter and hitter.Mine then Color3.fromRGB(255, 225, 90) else nil)
 		else
 			floatText(scene, target:Pos() + Vector3.new(0, 1.5, 0), text, color, size, far)
+		end
+	elseif t == "TideShift" then
+		-- the Maelstrom turns to the next tide: its body and aura change, its orb of that tide swells
+		local target = actorFor(self, e.Target)
+		if target and target.Model then
+			pcall(TideLook.Apply, target.Model, e.Tide, true)
+			pcall(TideLook.Focus, target.Model, e.Tide)
+			local color = TideLook.Color(e.Tide)
+			flash(scene, target:Pos(), color, 9)
+			floatText(scene, target:Pos() + Vector3.new(0, 6, 0), TideLook.Glyph(e.Tide) .. " " .. TideLook.Name(e.Tide) .. "!", color, 30)
+			if self.OnBanner and (e.T or 0) > 0.5 then
+				self.OnBanner(("%s %s turns to %s!"):format(TideLook.Glyph(e.Tide), tostring(target.Name or "The boss"), TideLook.Name(e.Tide)), color)
+			end
 		end
 	elseif t == "Heal" then
 		local target = actorFor(self, e.Target)

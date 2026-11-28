@@ -126,4 +126,5 @@ m.Bonds = require("./Bonds") m.BondsConfig = require("./Config/Bonds") m.Party =
 require("./BondsTests")(m)
 
 m.Tides = require("./Tides") m.TidesConfig = require("./Config/Tides") m.Seasons = require("./Config/Seasons") m.Zones = m.Zones or require("./Zones") m.ZoneConfig = require("./Config/Zones") m.Stages = m.Stages or require("./Stages") m.Progression = m.Progression or require("./Progression") m.ProfileTemplate = m.ProfileTemplate or require("./ProfileTemplate")
+m.TideMatch = require("./Combat/TideMatch")
 require("./TidesTests")(m)

@@ -31,6 +31,7 @@
 	  PartyService.SetGhostLoadout(player, targetUserId, abilityIds)
 	                                                -> true | false, reason (skills only)
 	  PartyService.RevertGhostLoadout(player)       -> true | false, reason (owner undoes the last edit)
+	  PartyService.SetGhostAttune(player, targetUserId, abilityId, element) -> true | false, reason (season mechanic Tides)
 	  PartyService.GetState(player)                 -> table for the UI, or nil
 	  PartyService.GetLastClaim(player)             -> what they were paid at login
 
@@ -582,6 +583,19 @@ function PartyService.SetGhostLoadout(player, targetUserId, abilityIds)
 	return ok, reason
 end
 
+-- Season mechanic Tides: attune a skill of a teammate's ghost (or a companion's) to an element (nil clears it)
+function PartyService.SetGhostAttune(player, targetUserId, abilityId, element)
+	local entry = entryFor(player)
+	if not entry then
+		return false, "NoParty"
+	end
+	local ok, reason = Party.SetGhostAttune(entry.Record, player.UserId, targetUserId, abilityId, element)
+	if ok then
+		entry.Dirty = true
+	end
+	return ok, reason
+end
+
 function PartyService.RevertGhostLoadout(player)
 	local entry = entryFor(player)
 	if not entry then
@@ -628,6 +642,7 @@ local function teammateInfo(entry, partnerId, snapshot, isCompanion)
 		Online = entry.Online[partnerId] ~= nil,
 		SlotLevels = Party.GhostLevels(snapshot),
 		GhostLoadout = table.clone(snapshot.GhostLoadout),
+		GhostAttune = snapshot.GhostAttune and table.clone(snapshot.GhostAttune), -- season mechanic Tides
 		Owned = table.clone(snapshot.Owned),
 		PassiveIds = table.clone(snapshot.PassiveIds or {}),
 		PassiveLevels = table.clone(snapshot.PassiveLevels or {}),

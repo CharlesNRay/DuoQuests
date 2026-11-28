@@ -195,11 +195,51 @@ local function buildColossus()
 			part.Orientation = Vector3.new(0, i * 37, if i % 2 == 0 then 90 else 0)
 		end
 	end
-	if look.Orbs then -- four glowing orbs, one per tide, floating round the shoulders
+	if look.Orbs then -- four glowing orbs, one per tide, floating round the shoulders, each in its element's style
+		local order = SEASON.TideCycle and SEASON.TideCycle.Order or {}
+		local size = h * 0.09
 		for index, orb in ipairs(look.Orbs) do
 			local angle = (index - 1) * math.pi / 2 + math.pi / 4
-			local part = glowPart(model, "Orb", Vector3.new(h * 0.09, h * 0.09, h * 0.09), origin + Vector3.new(math.cos(angle) * h * 0.38, 3 + h * 0.62, math.sin(angle) * h * 0.3), Color3.fromRGB(orb[1], orb[2], orb[3]), Enum.PartType.Ball, Enum.Material.Neon)
+			local part = glowPart(model, "Orb", Vector3.new(size, size, size), origin + Vector3.new(math.cos(angle) * h * 0.38, 3 + h * 0.62, math.sin(angle) * h * 0.3), Color3.fromRGB(orb[1], orb[2], orb[3]), Enum.PartType.Ball, Enum.Material.Neon)
 			part.Name = "Orb"
+			local element = order[index]
+			local light = Instance.new("PointLight")
+			light.Color = part.Color
+			light.Range = size * 3
+			light.Brightness = 2
+			light.Parent = part
+			local function particles(texture, rate, life, speed, sz, colorA, colorB, accel, emission)
+				local e = Instance.new("ParticleEmitter")
+				e.Texture = texture
+				e.Rate = rate
+				e.Lifetime = NumberRange.new(life * 0.6, life)
+				e.Speed = NumberRange.new(speed * 0.5, speed)
+				e.SpreadAngle = Vector2.new(180, 180)
+				e.Size = NumberSequence.new(sz, 0)
+				e.Color = ColorSequence.new(colorA, colorB)
+				e.Acceleration = accel or Vector3.zero
+				e.LightEmission = emission or 1
+				e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
+				e.Parent = part
+			end
+			if element == "Fire" then -- a burning orb
+				local fire = Instance.new("Fire")
+				fire.Size = size * 1.2
+				fire.Heat = 12
+				fire.Color = Color3.fromRGB(255, 150, 40)
+				fire.SecondaryColor = Color3.fromRGB(255, 60, 10)
+				fire.Parent = part
+			elseif element == "Storm" then -- crackling sparks
+				particles("rbxasset://textures/particles/sparkles_main.dds", 30, 0.3, size * 2, size * 0.25, Color3.fromRGB(230, 245, 255), Color3.fromRGB(90, 160, 255))
+			elseif element == "Frost" then -- an ice orb shedding snow
+				part.Material = Enum.Material.Ice
+				part.Transparency = 0.15
+				particles("rbxasset://textures/particles/sparkles_main.dds", 14, 2.5, size * 0.3, size * 0.15, Color3.new(1, 1, 1), Color3.fromRGB(170, 225, 255), Vector3.new(0, -3, 0), 0.6)
+			elseif element == "Void" then -- a black orb leaking purple smoke
+				part.Color = Color3.fromRGB(25, 5, 40)
+				part.Material = Enum.Material.SmoothPlastic
+				particles("rbxasset://textures/particles/smoke_main.dds", 12, 1.6, size * 0.3, size * 0.6, Color3.fromRGB(140, 50, 220), Color3.fromRGB(20, 0, 40), Vector3.new(0, 1, 0), 0)
+			end
 		end
 	end
 	if look.Material then
