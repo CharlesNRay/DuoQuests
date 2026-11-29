@@ -102,6 +102,7 @@ local STAT_DEFAULTS = {
 	MagicalDamageDealt = 1,
 	PhysicalDamageDealt = 1,
 	DamageTaken = 1,
+	PetDamageTaken = 1, -- Hunted (Hunter's Mark): pet hits on this target
 	HealingDealt = 1,
 	HealingTaken = 1,
 }
@@ -716,7 +717,7 @@ end
 -- reach the front-most row that still has someone alive; fighters in the Back row, and skills marked Reach = "Any", can pick
 -- targets in other rows. Area attacks hit only the row of their main target (unless the skill is marked AllRows, which ultimates
 -- and boss attacks are).
-Simulation.DEBUFFS = { Chilled = true, Burning = true, Poisoned = true, Bleeding = true, Frozen = true, Stunned = true, Snared = true, Marked = true, Cursed = true, Consecrated = true, Exposed = true, Condemned = true }
+Simulation.DEBUFFS = { Chilled = true, Burning = true, Poisoned = true, Bleeding = true, Frozen = true, Stunned = true, Snared = true, Marked = true, Hunted = true, Cursed = true, Consecrated = true, Exposed = true, Condemned = true }
 Simulation.MAX_HASTE = 0.5 -- Haste shortens skill cooldowns by 1/(1+Haste); capped at +50%
 Simulation.RANGED_REACH = 0.35 -- chance a back-row attacker's basic attack goes past the front row
 
@@ -873,7 +874,7 @@ function Simulation:DealDamage(source, target, amount, info)
 
 	-- pets hit far harder than their raw skill numbers say (Config/Pets DamageScale); Beastmasters add PetDamage on top
 	if type(ctx.Tag) == "string" and ctx.Tag:sub(1, 4) == "Pet_" then
-		ctx.Amount *= PetConfig.DamageScale * self:GetStat(source, "PetDamage")
+		ctx.Amount *= PetConfig.DamageScale * self:GetStat(source, "PetDamage") * self:GetStat(target, "PetDamageTaken")
 	end
 	ctx.Amount *= self:GetStat(source, "DamageDealt")
 	if ctx.DamageType == "Magical" then

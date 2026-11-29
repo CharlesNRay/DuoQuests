@@ -1568,7 +1568,7 @@ return {
 		Id = "HuntersMark",
 		Reach = "Any",
 		DisplayName = "Hunter's Mark",
-		Description = "Marks an enemy: it takes much more damage.",
+		Description = "Marks an enemy for the hunt: it takes more damage, and pets hit it much harder.",
 		Class = "Ranger",
 		Rarity = "Epic",
 		Cooldown = 16,
@@ -1576,7 +1576,7 @@ return {
 		MinCooldown = 9,
 		Effects = {
 			{ Type = "Damage", Target = "Primary", Multiplier = 0.6, PerLevel = { Multiplier = 0.05 } },
-			{ Type = "ApplyStatus", Target = "Primary", Status = "Marked", Duration = 8, PerLevel = { Duration = 0.3 } },
+			{ Type = "ApplyStatus", Target = "Primary", Status = "Hunted", Duration = 8, PerLevel = { Duration = 0.3 } },
 		},
 	},
 

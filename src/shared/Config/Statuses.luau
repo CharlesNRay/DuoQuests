@@ -177,6 +177,13 @@ return {
 		Description = "Takes more damage.",
 		Mods = { { Stat = "DamageTaken", Mode = "Mult", Value = 1.3 } },
 	},
+	-- Hunter's Mark (owner 2026-11-29): more damage taken, and pets tear into it (PetDamageTaken, Simulation pet hits)
+	Hunted = {
+		Id = "Hunted",
+		DisplayName = "Hunted",
+		Description = "Takes more damage, and pets hit it much harder.",
+		Mods = { { Stat = "DamageTaken", Mode = "Mult", Value = 1.2 }, { Stat = "PetDamageTaken", Mode = "Mult", Value = 1.6 } },
+	},
 	Cursed = {
 		Id = "Cursed",
 		DisplayName = "Cursed",

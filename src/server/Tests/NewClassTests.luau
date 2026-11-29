@@ -194,6 +194,11 @@ return function(modulesOverride)
 		end
 	end
 	check("Both pets strike in a fight", strikes[1] > 0 and strikes[2] > 0)
+	-- Hunter's Mark (2026-11-29): Hunted = more damage taken and much more from pets
+	local prey = StatCalc.NewEnemy("prey", "TrainingDummy", 1)
+	local huntSim = Simulation.new({ Party = { two }, Enemies = { prey }, Seed = 1, MaxSeconds = 5 })
+	huntSim:ApplyStatus(prey, "Hunted", 5, two)
+	check("Hunter's Mark makes pets hit harder", Abilities.HuntersMark.Effects[2].Status == "Hunted" and huntSim:GetStat(prey, "PetDamageTaken") > 1.4 and huntSim:GetStat(prey, "DamageTaken") > 1)
 
 	-- picking a class at creation unlocks it ---------------------------------------------------------
 	for _, classId in ipairs(NEW) do

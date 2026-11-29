@@ -73,6 +73,7 @@ return {
 		Frozen = { Shield = "Bubble", Color = { 170, 230, 255 } },
 		Snared = { Buff = "Glyph", Color = { 160, 170, 100 }, Glyph = "🕸" },
 		Marked = { Buff = "Glyph", Color = { 255, 80, 70 }, Glyph = "🎯" },
+		Hunted = { Buff = "Glyph", Color = { 235, 120, 70 }, Glyph = "📍" },
 		Cursed = { Buff = "Glyph", Color = { 170, 100, 220 }, Glyph = "💀" },
 		Consecrated = { Buff = "Glyph", Color = { 255, 225, 130 }, Glyph = "☀" },
 		Condemned = { Buff = "Glyph", Color = { 255, 200, 120 }, Glyph = "👎" },
