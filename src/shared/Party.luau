@@ -696,14 +696,20 @@ function Party.HeldSlot(party, userId, profile)
 	end
 	local snap = party.Snapshots[key(userId)]
 	local slots = profile.Permanent and profile.Permanent.Slots or {}
+	local active = profile.Permanent and slots[profile.Permanent.ActiveSlot]
+	if snap and active and snap.ClassId == active.ClassId then
+		return active.Key or profile.Permanent.ActiveSlot
+	end
 	if snap then
 		for index, slot in ipairs(slots) do
 			if slot.ClassId == snap.ClassId then
 				return slot.Key or index
 			end
 		end
+		-- the saved ghost is a character that no longer exists (deleted): the party's progress is not this one's
+		-- (seen 2026-11-28: a new Mage after deleting both old characters was caught up 90 stages)
+		return "gone"
 	end
-	local active = profile.Permanent and slots[profile.Permanent.ActiveSlot]
 	return active and (active.Key or profile.Permanent.ActiveSlot) or nil
 end
 

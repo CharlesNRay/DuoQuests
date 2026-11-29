@@ -317,6 +317,19 @@ return function(modulesOverride)
 		check("The old character's party stage comes back", solo.Frontier == 60 and solo.Stage == 58)
 		check("... and its away pay waits for it", solo.Pending[tostring(uid)] ~= nil and solo.Pending[tostring(uid)].Gold == 5000)
 		check("Same character again: nothing changes", not Party.SwitchCharacter(solo, uid, 1, 1, hero))
+		-- every old character deleted, a new one made: the party (saved before Chars existed) still holds the old ghost
+		local fresh = Party.NewOpen("chars2", 2, uid, 1000, 1)
+		Party.RefreshSnapshot(fresh, uid, "Ann", { Season = warriorSeason, Permanent = hero.Permanent }, 1000)
+		fresh.Stage, fresh.Frontier = 88, 90
+		local newbie = ProfileTemplate.New()
+		newbie.Season.ClassId = "Mage"
+		ProfileTemplate.GrantClassStarters(newbie.Season, "Mage")
+		newbie.Permanent.UnlockedClasses.Mage = true
+		newbie.Permanent.Slots = { { ClassId = "Mage", Key = 7 } }
+		newbie.Permanent.ActiveSlot = 1
+		local was = Party.HeldSlot(fresh, uid, newbie)
+		check("A ghost of a deleted character is not the new one's", was == "gone" and Party.SwitchCharacter(fresh, uid, was, 7, newbie))
+		check("... so the new character is not caught up", Party.Claim(fresh, uid, newbie).CatchUp.Stages == 0 and newbie.Season.Level == 1)
 	end
 
 	print(("PartyTests done: %d passed, %d failed"):format(passed, failed))
