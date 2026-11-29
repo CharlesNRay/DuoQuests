@@ -276,6 +276,9 @@ local function redraw()
 	if not extra.SoundApplied then
 		extra.SoundApplied = true
 		Sound.Apply(state.Player.Settings)
+		if state.Player.Settings and state.Player.Settings.HideBattleCard then
+			arenas:SetCardHidden(true)
+		end
 		local saved = state.Player.Settings and tonumber(state.Player.Settings.HudScale)
 		if saved and extra.SetHudScale then
 			extra.SetHudScale(saved)
@@ -872,9 +875,23 @@ extra.SetHudScale = function(value)
 	liveLog:SetHeightScale(hudScale)
 end
 extra.SaveSettings = function(values)
+	values.HideBattleCard = arenas.CardHidden == true
 	task.spawn(function()
 		api:InvokeServer("SaveSettings", values)
 	end)
+end
+-- Settings > Battle card (and the card's own Hide button)
+extra.BattleCardHidden = function()
+	return arenas.CardHidden == true
+end
+extra.SetBattleCardHidden = function(on)
+	arenas:SetCardHidden(on)
+end
+arenas.OnCardHidden = function()
+	local values = table.clone(Sound.Settings())
+	values.HudScale = hudScale
+	extra.SaveSettings(values)
+	hud:Notify("Battle card hidden. Bring it back in Settings.")
 end
 Kit.OnClick = function()
 	Sound.Play("Click")

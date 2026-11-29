@@ -432,6 +432,31 @@ function Arenas:SetScreenParent(parent)
 	f.Visible = false
 	f.ZIndex = 5
 	Instance.new("UIScale", f).Scale = 0.82
+	-- owner 2026-11-29: a player can hide the card (this button, or Settings > Battle card); OnCardHidden saves it
+	local hide = Instance.new("TextButton")
+	hide.Name = "HideCard"
+	hide.Size = UDim2.fromOffset(56, 22)
+	hide.Position = UDim2.new(1, -60, 1, 6)
+	hide.BackgroundColor3 = Color3.fromRGB(18, 20, 32)
+	hide.BackgroundTransparency = 0.15
+	hide.Text = "Hide"
+	hide.TextSize = 13
+	hide.Font = Enum.Font.GothamBold
+	hide.TextColor3 = Color3.fromRGB(216, 220, 239)
+	hide.ZIndex = 6
+	hide.Parent = f
+	Instance.new("UICorner", hide).CornerRadius = UDim.new(0, 8)
+	hide.Activated:Connect(function()
+		self:SetCardHidden(true)
+		if self.OnCardHidden then
+			self.OnCardHidden(true)
+		end
+	end)
+end
+
+function Arenas:SetCardHidden(on)
+	self.CardHidden = on == true
+	self:Focus(self.FocusSlot)
 end
 
 function Arenas:Focus(slot)
@@ -445,7 +470,7 @@ function Arenas:Focus(slot)
 	if not self.Screen then
 		return
 	end
-	if arena and arena.Party then
+	if arena and arena.Party and not self.CardHidden then
 		fillCard(self.Screen, arena.Party, arena.ZoneDef)
 		self.Screen.Frame.Visible = true
 	else

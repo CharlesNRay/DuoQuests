@@ -1776,6 +1776,7 @@ function handlers.SaveSettings(_, profile, values)
 	if hud and hud == hud then
 		clean.HudScale = math.clamp(math.floor(hud * 10 + 0.5) / 10, 0.7, 1.3) -- the HUD size slider
 	end
+	clean.HideBattleCard = if values.HideBattleCard == true then true else nil -- Settings > Battle card
 	profile.Permanent.Settings = clean
 	return true
 end

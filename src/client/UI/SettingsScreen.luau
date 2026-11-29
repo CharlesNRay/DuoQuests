@@ -91,6 +91,23 @@ function SettingsScreen.Settings(container, state, _, extra)
 		end)
 		show()
 	end
+	-- the battle card (zone, stage and party; owner 2026-11-29: players can hide it)
+	if extra.SetBattleCardHidden then
+		local cardRow = Kit.frame({ Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = C.PanelLight, Parent = list })
+		Kit.label({ Size = UDim2.fromOffset(170, 20), Position = UDim2.fromOffset(10, 2), Text = "Battle card", TextSize = 15, Font = Enum.Font.GothamBold, Parent = cardRow })
+		Kit.label({ Size = UDim2.fromOffset(260, 16), Position = UDim2.fromOffset(10, 21), Text = "The zone, stage and party card in fights", TextSize = 11, TextColor3 = C.Dim, Parent = cardRow })
+		local toggle
+		toggle = Kit.button({ Size = UDim2.fromOffset(98, 34), Position = UDim2.new(1, -116, 0.5, -17), Text = "", Parent = cardRow }, function()
+			extra.SetBattleCardHidden(not extra.BattleCardHidden())
+			toggle.Text = if extra.BattleCardHidden() then "Hidden" else "Shown"
+			toggle.BackgroundColor3 = if extra.BattleCardHidden() then C.PanelLight else C.Accent
+			toggle.TextColor3 = if extra.BattleCardHidden() then C.Text else C.Bg
+			save()
+		end)
+		toggle.Text = if extra.BattleCardHidden() then "Hidden" else "Shown"
+		toggle.BackgroundColor3 = if extra.BattleCardHidden() then C.PanelLight else C.Accent
+		toggle.TextColor3 = if extra.BattleCardHidden() then C.Text else C.Bg
+	end
 	-- back to the main menu (switch character, make a new one); the only way there once you are in the game
 	if extra.OpenMenu then
 		local menuRow = Kit.frame({ Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = C.PanelLight, Parent = list })
