@@ -122,7 +122,7 @@ button { font: inherit; cursor: pointer; color: var(--fg); }
 <div class="wrap">
   <header>
     <h1>Talent Tree prototype: Ranger</h1>
-    <p class="sub">The top of the tree is the Ranger's. The bottom opens once you pick a path, and it is that path's own. The square nodes are choices: you take one side, never both. The tree costs more points than a hero ever gets, so no two Rangers end up the same. Numbers are placeholders.</p>
+    <p class="sub">Every class has its own tree, and it opens at level 30. The top of the tree is the Ranger's. The bottom opens once you pick a path, and it is that path's own. The square nodes are choices: you take one side, never both. The tree costs more points than a hero ever gets, so no two Rangers end up the same. Numbers are placeholders.</p>
   </header>
 
   <section class="bar" aria-label="Level, points and path">
@@ -162,6 +162,7 @@ button { font: inherit; cursor: pointer; color: var(--fg); }
       <p class="hint">Set your party. The Fill the Gap choice gives you the bonus of the role your party is missing.</p>
       <div class="party" id="party"></div>
       <ul class="rules">
+        <li><b>Opens at level 30</b>, the same level you pick a path. 1 point per level from there (91 at level 120).</li>
         <li><b>Round nodes</b>: talents with ranks, 1 point each.</li>
         <li><b>Square nodes</b>: a choice of two. 3 points. Swap sides any time.</li>
         <li><b>Big node at the bottom</b>: the path capstone, also a choice. 5 points.</li>
@@ -228,7 +229,8 @@ let party = ["Ranger", "Mage", "Rogue", "Ranger"];
 const ROLE = { Warrior: "Tank", Cleric: "Healer", Mage: "Damage", Ranger: "Damage", Rogue: "Damage", Summoner: "Damage" };
 const $ = id => document.getElementById(id);
 const r = id => ranks[id] || 0;
-const points = () => +$("level").value - 1;
+const UNLOCK = 30; // the Ranger talent tree opens at level 30 (owner 2026-11-29): 1 point per level from there
+const points = () => Math.max(0, +$("level").value - (UNLOCK - 1));
 const inPath = n => n.sec === "class" || n.sec === path;
 const spentIn = sec => NODES.filter(n => n.sec === sec).reduce((s, n) => s + r(n.id) * n.cost, 0);
 const spent = () => NODES.filter(inPath).reduce((s, n) => s + r(n.id) * n.cost, 0);
@@ -285,7 +287,11 @@ function render() {
   $("spent").textContent = spent();
   $("left").textContent = points() - spent();
   document.querySelectorAll("[data-path]").forEach(b => b.setAttribute("aria-pressed", b.dataset.path === path));
-  $("budget").innerHTML = `The ${path || "Ranger"} tree costs <b>${total()} points</b>. You get 1 per level: <b>${points()}</b> at level ${$("level").value}, 119 at the cap. Every square node is a fork, so even a full tree is only half of what exists.`;
+  const lv = +$("level").value;
+  $("budget").innerHTML = lv < UNLOCK
+    ? `<b>The Ranger talent tree opens at level ${UNLOCK}.</b> Until then it shows what is coming, greyed out. (Level ${lv} now.)`
+    : `The ${path || "Ranger"} tree costs <b>${total()} points</b>. You get 1 per level from level ${UNLOCK}: <b>${points()}</b> at level ${lv}, ${120 - UNLOCK + 1} at the cap. Every square node is a fork, so even a full tree is only half of what exists.`;
+  $("tree").style.opacity = lv < UNLOCK ? ".45" : "1";
 
   const tree = $("tree");
   const rows = path ? 9 : 4;
