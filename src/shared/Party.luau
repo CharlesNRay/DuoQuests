@@ -682,7 +682,8 @@ end
 -- A player plays one character at a time but has one party record. The party's progress belongs to the character that
 -- earned it (seen 2026-11-28: a brand-new character was paid the other character's away fights and caught up to the
 -- party's stage 60 frontier, level 1 -> ~40). party.Chars[member] = the slot the party holds for them;
--- party.CharStash["member:slot"] = what a parked character left behind (its away pay, and in a solo party the stage,
+-- (slots are named by their stable Key, Shared/Characters, so deleting a character does not mix the others up)
+-- party.CharStash["member:key"] = what a parked character left behind (its away pay, and in a solo party the stage,
 -- frontier, companions, ultimate and farm flag). party.CatchFloor[member] = in a party with others, the frontier when a
 -- character switched in: it is not paid the stages below it (it still earns from the fights it is in).
 
@@ -698,11 +699,12 @@ function Party.HeldSlot(party, userId, profile)
 	if snap then
 		for index, slot in ipairs(slots) do
 			if slot.ClassId == snap.ClassId then
-				return index
+				return slot.Key or index
 			end
 		end
 	end
-	return profile.Permanent and profile.Permanent.ActiveSlot or nil
+	local active = profile.Permanent and slots[profile.Permanent.ActiveSlot]
+	return active and (active.Key or profile.Permanent.ActiveSlot) or nil
 end
 
 -- Call after OpenSession and before Claim: `held` from HeldSlot, `slot` = the character now played (its profile).

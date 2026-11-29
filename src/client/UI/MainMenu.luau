@@ -25,6 +25,7 @@ local REASONS = {
 	BadClass = "Pick a class you can play.",
 	LeavePartyFirst = "Leave your party before switching characters.",
 	BadSlot = "That character no longer exists.",
+	PlayingIt = "You cannot delete the character you are playing.",
 }
 
 -- The animated backdrop: a dusk sky, twinkling stars, a moon, drifting clouds, three layers of mountains and fireflies.
@@ -440,6 +441,29 @@ function MainMenu:Render(state)
 			statRow(card, 90, "Level", tostring(entry.Level), 63)
 			statRow(card, 114, "Furthest stage", tostring(entry.HighestStage), 63)
 			statRow(card, 138, "Path", path or "At level 30", 63)
+			if self.Deleting == entry.Slot then
+				-- confirm: the card turns into a warning with Delete / Cancel
+				local cover = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(40, 12, 14), BackgroundTransparency = 0.05, ZIndex = 66, Parent = card })
+				Kit.label({ Size = UDim2.new(1, -28, 0, 60), Position = UDim2.fromOffset(14, 30), Text = ("Delete this %s?\nLevel %d, stage %d"):format(class.Name, entry.Level, entry.HighestStage), TextSize = 17, Font = Enum.Font.GothamBold, TextColor3 = BAD, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 67, Parent = cover })
+				Kit.label({ Size = UDim2.new(1, -28, 0, 52), Position = UDim2.fromOffset(14, 96), Text = "Its level, gear, skills and progress this season are gone for good. Pets, Sunstones, cosmetics and titles stay.", TextSize = 12, TextWrapped = true, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 67, Parent = cover })
+				Kit.button({ Name = "ConfirmDelete", Size = UDim2.new(0.5, -18, 0, 40), Position = UDim2.new(0, 14, 1, -54), Text = "DELETE", BackgroundColor3 = BAD, TextColor3 = Color3.new(1, 1, 1), TextSize = 15, ZIndex = 67, Parent = cover }, function()
+					self.Deleting = nil
+					local ok, reason = self.Call("DeleteCharacter", entry.Slot)
+					self.Message = if ok then nil else (REASONS[reason] or ("Could not delete: " .. tostring(reason)))
+					self:Render(self.Extra.State) -- (a successful call also redraws the menu from the new state)
+				end)
+				Kit.button({ Name = "CancelDelete", Size = UDim2.new(0.5, -18, 0, 40), Position = UDim2.new(0.5, 4, 1, -54), Text = "Cancel", BackgroundColor3 = C.Panel, TextSize = 15, ZIndex = 67, Parent = cover }, function()
+					self.Deleting = nil
+					self:Render(self.Extra.State)
+				end)
+			elseif not playing then
+				local trash = Kit.button({ Name = "Delete" .. index, Size = UDim2.fromOffset(26, 26), Position = UDim2.new(1, -38, 0, 24), Text = "🗑", TextSize = 14, BackgroundColor3 = C.Panel, ZIndex = 64, Parent = card }, function()
+					self.Deleting = entry.Slot
+					self.Message = nil
+					self:Render(self.Extra.State)
+				end)
+				Kit.Hover(trash, function() return "Delete this character" end)
+			end
 			Kit.button({
 				Name = "Play" .. index, Size = UDim2.new(1, -28, 0, 40), Position = UDim2.new(0, 14, 1, -54), Text = if playing then "CONTINUE" else "PLAY",
 				BackgroundColor3 = GOOD, TextColor3 = Color3.fromRGB(10, 40, 18), TextSize = 16, ZIndex = 63, Parent = card,

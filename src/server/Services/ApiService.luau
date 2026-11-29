@@ -1288,6 +1288,14 @@ function handlers.PlayCharacter(player, profile, slot)
 	return true
 end
 
+-- Main menu: delete a character for good (not the one being played). The menu asks the player to confirm first.
+function handlers.DeleteCharacter(player, profile, slot)
+	if type(slot) ~= "number" then
+		return false, "BadArgs"
+	end
+	return Characters.Delete(profile, slot)
+end
+
 -- Older clients: choosing a class makes a character and plays it.
 function handlers.ChooseClass(player, profile, classId)
 	local ok, slot = handlers.MakeCharacter(player, profile, classId)

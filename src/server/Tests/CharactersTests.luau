@@ -58,5 +58,20 @@ return function(modulesOverride)
 	Characters.Enter(p)
 	check("Entering is tracked per session and not saved", Characters.Entered(p) and rawget(p.Permanent, "Entered") == nil)
 
+	-- stable keys and deleting
+	check("Every character has its own key", p.Permanent.Slots[1].Key ~= nil and p.Permanent.Slots[2].Key ~= nil and p.Permanent.Slots[1].Key ~= p.Permanent.Slots[2].Key)
+	check("The character being played cannot be deleted", select(2, Characters.Delete(p, Characters.Active(p))) == "PlayingIt")
+	local keepKey = p.Permanent.Slots[1].Key
+	check("Another character can be deleted", Characters.Delete(p, 2) == true and #p.Permanent.Slots == 1 and p.Permanent.Slots[1].Key == keepKey)
+	check("A deleted slot can be filled again with a new key", Characters.Create(p, "Cleric") == true and p.Permanent.Slots[2].Key ~= keepKey and p.Permanent.Slots[2].ClassId == "Cleric")
+	check("Deleting before the active one moves the active slot down", Characters.Select(p, 2) == true and Characters.Delete(p, 1) == true and Characters.Active(p) == 1 and p.Season.ClassId == "Cleric")
+	local menu = ProfileTemplate.New() -- at the menu, before pressing Play, the last-played character can go too
+	Characters.Create(menu, "Mage")
+	Characters.Create(menu, "Rogue")
+	Characters.Select(menu, 1)
+	check("At the menu the last-played character can be deleted", Characters.Delete(menu, 1) == true and Characters.Active(menu) == 0 and #menu.Permanent.Slots == 1)
+	check("... and the other one shifts into slot 1 and can be played", Characters.Select(menu, 1) == true and menu.Season.ClassId == "Rogue")
+	check("Bad slot numbers are refused", select(2, Characters.Delete(menu, 9)) == "BadSlot")
+
 	print(("CharactersTests done: %d passed, %d failed"):format(passed, failed))
 end

@@ -7,7 +7,9 @@
 	Game Pass, Config/Premium) and picks one to play at the main menu.
 
 	Saved in Permanent.Slots (a list) and Permanent.ActiveSlot (0 = none yet):
-	  Slots[i] = { ClassId, Season = <that character's season data, only while it is NOT the one being played> }
+	  Slots[i] = { ClassId, Key, Season = <that character's season data, only while it is NOT the one being played> }
+	  Key: a number that never changes for that character (slot numbers move down when one is deleted); the party record
+	  keys a parked character's progress by it (Party.SwitchCharacter). Permanent.NextCharKey hands them out.
 	profile.Season always holds the season data of the ACTIVE character, so the rest of the game needs no changes. Selecting
 	another character stashes the current Season in its slot and loads the other one.
 
@@ -19,6 +21,8 @@
 	  Characters.List(profile)              -> { { Slot, ClassId, Level, HighestStage, SubclassId?, Active } }
 	  Characters.Create(profile, classId)   -> true, slot | false, "Full" | "BadClass"   (does not start playing it)
 	  Characters.Select(profile, slot)      -> true | false, "BadSlot"   (makes it the active character)
+	  Characters.Delete(profile, slot)      -> true | false, "BadSlot" | "PlayingIt"   (gone for good; not the one in play)
+	  Characters.ActiveKey(profile)         -> the active character's Key, or nil
 	  Characters.Active(profile)            -> slot number or 0
 	  Characters.Enter(profile) / Characters.Entered(profile)   per-session: has the player pressed Play yet? (not saved)
 ]]
@@ -56,6 +60,46 @@ function Characters.Ensure(profile)
 	if p.ActiveSlot > #list then
 		p.ActiveSlot = 0
 	end
+	for _, slot in ipairs(list) do -- stable keys (older saves had none: they get 1, 2... in order)
+		if slot.Key == nil then
+			p.NextCharKey = (p.NextCharKey or 0) + 1
+			slot.Key = p.NextCharKey
+		end
+	end
+end
+
+function Characters.ActiveKey(profile)
+	Characters.Ensure(profile)
+	local slot = profile.Permanent.Slots[profile.Permanent.ActiveSlot]
+	return slot and slot.Key or nil
+end
+
+-- Deletes a character for good (its level, gear, skills and progress this season). The character being played cannot
+-- be deleted; at the main menu before pressing Play the last-played one can (no character is active afterwards).
+function Characters.Delete(profile, slot)
+	Characters.Ensure(profile)
+	local p = profile.Permanent
+	local list = p.Slots
+	if type(slot) ~= "number" or slot ~= math.floor(slot) or list[slot] == nil then
+		return false, "BadSlot"
+	end
+	if slot == p.ActiveSlot then
+		if Characters.Entered(profile) then
+			return false, "PlayingIt"
+		end
+		table.remove(list, slot)
+		p.ActiveSlot = 0
+		profile.Season = ProfileTemplate.NewSeasonData(SeasonClock.CurrentId()) -- nothing active: an empty season until one is picked
+		if #list == 0 then
+			Character.Get(profile).Created = false -- (Ensure would otherwise rebuild a slot from the empty season)
+		end
+		return true
+	end
+	table.remove(list, slot)
+	if slot < p.ActiveSlot then
+		p.ActiveSlot -= 1
+	end
+	return true
 end
 
 function Characters.Active(profile)
@@ -99,7 +143,8 @@ function Characters.Create(profile, classId)
 	season.ClassId = classId
 	ProfileTemplate.GrantClassStarters(season, classId)
 	profile.Permanent.UnlockedClasses[classId] = true
-	table.insert(list, { ClassId = classId, Season = season })
+	profile.Permanent.NextCharKey = (profile.Permanent.NextCharKey or #list) + 1
+	table.insert(list, { ClassId = classId, Key = profile.Permanent.NextCharKey, Season = season })
 	return true, #list
 end
 
