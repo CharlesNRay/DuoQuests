@@ -440,7 +440,7 @@ function MainMenu:Render(state)
 			end
 			statRow(card, 90, "Level", tostring(entry.Level), 63)
 			statRow(card, 114, "Furthest stage", tostring(entry.HighestStage), 63)
-			statRow(card, 138, "Path", path or "At level 30", 63)
+			statRow(card, 138, "Path", path or (if entry.Level >= 30 then "Not chosen yet" else "At level 30"), 63)
 			if self.Deleting == entry.Slot then
 				-- confirm: the card turns into a warning with Delete / Cancel
 				local cover = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(40, 12, 14), BackgroundTransparency = 0.05, ZIndex = 66, Parent = card })

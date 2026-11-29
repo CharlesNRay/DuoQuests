@@ -637,6 +637,14 @@ function Hud.new(root)
 
 	-- A fight just ended: toast, timer bar, and replay the ultimate gauge.
 	function self:OnFight(info)
+		-- the stage cards show the stage being fought (the state only refreshes after the replay: the card said
+		-- "Sunny Meadow Stage 10" while the arena fought Whispering Forest stage 11, seen 2026-11-28)
+		if info.Stage then
+			local z = Zones.ForStage(info.Stage)
+			local t = ("Stage %d%s"):format(info.Stage, if Stages.IsBoss(info.Stage) then "  👑" else "")
+			self.MapStage.Text, self.Stage.Text = t, t
+			self.MapZone.Text, self.Zone.Text = z.Name, z.Name
+		end
 		local text = info.Won and ("Stage " .. info.Stage .. " cleared!") or (info.TimedOut and "Time ran out - holding on the stage before" or "Defeated - holding on the stage before")
 		if info.Reward then
 			text ..= string.format("  +%s gold  +%s xp", Short(info.Reward.Gold or 0), Short(info.Reward.XP or 0))

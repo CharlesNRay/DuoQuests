@@ -318,7 +318,7 @@ local function fillCard(card, party, zone)
 		end
 		local nameX = 35
 		local name = cardLabel({ Text = member.Name, Size = UDim2.fromOffset(if member.Online then 108 else 76, ROW_H), Position = UDim2.fromOffset(nameX, 0), Parent = row })
-		if not member.Online then
+		if not member.Online and userId > 0 then -- an offline player's ghost (companions are not ghosts: no tag)
 			local w = math.min(76, name.TextBounds.X + 2)
 			name.Size = UDim2.fromOffset(w, ROW_H)
 			cardLabel({ Text = "ghost", Size = UDim2.fromOffset(36, ROW_H), Position = UDim2.fromOffset(nameX + w + 4, 1), TextSize = 10, Font = Enum.Font.GothamMedium, TextColor3 = Color3.fromRGB(154, 160, 192), Parent = row })
