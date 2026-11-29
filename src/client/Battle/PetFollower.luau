@@ -96,19 +96,38 @@ function PetFollower.new(getPetIds)
 					pet.Pos = target -- first frame, or you teleported
 				end
 				local before = pet.Pos
-				pet.Pos = before:Lerp(target, 1 - math.exp(-dt * 5))
-				local moving = (pet.Pos - before).Magnitude / math.max(dt, 1e-3)
+				-- settle: once near its spot the pet stops instead of creeping a hair every frame (that jittered)
+				local gap = Vector3.new(target.X - before.X, 0, target.Z - before.Z).Magnitude
+				pet.Resting = if pet.Resting then gap < 1.5 else gap < 0.35
+				if not pet.Resting then
+					pet.Pos = before:Lerp(target, 1 - math.exp(-dt * 5))
+				else
+					pet.Pos = Vector3.new(before.X, before.Y + (target.Y - before.Y) * (1 - math.exp(-dt * 5)), before.Z)
+				end
+				local step = Vector3.new(pet.Pos.X - before.X, 0, pet.Pos.Z - before.Z)
+				local raw = step.Magnitude / math.max(dt, 1e-3)
+				pet.Speed = (pet.Speed or 0) + (raw - (pet.Speed or 0)) * (1 - math.exp(-dt * 8))
+				local moving = pet.Speed
+				-- trot on/off with a gap between the two speeds, so it does not flicker between hop and idle
+				pet.Trot = if pet.Trot then moving > 1.5 else moving > 4
 				local t = os.clock()
-				local look = root.Position - pet.Pos
-				local face = if Vector3.new(look.X, 0, look.Z).Magnitude > 0.5 then CFrame.lookAt(pet.Pos, Vector3.new(root.Position.X, pet.Pos.Y, root.Position.Z)) else CFrame.new(pet.Pos) * (pet.Face or CFrame.new()).Rotation
-				pet.Face = face
+				-- face the way it walks; standing still, face where you face. Turn smoothly (it used to stare at you,
+				-- which spun it round when you walked up close)
+				local dir = if moving > 2 and step.Magnitude > 1e-4 then step.Unit else Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+				if dir.Magnitude > 1e-3 then
+					local want = math.atan2(-dir.X, -dir.Z)
+					local yaw = pet.Yaw or want
+					local diff = (want - yaw + math.pi) % (2 * math.pi) - math.pi
+					pet.Yaw = yaw + diff * (1 - math.exp(-dt * 6))
+				end
+				local face = CFrame.Angles(0, pet.Yaw or 0, 0)
 				if pet.Flies then
 					local lift, tilt, speed = flyPose(pet, moving, t)
-					pet.Model:PivotTo(face.Rotation * tilt + pet.Pos + lift)
+					pet.Model:PivotTo(face * tilt + pet.Pos + lift)
 					flap(pet, t, speed)
 				else
-					local bob = if moving > 1 then math.abs(math.sin(t * 11 + pet.Phase)) * 0.5 else math.sin(t * 2 + pet.Phase) * 0.05
-					pet.Model:PivotTo(face.Rotation + pet.Pos + Vector3.new(0, bob, 0))
+					local bob = if pet.Trot then math.abs(math.sin(t * 11 + pet.Phase)) * 0.5 else math.sin(t * 2 + pet.Phase) * 0.05
+					pet.Model:PivotTo(face + pet.Pos + Vector3.new(0, bob, 0))
 				end
 			end
 		end
