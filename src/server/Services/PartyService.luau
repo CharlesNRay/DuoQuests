@@ -819,6 +819,13 @@ end
 
 -- The ghosts of everyone who fights beside you (other members' snapshots, then the companions), as fight members
 -- { Id, Name, Snapshot }. Boss fights, raids and dungeons use the whole team, as in normal stages.
+-- the party ultimate the player's party picked (nil: the first unlocked option), for boss and raid fights
+function PartyService.UltimateIdOf(player)
+	local partyId = partyOf[player.UserId]
+	local entry = partyId and hosted[partyId]
+	return entry and entry.Record.UltimateId or nil
+end
+
 function PartyService.GetTeamSnapshots(player)
 	local partyId = partyOf[player.UserId]
 	local entry = partyId and hosted[partyId]

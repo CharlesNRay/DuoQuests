@@ -4,7 +4,8 @@
 
 	Rules for the world boss and the season boss (data in Config/Bosses). Pure functions, headless-testable.
 
-	  Bosses.Challenge(members, cfg, frontier, seed)   -> damage, seconds fought
+	  Bosses.Challenge(members, cfg, frontier, seed, record?, ultimateId?) -> damage, seconds fought, fight?
+	        the party's ultimate fires here too (ultimateId = the party's pick; 2026-11-28: boss fights had none)
 	        a real fight with the normal auto combat, to the death or the time limit (cfg.FightSeconds); the damage dealt is the score.
 	        members as StageRunner.NewParty takes them; cfg is Config.World or Config.Season
 	  Bosses.DamageScale(frontier)                  -> number: the damage a typical fight deals at this frontier (tiers are multiples of it)
@@ -46,7 +47,7 @@ end
 
 local HUGE = 1e12
 
-function Bosses.Challenge(members, cfg, frontier, seed, record)
+function Bosses.Challenge(members, cfg, frontier, seed, record, ultimateId)
 	local reference = Stages.NewEnemies(math.max(1, frontier))[1]
 	local boss = Entity.new({
 		Id = "boss", Name = cfg.Name or "Boss", Team = "Enemy", DefId = cfg.DefId or "Boss",
@@ -64,6 +65,7 @@ function Bosses.Challenge(members, cfg, frontier, seed, record)
 	local sim = Simulation.new({
 		Party = StageRunner.NewParty(members),
 		Enemies = { boss },
+		Ultimate = StageRunner.UltimateFor(members, math.max(1, frontier or 1), ultimateId), -- the party ultimate (2+ heroes)
 		Seed = seed or 1,
 		MaxSeconds = cfg.FightSeconds, -- the party fights until it falls or this runs out
 		RecordEvents = record == true,

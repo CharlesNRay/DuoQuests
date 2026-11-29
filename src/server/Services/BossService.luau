@@ -431,12 +431,20 @@ function BossService.GetState(player, profile)
 	return { World = worldState, Season = seasonState }
 end
 
+-- the party ultimate the player's party picked (PartyService is required late: the services load each other)
+local function partyUltimate(player)
+	local ok, id = pcall(function()
+		return require(script.Parent.PartyService).UltimateIdOf(player)
+	end)
+	return if ok then id else nil
+end
+
 local function runFight(profile, player, cfg, frontier, team)
 	local members = { { Id = tostring(player.UserId), Name = player.Name, Profile = profile } }
 	for _, mate in ipairs(team or {}) do
 		table.insert(members, { Id = mate.Id, Name = mate.Name, Snapshot = mate.Snapshot })
 	end
-	local damage, _, fight = Bosses.Challenge(members, cfg, frontier, rng:NextInteger(1, 1e9), true)
+	local damage, _, fight = Bosses.Challenge(members, cfg, frontier, rng:NextInteger(1, 1e9), true, partyUltimate(player))
 	return damage, fight
 end
 

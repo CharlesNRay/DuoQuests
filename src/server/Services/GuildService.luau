@@ -442,6 +442,14 @@ function GuildService.Leave(player, profile)
 	return reply(player, profile, true)
 end
 
+-- the party ultimate the player's party picked (PartyService is required late: the services load each other)
+local function partyUltimate(player)
+	local ok, id = pcall(function()
+		return require(script.Parent.PartyService).UltimateIdOf(player)
+	end)
+	return if ok then id else nil
+end
+
 local function onMember(player, profile, method, ...)
 	local id = myId(profile)
 	if not id then
@@ -600,7 +608,7 @@ function GuildService.RaidChallenge(player, profile, team, playFight)
 	for _, mate in ipairs(team or {}) do
 		table.insert(members, { Id = mate.Id, Name = mate.Name, Snapshot = mate.Snapshot })
 	end
-	local damage, _, fight = Bosses.Challenge(members, boss, profile.Season.HighestStage, math.random(1, 1e9), true)
+	local damage, _, fight = Bosses.Challenge(members, boss, profile.Season.HighestStage, math.random(1, 1e9), true, partyUltimate(player))
 	local ok, result = change(id, function(doc)
 		local good, res = Guilds.RaidHit(doc, player.UserId, damage, os.time())
 		if not good then
