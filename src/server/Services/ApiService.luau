@@ -957,9 +957,10 @@ function DEV_ACTIONS.Daily(profile)
 	local a = profile.Permanent.Activities
 	if type(a) == "table" then
 		a.Day = 0 -- refills dungeon keys and daily bonuses on the next read
-		if a.Expedition then
-			a.Expedition.EndsAt = 0
-		end
+	end
+	Activities.Of(profile, os.time()) -- moves an old account-held expedition onto this character
+	if profile.Season.Expedition then
+		profile.Season.Expedition.EndsAt = 0
 	end
 	profile.Season.Gifts = nil
 	if profile.Season.Errands then

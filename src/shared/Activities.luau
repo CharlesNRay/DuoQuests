@@ -74,9 +74,23 @@ end
 local function row(profile)
 	local permanent = profile.Permanent
 	if type(permanent.Activities) ~= "table" then
-		permanent.Activities = { Day = 0, Keys = Activities.MaxKeys, Expedition = nil }
+		permanent.Activities = { Day = 0, Keys = Activities.MaxKeys }
 	end
 	return permanent.Activities
+end
+
+-- The running expedition belongs to the character who sent it (Season.Expedition; profile.Season is the active
+-- character). It used to sit on the account (Permanent.Activities.Expedition), so any character could collect it:
+-- an old one moves to whichever character reads it first.
+local function expedition(profile)
+	local a = row(profile)
+	if a.Expedition ~= nil then
+		if profile.Season.Expedition == nil then
+			profile.Season.Expedition = a.Expedition
+		end
+		a.Expedition = nil
+	end
+	return profile.Season.Expedition
 end
 
 function Activities.Of(profile, now)
@@ -90,7 +104,7 @@ function Activities.Of(profile, now)
 	if type(a.Daily) ~= "table" then
 		a.Daily = {}
 	end
-	local e = a.Expedition
+	local e = expedition(profile)
 	return {
 		Keys = a.Keys, MaxKeys = maxKeys(profile), Daily = table.clone(a.Daily),
 		Expedition = if e then { Id = e.Id, EndsAt = e.EndsAt, Ready = (now or os.time()) >= e.EndsAt } else nil,
@@ -237,17 +251,15 @@ function Activities.StartExpedition(profile, id, now)
 	if not def then
 		return false, "BadArgs"
 	end
-	local a = row(profile)
-	if a.Expedition then
+	if expedition(profile) then
 		return false, "Busy"
 	end
-	a.Expedition = { Id = id, EndsAt = (now or os.time()) + def.Seconds }
+	profile.Season.Expedition = { Id = id, EndsAt = (now or os.time()) + def.Seconds }
 	return true
 end
 
 function Activities.CollectExpedition(profile, now)
-	local a = row(profile)
-	local e = a.Expedition
+	local e = expedition(profile)
 	if not e then
 		return false, "None"
 	end
@@ -255,7 +267,7 @@ function Activities.CollectExpedition(profile, now)
 		return false, "NotReady"
 	end
 	local def = expeditionOf(e.Id)
-	a.Expedition = nil
+	profile.Season.Expedition = nil
 	local frontier = profile.Season.HighestStage
 	local rewards = {
 		Gold = math.floor(clearGold(frontier) * 120 * def.Power),

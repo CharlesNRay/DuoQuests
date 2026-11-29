@@ -7,7 +7,7 @@ return function(modulesOverride)
 	local m = modulesOverride
 	if m == nil then
 		local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-		m = { Activities = require(Shared.Activities), ProfileTemplate = require(Shared.ProfileTemplate) }
+		m = { Activities = require(Shared.Activities), ProfileTemplate = require(Shared.ProfileTemplate), Characters = require(Shared.Characters) }
 	end
 	local Activities, ProfileTemplate = m.Activities, m.ProfileTemplate
 	local warnFn = warn or print
@@ -71,6 +71,24 @@ return function(modulesOverride)
 	local before = q.Season.Currencies.Gold
 	local okC, lines = Activities.CollectExpedition(q, now + Activities.Expeditions[1].Seconds)
 	check("It pays when it is back and frees the slot", okC == true and #lines > 0 and q.Season.Currencies.Gold > before and Activities.Of(q, now).Expedition == nil)
+	-- 2026-11-28 bug: a new character could collect an expedition another character sent
+	local Characters = m.Characters
+	if Characters then
+		local c = ProfileTemplate.New()
+		local _, s1 = Characters.Create(c, "Warrior")
+		local _, s2 = Characters.Create(c, "Mage")
+		Characters.Select(c, s1)
+		Activities.StartExpedition(c, "Scout", now)
+		Characters.Select(c, s2)
+		check("Another character does not see or collect it", Activities.Of(c, now).Expedition == nil and select(2, Activities.CollectExpedition(c, now + 1e6)) == "None")
+		check("Another character can send its own", Activities.StartExpedition(c, "Patrol", now) == true)
+		Characters.Select(c, s1)
+		check("The sender still has it and collects it", Activities.Of(c, now).Expedition.Id == "Scout" and Activities.CollectExpedition(c, now + 1e6) == true)
+		local old = ProfileTemplate.New()
+		Activities.Of(old, now)
+		old.Permanent.Activities.Expedition = { Id = "Scout", EndsAt = now }
+		check("An old account-held expedition moves onto the character", Activities.Of(old, now).Expedition.Id == "Scout" and old.Permanent.Activities.Expedition == nil and old.Season.Expedition ~= nil)
+	end
 	check("Longer expeditions pay more", (function()
 		local a1, a2 = ProfileTemplate.New(), ProfileTemplate.New()
 		a1.Season.HighestStage, a2.Season.HighestStage = 12, 12
