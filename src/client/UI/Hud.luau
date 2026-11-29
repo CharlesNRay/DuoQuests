@@ -285,6 +285,16 @@ function Hud.new(root)
 		self:SetHudHidden(not self.HudHidden)
 	end)
 	self.StopButton = Kit.button({ Size = UDim2.fromOffset(86, 26), Position = UDim2.new(1, -92, 0, 3), Text = "Stop", TextSize = 12, BackgroundColor3 = C.Bad, Parent = self.Watching })
+	-- watching someone else's fight: a small button back to your own (owner 2026-11-29: small, never pulls you back by itself)
+	self.MineButton = Kit.button({ Size = UDim2.fromOffset(64, 26), Position = UDim2.new(1, -338, 0, 3), Text = "⚔ Mine", TextSize = 12, Parent = self.Watching }, function()
+		if self.OnMine then
+			self.OnMine()
+		end
+	end)
+	self.MineButton.Visible = false
+	Kit.Hover(self.MineButton, function()
+		return "Back to your own fight"
+	end)
 
 	-- banner ------------------------------------------------------------------
 	self.BannerLabel = Kit.label({ Size = UDim2.new(1, 0, 0, 50), Position = UDim2.new(0, 0, 0.3, 0), Text = "", TextSize = 34, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Center, TextTransparency = 1, Parent = gui })
@@ -398,8 +408,11 @@ function Hud.new(root)
 	end
 
 	-- text = nil: not watching. The combat layer (skill bar, stage pill, timer) shows only while watching.
-	function self:SetWatching(text, onStop)
+	function self:SetWatching(text, onStop, onMine)
 		self.Watching.Visible = text ~= nil
+		self.OnMine = onMine
+		self.MineButton.Visible = onMine ~= nil
+		self.WatchText.Size = UDim2.new(1, if onMine then -346 else -280, 1, 0)
 		self.Combat.Visible = text ~= nil
 		self.BuffRow.Visible = text == nil
 		self.WatchText.Text = text or ""

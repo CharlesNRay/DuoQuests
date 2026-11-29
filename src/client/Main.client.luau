@@ -1094,7 +1094,8 @@ function stopWatching()
 	hud:SetWatching(nil)
 end
 
-local function watch(slot, origin)
+local watch
+function watch(slot, origin)
 	local mine = arenas:MySlot()
 	watchingSlot = slot
 	current = nil
@@ -1113,7 +1114,9 @@ local function watch(slot, origin)
 			end
 		end
 	end
-	hud:SetWatching(label, stopWatching)
+	hud:SetWatching(label, stopWatching, if mine and slot ~= mine then function()
+		watch(mine, arenas:OriginOf(mine))
+	end else nil)
 	if tutorial then
 		tutorial:Opened("Watch") -- the tutorial's last step: watch a battle
 	end

@@ -182,15 +182,15 @@ add({
 	skill("RagingStrike", "Raging Strike", "Warrior", "Berserker", "Common", 5, 3, "A furious blow that leaves a bleed. Combo: adds a layer of Sundered.",
 		{ hit("Primary", 2.0, 0.14), status("Primary", "Bleeding", 7), status("Primary", "Sundered", 10) }),
 	skill("Bloodthirst", "Bloodthirst", "Warrior", "Berserker", "Rare", 9, 5, "Strikes and drinks in the wound: heals for a share of max health.",
-		{ hit("Primary", 1.8, 0.13), heal("Self", 0, 0, 0.06) }),
+		{ hit("Primary", 1.8, 0.13), heal("Self", 0, 0, 0.04) }), -- heal 0.06 -> 0.04: Berserker L100 171-173 after pass 1
 	skill("Rampage", "Rampage", "Warrior", "Berserker", "Rare", 11, 6, "Tears through every enemy and leaves them all bleeding.",
-		{ hit("AllEnemies", 1.5, 0.11), status("AllEnemies", "Bleeding", 6) }, { Conditions = { MinEnemies = 2 } }),
+		{ hit("AllEnemies", 1.3, 0.1), status("AllEnemies", "Bleeding", 6) }, { Conditions = { MinEnemies = 2 } }), -- 1.5 / 0.11 before pass 2
 	skill("Recklessness", "Recklessness", "Warrior", "Berserker", "Rare", 18, 10, "Throws caution away: much more attack, but takes more damage.",
 		{ status("Self", "Reckless", 8, { PerLevel = { Duration = 0.2, Strength = 0.03 } }) }, { Conditions = { SelfLacksStatus = "Reckless" } }),
 	skill("BerserkersRage", "Berserker's Rage", "Warrior", "Berserker", "Epic", 20, 12, "Below half health the rage takes over: attack, speed and lifesteal soar.",
 		{ status("Self", "Raging", 8, { PerLevel = { Duration = 0.2, Strength = 0.03 } }) }, { Conditions = { SelfLacksStatus = "Raging", SelfHealthBelow = 0.5 } }),
 	skill("SkullSplitter", "Skull Splitter", "Warrior", "Berserker", "Epic", 14, 8, "A crushing overhead blow, far harder on a weakened foe. Combo finisher: +20% per layer of Sundered.",
-		{ hit("Primary", 2.8, 0.2, { Execute = { Below = 0.35, Mult = 1.5 }, Consume = { Status = "Sundered", PerStack = 0.2 } }) }),
+		{ hit("Primary", 2.5, 0.18, { Execute = { Below = 0.35, Mult = 1.5 }, Consume = { Status = "Sundered", PerStack = 0.2 } }) }), -- 2.8 / 0.2 before pass 2
 
 	skill("ShieldSlam", "Shield Slam", "Warrior", "Guardian", "Common", 5, 3, "Slams the shield into an enemy and braces. Combo: adds a layer of Sundered.",
 		{ hit("Primary", 2.0, 0.14), status("Self", "Fortified", 4), status("Primary", "Sundered", 10) }), -- 1.6: Guardian L100 107-131
