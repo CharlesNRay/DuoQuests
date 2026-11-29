@@ -17,6 +17,9 @@
 	      -> true, or false + reason: "UnknownSubclass", "WrongClass", "ClassLocked",
 	         "NotAvailable" (not a next step from where you are), "Locked" (stage too low)
 	  Subclasses.Describe(subclassId)         -> one line of the biggest bonuses for UI
+	  Subclasses.Closed(subclassId)           -> set of class skills the path closes (ClosedPassives: passives)
+	  Subclasses.PassiveIds(subclassId)       -> the path's own passives (AllPassiveIds(classId): any path)
+	  Subclasses.CleanLoadouts(profile, classId)  drops closed skills/passives from the loadouts, refills skills
 
 	Choosing grants the first skill of the new tier for free. There is no respec
 	yet (a decision for later): the pick lasts for the season.
@@ -125,6 +128,97 @@ function Subclasses.AllSkillIds(classId)
 	return ids
 end
 
+-- Path split (owner 2026-11-29): a path closes the class skills and passives of the other style (Config Closes /
+-- ClosesPassives) and brings its own passives (Config Passives). The whole chain counts (an advanced path keeps its
+-- parent's rules). Closed things stay owned: they are just not usable while on this path.
+local function chainSet(subclassId, field)
+	local set = {}
+	for _, def in ipairs(Subclasses.Chain(subclassId)) do
+		for _, id in ipairs(def[field] or {}) do
+			set[id] = true
+		end
+	end
+	return set
+end
+
+function Subclasses.Closed(subclassId)
+	return chainSet(subclassId, "Closes")
+end
+
+function Subclasses.ClosedPassives(subclassId)
+	return chainSet(subclassId, "ClosesPassives")
+end
+
+function Subclasses.PassiveIds(subclassId)
+	local ids = {}
+	for _, def in ipairs(Subclasses.Chain(subclassId)) do
+		for _, id in ipairs(def.Passives or {}) do
+			table.insert(ids, id)
+		end
+	end
+	return ids
+end
+
+function Subclasses.AllPassiveIds(classId)
+	local ids = {}
+	for _, id in ipairs(Config.Order) do
+		local def = Config.Defs[id]
+		if def.Class == classId then
+			for _, passiveId in ipairs(def.Passives or {}) do
+				table.insert(ids, passiveId)
+			end
+		end
+	end
+	return ids
+end
+
+-- After a path pick: closed skills and passives leave the loadouts; free skill slots are refilled with owned
+-- skills the path can use, so the hero never fights with an empty bar.
+function Subclasses.CleanLoadouts(profile, classId)
+	local season = profile.Season
+	local subclassId = Subclasses.Current(profile, classId)
+	if subclassId == nil then
+		return
+	end
+	local Skills = require(script.Parent.Skills)
+	local pool = Skills.Pool(classId, subclassId)
+	local usable = {}
+	for _, id in ipairs(pool) do
+		usable[id] = true
+	end
+	local loadout = season.Loadouts and season.Loadouts[classId]
+	if type(loadout) == "table" then
+		local kept, seen = {}, {}
+		for _, id in ipairs(loadout) do
+			if usable[id] and not seen[id] then
+				table.insert(kept, id)
+				seen[id] = true
+			end
+		end
+		for _, id in ipairs(pool) do
+			if #kept >= Skills.SLOTS then
+				break
+			end
+			if not seen[id] and season.OwnedAbilities and season.OwnedAbilities[id] then
+				table.insert(kept, id)
+				seen[id] = true
+			end
+		end
+		season.Loadouts[classId] = kept
+	end
+	local passives = season.PassiveLoadouts and season.PassiveLoadouts[classId]
+	if type(passives) == "table" then
+		local closed = Subclasses.ClosedPassives(subclassId)
+		local kept = {}
+		for _, id in ipairs(passives) do
+			if not closed[id] then
+				table.insert(kept, id)
+			end
+		end
+		season.PassiveLoadouts[classId] = kept
+	end
+end
+
 function Subclasses.Choose(profile, classId, subclassId)
 	local def = type(subclassId) == "string" and Config.Defs[subclassId] or nil
 	if def == nil then
@@ -150,6 +244,7 @@ function Subclasses.Choose(profile, classId, subclassId)
 	if granted then
 		SkillProgress.Receive(profile.Season, granted, "Legendary") -- the path's signature skill comes as Legendary
 	end
+	Subclasses.CleanLoadouts(profile, classId)
 	return true
 end
 

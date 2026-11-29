@@ -9,7 +9,7 @@
 	  Skills.SLOTS                      number of equipped skills (4)
 	  Skills.MAX_SLOT_LEVEL             level cap for every slot (20)
 	  Skills.ClampSlotLevel(n)          n limited to 1..MAX_SLOT_LEVEL
-	  Skills.Pool(classId, subclassId?) the class's skills (plus the chosen subclass's), lowest rarity first
+	  Skills.Pool(classId, subclassId?) the class's skills (plus the chosen subclass's, minus what it closes), lowest rarity first
 	  Skills.AllSkills(classId)         every skill the class can ever hold, any subclass path
 	  Skills.StarterAbilities(classId)  skills a new player owns (default loadout)
 	  Skills.ValidateLoadout(classId, abilityIds, owned)
@@ -78,7 +78,18 @@ end
 function Skills.Pool(classId, subclassId)
 	local class = Classes[classId]
 	assert(class ~= nil, "Unknown class: " .. tostring(classId))
-	return sortedPool(class, if subclassId then Subclasses.SkillIds(subclassId) else {})
+	local ids = sortedPool(class, if subclassId then Subclasses.SkillIds(subclassId) else {})
+	if subclassId then -- the path closes the other style's class skills
+		local closed = Subclasses.Closed(subclassId)
+		local open = {}
+		for _, id in ipairs(ids) do
+			if not closed[id] then
+				table.insert(open, id)
+			end
+		end
+		ids = open
+	end
+	return ids
 end
 
 function Skills.AllSkills(classId)
@@ -93,7 +104,7 @@ function Skills.StarterAbilities(classId)
 	return table.clone(class.DefaultLoadout)
 end
 
-function Skills.ValidateLoadout(classId, abilityIds, owned)
+function Skills.ValidateLoadout(classId, abilityIds, owned, subclassId)
 	local class = Classes[classId]
 	if class == nil then
 		return false, "UnknownClass"
@@ -112,6 +123,13 @@ function Skills.ValidateLoadout(classId, abilityIds, owned)
 	-- subclass skills are allowed here; owning them is what the chosen path gates
 	for _, id in ipairs(Subclasses.AllSkillIds(classId)) do
 		inPool[id] = true
+	end
+	-- on a path: only what the path can use (no closed class skills, no other path's skills)
+	if subclassId then
+		inPool = {}
+		for _, id in ipairs(Skills.Pool(classId, subclassId)) do
+			inPool[id] = true
+		end
 	end
 
 	local seen = {}

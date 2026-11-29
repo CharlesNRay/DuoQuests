@@ -151,7 +151,7 @@ function Screens.Passives(container, state, call)
 		end
 	end
 	Kit.label({ Size = UDim2.new(1, 0, 0, 22), Text = "Available (tap to put in the first free or last slot)", TextColor3 = C.Dim, Parent = scroll })
-	for _, id in ipairs(Passives.Pool(me.ClassId)) do
+	for _, id in ipairs(Passives.Pool(me.ClassId, me.SubclassId)) do
 		local def = PassiveCfg.Defs[id]
 		local unlocked = Passives.IsUnlocked(id, me.Frontier)
 		local r = row(scroll, 52)

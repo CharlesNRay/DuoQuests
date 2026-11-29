@@ -41,10 +41,26 @@ function Passives.SlotsAt(frontier)
 	return math.min(slots, Passives.SLOTS)
 end
 
-function Passives.Pool(classId)
+local Subclasses = require(script.Parent.Subclasses)
+
+-- the class's passives; on a path minus what it closes, plus the path's own (Subclasses.PassiveIds)
+function Passives.Pool(classId, subclassId)
 	local class = Classes[classId]
 	assert(class ~= nil, "Unknown class: " .. tostring(classId))
-	return table.clone(class.PassivePool or {})
+	if not subclassId then
+		return table.clone(class.PassivePool or {})
+	end
+	local closed = Subclasses.ClosedPassives(subclassId)
+	local list = {}
+	for _, id in ipairs(class.PassivePool or {}) do
+		if not closed[id] then
+			table.insert(list, id)
+		end
+	end
+	for _, id in ipairs(Subclasses.PassiveIds(subclassId)) do
+		table.insert(list, id)
+	end
+	return list
 end
 
 function Passives.IsUnlocked(passiveId, frontier)
@@ -52,7 +68,7 @@ function Passives.IsUnlocked(passiveId, frontier)
 	return def ~= nil and (frontier or 1) >= (def.UnlockStage or 1)
 end
 
-function Passives.ValidateLoadout(classId, passiveIds, frontier)
+function Passives.ValidateLoadout(classId, passiveIds, frontier, subclassId)
 	local class = Classes[classId]
 	if class == nil then
 		return false, "UnknownClass"
@@ -72,8 +88,8 @@ function Passives.ValidateLoadout(classId, passiveIds, frontier)
 			return false, "Duplicate"
 		end
 		seen[passiveId] = true
-		if not table.find(class.PassivePool or {}, passiveId) then
-			return false, "WrongClass"
+		if not table.find(Passives.Pool(classId, subclassId), passiveId) then
+			return false, if table.find(class.PassivePool or {}, passiveId) then "ClosedByPath" else "WrongClass"
 		end
 		if not Passives.IsUnlocked(passiveId, frontier) then
 			return false, "Locked"

@@ -219,7 +219,8 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 	local classId = season.ClassId
 
 	local owned = {}
-	for _, abilityId in ipairs(Skills.AllSkills(classId)) do
+	local path = season.Subclasses and season.Subclasses[classId] or nil
+	for _, abilityId in ipairs(if path then Skills.Pool(classId, path) else Skills.AllSkills(classId)) do -- a path closes some
 		if season.OwnedAbilities[abilityId] then
 			owned[abilityId] = true
 		end

@@ -121,7 +121,7 @@ function Economy.Equip(profile, classId, abilityIds)
 	if not profile.Permanent.UnlockedClasses[classId] then
 		return false, if Classes[classId] == nil then "UnknownClass" else "ClassLocked"
 	end
-	local ok, reason = Skills.ValidateLoadout(classId, abilityIds, profile.Season.OwnedAbilities)
+	local ok, reason = Skills.ValidateLoadout(classId, abilityIds, profile.Season.OwnedAbilities, Subclasses.Current(profile, classId))
 	if not ok then
 		return false, reason
 	end
@@ -166,7 +166,7 @@ function Economy.EquipPassives(profile, classId, passiveIds)
 	if not profile.Permanent.UnlockedClasses[classId] then
 		return false, if Classes[classId] == nil then "UnknownClass" else "ClassLocked"
 	end
-	local ok, reason = Passives.ValidateLoadout(classId, passiveIds, profile.Season.HighestStage)
+	local ok, reason = Passives.ValidateLoadout(classId, passiveIds, profile.Season.HighestStage, Subclasses.Current(profile, classId))
 	if not ok then
 		return false, reason
 	end

@@ -486,7 +486,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 		section("PASSIVES")
 		local g = iconGrid()
 		local any = false
-		local passivePool = table.clone(Passives.Pool(me.ClassId))
+		local passivePool = table.clone(Passives.Pool(me.ClassId, me.SubclassId))
 		table.sort(passivePool, function(a, b) -- unlocked first, then by the stage that opens them
 			local ua, ub = Passives.IsUnlocked(a, me.Frontier), Passives.IsUnlocked(b, me.Frontier)
 			if ua ~= ub then
