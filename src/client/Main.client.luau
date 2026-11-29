@@ -241,6 +241,13 @@ local function redraw()
 	end
 	-- a pop-up offer (the Subclass Pack at the subclass level) shows once, until the player closes it
 	if state.Player.PremiumOffer == nil then
+		-- the offer is gone (bought, closed, or another character is played now): take the pop-up down too
+		-- (seen 2026-11-28: a level 1 character showed the deleted level 31 Mage's Subclass Pack pop-up)
+		if offerPopup then
+			pcall(function()
+				offerPopup:Destroy()
+			end)
+		end
 		offerPopup = nil
 	elseif offerPopup == nil then
 		offerPopup = require(script.Parent.UI.PremiumScreen).Popup(root, state, call, function(tab)

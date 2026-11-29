@@ -32,7 +32,12 @@ function NumberFormat.Short(n)
 		index += 1
 	end
 	local text = if n >= 100 then ("%d"):format(math.floor(n)) elseif n >= 10 then ("%.1f"):format(math.floor(n * 10) / 10) else ("%.2f"):format(math.floor(n * 100) / 100)
-	return sign .. text:gsub("%.?0+$", "") .. SUFFIX[index]
+	-- strip trailing zeros only after a decimal point ("1.50" -> "1.5", "2.00" -> "2"); the old pattern also ate the
+	-- zeros of whole numbers: 190K showed as "19K", 100K as "1K" (seen 2026-11-28 in the Market)
+	if text:find("%.") then
+		text = text:gsub("0+$", ""):gsub("%.$", "")
+	end
+	return sign .. text .. SUFFIX[index]
 end
 
 return NumberFormat
