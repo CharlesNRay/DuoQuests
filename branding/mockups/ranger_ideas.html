@@ -1,0 +1,330 @@
+<title>Ranger Tree Ideas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* Layout: two Ranger talent ideas behind tabs, one shared level + path bar; each idea is a working mock plus a "your build" card. Single dark game look by choice, matching the other prototypes. */
+:root {
+  color-scheme: dark;
+  --bg: #121826;
+  --panel: #1b2335;
+  --panel-2: #232d44;
+  --line: #34405e;
+  --fg: #e9edf7;
+  --muted: #9aa5c0;
+  --gold: #f5c451;
+  --ranger: #6ebe64;
+  --beast: #e08a4c;
+  --sharp: #6cb6ff;
+  --mark: #ff7a7a;
+  --surv: #4fc3a1;
+  --trap: #b38cff;
+  --display: "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 14px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: 30px; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 20px; margin: 0; }
+h3 { font-family: var(--display); font-weight: 400; font-size: 16px; margin: 0; }
+p { margin: 0; line-height: 1.5; }
+.sub { color: var(--muted); max-width: 80ch; margin-top: 4px; }
+button { font: inherit; cursor: pointer; color: var(--fg); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bar { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
+.lvl { display: flex; align-items: center; gap: 10px; flex: 1 1 220px; min-width: 0; }
+.lvl label { font-weight: 800; white-space: nowrap; }
+.lvl input { flex: 1; min-width: 0; accent-color: var(--gold); }
+.lvl output { font-family: var(--display); font-size: 22px; color: var(--gold); width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.pts { display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
+.pts div { display: grid; }
+.pts b { font-family: var(--display); font-weight: 400; font-size: 22px; }
+.pts span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.pts .left b { color: var(--gold); }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; font-weight: 800; }
+.btn:hover { border-color: var(--gold); }
+.btn[aria-pressed="true"], .btn[aria-selected="true"] { border-color: var(--c, var(--gold)); background: color-mix(in srgb, var(--c, var(--gold)) 18%, var(--panel-2)); }
+.btn.small { padding: 3px 9px; border-radius: 7px; }
+.btn:disabled { opacity: .35; cursor: default; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { display: grid; text-align: left; }
+.tab small { font-weight: 600; color: var(--muted); font-size: 11.5px; }
+.note { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+.note b { color: var(--fg); }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+@media (max-width: 920px) { .main { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.pitch { color: var(--muted); }
+.pitch b { color: var(--fg); }
+.build { display: grid; gap: 6px; }
+.build div { padding: 6px 8px; border-radius: 10px; background: var(--panel-2); border-left: 4px solid var(--c); line-height: 1.35; }
+.build b { font-weight: 800; }
+.build small { color: var(--muted); display: block; }
+.empty { color: var(--muted); }
+.pros { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.pros b { color: var(--fg); }
+
+/* A: skill shapers */
+.skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.sk { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; align-content: start; }
+.sk.used { border-color: var(--c); }
+.skh { display: flex; gap: 10px; align-items: center; }
+.skh .ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 21px; background: color-mix(in srgb, var(--c) 30%, var(--bg)); border: 1.5px solid var(--c); flex: none; }
+.skh small { color: var(--muted); display: block; }
+.shaper { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; font-size: 12.5px; }
+.shaper .d { color: var(--muted); grid-column: 1; }
+.shaper .ctl { grid-row: span 2; grid-column: 2; display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-weight: 800; }
+.pips { display: flex; gap: 3px; }
+.pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); }
+.pips i.on { background: var(--c); border-color: var(--c); }
+.evo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.evo button { text-align: left; background: var(--bg); border: 2px solid var(--line); border-radius: 10px; padding: 7px 8px; font-size: 12px; line-height: 1.3; }
+.evo button b { display: block; font-size: 12.5px; }
+.evo button.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, var(--bg)); }
+.evo button:disabled { opacity: .45; cursor: default; }
+.evolabel { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+
+/* B: spines */
+.spines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .spines { grid-template-columns: 1fr; } }
+.spine { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; align-content: start; }
+.spine h3 { color: var(--c); }
+.spine .depth { color: var(--muted); font-size: 12px; }
+.meter { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--c); }
+.tal { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; font-size: 12.5px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.tal .g { font-size: 18px; grid-row: span 2; }
+.tal small { color: var(--muted); grid-column: 2; }
+.tal .ctl { grid-row: span 2; grid-column: 3; display: flex; gap: 6px; align-items: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.mile { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; padding: 7px 8px; border-radius: 10px; border: 1px dashed var(--line); font-size: 12.5px; opacity: .55; }
+.mile.on { opacity: 1; border-style: solid; border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.mile b { color: var(--c); }
+.mile .at { font-family: var(--display); font-size: 15px; grid-row: span 2; width: 30px; text-align: center; }
+.pathspine { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ranger tree: more ideas</h1>
+    <p class="sub">Two more ways the Ranger's level-30 talent tree could work, next to the branching tree you already saw. Both follow the same rules: opens at 30, 1 point per level from there, never everything. Pick an idea with the tabs. Numbers are placeholders.</p>
+  </header>
+
+  <section class="bar">
+    <div class="lvl">
+      <label for="level">Hero level</label>
+      <input id="level" type="range" min="30" max="120" value="80">
+      <output id="levelOut">80</output>
+    </div>
+    <div class="pts">
+      <div><b id="spent">0</b><span>Spent</span></div>
+      <div class="left"><b id="left">0</b><span>Points left</span></div>
+    </div>
+    <div class="seg" role="group" aria-label="Path">
+      <button class="btn" data-path="Beastmaster" type="button" style="--c:var(--beast)">Beastmaster</button>
+      <button class="btn" data-path="Sharpshooter" type="button" style="--c:var(--sharp)">Sharpshooter</button>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="note" id="note"></div>
+  </section>
+
+  <section id="view"></section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const lvl = () => +$("level").value;
+const points = () => Math.max(0, lvl() - 29);
+let path = "Beastmaster";
+let tab = "shapers";
+try { tab = localStorage.getItem("ipq-ranger-idea") || tab; } catch (e) {}
+const IDEAS = [
+  { id: "shapers", name: "A · Skill shapers", tag: "Talents change your skills" },
+  { id: "spines", name: "B · Three spines", tag: "Go deep for big milestones" },
+];
+const PC = () => path === "Beastmaster" ? "var(--beast)" : "var(--sharp)";
+
+/* ---------- A: skill shapers ---------- */
+// each skill: 2-3 shapers (ranks, 1 point each) and one either-or evolution (5 points) once 4 points are in its shapers
+const SHAPE = {
+  shared: [
+    { id: "Snare", g: "🕸", n: "Snare", c: "var(--ranger)", sh: [
+      { id: "Snare1", n: "Barbed Net", d: "The net also makes the target bleed (+{v}% bleed damage)", per: 10, max: 5 },
+      { id: "Snare2", n: "Wide Net", d: "{v}% chance to net a second enemy", per: 10, max: 5 } ],
+      evo: [ { n: "Pin Down", d: "Netted enemies can't use skills for 2 s" }, { n: "Trap Line", d: "Snare hits every enemy for 50%" } ] },
+    { id: "Evasion", g: "🍃", n: "Evasion", c: "var(--ranger)", sh: [
+      { id: "Ev1", n: "Light Step", d: "Evasion lasts {v}% longer", per: 8, max: 5 },
+      { id: "Ev2", n: "Catch Breath", d: "Evasion heals {v}% more", per: 10, max: 5 } ],
+      evo: [ { n: "Counter Roll", d: "Your next hit after Evasion is a crit" }, { n: "Cover the Party", d: "Evasion also gives the weakest ally -20% damage taken" } ] },
+  ],
+  Beastmaster: [
+    { id: "SicEm", g: "🦮", n: "Sic 'Em", c: "var(--beast)", sh: [
+      { id: "Sic1", n: "Sharp Fangs", d: "Sic 'Em hits {v}% harder", per: 6, max: 5 },
+      { id: "Sic2", n: "Pack Tactics", d: "{v}% chance to add a second Savaged layer", per: 10, max: 5 } ],
+      evo: [ { n: "Frenzied Pack", d: "Sic 'Em also makes your pets strike 30% faster for 4 s" }, { n: "Hamstring", d: "Sic 'Em slows the target (-25% attack speed)" } ] },
+    { id: "HuntersMark", g: "📍", n: "Hunter's Mark", c: "var(--beast)", sh: [
+      { id: "HM1", n: "Scent of Blood", d: "Pets hit marked enemies {v}% harder (on top)", per: 6, max: 5 },
+      { id: "HM2", n: "Long Hunt", d: "The mark lasts {v}% longer", per: 10, max: 5 } ],
+      evo: [ { n: "Spreading Mark", d: "When a marked enemy dies, the mark jumps to another" }, { n: "Death Mark", d: "Marked enemies under 30% health take double pet damage" } ] },
+    { id: "PackTakedown", g: "🐅", n: "Pack Takedown", c: "var(--beast)", sh: [
+      { id: "PT1", n: "Ripping Claws", d: "+{v}% damage per Savaged layer", per: 3, max: 5 },
+      { id: "PT2", n: "Quick Kill", d: "Cooldown {v}% shorter", per: 4, max: 5 } ],
+      evo: [ { n: "Feast", d: "A kill with Pack Takedown heals the party 8%" }, { n: "Bloodbath", d: "Pack Takedown also hits every other enemy for 40%" } ] },
+  ],
+  Sharpshooter: [
+    { id: "PowerShot", g: "🏹", n: "Power Shot", c: "var(--sharp)", sh: [
+      { id: "PS1", n: "Heavy Draw", d: "Power Shot hits {v}% harder", per: 6, max: 5 },
+      { id: "PS2", n: "Hunter's Focus", d: "{v}% chance to add a second Tracked layer", per: 10, max: 5 } ],
+      evo: [ { n: "Pierce", d: "Power Shot also hits the enemy behind for 60%" }, { n: "Bleed Out", d: "Power Shot's bleed lasts twice as long" } ] },
+    { id: "Volley", g: "🌧", n: "Volley", c: "var(--sharp)", sh: [
+      { id: "Vo1", n: "More Arrows", d: "Volley hits {v}% harder", per: 6, max: 5 },
+      { id: "Vo2", n: "Pinning Volley", d: "{v}% chance per enemy to slow it", per: 8, max: 5 } ],
+      evo: [ { n: "Double Volley", d: "Volley fires a second, weaker wave (50%)" }, { n: "Fire Arrows", d: "Volley sets every enemy burning" } ] },
+    { id: "Quickdraw", g: "🤠", n: "Quickdraw", c: "var(--sharp)", sh: [
+      { id: "QD1", n: "Fan the Hammer", d: "+{v}% damage per Tracked layer", per: 3, max: 5 },
+      { id: "QD2", n: "Fast Hands", d: "Cooldown {v}% shorter", per: 4, max: 5 } ],
+      evo: [ { n: "Last Shot", d: "Quickdraw deals double damage to enemies under 25%" }, { n: "Reload", d: "A kill with Quickdraw resets its cooldown" } ] },
+  ],
+};
+let shRanks = {}, evoPick = {};
+const EVO_COST = 5, EVO_NEED = 4;
+function shaperSkills() { return SHAPE.shared.concat(SHAPE[path]); }
+function shSpent() {
+  let s = 0;
+  shaperSkills().forEach(k => { k.sh.forEach(x => s += shRanks[x.id] || 0); if (evoPick[k.id] != null) s += EVO_COST; });
+  return s;
+}
+function viewShapers() {
+  const used = shSpent();
+  const html = shaperSkills().map(k => {
+    const inSkill = k.sh.reduce((s, x) => s + (shRanks[x.id] || 0), 0);
+    const evoOpen = inSkill >= EVO_NEED;
+    return `<div class="sk ${inSkill || evoPick[k.id] != null ? "used" : ""}" style="--c:${k.c}">
+      <div class="skh"><div class="ic" aria-hidden="true">${k.g}</div><div><b>${k.n}</b><small>${inSkill} points in shapers</small></div></div>
+      ${k.sh.map(x => {
+        const r = shRanks[x.id] || 0;
+        return `<div class="shaper"><b>${x.n}</b><div class="ctl">
+          <button class="btn small" data-sh="${x.id}" data-d="-1" type="button" ${r ? "" : "disabled"} aria-label="Remove a rank of ${x.n}">−</button>
+          <span class="pips">${Array.from({ length: x.max }, (_, i) => `<i class="${i < r ? "on" : ""}"></i>`).join("")}</span>
+          <button class="btn small" data-sh="${x.id}" data-d="1" type="button" ${r < x.max && used < points() ? "" : "disabled"} aria-label="Add a rank of ${x.n}">+</button></div>
+          <span class="d">${x.d.replace("{v}", r ? r * x.per : x.per)}${r ? "" : " per rank"}</span></div>`;
+      }).join("")}
+      <div class="evolabel">Evolution · ${EVO_COST} points · ${evoOpen ? "pick one" : `needs ${EVO_NEED} points above`}</div>
+      <div class="evo">${k.evo.map((e, i) => `<button type="button" class="${evoPick[k.id] === i ? "on" : ""}" data-evo="${k.id}:${i}" ${evoOpen && (evoPick[k.id] != null || used + EVO_COST <= points()) ? "" : "disabled"}><b>${e.n}</b>${e.d}</button>`).join("")}</div>
+    </div>`;
+  }).join("");
+  const build = [];
+  shaperSkills().forEach(k => {
+    const parts = k.sh.filter(x => shRanks[x.id]).map(x => `${x.n} ${shRanks[x.id]}/${x.max}`);
+    if (evoPick[k.id] != null) parts.push(`<b>${k.evo[evoPick[k.id]].n}</b>`);
+    if (parts.length) build.push(`<div style="--c:${k.c}"><b>${k.g} ${k.n}</b><small>${parts.join(" · ")}</small></div>`);
+  });
+  return { spent: used, html: `<div class="main"><div class="card">
+      <p class="pitch"><b>How it works:</b> no stat talents at all. Every point changes one of your skills. Each skill has two shapers you rank up, and once 4 points are in a skill you pick one of two <b>evolutions</b> that change what it does. 91 points at the cap covers about two skills fully and a few partly, so your build is the skills you chose to shape.</p>
+      <div class="skills">${html}</div></div>
+    <div class="card side"><h3>Your build</h3><div class="build">${build.join("") || `<p class="empty">Nothing shaped yet.</p>`}</div>
+      <div class="pros"><p><b>Why it might work:</b> talents and skills feel like one system, and two Beastmasters with the same skills can play differently (Spreading Mark vs Death Mark).</p>
+      <p><b>Risk:</b> lots of numbers to balance, and a talent only helps when that skill is equipped. The tree would follow your loadout.</p></div></div></div>` };
+}
+
+/* ---------- B: three spines ---------- */
+const SPINES = {
+  Marksman: { c: "var(--mark)", g: "🎯", tals: [
+    { id: "M1", g: "📐", n: "Precision", d: "+{v}% crit chance", per: 1, max: 10 },
+    { id: "M2", g: "🐯", n: "Ferocity", d: "+{v}% crit damage", per: 5, max: 10 },
+    { id: "M3", g: "🔭", n: "Steady", d: "+{v}% attack", per: 2, max: 10 } ],
+    miles: [ { at: 5, n: "Sure Shot", d: "+5% crit chance" }, { at: 10, n: "Hunter's Eye", d: "Crits add a Tracked layer" }, { at: 15, n: "Executioner", d: "+25% damage to enemies under 30%" }, { at: 20, n: "Perfect Shot", d: "Every 6th hit is a crit that ignores defense" } ] },
+  Survivalist: { c: "var(--surv)", g: "🌲", tals: [
+    { id: "S1", g: "💓", n: "Vitality", d: "+{v}% health", per: 3, max: 10 },
+    { id: "S2", g: "🐢", n: "Hardy", d: "+{v}% defense", per: 3, max: 10 },
+    { id: "S3", g: "🌿", n: "Forager", d: "+{v}% healing taken", per: 3, max: 10 } ],
+    miles: [ { at: 5, n: "Tough", d: "-5% damage taken" }, { at: 10, n: "Second Wind", d: "Once a fight, heal 20% under 30% health" }, { at: 15, n: "Shelter", d: "The weakest ally takes 10% less damage" }, { at: 20, n: "Unkillable", d: "Survive a killing blow once a fight" } ] },
+  Trapper: { c: "var(--trap)", g: "🕸", tals: [
+    { id: "T1", g: "⏳", n: "Focus", d: "+{v}% faster skills", per: 1.5, max: 10 },
+    { id: "T2", g: "🐆", n: "Swiftness", d: "+{v}% attack speed", per: 2, max: 10 },
+    { id: "T3", g: "🧺", n: "Scavenger", d: "+{v}% gold", per: 4, max: 10 } ],
+    miles: [ { at: 5, n: "Snares Bite", d: "Snared enemies take +10% damage" }, { at: 10, n: "Caltrops", d: "Every enemy starts the fight slowed for 4 s" }, { at: 15, n: "Tangle", d: "Your slows last 50% longer" }, { at: 20, n: "Master Trapper", d: "Snare hits every enemy" } ] },
+};
+const PATH_SPINE = {
+  Beastmaster: { c: "var(--beast)", g: "🐾", name: "Beastmaster", tals: [
+    { id: "PB1", g: "🐩", n: "Pack Leader", d: "+{v}% pet damage", per: 4, max: 10 },
+    { id: "PB2", g: "🌙", n: "Wild Instinct", d: "+{v}% pet strike speed", per: 3, max: 10 } ],
+    miles: [ { at: 5, n: "Twin Fangs", d: "Your second pet hits 25% harder" }, { at: 10, n: "Feral Spirit", d: "5% of pet damage heals you" }, { at: 15, n: "Pack Hunt", d: "Pets strike together on Hunter's Mark" }, { at: 20, n: "Apex Predator", d: "Pets deal +40% damage" } ] },
+  Sharpshooter: { c: "var(--sharp)", g: "🏹", name: "Sharpshooter", tals: [
+    { id: "PS1", g: "📏", n: "Long Shot", d: "+{v}% damage to the back row", per: 3, max: 10 },
+    { id: "PS2", g: "🥇", n: "Opening Shot", d: "+{v}% damage on your first hit per enemy", per: 8, max: 10 } ],
+    miles: [ { at: 5, n: "Called Shot", d: "Your first skill each fight crits" }, { at: 10, n: "Ricochet", d: "Single-target shots hit a second enemy for 40%" }, { at: 15, n: "Patience", d: "+4% damage per second not hit (up to 20%)" }, { at: 20, n: "Deadeye", d: "Crits deal +50% damage" } ] },
+};
+let spRanks = {};
+function spineIn(sp) { return sp.tals.reduce((s, t) => s + (spRanks[t.id] || 0), 0); }
+function allSpines() { const list = Object.entries(SPINES).map(([k, v]) => ({ key: k, ...v })); list.push({ key: "path", ...PATH_SPINE[path], path: true }); return list; }
+function spSpent() { return allSpines().reduce((s, sp) => s + spineIn(sp), 0); }
+function viewSpines() {
+  const used = spSpent();
+  const card = sp => {
+    const depth = spineIn(sp);
+    return `<div class="spine ${sp.path ? "pathspine" : ""}" style="--c:${sp.c}">
+      <h3>${sp.g} ${sp.path ? sp.name + " (your path)" : sp.key}</h3>
+      <div class="depth">${depth} points · next milestone at ${(sp.miles.find(m => m.at > depth) || { at: "max" }).at}</div>
+      <div class="meter"><i style="width:${Math.min(100, depth / 20 * 100)}%"></i></div>
+      ${sp.tals.map(t => {
+        const r = spRanks[t.id] || 0;
+        return `<div class="tal"><span class="g" aria-hidden="true">${t.g}</span><b>${t.n} ${r}/${t.max}</b>
+          <div class="ctl"><button class="btn small" data-sp="${t.id}" data-d="-1" type="button" ${r ? "" : "disabled"} aria-label="Remove a rank of ${t.n}">−</button><button class="btn small" data-sp="${t.id}" data-d="1" type="button" ${r < t.max && used < points() ? "" : "disabled"} aria-label="Add a rank of ${t.n}">+</button></div>
+          <small>${t.d.replace("{v}", +(Math.max(r, 1) * t.per).toFixed(1))}${r ? "" : " per rank"}</small></div>`;
+      }).join("")}
+      ${sp.miles.map(m => `<div class="mile ${depth >= m.at ? "on" : ""}"><span class="at">${m.at}</span><b>${m.n}</b><span>${m.d}</span></div>`).join("")}
+    </div>`;
+  };
+  const list = allSpines();
+  const got = [];
+  list.forEach(sp => sp.miles.forEach(m => { if (spineIn(sp) >= m.at) got.push(`<div style="--c:${sp.c}"><b>${m.n}</b><small>${m.d}</small></div>`); }));
+  return { spent: used, html: `<div class="main"><div class="card">
+      <p class="pitch"><b>How it works:</b> four columns: three Ranger spines and your path's. Every point in a spine counts toward its milestones at 5, 10, 15 and 20. The milestones are the strong effects, so spreading points thin gets you little. 91 points at the cap reaches 20 in two or three spines at most.</p>
+      <div class="spines">${list.map(card).join("")}</div></div>
+    <div class="card side"><h3>Milestones reached</h3><div class="build">${got.join("") || `<p class="empty">No milestone yet. 5 points in one spine reaches the first.</p>`}</div>
+      <div class="pros"><p><b>Why it might work:</b> very easy to read, the choice is "which spines do I go deep in", and it mixes well with Fill the Gap (Survivalist for a party with no tank).</p>
+      <p><b>Risk:</b> fewer either-or choices than the branching tree; the milestones carry the identity.</p></div></div></div>` };
+}
+
+function render() {
+  $("levelOut").textContent = lvl();
+  // level dropped: take points back
+  const trim = (store) => { const ids = Object.keys(store).filter(k => store[k] > 0); while ((tab === "shapers" ? shSpent() : spSpent()) > points() && ids.length) { const k = ids[ids.length - 1]; store[k]--; if (!store[k]) ids.pop(); } };
+  if (tab === "shapers") { trim(shRanks); while (shSpent() > points()) { const k = Object.keys(evoPick)[0]; if (!k) break; delete evoPick[k]; } } else trim(spRanks);
+  document.querySelectorAll("[data-path]").forEach(b => b.setAttribute("aria-pressed", b.dataset.path === path));
+  $("tabs").innerHTML = IDEAS.map(i => `<button type="button" role="tab" class="btn tab" aria-selected="${i.id === tab}" data-tab="${i.id}">${i.name}<small>${i.tag}</small></button>`).join("");
+  const v = tab === "shapers" ? viewShapers() : viewSpines();
+  $("view").innerHTML = v.html;
+  $("spent").textContent = v.spent;
+  $("left").textContent = points() - v.spent;
+  $("note").innerHTML = `Level ${lvl()}: <b>${points()} points</b> (1 per level from 30, 91 at the cap). Switching path swaps the path part.`;
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; try { localStorage.setItem("ipq-ranger-idea", tab); } catch (err) {} }
+  else if (b.dataset.path) { path = b.dataset.path; }
+  else if (b.dataset.sh) { const d = +b.dataset.d; shRanks[b.dataset.sh] = Math.max(0, (shRanks[b.dataset.sh] || 0) + d);
+    shaperSkills().forEach(k => { const inSkill = k.sh.reduce((s, x) => s + (shRanks[x.id] || 0), 0); if (inSkill < EVO_NEED) delete evoPick[k.id]; }); }
+  else if (b.dataset.evo) { const [id, i] = b.dataset.evo.split(":"); evoPick[id] = evoPick[id] === +i ? undefined : +i; if (evoPick[id] === undefined) delete evoPick[id]; }
+  else if (b.dataset.sp) { spRanks[b.dataset.sp] = Math.max(0, (spRanks[b.dataset.sp] || 0) + +b.dataset.d); }
+  else return;
+  render();
+});
+$("level").addEventListener("input", render);
+
+// example builds so each idea opens filled in
+shRanks = { Sic1: 5, Sic2: 3, HM1: 5, HM2: 2, PT1: 5, PT2: 3, Snare1: 3, PS1: 4, Vo1: 4 };
+evoPick = { SicEm: 0, HuntersMark: 1, PackTakedown: 0 };
+spRanks = { M1: 6, M2: 6, M3: 3, S1: 5, S2: 3, PB1: 10, PB2: 10, PS1: 8, PS2: 6 };
+render();
+</script>
