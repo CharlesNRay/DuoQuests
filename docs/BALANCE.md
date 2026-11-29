@@ -626,3 +626,19 @@ Softened Void (owner, same day): a Void-attuned hero now takes `Attune.VoidExpos
 At 1.0 Void-everywhere beats careful swapping (~142), so nobody would swap. Picked 1.08: Void on everything lands about
 level with no attunement (~135): bigger hits, harder hits back, no swapping needed; swapping to the zone's counter stays
 the best play (~+7%).
+
+Void is monster-only (owner, same day; replaces the softened Void above): players attune Fire, Storm or Frost
+(`Config/Tides.Attunable`). Void monsters take x1.3 from every attuned skill and hit every attuned hero x1.2. In a Void
+zone the bot either unattunes (`best`) or stays on Fire (`any`), L100 frontier:
+
+| path | best (unattune, 1 new seed) | any (Fire, 2 seeds) |
+|---|---|---|
+| Priest | 147 | 139, 139 |
+| Pyromancer | 129 | 130, 130 |
+| Assassin | 121 | 123, 132 |
+| Necromancer | 144 | 141, 136 |
+| Guardian | 139 | 133, 153 |
+| mean | ~136 | ~136 |
+
+The same: in a Void zone attuning is a real choice (more damage, harder hits back), not a must. With the first `best`
+seed the swap-to-counter play averages ~139 vs ~135 for no attunement.

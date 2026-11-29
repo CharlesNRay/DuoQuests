@@ -128,7 +128,7 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   element while Tides is on (`Tides.StageEnemies`), skills attune per skill (`Season.Attune`, snapshot `GhostAttune`,
   handler `Attune`), circle in `Combat/TideMatch` (Simulation DealDamage, Damage event `TideHit`); Maelstrom
   `TideCycle` (TideShift events + TideSurge); client `Battle/TideLook` (tint/aura/orbs), combat card chip in Hud,
-  Skills screen attune row. Element glyphs 🟠 🔵 ⚪ 🟣 (Emoji 12, not yet seen rendering). BALANCE.md "Tidebreak attunement".
+  Skills screen attune row. Void is monster-only (players: `Config/Tides.Attunable` Fire/Storm/Frost). Element glyphs 🟠 🔵 ⚪ 🟣 (Emoji 12, not yet seen rendering). BALANCE.md "Tidebreak attunement".
 - **Studio test mute**: Workspace attribute `StudioMute = true` (Edit mode, command bar) silences all game sound in Studio
   (owner asked: no sound while Claude tests). Set it before test runs, clear it (nil) before Ctrl+S.
 
