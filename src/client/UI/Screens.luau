@@ -1577,7 +1577,7 @@ local function socialPane(pane, state, call, extra, redraw)
 		local where = if p.SameParty then "in your party" elseif (p.PartySize or 1) > 1 then ("in a party of %d"):format(p.PartySize) else "solo"
 		return ("%s %s Lv %d, %s"):format(CLASS_GLYPH[p.ClassId] or "", def and def.DisplayName or p.ClassId, p.Level or 1, where)
 	end)
-	inviteRows("Roblox friends (online or not: the invite waits for them)", data.Friends or {}, function(p)
+	inviteRows("Roblox friends", data.Friends or {}, function(p)
 		return if p.Here then "on this server" else "friend"
 	end)
 	if #(data.Guild or {}) > 0 then
