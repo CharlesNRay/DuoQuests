@@ -35,19 +35,14 @@ return {
 			-- this season's own prize on top of the usual rewards: the Kindred aura for everyone in the Top 20%
 			Prize = { Cosmetic = "Aura_Kindred", Top = 0.2 },
 		},
-	},
-
-	-- Seasons built but not scheduled: the real calendar never starts these. Studio's "Start next season" cheat
-	-- (SeasonClock.StartNext) runs the draft with the next id, so a draft can be tried before the owner picks it.
-	-- To schedule one, move it into Seasons above with real dates.
-	Drafts = {
 		[2] = {
 			Id = 2,
 			Name = "Tidebreak",
-			StartsAt = 1801440000, -- placeholder (season 1's EndsAt)
-			EndsAt = 1803859200, -- placeholder (4 weeks later)
-			-- every week one element rises (Config/Tides): its zones are tougher and pay double gold, one class is in
-			-- the spotlight
+			-- picked by the owner 2026-11-28; back to back with season 1 (placeholder dates like season 1's: set real ones before launch)
+			StartsAt = 1801440000, -- = season 1 EndsAt (2027-02-01)
+			EndsAt = 1803859200, -- 4 weeks later
+			-- every week one element rises (Config/Tides): its zones are tougher and pay double gold; every zone's
+			-- monsters carry an element and players attune skills against them (docs/SEASONS.md)
 			Mechanic = "Tides",
 			Boss = {
 				Name = "The Maelstrom", DefId = "Maelstrom",
@@ -63,6 +58,11 @@ return {
 			Prize = { Cosmetic = "Aura_Tidebound", Top = 0.2 },
 		},
 	},
+
+	-- Seasons built but not scheduled: the real calendar never starts these. Studio's "Start next season" cheat
+	-- (SeasonClock.StartNext) runs the draft with the next id, so a draft can be tried before the owner picks it.
+	-- To schedule one, move it into Seasons above with real dates.
+	Drafts = {},
 
 	Carry = {
 		Stash = true, -- unused consumables (tonics, elixirs, pet food, wish tickets)

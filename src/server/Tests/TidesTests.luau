@@ -1,6 +1,6 @@
 --[[
-	TidesTests (ModuleScript): the draft season mechanic Elemental Tides (Shared/Tides, Config/Tides) and the draft
-	season 2 (Config/Seasons Drafts) the Studio "Start next season" cheat runs.
+	TidesTests (ModuleScript): the season mechanic Elemental Tides (Shared/Tides, Config/Tides) and
+	season 2 "Tidebreak" (Config/Seasons, picked 2026-11-28; the Studio "Start next season" cheat starts it early).
 	  require(game.ServerScriptService.Server.Tests.TidesTests)()
 ]]
 
@@ -50,11 +50,11 @@ return function(modulesOverride)
 	check("No monster elements when off", Tides.StageElement(65) == nil and Tides.StageEnemies(65, os.time())[1].Tide == nil)
 	check("No attunement when off", Tides.AttuneOf({ Snapshot = { GhostAttune = { Fireball = "Fire" } } }) == nil)
 
-	-- the Studio cheat starts the draft season 2
-	check("Season 2 is a draft, not on the real calendar", m.Seasons.Seasons[2] == nil and m.Seasons.Drafts[2] ~= nil)
+	-- the Studio cheat starts season 2 early
+	check("Season 2 is on the calendar, right after season 1", m.Seasons.Seasons[2] ~= nil and m.Seasons.Seasons[2].StartsAt == m.Seasons.Seasons[1].EndsAt)
 	local start = os.time()
 	local id = Clock.StartNext(start)
-	check("Start next season runs the draft season 2", id == 2 and Clock.Def(2).Name == m.Seasons.Drafts[2].Name and Tides.On() == true)
+	check("Start next season runs season 2", id == 2 and Clock.Def(2).Name == m.Seasons.Seasons[2].Name and Tides.On() == true)
 	check("Bonds is off in season 2", m.Bonds.On() == false)
 
 	-- the weekly turn
@@ -108,7 +108,7 @@ return function(modulesOverride)
 	local outcome = m.Party.OnlineTick(party, { { UserId = 101, Name = "Ann", Profile = a } }, 7, start)
 	check("A party fight in a rising zone is a tide fight", outcome ~= nil and outcome.Tide == true)
 
-	-- the draft season's own boss and prize
+	-- season 2's own boss and prize
 	local cfg = m.Bosses.SeasonCfg(Clock.Def(2))
 	check("Season 2 brings The Maelstrom", cfg.Name == "The Maelstrom" and cfg.DefId == "Maelstrom" and #cfg.Look.Orbs == 4)
 	local top = m.SeasonRewards.Reward({ Ranked = true, Percent = 0.1, Percentile = { Label = "Top 10%", Sunstones = 1 }, ClassId = "Mage" }, 2)

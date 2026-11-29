@@ -120,7 +120,7 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   the town, head on body, legs (`BossService.buildColossus`), rebuilt on a season switch; Kindred + Tidebound auras.
   Companions get their owner's talents by role + bestiary, no Party Spirit (`Party.followOwner`); late growth past 70
   0.9% (BALANCE.md "Companion talents"). Season histogram undoes moves of players who left mid-write. Every DataStore
-  name = `Config/DataStores.Prefix` .. name (change ONCE at launch). Draft season 2 "Tidebreak" (Elemental Tides,
+  name = `Config/DataStores.Prefix` .. name (change ONCE at launch). Season 2 "Tidebreak" (PICKED 2026-11-28, now `Config/Seasons.Seasons[2]`, placeholder dates) (Elemental Tides,
   `Shared/Tides`, `Config/Seasons.Drafts[2]`: only the "Start next season" cheat runs it; boss The Maelstrom, prize
   Tidebound aura; Season screen tide card + map card note SEEN). New season clears the party Farm flag. Gear bag can
   exceed its size with lucky finds (`drop.Keep`, "Bag 73/50" seen): not changed, owner to decide.
