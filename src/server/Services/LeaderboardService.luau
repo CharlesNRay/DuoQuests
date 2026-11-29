@@ -53,6 +53,17 @@ local refreshCallback = nil
 local initialized = false
 local nextRead = 1 -- the category the next refresh reads first
 
+-- Kept off every board (owner 2026-11-29): the experience's creator, plus anyone in HIDDEN (user ids). Their scores
+-- are never written, a stored entry is removed once per server and season, and they are filtered out of the top lists.
+local HIDDEN = {}
+local function isHidden(userId)
+	if HIDDEN[userId] then
+		return true
+	end
+	return game.CreatorType == Enum.CreatorType.User and userId == game.CreatorId
+end
+local cleared = {} -- [categoryId .. ":" .. userId] = true once the hidden player's stored entry was removed
+
 local function storeName(seasonId, categoryId)
 	return (STORE_PREFIX .. "Leaderboard_S%d_%s"):format(seasonId, categoryId)
 end
@@ -130,7 +141,9 @@ local function fetchTop(categoryId)
 	if inMemory() then
 		local entries = {}
 		for userId, value in pairs(memory[categoryId] or {}) do
-			table.insert(entries, { UserId = userId, Name = nameOf(userId), Value = value })
+			if not isHidden(userId) then
+				table.insert(entries, { UserId = userId, Name = nameOf(userId), Value = value })
+			end
 		end
 		return Leaderboards.Rank(entries, TOP)
 	end
@@ -144,7 +157,7 @@ local function fetchTop(categoryId)
 	local entries = {}
 	for _, item in ipairs(pages:GetCurrentPage()) do
 		local userId = tonumber(item.key)
-		if userId then
+		if userId and not isHidden(userId) then
 			table.insert(entries, { UserId = userId, Name = nameOf(userId), Value = item.value })
 		end
 	end
@@ -162,7 +175,22 @@ local function refresh()
 			written[id] = written[id] or {}
 			for _, player in ipairs(Players:GetPlayers()) do
 				local profile = DataService.GetProfile(player)
-				if profile and profile.Season.SeasonId == seasonId then
+				if isHidden(player.UserId) then
+					-- remove what was stored before they were hidden (once per server and season)
+					local key = id .. ":" .. player.UserId .. ":" .. seasonId
+					if not cleared[key] then
+						cleared[key] = true
+						if inMemory() then
+							if memory[id] then
+								memory[id][player.UserId] = nil
+							end
+						else
+							pcall(function()
+								stores[id]:RemoveAsync(tostring(player.UserId))
+							end)
+						end
+					end
+				elseif profile and profile.Season.SeasonId == seasonId then
 					local score = Leaderboards.ScoreFor(id, profile)
 					if (written[id][player.UserId] or 0) < score then
 						if writeScore(id, player.UserId, score) then
@@ -206,7 +234,7 @@ function LeaderboardService.Get(categoryId, userId)
 	end
 	local entry = cache[categoryId]
 	local rows = entry and entry.Rows or {}
-	local mine = { Value = nil, Rank = Leaderboards.PositionOf(rows, userId) }
+	local mine = { Value = nil, Rank = Leaderboards.PositionOf(rows, userId), Hidden = isHidden(userId) or nil }
 	local player = Players:GetPlayerByUserId(userId)
 	local profile = player and DataService.GetProfile(player)
 	if profile then
