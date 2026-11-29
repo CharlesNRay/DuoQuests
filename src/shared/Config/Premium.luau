@@ -41,6 +41,10 @@ return {
 		},
 	},
 
+	-- PLAYTEST (owner 2026-11-28): Sunstones live in the save, and the saves are wiped at launch (Config/DataStores
+	-- Prefix), so a tester's bought Sunstones would be lost. false = the packs show "not during the playtest" and cannot
+	-- be bought (a purchase already made is still granted). Set true at launch.
+	PacksForSale = false,
 	Packs = {
 		{ Id = "Sun1", Name = "Handful of Sunstones", Sunstones = 80, Robux = 79, FirstBonus = 80, ProductId = 3735896385 },
 		{ Id = "Sun2", Name = "Pouch of Sunstones", Sunstones = 420, Robux = 399, FirstBonus = 420, ProductId = 3735896525 },

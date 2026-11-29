@@ -91,7 +91,9 @@ function Premium.Packs(profile)
 	for _, pack in ipairs(Config.Packs) do
 		table.insert(rows, {
 			Id = pack.Id, Name = pack.Name, Sunstones = pack.Sunstones, Robux = pack.Robux, FirstBonus = pack.FirstBonus,
-			Bonus = if a.PacksBought[pack.Id] then 0 else pack.FirstBonus, ProductId = pack.ProductId,
+			Bonus = if a.PacksBought[pack.Id] then 0 else pack.FirstBonus,
+			ProductId = if Config.PacksForSale == false then 0 else pack.ProductId, -- 0 = cannot be bought
+			Off = Config.PacksForSale == false or nil, -- the playtest: packs are not sold
 		})
 	end
 	return rows

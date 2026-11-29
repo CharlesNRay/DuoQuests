@@ -18,7 +18,7 @@ Roblox errors, old saves upgraded), so the live check below is a confirmation, n
    down the homes street (World.MAX_PLAYERS / LOT_LIMIT).
 4. **Who can join**: Game Settings > Permissions: keep the game Private and add testers as friends/collaborators,
    or make it Public (it is unlisted until it has players). Friends can join you from your profile.
-5. **Purchases are LIVE**: the VIP and Extra Character Slots Game Passes and the 4 Sunstone packs have real ids
+5. **Purchases**: Sunstone packs are view-only during the playtest (`Config/Premium.PacksForSale = false`; Sunstones would be lost in the launch wipe: set true at launch). The VIP and Extra Character Slots Game Passes stay on (ownership is checked with Roblox, so it survives the wipe). They have real ids
    (`Config/Premium`), so testers can spend real Robux. No purchase has been tested yet. Either buy the cheapest pack
    yourself first (Sunstones arrive, the first-buy bonus doubles them, a rejoin keeps them), or set the ids to 0 for the
    test (purchases are then switched off).
