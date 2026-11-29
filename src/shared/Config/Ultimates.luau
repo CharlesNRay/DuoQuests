@@ -22,7 +22,8 @@
 	The party picks which unlocked ultimate to equip (either member may change
 	it). A party always has the first one available.
 
-	Every number here is a PLACEHOLDER to be tuned during playtesting.
+	Balanced 2026-11-28 with tools/sim/runners/ultprobe.luau (docs/BALANCE.md "Party ultimates"): DuelOfSteel and
+	BulwarkOfDawn were far ahead, the damage-over-time, heal and Fortified ones far behind.
 ]]
 
 return {
@@ -60,11 +61,11 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.0,
+					Multiplier = 5.0,
 					DamageType = "Magical",
 					PerLevel = { Multiplier = 0.2 },
 				},
-				{ Type = "Heal", Target = "AllAllies", PercentMaxHealth = 0.25, PerLevel = { PercentMaxHealth = 0.01 } },
+				{ Type = "Heal", Target = "AllAllies", PercentMaxHealth = 0.4, PerLevel = { PercentMaxHealth = 0.01 } },
 			},
 		},
 
@@ -79,16 +80,16 @@ return {
 				{
 					Type = "Shield",
 					Target = "AllAllies",
-					PercentMaxHealth = 0.30,
+					PercentMaxHealth = 0.24,
 					Duration = 8,
-					PerLevel = { PercentMaxHealth = 0.012, Duration = 0.2 },
+					PerLevel = { PercentMaxHealth = 0.006, Duration = 0.1 },
 				},
 				{
 					Type = "ApplyStatus",
 					Target = "AllEnemies",
 					Status = "Chilled",
-					Duration = 6,
-					PerLevel = { Duration = 0.2, Strength = 0.03 },
+					Duration = 4,
+					PerLevel = { Duration = 0.1, Strength = 0.015 },
 				},
 			},
 		},
@@ -129,11 +130,11 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 5.5,
 					DamageType = "Magical",
 					PerLevel = { Multiplier = 0.25 },
 				},
-				{ Type = "Heal", Target = "AllAllies", PercentMaxHealth = 0.2, PerLevel = { PercentMaxHealth = 0.01 } },
+				{ Type = "Heal", Target = "AllAllies", PercentMaxHealth = 0.4, PerLevel = { PercentMaxHealth = 0.01 } },
 			},
 		},
 
@@ -148,7 +149,7 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 5.0,
 					DamageType = "Physical",
 					PerLevel = { Multiplier = 0.25 },
 				},
@@ -167,7 +168,7 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 5.0,
 					DamageType = "Physical",
 					PerLevel = { Multiplier = 0.25 },
 				},
@@ -186,7 +187,7 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 5.0,
 					DamageType = "Magical",
 					PerLevel = { Multiplier = 0.25 },
 				},
@@ -224,7 +225,7 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 6.5,
 					DamageType = "Magical",
 					PerLevel = { Multiplier = 0.25 },
 				},
@@ -247,7 +248,7 @@ return {
 					DamageType = "Magical",
 					PerLevel = { Multiplier = 0.25 },
 				},
-				{ Type = "ApplyStatus", Target = "AllEnemies", Status = "Cursed", Duration = 8, PerLevel = { Duration = 0.3, Strength = 0.03 } },
+				{ Type = "ApplyStatus", Target = "AllEnemies", Status = "Cursed", Duration = 6, PerLevel = { Duration = 0.15, Strength = 0.015 } },
 			},
 		},
 
@@ -262,7 +263,7 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 5.0,
 					DamageType = "Magical",
 					PerLevel = { Multiplier = 0.25 },
 				},
@@ -319,11 +320,12 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 5.5,
 					DamageType = "Physical",
 					PerLevel = { Multiplier = 0.25 },
 				},
-				{ Type = "ApplyStatus", Target = "AllAllies", Status = "Fortified", Duration = 9, PerLevel = { Duration = 0.3, Strength = 0.03 } },
+				{ Type = "Shield", Target = "AllAllies", PercentMaxHealth = 0.18, Duration = 8, PerLevel = { PercentMaxHealth = 0.008, Duration = 0.2 } },
+				{ Type = "ApplyStatus", Target = "AllAllies", Status = "Fortified", Duration = 12, PerLevel = { Duration = 0.3, Strength = 0.03 } },
 			},
 		},
 
@@ -338,7 +340,7 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 6.5,
 					DamageType = "Physical",
 					PerLevel = { Multiplier = 0.25 },
 				},
@@ -357,11 +359,11 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 3.5,
 					DamageType = "Physical",
 					PerLevel = { Multiplier = 0.25 },
 				},
-				{ Type = "ApplyStatus", Target = "AllAllies", Status = "Frenzied", Duration = 9, PerLevel = { Duration = 0.3, Strength = 0.03 } },
+				{ Type = "ApplyStatus", Target = "AllAllies", Status = "Frenzied", Duration = 5, PerLevel = { Duration = 0.15, Strength = 0.015 } },
 			},
 		},
 
@@ -376,7 +378,7 @@ return {
 				{
 					Type = "Damage",
 					Target = "AllEnemies",
-					Multiplier = 4.5,
+					Multiplier = 5.0,
 					DamageType = "Magical",
 					PerLevel = { Multiplier = 0.25 },
 				},
