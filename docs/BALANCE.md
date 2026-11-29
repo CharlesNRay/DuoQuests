@@ -665,3 +665,29 @@ RunicSmash, SacredBlades, WarbandVolley): -18% but win 35% of the stage 15 fight
 fight at ult level 1. BulwarkOfDawn stays the survival pick (75% at 15, 60% at 16; only -9% time). Not seen in Studio.
 Progression (abl full, 2 seeds, hours to L60): Warrior 29.9 -> 31.2, Mage 38.7 -> 33.3, Rogue 31.1 -> 35.4 (DuelOfSteel
 is the Rogue+Warrior ult), Cleric 29.2 -> 28.8: within the usual noise.
+
+## Path split (2026-11-29)
+
+Each path now closes the other style's class skills and one passive and opens 6 skills + 4 passives (Config/PathContent).
+The bot equips passives now (the path's own first, then the class's combat ones) and skips skills its path closes.
+2 seeds per path to L100 with a companion party (frontier / hours):
+
+| path | seed 1 | seed 2 | mean |
+|---|---|---|---|
+| Berserker | 174 / 129 h | 176 / 149 h | 175 |
+| Assassin | 171 / 148 h | 145 / 142 h | 158 |
+| Duelist | 140 / 194 h | 177 / 196 h | 158 |
+| Priest | 151 / 117 h | 151 / 125 h | 151 |
+| Templar | 151 / 115 h | 151 / 127 h | 151 |
+| Beastmaster (PetDamage 1.7) | 130 / 114 h | 141 / 121 h | 136 |
+| Necromancer | 141 / 181 h | 121 / 191 h | 131 |
+| SpiritCaller | 129 / 173 h | 126 / 156 h | 128 |
+| Sharpshooter | 127 / 142 h | 123 / 118 h | 125 |
+| FrostWeaver | 112 / 177 h | 138 / 179 h | 125 |
+| Guardian | 107 / 123 h | 131 / 171 h | 119 |
+| Pyromancer | 107 / 215 h | 121 / 177 h | 114 |
+
+Before (2026-11-28 confirmation): 109-168. Changes after this run: Berserker's Rage 1.4/1.25/8% -> 1.3/1.2/5%,
+Recklessness attack 1.35 -> 1.25; Combustion 1.3 -> 1.4, Pyroblast 3.2 -> 3.6; Shield Slam 1.6 -> 2.0, Shield Charge
+1.4 -> 1.8. Beastmaster PetDamage 2.0 -> 1.7 before this run (first run with two fighting pets: 179 / 141 in 78-109 h).
+Fight probe (`tools/sim/runners/petprobe.luau`): a second fighting pet ~doubles the Beastmaster's own damage.

@@ -193,7 +193,7 @@ add({
 		{ hit("Primary", 2.8, 0.2, { Execute = { Below = 0.35, Mult = 1.5 }, Consume = { Status = "Sundered", PerStack = 0.2 } }) }),
 
 	skill("ShieldSlam", "Shield Slam", "Warrior", "Guardian", "Common", 5, 3, "Slams the shield into an enemy and braces. Combo: adds a layer of Sundered.",
-		{ hit("Primary", 1.6, 0.11), status("Self", "Fortified", 4), status("Primary", "Sundered", 10) }),
+		{ hit("Primary", 2.0, 0.14), status("Self", "Fortified", 4), status("Primary", "Sundered", 10) }), -- 1.6: Guardian L100 107-131
 	skill("Intervene", "Intervene", "Warrior", "Guardian", "Rare", 14, 8, "Leaps in front of the most wounded ally and shields them.",
 		{ shield("LowestAlly", 0.18, 6), status("LowestAlly", "Fortified", 6) }, { Conditions = { AllyHealthBelow = 0.6 } }),
 	skill("Provoke", "Provoke", "Warrior", "Guardian", "Rare", 12, 7, "Bellows a challenge: every enemy turns on the Guardian and attacks slower.",
@@ -203,7 +203,7 @@ add({
 	skill("HoldTheLine", "Hold the Line", "Warrior", "Guardian", "Rare", 18, 10, "Calls the party to brace: everyone's defense rises.",
 		{ status("AllAllies", "Fortified", 6) }, { Conditions = { AllyHealthBelow = 0.8 } }),
 	skill("ShieldCharge", "Shield Charge", "Warrior", "Guardian", "Epic", 14, 8, "Charges through every enemy and knocks them down.",
-		{ hit("AllEnemies", 1.4, 0.1), status("AllEnemies", "Stunned", 1, { PerLevel = { Duration = 0.05 } }) }, { Conditions = { MinEnemies = 2 } }),
+		{ hit("AllEnemies", 1.8, 0.13), status("AllEnemies", "Stunned", 1, { PerLevel = { Duration = 0.05 } }) }, { Conditions = { MinEnemies = 2 } }), -- 1.4 before the first balance run
 })
 
 -- Cleric: Priest (healing) / Templar (holy fighting) ------------------------------------------------------------------
@@ -244,7 +244,7 @@ add({
 	skill("Combustion", "Combustion", "Mage", "Pyromancer", "Rare", 18, 10, "The mage catches fire inside: much more magical damage for a while.",
 		{ status("Self", "Combusting", 8, { PerLevel = { Duration = 0.2, Strength = 0.03 } }) }, { Conditions = { SelfLacksStatus = "Combusting" } }),
 	skill("Pyroblast", "Pyroblast", "Mage", "Pyromancer", "Epic", 14, 8, "A huge ball of fire on one enemy that keeps it burning.",
-		{ hit("Primary", 3.2, 0.22), status("Primary", "Burning", 8, { Stacks = 3 }) }, { Reach = "Any", DamageType = "Magical", Element = "Fire" }),
+		{ hit("Primary", 3.6, 0.24), status("Primary", "Burning", 8, { Stacks = 3 }) }, { Reach = "Any", DamageType = "Magical", Element = "Fire" }), -- 3.2 / 0.22 before the first balance run
 	skill("LivingBomb", "Living Bomb", "Mage", "Pyromancer", "Rare", 12, 7, "Plants a fire in an enemy that burns long and hot.",
 		{ hit("Primary", 1.0, 0.07), status("Primary", "Burning", 10, { Stacks = 4 }) }, { Reach = "Any", DamageType = "Magical", Element = "Fire" }),
 	skill("Firestorm", "Firestorm", "Mage", "Pyromancer", "Epic", 18, 10, "Fire rains on every enemy. Combo finisher: +15% per layer of Arcane Charge.",
@@ -341,12 +341,12 @@ local Statuses = {
 		Mods = { { Stat = "Attack", Mode = "Mult", Value = 1.3 }, { Stat = "CritMultiplier", Mode = "Add", Value = 0.4 } },
 	},
 	Reckless = {
-		Id = "Reckless", DisplayName = "Reckless", Description = "+35% attack, but takes 15% more damage.",
-		Mods = { { Stat = "Attack", Mode = "Mult", Value = 1.35 }, { Stat = "DamageTaken", Mode = "Mult", Value = 1.15 } },
+		Id = "Reckless", DisplayName = "Reckless", Description = "+25% attack, but takes 15% more damage.",
+		Mods = { { Stat = "Attack", Mode = "Mult", Value = 1.25 }, { Stat = "DamageTaken", Mode = "Mult", Value = 1.15 } }, -- was 1.35
 	},
 	Raging = {
-		Id = "Raging", DisplayName = "Berserker's Rage", Description = "+40% attack, +25% attack speed, 8% lifesteal.",
-		Mods = { { Stat = "Attack", Mode = "Mult", Value = 1.4 }, { Stat = "AttackSpeed", Mode = "Mult", Value = 1.25 }, { Stat = "Lifesteal", Mode = "Add", Value = 0.08 } },
+		Id = "Raging", DisplayName = "Berserker's Rage", Description = "+30% attack, +20% attack speed, 5% lifesteal.",
+		Mods = { { Stat = "Attack", Mode = "Mult", Value = 1.3 }, { Stat = "AttackSpeed", Mode = "Mult", Value = 1.2 }, { Stat = "Lifesteal", Mode = "Add", Value = 0.05 } }, -- 1.4 / 1.25 / 0.08: Berserker L100 174-176 (2026-11-29)
 	},
 	Bastioned = { Id = "Bastioned", DisplayName = "Last Bastion", Description = "Takes 30% less damage.", Mods = { { Stat = "DamageTaken", Mode = "Mult", Value = 0.7 } } },
 	Beacon = { Id = "Beacon", DisplayName = "Beacon of Light", Description = "Takes 25% more healing.", Mods = { { Stat = "HealingTaken", Mode = "Mult", Value = 1.25 } } },
@@ -354,7 +354,7 @@ local Statuses = {
 		Id = "RighteousFury", DisplayName = "Righteous Fury", Description = "+25% attack and 5% lifesteal.",
 		Mods = { { Stat = "Attack", Mode = "Mult", Value = 1.25 }, { Stat = "Lifesteal", Mode = "Add", Value = 0.05 } },
 	},
-	Combusting = { Id = "Combusting", DisplayName = "Combustion", Description = "+30% magical damage.", Mods = { { Stat = "MagicalDamageDealt", Mode = "Mult", Value = 1.3 } } },
+	Combusting = { Id = "Combusting", DisplayName = "Combustion", Description = "+40% magical damage.", Mods = { { Stat = "MagicalDamageDealt", Mode = "Mult", Value = 1.4 } } }, -- was 1.3: Pyromancer L100 107-121
 	ColdBlood = { Id = "ColdBlood", DisplayName = "Cold Blood", Description = "+60% crit chance.", Mods = { { Stat = "CritChance", Mode = "Add", Value = 0.6 } } },
 	EnGarde = {
 		Id = "EnGarde", DisplayName = "En Garde", Description = "+30% defense and +20% attack speed.",
