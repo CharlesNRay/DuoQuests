@@ -1,5 +1,5 @@
 --[[
-	PetFollower (ModuleScript): your active pet trots behind you around town.
+	PetFollower (ModuleScript): your active pet trots behind you around town (flying pets hover, bob and flap).
 
 	  PetFollower.new(getPetIds)    getPetIds() -> list of pet ids (usually one) to follow the local player
 	The pets are local models (other players see no pet yet). They hide while a scripted camera is in use: the main menu,
@@ -22,6 +22,36 @@ local function prepare(model)
 		end
 	end
 	model.PrimaryPart = model:FindFirstChild("Body") or model:FindFirstChildWhichIsA("BasePart")
+	-- flying pets: remember each wing's place on the body so it can flap round its inner edge
+	local wings = {}
+	local pivot = model:GetPivot()
+	for _, d in ipairs(model:GetChildren()) do
+		if d:IsA("BasePart") and d.Name == "Wing" then
+			table.insert(wings, { Part = d, Rel = pivot:ToObjectSpace(d.CFrame), Side = d:GetAttribute("Side") or 1, Half = d.Size.X / 2 })
+		end
+	end
+	return wings
+end
+
+-- Flying pets (Bird, Drake, Wisp: Models.Pet sets the Flies attribute) hover above the ground, drift up and down, tilt
+-- into the way they fly and flap their wings: slow and lazy while idle, fast while following you.
+local HOVER = 2.4 -- studs above where a walking pet stands
+local function flyPose(pet, moving, t)
+	local speed = math.clamp(moving / 16, 0, 1)
+	local bob = math.sin(t * (1.6 + speed * 2) + pet.Phase) * (0.35 - speed * 0.15)
+	local tilt = CFrame.Angles(math.rad(-12 * speed), 0, math.rad(math.sin(t * 1.3 + pet.Phase) * 6)) -- nose down when flying, a gentle sway
+	return Vector3.new(0, HOVER + bob, 0), tilt, speed
+end
+
+local function flap(pet, t, speed)
+	local base = pet.Model:GetPivot()
+	local rate = 6 + speed * 10
+	local amp = math.rad(18 + speed * 22)
+	for _, wing in ipairs(pet.Wings) do
+		local angle = math.sin(t * rate + pet.Phase) * amp
+		-- turn round the wing's inner edge (the shoulder), up and down
+		wing.Part.CFrame = base * wing.Rel * CFrame.new(-wing.Side * wing.Half, 0, 0) * CFrame.Angles(0, 0, wing.Side * angle) * CFrame.new(wing.Side * wing.Half, 0, 0)
+	end
 end
 
 function PetFollower.new(getPetIds)
@@ -40,9 +70,9 @@ function PetFollower.new(getPetIds)
 			end
 			if want and not have then
 				local model = Models.Pet(want)
-				prepare(model)
+				local wings = prepare(model)
 				model.Parent = folder
-				self.Pets[i] = { Id = want, Model = model, Pos = nil, Phase = i * 1.7 }
+				self.Pets[i] = { Id = want, Model = model, Pos = nil, Phase = i * 1.7, Flies = model:GetAttribute("Flies") == true, Wings = wings }
 			end
 		end
 	end
@@ -66,11 +96,18 @@ function PetFollower.new(getPetIds)
 				local before = pet.Pos
 				pet.Pos = before:Lerp(target, 1 - math.exp(-dt * 5))
 				local moving = (pet.Pos - before).Magnitude / math.max(dt, 1e-3)
-				local bob = if moving > 1 then math.abs(math.sin(os.clock() * 11 + pet.Phase)) * 0.5 else math.sin(os.clock() * 2 + pet.Phase) * 0.05
+				local t = os.clock()
 				local look = root.Position - pet.Pos
 				local face = if Vector3.new(look.X, 0, look.Z).Magnitude > 0.5 then CFrame.lookAt(pet.Pos, Vector3.new(root.Position.X, pet.Pos.Y, root.Position.Z)) else CFrame.new(pet.Pos) * (pet.Face or CFrame.new()).Rotation
 				pet.Face = face
-				pet.Model:PivotTo(face.Rotation + pet.Pos + Vector3.new(0, bob, 0))
+				if pet.Flies then
+					local lift, tilt, speed = flyPose(pet, moving, t)
+					pet.Model:PivotTo(face.Rotation * tilt + pet.Pos + lift)
+					flap(pet, t, speed)
+				else
+					local bob = if moving > 1 then math.abs(math.sin(t * 11 + pet.Phase)) * 0.5 else math.sin(t * 2 + pet.Phase) * 0.05
+					pet.Model:PivotTo(face.Rotation + pet.Pos + Vector3.new(0, bob, 0))
+				end
 			end
 		end
 	end)

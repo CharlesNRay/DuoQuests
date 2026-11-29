@@ -183,6 +183,7 @@ end
 function Models.Pet(petId)
 	local def = petId and PetConfig.Defs[petId]
 	local look = def and def.Look or { Shape = "Ball", Color = { 255, 180, 90 }, Size = 1.1 }
+	local flies = look.Shape == "Bird" or look.Shape == "Drake" or look.Shape == "Wisp" -- PetFollower: these hover and bob
 	local c = Color3.fromRGB(look.Color[1], look.Color[2], look.Color[3])
 	local s = look.Size
 	local model = Instance.new("Model")
@@ -208,7 +209,8 @@ function Models.Pet(petId)
 	elseif look.Shape == "Bird" then
 		root = part(model, { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.9, s * 0.9, s), Color = c, CFrame = CFrame.new(0, s * 0.9, 0) })
 		for _, side in ipairs({ -1, 1 }) do
-			part(model, { Size = Vector3.new(s * 0.7, s * 0.12, s * 0.5), Color = c:Lerp(Color3.new(1, 1, 1), 0.3), CFrame = root.CFrame * CFrame.new(side * s * 0.7, s * 0.1, 0) * CFrame.Angles(0, 0, math.rad(side * 20)) })
+			local wing = part(model, { Name = "Wing", Size = Vector3.new(s * 0.7, s * 0.12, s * 0.5), Color = c:Lerp(Color3.new(1, 1, 1), 0.3), CFrame = root.CFrame * CFrame.new(side * s * 0.7, s * 0.1, 0) * CFrame.Angles(0, 0, math.rad(side * 20)) })
+			wing:SetAttribute("Side", side) -- PetFollower flaps it
 		end
 		part(model, { Size = Vector3.new(s * 0.18, s * 0.14, s * 0.3), Color = Color3.fromRGB(255, 160, 60), CFrame = root.CFrame * CFrame.new(0, 0, -s * 0.6) })
 		part(model, { Size = Vector3.new(s * 0.25, s * 0.1, s * 0.5), Color = c:Lerp(Color3.new(1, 1, 1), 0.3), CFrame = root.CFrame * CFrame.new(0, -s * 0.1, s * 0.75) })
@@ -234,7 +236,8 @@ function Models.Pet(petId)
 		root = part(model, { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.9, s * 0.9, s * 1.5), Color = c, CFrame = CFrame.new(0, s * 0.9, 0) })
 		part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.6, s * 0.55, s * 0.7), Color = c, CFrame = root.CFrame * CFrame.new(0, s * 0.35, -s * 0.9) })
 		for _, side in ipairs({ -1, 1 }) do
-			part(model, { Size = Vector3.new(s * 1.2, s * 0.08, s * 0.8), Color = c:Lerp(Color3.new(0, 0, 0), 0.25), CFrame = root.CFrame * CFrame.new(side * s * 0.9, s * 0.4, s * 0.1) * CFrame.Angles(0, math.rad(side * 15), math.rad(side * 25)) })
+			local wing = part(model, { Name = "Wing", Size = Vector3.new(s * 1.2, s * 0.08, s * 0.8), Color = c:Lerp(Color3.new(0, 0, 0), 0.25), CFrame = root.CFrame * CFrame.new(side * s * 0.9, s * 0.4, s * 0.1) * CFrame.Angles(0, math.rad(side * 15), math.rad(side * 25)) })
+			wing:SetAttribute("Side", side)
 			part(model, { Size = Vector3.new(s * 0.1, s * 0.3, s * 0.1), Color = Color3.fromRGB(240, 230, 200), CFrame = root.CFrame * CFrame.new(side * s * 0.2, s * 0.75, -s * 1.05) })
 		end
 		part(model, { Size = Vector3.new(s * 0.2, s * 0.2, s * 1.1), Color = c, CFrame = root.CFrame * CFrame.new(0, -s * 0.1, s * 1.2) })
@@ -255,6 +258,9 @@ function Models.Pet(petId)
 		glow.Parent = root
 	end
 	model.PrimaryPart = root
+	if flies then
+		model:SetAttribute("Flies", true)
+	end
 	return model
 end
 
