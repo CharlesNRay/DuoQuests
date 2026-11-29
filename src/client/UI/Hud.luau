@@ -84,7 +84,8 @@ short = function(n)
 end
 
 local function pill(parent, props)
-	local f = Kit.frame({ Size = props.Size, Position = props.Position, BackgroundColor3 = Color3.fromRGB(16, 18, 30), BackgroundTransparency = 0.25, Parent = parent })
+	-- Visible: the shards pill is hidden (it was ignored here, so the shard count showed through the Wishstones pill)
+	local f = Kit.frame({ Size = props.Size, Position = props.Position, Visible = props.Visible ~= false, BackgroundColor3 = Color3.fromRGB(16, 18, 30), BackgroundTransparency = 0.25, Parent = parent })
 	Kit.new("UIStroke", { Color = Color3.fromRGB(90, 98, 130), Thickness = 1, Transparency = 0.4, Parent = f })
 	return f
 end

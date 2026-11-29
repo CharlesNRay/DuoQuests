@@ -203,6 +203,8 @@ function Party.EnsureSeason(party, seasonId)
 	party.Farm = nil -- a replay picked last season must not hold the new season at stage 1 (seen 2026-11-28)
 	party.Companion = nil
 	party.Companions = nil
+	party.CharStash = nil -- characters restart with the season: nothing parked carries over
+	party.CatchFloor = nil
 	return true
 end
 
@@ -676,6 +678,71 @@ function Party.CloseSession(party, userId, name, profile, now)
 	party.LastActiveAt = now
 end
 
+-- Characters (Shared/Characters) -----------------------------------------------------------
+-- A player plays one character at a time but has one party record. The party's progress belongs to the character that
+-- earned it (seen 2026-11-28: a brand-new character was paid the other character's away fights and caught up to the
+-- party's stage 60 frontier, level 1 -> ~40). party.Chars[member] = the slot the party holds for them;
+-- party.CharStash["member:slot"] = what a parked character left behind (its away pay, and in a solo party the stage,
+-- frontier, companions, ultimate and farm flag). party.CatchFloor[member] = in a party with others, the frontier when a
+-- character switched in: it is not paid the stages below it (it still earns from the fights it is in).
+
+-- The slot the party holds for this member, before OpenSession refreshes the snapshot. Records saved before Chars
+-- existed: the slot whose class matches the member's saved snapshot, else the active one.
+function Party.HeldSlot(party, userId, profile)
+	local held = party.Chars and party.Chars[key(userId)]
+	if held then
+		return held
+	end
+	local snap = party.Snapshots[key(userId)]
+	local slots = profile.Permanent and profile.Permanent.Slots or {}
+	if snap then
+		for index, slot in ipairs(slots) do
+			if slot.ClassId == snap.ClassId then
+				return index
+			end
+		end
+	end
+	return profile.Permanent and profile.Permanent.ActiveSlot or nil
+end
+
+-- Call after OpenSession and before Claim: `held` from HeldSlot, `slot` = the character now played (its profile).
+-- Returns true when the character changed.
+function Party.SwitchCharacter(party, userId, held, slot, profile)
+	local k = key(userId)
+	party.Chars = party.Chars or {}
+	party.Chars[k] = slot
+	if held == nil or slot == nil or held == slot then
+		return false
+	end
+	party.CharStash = party.CharStash or {}
+	local solo = #party.Members == 1
+	local parked = { Pending = party.Pending[k] }
+	if solo then
+		parked.Stage, parked.Frontier, parked.Farm = party.Stage, party.Frontier, party.Farm
+		parked.UltimateId, parked.Companions = party.UltimateId, party.Companions
+	end
+	party.CharStash[k .. ":" .. held] = parked
+	local back = party.CharStash[k .. ":" .. slot]
+	party.CharStash[k .. ":" .. slot] = nil
+	if next(party.CharStash) == nil then
+		party.CharStash = nil
+	end
+	party.Pending[k] = back and back.Pending or nil
+	local own = profile.Season.HighestStage or 1
+	if solo then
+		-- the party is this character's: its own frontier, where it last fought, its companions and ultimate
+		party.Frontier = own
+		party.Stage = math.clamp(back and back.Stage or own, 1, own)
+		party.Farm = back and back.Farm or nil
+		party.UltimateId = back and back.UltimateId or nil
+		party.Companions = back and back.Companions or nil -- nil: rebuilt for the new class (SyncCompanions)
+	else
+		party.CatchFloor = party.CatchFloor or {}
+		party.CatchFloor[k] = party.Frontier
+	end
+	return true
+end
+
 -- Pays the member: first the stages the party cleared while they were away
 -- (full frontier rewards, once each, because their own frontier moves up as
 -- each is paid), then the queued AFK gains. Run it at login, before ticking.
@@ -684,7 +751,16 @@ function Party.Claim(party, userId, profile)
 	local season = profile.Season
 
 	local catchUp = { Stages = 0, Gold = 0, XP = 0, Shards = 0, SkillPicks = 0, LevelsGained = 0 }
-	while season.HighestStage < party.Frontier do
+	-- a character that switched into a party with others is not paid the stages cleared before it came (SwitchCharacter)
+	local floor = party.CatchFloor and party.CatchFloor[key(userId)]
+	if floor and season.HighestStage >= floor then
+		party.CatchFloor[key(userId)] = nil
+		if next(party.CatchFloor) == nil then
+			party.CatchFloor = nil
+		end
+		floor = nil
+	end
+	while floor == nil and season.HighestStage < party.Frontier do
 		Bestiary.Record(profile, Bestiary.KillsForStage(season.HighestStage, 1), os.time()) -- one win per caught-up stage
 		local summary = Progression.ApplyClear(profile, season.HighestStage)
 		catchUp.Stages += 1

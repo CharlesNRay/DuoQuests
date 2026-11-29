@@ -284,5 +284,40 @@ return function(modulesOverride)
 	check("Advance moves one stage up", Party.Advance(hold, WARRIOR_ID) and hold.Stage == 60)
 	check("Advance stops at the frontier", select(2, Party.Advance(hold, WARRIOR_ID)) == "Locked")
 
+	-- characters: a new character does not inherit the other one's party progress (seen 2026-11-28: level 1 -> ~40)
+	do
+		local uid = 555
+		local hero = ProfileTemplate.New()
+		hero.Season.ClassId = "Warrior"
+		hero.Permanent.UnlockedClasses.Warrior = true
+		ProfileTemplate.GrantClassStarters(hero.Season, "Warrior")
+		hero.Season.HighestStage = 60
+		hero.Permanent.Slots = { { ClassId = "Warrior" }, { ClassId = "Mage" } }
+		hero.Permanent.ActiveSlot = 1
+		local solo = Party.NewOpen("chars", 2, uid, 1000, 1)
+		Party.RefreshSnapshot(solo, uid, "Ann", hero, 1000)
+		solo.Stage, solo.Frontier = 58, 60
+		solo.Pending[tostring(uid)] = { Gold = 5000, XP = 9000, Shards = 3, Fights = 40, Seconds = 3600, Stage = 58 }
+		check("Held slot comes from the saved snapshot's class", Party.HeldSlot(solo, uid, hero) == 1)
+		-- switch to a brand-new Mage in slot 2
+		local warriorSeason = hero.Season
+		local mage = ProfileTemplate.New()
+		mage.Permanent = hero.Permanent
+		mage.Season.ClassId = "Mage"
+		hero.Permanent.UnlockedClasses.Mage = true
+		ProfileTemplate.GrantClassStarters(mage.Season, "Mage")
+		mage.Permanent.ActiveSlot = 2
+		check("Switching characters is noticed", Party.SwitchCharacter(solo, uid, 1, 2, mage))
+		check("The new character starts the party at its own frontier", solo.Frontier == 1 and solo.Stage == 1)
+		local claim = Party.Claim(solo, uid, mage)
+		check("The new character is not paid the old one's stages", claim.CatchUp.Stages == 0 and mage.Season.Level == 1)
+		check("... nor its away fights", claim.Afk == nil and mage.Season.Currencies.Gold < 5000)
+		-- back to the Warrior: its away pay and its stage come back
+		check("Switching back is noticed", Party.SwitchCharacter(solo, uid, 2, 1, { Season = warriorSeason, Permanent = hero.Permanent }))
+		check("The old character's party stage comes back", solo.Frontier == 60 and solo.Stage == 58)
+		check("... and its away pay waits for it", solo.Pending[tostring(uid)] ~= nil and solo.Pending[tostring(uid)].Gold == 5000)
+		check("Same character again: nothing changes", not Party.SwitchCharacter(solo, uid, 1, 1, hero))
+	end
+
 	print(("PartyTests done: %d passed, %d failed"):format(passed, failed))
 end

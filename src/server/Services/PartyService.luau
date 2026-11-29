@@ -300,7 +300,12 @@ function attach(player, profile)
 	partyOf[userId] = partyId
 	local seasonId = SeasonClock.CurrentId()
 	local partnerOnline = partnerIsOnline(entry, userId)
+	local held = Party.HeldSlot(entry.Record, userId, profile) -- the character the party holds (before the snapshot refresh)
 	Party.OpenSession(entry.Record, seasonId, userId, nameOf(player, profile), profile, partnerOnline, now())
+	-- away fights above were the held character's; another character gets its own progress, not that one's
+	if Party.SwitchCharacter(entry.Record, userId, held, profile.Permanent.ActiveSlot, profile) then
+		print(("[PartyService] %s switched character %s -> %s"):format(player.Name, tostring(held), tostring(profile.Permanent.ActiveSlot)))
+	end
 	entry.Online[userId] = { Player = player, Profile = profile, Name = nameOf(player, profile) }
 
 	local claim = Party.Claim(entry.Record, userId, profile)

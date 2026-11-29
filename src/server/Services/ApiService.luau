@@ -1260,15 +1260,19 @@ function handlers.PlayCharacter(player, profile, slot)
 	if wasIn and before ~= slot and PartyService.OnlineCount(player) > 1 then
 		return false, "LeavePartyFirst"
 	end
+	local switching = wasIn and before ~= slot
+	if type(slot) ~= "number" or (profile.Permanent.Slots or {})[slot] == nil then
+		return false, "BadSlot"
+	end
+	if switching then
+		PartyService.OnPlayerLeaving(player) -- saves the ghost of the character being left, before its season is swapped out
+	end
 	local ok, reason = Characters.Select(profile, slot)
 	if not ok then
 		return false, reason
 	end
 	Characters.Enter(profile)
-	if not wasIn then
-		PartyService.OnPlayerReady(player, profile)
-	elseif before ~= slot then
-		PartyService.OnPlayerLeaving(player)
+	if not wasIn or switching then
 		PartyService.OnPlayerReady(player, profile)
 	end
 	ApiService.ApplyLook(player, profile)

@@ -182,6 +182,10 @@ function PartyCore.SaveProgress(deps, mine, managed)
 		old.Companions = mine.Companions
 		old.UltimateId = mine.UltimateId
 		old.Farm = mine.Farm
+		-- characters (Party.SwitchCharacter): which character each member plays, and the others' parked progress
+		old.Chars = mine.Chars
+		old.CharStash = mine.CharStash
+		old.CatchFloor = mine.CatchFloor
 		for _, userId in ipairs(old.Members) do
 			if managed[key(userId)] and mine.Snapshots[key(userId)] then
 				old.Snapshots[key(userId)] = mine.Snapshots[key(userId)]
