@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap">
 <style>
-/* Layout: a game panel. Top bar (level, points, auto-spend); a branching tree read top to bottom beside a detail card; your bonuses at the bottom. Single dark game look by choice. */
+/* Layout: four talent ideas behind tabs, one shared level slider. Each idea is a small working mock of the in-game panel plus a "what you end up with" card. Single dark game look by choice. */
 :root {
   color-scheme: dark;
   --bg: #121826;
@@ -13,11 +13,13 @@
   --fg: #e9edf7;
   --muted: #9aa5c0;
   --gold: #f5c451;
-  --crit: #ff6b6b;
-  --speed: #ffa94d;
-  --guard: #4fc3a1;
-  --aid: #b38cff;
-  --root: #f5c451;
+  --red: #ff6b6b;
+  --orange: #ffa94d;
+  --teal: #4fc3a1;
+  --violet: #b38cff;
+  --blue: #6cb6ff;
+  --good: #7ddc7d;
+  --bad: #ff8a8a;
   --lock: #4a5470;
   --display: "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif;
   --body: "Nunito", "Segoe UI", system-ui, sans-serif;
@@ -29,343 +31,345 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
   padding-block: 20px 40px;
 }
-.wrap { max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; }
-h1 { font-family: var(--display); font-weight: 400; font-size: 30px; margin: 0; letter-spacing: .5px; text-wrap: balance; }
-.sub { color: var(--muted); margin: 4px 0 0; max-width: 75ch; line-height: 1.5; }
-button { font: inherit; cursor: pointer; }
-.bar {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
-  display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center;
-}
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: 30px; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0; }
+h3 { font-family: var(--display); font-weight: 400; font-size: 17px; margin: 0 0 8px; }
+p { margin: 0; line-height: 1.5; }
+.sub { color: var(--muted); max-width: 75ch; margin-top: 4px; }
+button { font: inherit; cursor: pointer; color: var(--fg); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bar { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 .lvl { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; }
 .lvl label { font-weight: 800; white-space: nowrap; }
 .lvl input { flex: 1; min-width: 0; accent-color: var(--gold); }
 .lvl output { font-family: var(--display); font-size: 22px; color: var(--gold); width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
-.pts { display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
-.pts div { display: grid; }
-.pts b { font-family: var(--display); font-weight: 400; font-size: 22px; }
-.pts span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
-.pts .left b { color: var(--gold); }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.btn { background: var(--panel-2); color: var(--fg); border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; font-weight: 800; }
-.btn:hover { border-color: var(--gold); }
-.btn:disabled { opacity: .35; cursor: default; border-color: var(--line); }
-.btn.big { padding: 9px 16px; font-size: 16px; }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.note { flex-basis: 100%; color: var(--muted); font-size: 13px; }
-.note b { color: var(--fg); }
-
-.main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
-@media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
-.treebox { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; min-width: 0; }
-.tree { position: relative; margin: 0 auto; }
-.tree svg { position: absolute; inset: 0; overflow: visible; }
-.tree line { stroke: var(--lock); stroke-width: 3; stroke-linecap: round; }
-.tree line.open { stroke: var(--muted); }
-.tree line.lit { stroke: var(--c); stroke-width: 4; }
-.rowtag { position: absolute; left: 8px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--lock); }
-
-.node { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; width: 100px; background: none; border: 0; color: var(--fg); padding: 0; }
-.node .ring {
-  width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 26px;
-  background: var(--panel-2); border: 3px solid var(--lock); position: relative; transition: border-color .15s, box-shadow .15s, background .15s;
-}
-.node.mile .ring { border-radius: 12px; transform: rotate(45deg); width: 48px; height: 48px; }
-.node.mile .ring span { transform: rotate(-45deg); }
-.node.cap .ring { width: 70px; height: 70px; font-size: 34px; border-width: 4px; }
-.node .badge {
-  position: absolute; bottom: -6px; right: -10px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px;
-  font-size: 11px; font-weight: 800; padding: 1px 6px; font-variant-numeric: tabular-nums;
-}
-.node.mile .badge { transform: rotate(-45deg); bottom: -10px; right: -14px; }
-.node .label { font-size: 11.5px; font-weight: 800; line-height: 1.1; text-align: center; color: var(--muted); }
-.node.locked .ring { opacity: .45; }
-.node.open .ring { border-color: var(--muted); }
-.node.open .label, .node.has .label { color: var(--fg); }
-.node.has .ring { border-color: var(--c); }
-.node.full .ring { border-color: var(--c); background: color-mix(in srgb, var(--c) 28%, var(--panel-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); }
-.node.sel .ring { outline: 3px solid var(--fg); outline-offset: 3px; }
-.node.cap .label { color: var(--c); font-family: var(--display); font-weight: 400; font-size: 14px; }
-.node:hover .ring { border-color: var(--fg); }
-
-.detail { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
-.detail .top { display: flex; gap: 12px; align-items: center; }
-.detail .icon { font-size: 34px; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 14px; background: var(--panel-2); border: 2px solid var(--c); flex: none; }
-.detail h2 { font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0; color: var(--c); }
-.detail .kind { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
-.detail p { margin: 0; line-height: 1.45; }
-.detail .now b { color: var(--gold); }
-.detail .req { color: var(--muted); font-size: 13px; }
-.detail .req.bad { color: var(--crit); }
-.detail .ctrl { display: flex; gap: 8px; align-items: center; }
-.detail .ctrl .rk { flex: 1; text-align: center; font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
-.hint { color: var(--muted); font-size: 12px; }
-.toast { min-height: 18px; color: var(--gold); font-weight: 600; font-size: 13px; }
-
-.lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-@media (max-width: 900px) { .lower { grid-template-columns: 1fr; } }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
-.card h3 { font-family: var(--display); font-weight: 400; font-size: 18px; margin: 0 0 10px; }
-.bonus { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 16px; }
-.bonus div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding: 4px 0; font-variant-numeric: tabular-nums; }
-.bonus b { color: var(--gold); }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; font-weight: 800; text-align: left; display: grid; }
+.tab small { font-weight: 600; color: var(--muted); font-size: 11.5px; }
+.tab[aria-selected="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 14%, var(--panel-2)); }
+.idea { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+@media (max-width: 880px) { .idea { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.pitch { color: var(--muted); }
+.pitch b { color: var(--fg); }
+.side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.sum { display: grid; gap: 4px; }
+.sum div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding: 3px 0; font-variant-numeric: tabular-nums; }
+.sum b { color: var(--gold); }
+.sum .neg b { color: var(--bad); }
 .empty { color: var(--muted); }
-.big-list { display: grid; gap: 8px; }
-.big-item { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--panel-2); border-left: 4px solid var(--c); }
-.big-item .g { font-size: 22px; grid-row: span 2; }
-.big-item b { color: var(--c); }
-.big-item span { color: var(--fg); line-height: 1.35; }
-.big-item.cap { background: color-mix(in srgb, var(--c) 16%, var(--panel-2)); }
-.big-item.cap b::after { content: "  CAPSTONE"; font-size: 10px; letter-spacing: .1em; }
-.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 12px; align-items: center; }
-.legend i { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--muted); border-radius: 50%; vertical-align: -3px; margin-right: 5px; }
-.legend i.m { border-radius: 3px; transform: rotate(45deg); }
-.legend i.c { width: 18px; height: 18px; border-color: var(--gold); }
+.pros { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.pros b { color: var(--fg); }
+
+/* A: choice rows */
+.row { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.row .at { font-family: var(--display); font-size: 15px; color: var(--muted); display: grid; place-items: center; background: var(--panel-2); border-radius: 10px; text-align: center; line-height: 1.1; }
+.row.locked .at { color: var(--lock); }
+.opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .opts { grid-template-columns: 1fr; } }
+.opt { background: var(--panel-2); border: 2px solid var(--line); border-radius: 12px; padding: 9px 10px; text-align: left; display: grid; gap: 2px; min-width: 0; }
+.opt .t { font-weight: 800; }
+.opt .d { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.opt .g { font-size: 20px; }
+.opt.on { border-color: var(--c, var(--gold)); background: color-mix(in srgb, var(--c, var(--gold)) 16%, var(--panel-2)); }
+.opt.on .d { color: var(--fg); }
+.opt:disabled { opacity: .4; cursor: default; }
+.opt:not(:disabled):hover { border-color: var(--muted); }
+.opt.on:hover { border-color: var(--c, var(--gold)); }
+
+/* B: party gap */
+.seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.seat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 6px; }
+.seat small { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.seat select { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font: inherit; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border-radius: 99px; padding: 3px 10px; font-weight: 800; font-size: 12px; border: 1px solid var(--line); }
+.chip.miss { border-color: var(--bad); color: var(--bad); }
+.chip.ok { border-color: var(--good); color: var(--good); }
+.callings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .callings { grid-template-columns: 1fr; } }
+.calling { position: relative; }
+.flag { position: absolute; top: 8px; right: 8px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: var(--bg); background: var(--good); border-radius: 99px; padding: 2px 7px; }
+
+/* C: forked paths */
+.paths { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.path { background: var(--panel-2); border: 2px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.path.on { border-color: var(--c); }
+.path.shut { opacity: .45; }
+.path h3 { color: var(--c); margin: 0; }
+.path .commit { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-weight: 800; }
+.fork { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.fork .opt { padding: 6px 7px; }
+.fork .opt .t { font-size: 12.5px; }
+.fork .opt .d { font-size: 11.5px; }
+.forklabel { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.capst { border: 1px dashed var(--c); border-radius: 10px; padding: 7px 8px; font-size: 12.5px; }
+.capst b { color: var(--c); display: block; }
+
+/* D: oaths */
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.slot { border: 2px dashed var(--line); border-radius: 12px; padding: 10px; min-height: 64px; display: grid; gap: 2px; align-content: center; text-align: center; }
+.slot.full { border-style: solid; border-color: var(--gold); }
+.slot small { color: var(--muted); }
+.oaths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .oaths { grid-template-columns: 1fr; } }
+.up { color: var(--good); font-size: 12.5px; }
+.down { color: var(--bad); font-size: 12.5px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <div class="wrap">
   <header>
-    <h1>Talent Tree prototype</h1>
-    <p class="sub">Start at the top with Might or Vitality, max a talent to open the ones below it, and work your way down. Diamonds are bonus nodes with a strong effect. The big nodes at the bottom of each branch are capstones. Numbers are placeholders.</p>
+    <h1>Talent ideas: choose your path</h1>
+    <p class="sub">Four ways to make talents a real choice instead of a list you eventually fill. In each one you can never have everything, and switching is free so players can experiment. Try them with the tabs. Numbers are placeholders.</p>
   </header>
 
-  <section class="bar" aria-label="Level and points">
+  <section class="bar">
     <div class="lvl">
       <label for="level">Hero level</label>
-      <input id="level" type="range" min="1" max="120" value="90">
-      <output id="levelOut">90</output>
+      <input id="level" type="range" min="1" max="120" value="75">
+      <output id="levelOut">75</output>
     </div>
-    <div class="pts">
-      <div><b id="spent">0</b><span>Spent</span></div>
-      <div class="left"><b id="left">0</b><span>Points left</span></div>
-      <div><b id="caps">0</b><span>Capstones</span></div>
-    </div>
-    <div class="actions">
-      <button class="btn" data-auto="Damage" type="button">Auto: Damage</button>
-      <button class="btn" data-auto="Tank" type="button">Auto: Tank</button>
-      <button class="btn" data-auto="Healer" type="button">Auto: Healer</button>
-      <button class="btn" id="reset" type="button">Reset (free)</button>
-    </div>
-    <div class="note" id="budget"></div>
+    <div class="tabs" role="tablist" id="tabs"></div>
   </section>
 
-  <section class="main">
-    <div class="treebox"><div class="tree" id="tree"><svg id="edges" aria-hidden="true"></svg></div></div>
-    <aside class="detail" id="detail" aria-live="polite"></aside>
-  </section>
-
-  <div class="legend" aria-label="Legend">
-    <span><i></i>Talent: up to 5 ranks, 1 point each</span>
-    <span><i class="m"></i>Bonus node: 1 rank, 3 points</span>
-    <span><i class="c"></i>Capstone: 1 rank, 5 points</span>
-    <span>Max a talent to open what hangs below it. Nodes with two lines open from either one.</span>
-  </div>
-
-  <section class="lower">
-    <div class="card">
-      <h3>Bonus nodes and capstones</h3>
-      <div class="big-list" id="bigs"></div>
-    </div>
-    <div class="card">
-      <h3>Your bonuses</h3>
-      <div class="bonus" id="bonus"></div>
-    </div>
-  </section>
+  <section id="view"></section>
 </div>
 
 <script>
-// x = column (0..7), y = row (0..8). "from" = nodes above; maxing ANY of them opens this one.
-const C = { root: "var(--root)", crit: "var(--crit)", speed: "var(--speed)", guard: "var(--guard)", aid: "var(--aid)" };
-const N = [
-  // starting choices
-  { id: "Might", g: "🐂", n: "Might", x: 1.5, y: 0, c: C.root, per: 3, unit: "% Attack" },
-  { id: "Vitality", g: "💓", n: "Vitality", x: 5.5, y: 0, c: C.root, per: 3.5, unit: "% Health" },
-  // first split
-  { id: "Precision", g: "📐", n: "Precision", x: 0.5, y: 1, c: C.crit, from: ["Might"], per: 0.8, unit: "% Crit chance" },
-  { id: "Swiftness", g: "🐆", n: "Swiftness", x: 2.5, y: 1, c: C.speed, from: ["Might"], per: 1.8, unit: "% Attack speed" },
-  { id: "Bulwark", g: "🐢", n: "Bulwark", x: 4.5, y: 1, c: C.guard, from: ["Vitality"], per: 2.5, unit: "% Defense" },
-  { id: "Mending", g: "💊", n: "Mending", x: 6.5, y: 1, c: C.aid, from: ["Vitality"], per: 4, unit: "% Healing" },
-  { id: "Ferocity", g: "🐯", n: "Ferocity", x: 0.5, y: 2, c: C.crit, from: ["Precision"], per: 5, unit: "% Crit damage" },
-  { id: "Focus", g: "⏳", n: "Focus", x: 2.5, y: 2, c: C.speed, from: ["Swiftness"], per: 1.2, unit: "% faster cooldowns" },
-  { id: "Fortitude", g: "🏋", n: "Fortitude", x: 4.5, y: 2, c: C.guard, from: ["Bulwark"], per: -2, unit: "% Damage taken" },
-  { id: "PartySpirit", g: "🤝", n: "Party Spirit", x: 6.5, y: 2, c: C.aid, from: ["Mending"], per: 0.8, unit: "% Attack and Health for the whole party" },
-  // first bonus row
-  { id: "KeenEdge", g: "🗡", n: "Keen Edge", x: 0.5, y: 3, c: C.crit, from: ["Ferocity"], mile: true, text: "+6% Crit chance", fx: { "Crit chance %": 6 } },
-  { id: "Momentum", g: "💨", n: "Momentum", x: 2.5, y: 3, c: C.speed, from: ["Focus"], mile: true, text: "+12% Attack speed", fx: { "Attack speed %": 12 } },
-  { id: "IronHide", g: "🦏", n: "Iron Hide", x: 4.5, y: 3, c: C.guard, from: ["Fortitude"], mile: true, text: "+15% Defense and +10% Health", fx: { "Defense %": 15, "Health %": 10 } },
-  { id: "KindHeart", g: "💗", n: "Kind Heart", x: 6.5, y: 3, c: C.aid, from: ["PartySpirit"], mile: true, text: "+20% Healing and shields you give", fx: { "Healing %": 20, "Shield strength %": 20 } },
-  // cross links: open from either neighbour
-  { id: "Bloodlust", g: "🩸", n: "Bloodlust", x: 1.5, y: 4, c: C.crit, from: ["KeenEdge", "Momentum"], per: 1, unit: "% Lifesteal" },
-  { id: "Retaliate", g: "🦔", n: "Retaliate", x: 3.5, y: 4, c: C.guard, from: ["Momentum", "IronHide"], per: 1.5, unit: "% of damage taken hits back" },
-  { id: "Fortune", g: "🤑", n: "Fortune", x: 5.5, y: 4, c: C.aid, from: ["IronHide", "KindHeart"], per: 2, unit: "% gold and XP" },
-  // lower paths
-  { id: "Executioner", g: "🪓", n: "Executioner", x: 0.5, y: 5, c: C.crit, from: ["KeenEdge", "Bloodlust"], per: 3, unit: "% damage to enemies under 30% health" },
-  { id: "Brutality", g: "👊", n: "Brutality", x: 2.5, y: 5, c: C.speed, from: ["Momentum", "Bloodlust", "Retaliate"], per: 2, unit: "% Attack" },
-  { id: "IronWill", g: "🧱", n: "Iron Will", x: 4.5, y: 5, c: C.guard, from: ["IronHide", "Retaliate", "Fortune"], per: 1.5, unit: "% Crit resist" },
-  { id: "Warding", g: "🔰", n: "Warding", x: 6.5, y: 5, c: C.aid, from: ["KindHeart", "Fortune"], per: 3, unit: "% stronger shields you give" },
-  { id: "Onslaught", g: "⚒", n: "Onslaught", x: 0.5, y: 6, c: C.crit, from: ["Executioner"], per: 2.5, unit: "% Damage dealt" },
-  { id: "Flurry", g: "🌀", n: "Flurry", x: 2.5, y: 6, c: C.speed, from: ["Brutality"], per: 2, unit: "% Attack speed" },
-  { id: "SecondWind", g: "🌬", n: "Second Wind", x: 4.5, y: 6, c: C.guard, from: ["IronWill"], per: 2, unit: "% health healed when you drop under 30% (once a fight)" },
-  { id: "Sanctuary", g: "⛪", n: "Sanctuary", x: 6.5, y: 6, c: C.aid, from: ["Warding"], per: 1.5, unit: "% Defense for the whole party" },
-  // second bonus row
-  { id: "Lethal", g: "🎯", n: "Lethal", x: 0.5, y: 7, c: C.crit, from: ["Onslaught"], mile: true, text: "+30% Crit damage", fx: { "Crit damage %": 30 } },
-  { id: "Adrenaline", g: "⚡", n: "Adrenaline", x: 2.5, y: 7, c: C.speed, from: ["Flurry"], mile: true, text: "+10% Attack", fx: { "Attack %": 10 } },
-  { id: "StoneSkin", g: "🪨", n: "Stone Skin", x: 4.5, y: 7, c: C.guard, from: ["SecondWind"], mile: true, text: "-10% Damage taken", fx: { "Damage taken %": -10 } },
-  { id: "GuardianSpirit", g: "👼", n: "Guardian Spirit", x: 6.5, y: 7, c: C.aid, from: ["Sanctuary"], mile: true, text: "+10% Health for the whole party", fx: { "Party health %": 10 } },
-  // capstones
-  { id: "Deadeye", g: "🏹", n: "Deadeye", x: 0.5, y: 8, c: C.crit, from: ["Lethal"], cap: true, text: "+10% Crit chance and +50% Crit damage", fx: { "Crit chance %": 10, "Crit damage %": 50 } },
-  { id: "Frenzy", g: "🔥", n: "Frenzy", x: 2.5, y: 8, c: C.speed, from: ["Adrenaline"], cap: true, text: "+20% Attack speed and skills recharge 15% faster", fx: { "Attack speed %": 20, "Cooldowns %": 15 } },
-  { id: "Juggernaut", g: "🗿", n: "Juggernaut", x: 4.5, y: 8, c: C.guard, from: ["StoneSkin"], cap: true, text: "+30% Health and -15% Damage taken", fx: { "Health %": 30, "Damage taken %": -15 } },
-  { id: "Lifebinder", g: "🌳", n: "Lifebinder", x: 6.5, y: 8, c: C.aid, from: ["GuardianSpirit"], cap: true, text: "+25% Healing, and the whole party gets +10% Attack and Health", fx: { "Healing %": 25, "Party power %": 10 } },
-];
-const STAT = {
-  Might: "Attack %", Vitality: "Health %", Precision: "Crit chance %", Swiftness: "Attack speed %", Bulwark: "Defense %", Mending: "Healing %",
-  Ferocity: "Crit damage %", Focus: "Cooldowns %", Fortitude: "Damage taken %", PartySpirit: "Party power %", Bloodlust: "Lifesteal %",
-  Retaliate: "Thorns %", Fortune: "Gold and XP %", Executioner: "Execute damage %", Brutality: "Attack %", IronWill: "Crit resist %",
-  Warding: "Shield strength %", Onslaught: "Damage dealt %", Flurry: "Attack speed %", SecondWind: "Second Wind heal %", Sanctuary: "Party defense %",
-};
-const BY = {};
-N.forEach(n => { n.max = n.mile || n.cap ? 1 : 5; n.cost = n.cap ? 5 : n.mile ? 3 : 1; n.from = n.from || []; BY[n.id] = n; });
-const KIDS = {}; N.forEach(n => n.from.forEach(p => (KIDS[p] = KIDS[p] || []).push(n.id)));
-const TOTAL = N.reduce((s, n) => s + n.max * n.cost, 0);
-const BUILDS = {
-  Damage: ["Might","Precision","Ferocity","KeenEdge","Executioner","Onslaught","Lethal","Deadeye","Swiftness","Focus","Momentum","Brutality","Flurry","Adrenaline","Frenzy","Bloodlust","Vitality"],
-  Tank: ["Vitality","Bulwark","Fortitude","IronHide","IronWill","SecondWind","StoneSkin","Juggernaut","Retaliate","Mending","PartySpirit","KindHeart","Fortune","Might"],
-  Healer: ["Vitality","Mending","PartySpirit","KindHeart","Warding","Sanctuary","GuardianSpirit","Lifebinder","Bulwark","Fortitude","IronHide","Fortune","IronWill"],
-};
-
-let ranks = {};
-let sel = "Might";
 const $ = id => document.getElementById(id);
-const r = id => ranks[id] || 0;
-const points = () => +$("level").value - 1;
-const spent = () => N.reduce((s, n) => s + r(n.id) * n.cost, 0);
-const isOpen = n => n.from.length === 0 || n.from.some(p => r(p) >= BY[p].max);
-const fmt = v => (Math.round(v * 10) / 10).toString();
-const sign = v => (v > 0 ? "+" : "") + fmt(v);
+const lvl = () => +$("level").value;
+const IDEAS = [
+  { id: "rows", name: "A · Pick one per row", tag: "1 of 3, every 15 levels" },
+  { id: "gap", name: "B · Fill the party's gap", tag: "Callings that grow when the team lacks them" },
+  { id: "forks", name: "C · Commit to 2 paths", tag: "Forked choices inside each path" },
+  { id: "oaths", name: "D · Oaths", tag: "Big upsides with a price" },
+];
+let tab = "rows";
+try { tab = localStorage.getItem("ipq-talent-tab") || tab; } catch (e) {}
 
-function whyNotAdd(n) {
-  if (r(n.id) >= n.max) return "Maxed.";
-  if (!isOpen(n)) return "Max " + n.from.map(p => BY[p].n).join(" or ") + " first.";
-  if (points() - spent() < n.cost) return `Needs ${n.cost} point${n.cost > 1 ? "s" : ""}.`;
-  return null;
-}
-function whyNotRemove(n) {
-  if (!r(n.id)) return "No ranks to remove.";
-  ranks[n.id]--;
-  const stuck = (KIDS[n.id] || []).map(k => BY[k]).find(k => r(k.id) > 0 && !isOpen(k));
-  ranks[n.id]++;
-  return stuck ? `${stuck.n} below needs it maxed.` : null;
-}
-function say(m) { const t = document.querySelector(".toast"); if (t) t.textContent = m || ""; }
-function add(n) { const w = whyNotAdd(n); if (w) { render(); say(w); return false; } ranks[n.id] = r(n.id) + 1; render(); return true; }
-function remove(n) { const w = whyNotRemove(n); if (w) { render(); say(w); return; } ranks[n.id]--; render(); }
+/* ---------- A: one pick per row ---------- */
+const ROWS = [
+  { at: 10, o: [
+    { g: "🐂", t: "Brawler", d: "+15% Attack", fx: { "Attack %": 15 }, c: "var(--red)" },
+    { g: "💓", t: "Sturdy", d: "+20% Health", fx: { "Health %": 20 }, c: "var(--teal)" },
+    { g: "⏳", t: "Quick Study", d: "Skills recharge 10% faster", fx: { "Cooldowns %": 10 }, c: "var(--violet)" } ] },
+  { at: 25, o: [
+    { g: "📐", t: "Keen Eye", d: "+8% Crit chance", fx: { "Crit chance %": 8 }, c: "var(--red)" },
+    { g: "🐆", t: "Light Feet", d: "+12% Attack speed", fx: { "Attack speed %": 12 }, c: "var(--orange)" },
+    { g: "🐢", t: "Shell", d: "+20% Defense", fx: { "Defense %": 20 }, c: "var(--teal)" } ] },
+  { at: 40, o: [
+    { g: "🪓", t: "Finisher", d: "+30% damage to enemies under 30% health", fx: { "Execute damage %": 30 }, c: "var(--red)" },
+    { g: "🌀", t: "Cleave", d: "Basic attacks hit a second enemy for 40%", fx: { "Cleave %": 40 }, c: "var(--orange)" },
+    { g: "🎯", t: "Duelist", d: "+20% damage while fighting one enemy", fx: { "Single-target damage %": 20 }, c: "var(--blue)" } ] },
+  { at: 55, o: [
+    { g: "🩸", t: "Bloodthirst", d: "6% Lifesteal", fx: { "Lifesteal %": 6 }, c: "var(--red)" },
+    { g: "🌬", t: "Second Wind", d: "Once a fight, heal 30% when you drop under 30%", fx: { "Second Wind heal %": 30 }, c: "var(--teal)" },
+    { g: "🔰", t: "Bodyguard", d: "Take 15% of the damage aimed at the weakest ally", fx: { "Guard share %": 15 }, c: "var(--blue)" } ] },
+  { at: 70, o: [
+    { g: "🤝", t: "Rally", d: "+8% Attack for the whole party", fx: { "Party attack %": 8 }, c: "var(--violet)" },
+    { g: "👼", t: "Bulwark Aura", d: "-8% Damage taken for the whole party", fx: { "Party damage taken %": -8 }, c: "var(--teal)" },
+    { g: "🤑", t: "Treasure Nose", d: "+15% gold and XP", fx: { "Gold and XP %": 15 }, c: "var(--gold)" } ] },
+  { at: 85, o: [
+    { g: "⚒", t: "Overwhelm", d: "+15% Damage dealt", fx: { "Damage dealt %": 15 }, c: "var(--red)" },
+    { g: "🏋", t: "Unyielding", d: "-15% Damage taken", fx: { "Damage taken %": -15 }, c: "var(--teal)" },
+    { g: "💊", t: "Mender", d: "+30% Healing and shields you give", fx: { "Healing %": 30 }, c: "var(--violet)" } ] },
+  { at: 100, o: [
+    { g: "🏹", t: "Deadeye", d: "Crits deal +60% damage", fx: { "Crit damage %": 60 }, c: "var(--red)" },
+    { g: "🔥", t: "Frenzy", d: "+25% Attack speed for 8 s after a kill", fx: { "Frenzy attack speed %": 25 }, c: "var(--orange)" },
+    { g: "🗿", t: "Juggernaut", d: "+30% Health, you can't be crit", fx: { "Health %": 30 }, c: "var(--teal)" } ] },
+  { at: 115, o: [
+    { g: "⚡", t: "Ultimate Charge", d: "The party ultimate comes 20% sooner", fx: { "Ultimate charge %": 20 }, c: "var(--gold)" },
+    { g: "🌳", t: "Lifebinder", d: "Overhealing becomes a party shield", fx: { "Overheal to shield %": 100 }, c: "var(--violet)" },
+    { g: "🗡", t: "Assassin", d: "First hit on each enemy deals +100%", fx: { "Opening hit %": 100 }, c: "var(--red)" } ] },
+];
+let picksA = {};
 
-const CW = 108, RH = 104, PADX = 54, PADY = 60;
-const px = n => PADX + n.x * CW, py = n => PADY + n.y * RH;
+function viewRows() {
+  const left = `<div class="card">
+    <p class="pitch"><b>How it works:</b> every 15 levels a new row opens with 3 talents. You pick one, and only one. Ten minutes in you already have a build: a Rogue with Light Feet, Cleave and Frenzy plays nothing like one with Keen Eye, Duelist and Deadeye. Swap picks for free outside a fight.</p>
+    ${ROWS.map((row, i) => {
+      const locked = lvl() < row.at;
+      return `<div class="row ${locked ? "locked" : ""}"><div class="at">Lv<br>${row.at}</div><div class="opts">${row.o.map((o, j) =>
+        `<button type="button" class="opt ${picksA[i] === j ? "on" : ""}" style="--c:${o.c}" data-a="${i}:${j}" ${locked ? "disabled" : ""}><span class="g">${o.g}</span><span class="t">${o.t}</span><span class="d">${o.d}</span></button>`).join("")}</div></div>`;
+    }).join("")}</div>`;
+  const fx = {};
+  Object.entries(picksA).forEach(([i, j]) => { if (lvl() >= ROWS[i].at) addFx(fx, ROWS[i].o[j].fx); });
+  const right = sideCard(fx, `<p><b>Why it might work:</b> easy to read, every pick is a real trade, and the game can't hand you everything since there are 24 talents and you hold 8.</p>
+    <p><b>Risk:</b> 8 picks over 120 levels is slow early. Could open rows faster (5, 10, 20, 30...).</p>`);
+  return idea(left, right);
+}
+
+/* ---------- B: fill the gap ---------- */
+const CLASSES = { Warrior: "Tank", Cleric: "Healer", Mage: "Damage", Ranger: "Damage", Rogue: "Damage", Summoner: "Damage" };
+const NEEDS = {
+  Tank: c => c.Tank > 0, Healer: c => c.Healer > 0, Damage: c => c.Damage >= 2,
+  Control: (c, cls) => cls.includes("Mage") || cls.includes("Summoner"),
+};
+const CALLINGS = [
+  { id: "Vanguard", g: "🛡", covers: "Tank", c: "var(--teal)", base: "+15% Health and Defense", gap: "and enemies attack you first. If the party has no tank: +40% Health and Defense instead.", fx: { "Health %": 15, "Defense %": 15 }, gapFx: { "Health %": 40, "Defense %": 40, "Draws attacks": 1 } },
+  { id: "Medic", g: "💊", covers: "Healer", c: "var(--violet)", base: "+20% Healing", gap: "If the party has no healer: every 8 s you heal the weakest ally for 12% of their health.", fx: { "Healing %": 20 }, gapFx: { "Healing %": 20, "Field heal % (every 8 s)": 12 } },
+  { id: "Striker", g: "⚔", covers: "Damage", c: "var(--red)", base: "+12% Damage dealt", gap: "If the party has fewer than 2 damage heroes: +30% Damage dealt and +10% Crit chance.", fx: { "Damage dealt %": 12 }, gapFx: { "Damage dealt %": 30, "Crit chance %": 10 } },
+  { id: "Tactician", g: "🧭", covers: "Control", c: "var(--blue)", base: "+10% Attack speed", gap: "If the party has no Mage or Summoner: your hits slow enemies (-15% attack speed) and the ultimate comes 20% sooner.", fx: { "Attack speed %": 10 }, gapFx: { "Attack speed %": 10, "Enemy slow %": 15, "Ultimate charge %": 20 } },
+];
+let seats = ["Rogue", "Rogue", "Mage", "Ranger"];
+let calling = null;
+
+function viewGap() {
+  const counts = { Tank: 0, Healer: 0, Damage: 0 };
+  seats.forEach(s => counts[CLASSES[s]]++);
+  const missing = Object.keys(NEEDS).filter(k => !NEEDS[k](counts, seats));
+  const seatHtml = seats.map((s, i) => `<div class="seat"><small>${i === 0 ? "You" : "Teammate " + i}</small>
+    <select id="seat${i}" data-seat="${i}">${Object.keys(CLASSES).map(c => `<option ${c === s ? "selected" : ""}>${c}</option>`).join("")}</select>
+    <small>${CLASSES[s]}</small></div>`).join("");
+  const chips = Object.keys(NEEDS).map(k => `<span class="chip ${missing.includes(k) ? "miss" : "ok"}">${missing.includes(k) ? "Missing" : "Has"} ${k}</span>`).join("");
+  const left = `<div class="card">
+    <p class="pitch"><b>How it works:</b> on top of a small normal talent list, you pick one <b>Calling</b>. Each Calling covers a job: tank, healer, damage or control. It is decent on its own and much stronger when nobody in your party does that job. Solo players with companions, or a party of four Rogues, can patch the hole instead of being stuck.</p>
+    <h3>Your party</h3><div class="seats">${seatHtml}</div>
+    <div class="chips">${chips}</div>
+    <h3>Pick a Calling</h3>
+    <div class="callings">${CALLINGS.map(k => {
+      const gap = missing.includes(k.covers);
+      return `<button type="button" class="opt calling ${calling === k.id ? "on" : ""}" style="--c:${k.c}" data-call="${k.id}">
+        ${gap ? `<span class="flag">TEAM NEEDS THIS</span>` : ""}<span class="g">${k.g}</span><span class="t">${k.id}</span>
+        <span class="d">${k.base}. ${k.gap}</span></button>`;
+    }).join("")}</div></div>`;
+  const fx = {};
+  const k = CALLINGS.find(x => x.id === calling);
+  if (k) addFx(fx, missing.includes(k.covers) ? k.gapFx : k.fx);
+  const right = sideCard(fx, `<p><b>Why it might work:</b> it is the idea you raised: talents that supplement the team. It rewards reading your party, and it makes odd parties viable.</p>
+    <p><b>Risk:</b> the gap bonus must stay below a real tank or healer, or nobody plays Warrior or Cleric. Pairs well with idea A or C as the rest of the talents.</p>`);
+  return idea(left, right);
+}
+
+/* ---------- C: commit to 2 of 4 paths, forks inside ---------- */
+const PATHS = [
+  { id: "Blade", c: "var(--red)", steps: [
+    [{ t: "Sharpen", d: "+10% Attack" }, { t: "Precise", d: "+6% Crit chance" }],
+    [{ t: "Bleed", d: "Hits bleed 3% for 4 s" }, { t: "Pierce", d: "Ignore 20% Defense" }],
+    [{ t: "Execute", d: "+30% vs under 30% health" }, { t: "Opener", d: "+60% first hit" }],
+  ], cap: { t: "Blade Master", d: "Crits deal +50% damage" } },
+  { id: "Storm", c: "var(--orange)", steps: [
+    [{ t: "Quick", d: "+10% Attack speed" }, { t: "Focus", d: "Skills recharge 10% faster" }],
+    [{ t: "Cleave", d: "Basic attacks hit a 2nd enemy" }, { t: "Chain", d: "Skills bounce once at 50%" }],
+    [{ t: "Momentum", d: "+2% speed per hit, up to 20%" }, { t: "Echo", d: "10% chance to cast a skill twice" }],
+  ], cap: { t: "Tempest", d: "+25% Attack speed after each kill" } },
+  { id: "Bastion", c: "var(--teal)", steps: [
+    [{ t: "Thick Hide", d: "+15% Health" }, { t: "Plating", d: "+15% Defense" }],
+    [{ t: "Thorns", d: "Reflect 10% of damage" }, { t: "Steadfast", d: "Can't be crit" }],
+    [{ t: "Guardian", d: "Take 20% of ally damage" }, { t: "Last Stand", d: "Survive a killing blow once" }],
+  ], cap: { t: "Fortress", d: "-20% Damage taken for the party" } },
+  { id: "Grace", c: "var(--violet)", steps: [
+    [{ t: "Mending", d: "+15% Healing" }, { t: "Warding", d: "+20% shields you give" }],
+    [{ t: "Renew", d: "Heals leave a 5 s regen" }, { t: "Cleanse", d: "Heals remove a debuff" }],
+    [{ t: "Rally", d: "+8% party Attack" }, { t: "Kinship", d: "+20% bond XP" }],
+  ], cap: { t: "Lifebinder", d: "Overhealing becomes a party shield" } },
+];
+const PATH_LV = [15, 35, 60, 90]; // fork 1, fork 2, fork 3, capstone
+let chosen = [];
+let forks = {};
+
+function viewForks() {
+  const left = `<div class="card">
+    <p class="pitch"><b>How it works:</b> there are 4 paths and you <b>commit to 2</b>. The other 2 close. Inside each path, every step is a fork: pick one of two. The capstone at the bottom opens at level 90. Two Warriors can both be Blade + Bastion and still differ: Bleed or Pierce, Thorns or Steadfast.</p>
+    <div class="paths">${PATHS.map(p => {
+      const on = chosen.includes(p.id), shut = !on && chosen.length >= 2;
+      return `<div class="path ${on ? "on" : ""} ${shut ? "shut" : ""}" style="--c:${p.c}">
+        <h3>${p.id}</h3>
+        <button type="button" class="commit" data-path="${p.id}" ${shut ? "disabled" : ""}>${on ? "Leave path" : shut ? "Closed (2 chosen)" : "Commit"}</button>
+        ${p.steps.map((step, s) => `<div class="forklabel">Level ${PATH_LV[s]}</div><div class="fork">${step.map((o, j) =>
+          `<button type="button" class="opt ${forks[p.id + s] === j ? "on" : ""}" data-fork="${p.id}:${s}:${j}" ${!on || lvl() < PATH_LV[s] ? "disabled" : ""}><span class="t">${o.t}</span><span class="d">${o.d}</span></button>`).join("")}</div>`).join("")}
+        <div class="forklabel">Level ${PATH_LV[3]}</div>
+        <div class="capst" style="${on && lvl() >= PATH_LV[3] ? "" : "opacity:.5"}"><b>${p.cap.t}</b>${p.cap.d}</div>
+      </div>`;
+    }).join("")}</div></div>`;
+  const lines = [];
+  chosen.forEach(id => {
+    const p = PATHS.find(x => x.id === id);
+    p.steps.forEach((step, s) => { const j = forks[id + s]; if (j !== undefined && lvl() >= PATH_LV[s]) lines.push(step[j].t + ": " + step[j].d); });
+    if (lvl() >= PATH_LV[3]) lines.push(p.cap.t + ": " + p.cap.d);
+  });
+  const right = `<div class="card side"><h3>Your build</h3>
+    ${lines.length ? `<div class="sum">${lines.map(l => `<div><span>${l}</span></div>`).join("")}</div>` : `<p class="empty">Commit to a path to start.</p>`}
+    <div class="pros"><p><b>Why it might work:</b> two real decisions (which 2 paths, then each fork), and 2 capstones out of 4 means every build is missing something.</p>
+    <p><b>Risk:</b> more to explain on one screen. The auto-pick needs a sensible default per class.</p></div></div>`;
+  return idea(left, right);
+}
+
+/* ---------- D: oaths with a price ---------- */
+const OATHS = [
+  { g: "💥", t: "Glass Cannon", up: "+40% Damage dealt", down: "-25% Health" },
+  { g: "🐢", t: "Iron Vow", up: "-30% Damage taken", down: "-20% Attack speed" },
+  { g: "🩸", t: "Blood Pact", up: "10% Lifesteal", down: "Healing on you is 40% weaker" },
+  { g: "⏳", t: "Patience", up: "Skills hit 50% harder", down: "Skills recharge 25% slower" },
+  { g: "🤝", t: "Selfless", up: "+15% Attack for each ally", down: "You deal 30% less yourself" },
+  { g: "🎲", t: "Gambler", up: "+20% Crit chance, +40% Crit damage", down: "Non-crit hits deal 20% less" },
+  { g: "🌪", t: "Berserk", up: "+50% Attack below half health", down: "-20% Defense" },
+  { g: "🤑", t: "Greed", up: "+35% gold and XP", down: "-10% Attack and Health" },
+];
+const OATH_LV = [30, 60, 90];
+let oaths = [];
+
+function viewOaths() {
+  const open = OATH_LV.filter(l => lvl() >= l).length;
+  const left = `<div class="card">
+    <p class="pitch"><b>How it works:</b> keep your normal talents, but add <b>Oath slots</b> at levels 30, 60 and 90. Each Oath gives a big bonus with a price. You choose how risky your hero is. Works on its own or on top of idea A, B or C.</p>
+    <div class="slots">${OATH_LV.map((l, i) => {
+      const o = oaths[i] !== undefined && i < open ? OATHS[oaths[i]] : null;
+      return `<div class="slot ${o ? "full" : ""}">${o ? `<b>${o.g} ${o.t}</b><small>tap it below to remove</small>` : lvl() >= l ? `<small>Empty slot</small>` : `<small>Opens at level ${l}</small>`}</div>`;
+    }).join("")}</div>
+    <div class="oaths">${OATHS.map((o, i) => {
+      const on = oaths.includes(i);
+      return `<button type="button" class="opt ${on ? "on" : ""}" data-oath="${i}" ${!on && oaths.length >= open ? "disabled" : ""}>
+        <span class="t">${o.g} ${o.t}</span><span class="up">▲ ${o.up}</span><span class="down">▼ ${o.down}</span></button>`;
+    }).join("")}</div></div>`;
+  const lines = oaths.filter((_, i) => i < open).map(i => OATHS[i]);
+  const right = `<div class="card side"><h3>Your oaths</h3>
+    ${lines.length ? `<div class="sum">${lines.map(o => `<div><span>${o.g} ${o.t}</span></div><div><span class="up">▲ ${o.up}</span></div><div class="neg"><span class="down">▼ ${o.down}</span></div>`).join("")}</div>` : `<p class="empty">No oaths sworn yet.</p>`}
+    <div class="pros"><p><b>Why it might work:</b> the downsides make the choice personal: a Glass Cannon Mage behind a strong Warrior is a team decision.</p>
+    <p><b>Risk:</b> idle players may not read the downside. Show it in red on the hero card.</p></div></div>`;
+  return idea(left, right);
+}
+
+/* ---------- shared ---------- */
+function addFx(sum, fx) { Object.entries(fx).forEach(([k, v]) => sum[k] = (sum[k] || 0) + v); }
+function sideCard(fx, pros) {
+  const keys = Object.keys(fx);
+  return `<div class="card side"><h3>What you end up with</h3>
+    ${keys.length ? `<div class="sum">${keys.map(k => `<div class="${fx[k] < 0 && !/taken/i.test(k) ? "neg" : ""}"><span>${k}</span><b>${fx[k] > 0 ? "+" : ""}${fx[k]}</b></div>`).join("")}</div>` : `<p class="empty">Nothing picked yet.</p>`}
+    <div class="pros">${pros}</div></div>`;
+}
+function idea(left, right) { return `<div class="idea">${left}${right}</div>`; }
 
 function render() {
-  // level dropped below what is spent: take points back from the bottom up
-  while (spent() > points()) {
-    const low = N.filter(n => r(n.id) > 0).sort((a, b) => b.y - a.y)[0];
-    ranks[low.id]--;
-    N.forEach(k => { if (r(k.id) && !isOpen(k)) ranks[k.id] = 0; });
-  }
-  $("levelOut").textContent = $("level").value;
-  $("spent").textContent = spent();
-  $("left").textContent = points() - spent();
-  $("caps").textContent = N.filter(n => n.cap && r(n.id)).length + " / 4";
-  $("budget").innerHTML = `The tree costs <b>${TOTAL} points</b> in all. At level ${$("level").value} you have <b>${points()}</b>: enough for about ${Math.round(points() / TOTAL * 100)}% of it. One branch to its capstone costs 31 to 36 points, so level 90 reaches 2 capstones and level 120 reaches 3, never all 4.`;
-
-  const tree = $("tree");
-  const W = PADX * 2 + 7 * CW, H = PADY * 2 + 8 * RH;
-  tree.style.width = W + "px"; tree.style.height = H + "px";
-  tree.querySelectorAll(".node, .rowtag").forEach(e => e.remove());
-  const svg = $("edges"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
-  svg.innerHTML = "";
-  [["Start", 0], ["Bonus", 3], ["Bonus", 7], ["Capstone", 8]].forEach(([t, y]) => {
-    const tag = document.createElement("div"); tag.className = "rowtag"; tag.textContent = t; tag.style.top = (PADY + y * RH - 38) + "px"; tree.appendChild(tag);
-  });
-  N.forEach(n => n.from.forEach(p => {
-    const a = BY[p];
-    const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    l.setAttribute("x1", px(a)); l.setAttribute("y1", py(a)); l.setAttribute("x2", px(n)); l.setAttribute("y2", py(n));
-    const lit = r(a.id) >= a.max;
-    l.setAttribute("class", lit && r(n.id) ? "lit" : lit ? "open" : "");
-    l.style.setProperty("--c", n.c);
-    svg.appendChild(l);
-  }));
-  N.forEach(n => {
-    const b = document.createElement("button");
-    b.type = "button";
-    const have = r(n.id);
-    b.className = "node" + (n.mile ? " mile" : "") + (n.cap ? " cap" : "") + (isOpen(n) ? " open" : " locked") + (have ? " has" : "") + (have >= n.max ? " full" : "") + (sel === n.id ? " sel" : "");
-    b.style.left = px(n) + "px"; b.style.top = py(n) + "px"; b.style.setProperty("--c", n.c);
-    b.innerHTML = `<div class="ring"><span>${n.g}</span>${n.max > 1 ? `<em class="badge">${have}/${n.max}</em>` : have ? `<em class="badge">✓</em>` : ""}</div><div class="label">${n.n}</div>`;
-    b.setAttribute("aria-label", `${n.n}, ${have} of ${n.max}`);
-    b.onclick = () => { if (sel === n.id) add(n); else { sel = n.id; render(); } };
-    b.oncontextmenu = e => { e.preventDefault(); sel = n.id; remove(n); };
-    tree.appendChild(b);
-  });
-
-  // detail card
-  const n = BY[sel], have = r(n.id);
-  const kind = n.cap ? "Capstone · 5 points" : n.mile ? "Bonus node · 3 points" : `Talent · ${n.max} ranks, 1 point each`;
-  const now = n.mile || n.cap ? n.text : (have ? `<b>${sign(n.per * have)}${n.unit}</b> now` : `${sign(n.per)}${n.unit} per rank`);
-  const next = !(n.mile || n.cap) && have < n.max ? `<p class="req">Next rank: ${sign(n.per * (have + 1))}${n.unit}. Max: ${sign(n.per * n.max)}${n.unit}.</p>` : "";
-  const opensAfter = (KIDS[n.id] || []).map(k => BY[k].n);
-  const reqLine = n.from.length ? `<p class="req ${isOpen(n) ? "" : "bad"}">${isOpen(n) ? "Open" : "Locked"}: max ${n.from.map(p => BY[p].n).join(" or ")}.</p>` : `<p class="req">Starting talent, always open.</p>`;
-  const addWhy = whyNotAdd(n), remWhy = whyNotRemove(n);
-  $("detail").style.setProperty("--c", n.c);
-  $("detail").innerHTML = `
-    <div class="top"><div class="icon" aria-hidden="true">${n.g}</div><div><div class="kind">${kind}</div><h2>${n.n}</h2></div></div>
-    <p class="now">${now}</p>${next}${reqLine}
-    ${opensAfter.length ? `<p class="req">Maxing it opens: ${opensAfter.join(", ")}.</p>` : ""}
-    <div class="ctrl">
-      <button class="btn big" id="minus" type="button" ${remWhy ? "disabled" : ""} title="${remWhy || "Remove a rank"}">−</button>
-      <div class="rk">${have} / ${n.max}</div>
-      <button class="btn big" id="plus" type="button" ${addWhy ? "disabled" : ""} title="${addWhy || "Add a rank"}">+</button>
-    </div>
-    <div class="toast" role="status"></div>
-    <p class="hint">Click a node to see it, click it again to add a rank. Right-click removes one.</p>`;
-  $("plus").onclick = () => add(n);
-  $("minus").onclick = () => remove(n);
-  if (addWhy && addWhy !== "Maxed.") say(addWhy);
-
-  // bonus nodes and capstones
-  const bigs = N.filter(x => x.mile || x.cap);
-  const taken = bigs.filter(x => r(x.id));
-  $("bigs").innerHTML = taken.length ? taken.map(x => `<div class="big-item ${x.cap ? "cap" : ""}" style="--c:${x.c}"><span class="g">${x.g}</span><b>${x.n}</b><span>${x.text}</span></div>`).join("")
-    : `<p class="empty">None yet. Max the talent above a diamond to open it.</p>`;
-
-  // summed bonuses
-  const sum = {};
-  N.forEach(x => {
-    if (!r(x.id)) return;
-    if (x.fx) Object.entries(x.fx).forEach(([k, v]) => sum[k] = (sum[k] || 0) + v);
-    else sum[STAT[x.id]] = (sum[STAT[x.id]] || 0) + x.per * r(x.id);
-  });
-  const keys = Object.keys(sum);
-  $("bonus").innerHTML = keys.length ? keys.map(k => `<div><span>${k}</span><b>${sign(sum[k])}</b></div>`).join("") : `<p class="empty">No points spent yet.</p>`;
+  $("levelOut").textContent = lvl();
+  $("tabs").innerHTML = IDEAS.map(i => `<button type="button" role="tab" class="tab" aria-selected="${i.id === tab}" data-tab="${i.id}">${i.name}<small>${i.tag}</small></button>`).join("");
+  $("view").innerHTML = tab === "rows" ? viewRows() : tab === "gap" ? viewGap() : tab === "forks" ? viewForks() : viewOaths();
 }
 
-function autoSpend(role) {
-  ranks = {};
-  let moved = true;
-  while (moved) {
-    moved = false;
-    for (const id of BUILDS[role]) {
-      while (!whyNotAdd(BY[id])) { ranks[id] = r(id) + 1; moved = true; }
-    }
-  }
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; try { localStorage.setItem("ipq-talent-tab", tab); } catch (err) {} }
+  else if (b.dataset.a) { const [i, j] = b.dataset.a.split(":").map(Number); picksA[i] = picksA[i] === j ? undefined : j; }
+  else if (b.dataset.call) { calling = calling === b.dataset.call ? null : b.dataset.call; }
+  else if (b.dataset.path) { const id = b.dataset.path; chosen = chosen.includes(id) ? chosen.filter(x => x !== id) : [...chosen, id]; }
+  else if (b.dataset.fork) { const [id, s, j] = b.dataset.fork.split(":"); forks[id + s] = forks[id + s] === +j ? undefined : +j; }
+  else if (b.dataset.oath) { const i = +b.dataset.oath; oaths = oaths.includes(i) ? oaths.filter(x => x !== i) : [...oaths, i]; }
+  else return;
   render();
-  say(`Spent ${spent()} points with the ${role} build.`);
-}
-
+});
+document.addEventListener("change", e => {
+  if (e.target.dataset.seat !== undefined) { seats[+e.target.dataset.seat] = e.target.value; render(); }
+});
 $("level").addEventListener("input", render);
-$("reset").onclick = () => { ranks = {}; render(); say("All points returned."); };
-document.querySelectorAll("[data-auto]").forEach(b => b.onclick = () => { autoSpend(b.dataset.auto); });
-autoSpend("Damage");
-say("");
+
+// example picks so each idea opens filled in
+picksA = { 0: 0, 1: 1, 2: 1, 3: 0, 4: 0 };
+calling = "Medic";
+chosen = ["Blade", "Storm"]; forks = { Blade0: 1, Blade1: 0, Blade2: 0, Storm0: 0, Storm1: 0, Storm2: 0 };
+oaths = [0, 5];
+render();
 </script>
