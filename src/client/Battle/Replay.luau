@@ -51,6 +51,8 @@ local ELEMENT_COLORS = {
 	Physical = Color3.fromRGB(255, 255, 255),
 }
 
+local PET2_BACK, PET2_SIDE = 5.2, 1.8 -- a Beastmaster's second pet: behind and beside the first
+
 function Replay.new(scene)
 	return setmetatable({ Scene = scene, Heroes = {}, Enemies = {}, Minions = {}, Token = 0 }, Replay)
 end
@@ -252,6 +254,9 @@ function Replay:_layout()
 				if actor.Pet then
 					actor.Pet:Place(x - 3.5, z)
 				end
+				if actor.Pet2 then
+					actor.Pet2:Place(x - PET2_BACK, z + PET2_SIDE)
+				end
 			end
 		end
 	end
@@ -301,6 +306,18 @@ function Replay:_hero(entry, index)
 		hero.PetId = entry.PetId
 		hero.Pet:SetModel(Models.Pet(entry.PetId))
 	end
+	-- Beastmaster: the second pet fights too; it stands a little further back and to the side of the first
+	if hero.Pet2Id ~= entry.Pet2Id then
+		if hero.Pet2 then
+			hero.Pet2:Destroy()
+			hero.Pet2 = nil
+		end
+		hero.Pet2Id = entry.Pet2Id
+		if entry.Pet2Id then
+			hero.Pet2 = Actor.new(self.Scene, Models.Pet(entry.Pet2Id), { Name = "Pet", Facing = 1, MaxHealth = 1 })
+			hero.Pet2.Bar.Enabled = false
+		end
+	end
 	hero.MaxHealth = entry.MaxHealth
 	hero:ClearStatuses()
 	hero:SetHealth(entry.MaxHealth, true)
@@ -312,6 +329,9 @@ function Replay:_hero(entry, index)
 	self:_enlist(hero, "Party", entry.Row)
 	hero:Place(HERO_X[index] or HERO_X[#HERO_X], 0)
 	hero.Pet:Place((HERO_X[index] or -14) - 3.5, 0)
+	if hero.Pet2 then
+		hero.Pet2:Place((HERO_X[index] or -14) - PET2_BACK, PET2_SIDE)
+	end
 	return hero
 end
 
@@ -322,6 +342,9 @@ function Replay:_setWalking(on)
 		hero:SetWalking(on)
 		if hero.Pet then
 			hero.Pet:SetWalking(on)
+		end
+		if hero.Pet2 then
+			hero.Pet2:SetWalking(on)
 		end
 	end
 end
@@ -594,22 +617,23 @@ function Replay:_event(e)
 			end
 			local heroActor = self.Heroes[e.Source]
 			if def.Pet and heroActor and heroActor.Pet then
-				-- the pet itself darts in at the enemies and strikes
+				-- the pet itself darts in at the enemies and strikes (PetSlot 2: a Beastmaster's second pet)
+				local pet = if e.PetSlot == 2 and heroActor.Pet2 then heroActor.Pet2 else heroActor.Pet
 				local nearest
 				for _, enemy in pairs(self.Enemies) do
 					if nearest == nil or enemy.X < nearest.X then
 						nearest = enemy
 					end
 				end
-				heroActor.Pet:Attack("Lunge", if nearest then nearest.X else heroActor.X + 8)
-				flash(scene, heroActor.Pet:Pos() + Vector3.new(0, 1.5, 0), Color3.fromRGB(255, 240, 170), 2)
+				pet:Attack("Lunge", if nearest then nearest.X else heroActor.X + 8)
+				flash(scene, pet:Pos() + Vector3.new(0, 1.5, 0), Color3.fromRGB(255, 240, 170), 2)
 			elseif SkillEffects.HasStyle(e.Ability) then
 				local isHero = self.Heroes[e.Source] ~= nil or self.Minions[e.Source] ~= nil
 				safely(SkillEffects.Cast, scene, {
 					Ability = e.Ability, SourcePos = source:Pos(), SourceIsHero = isHero,
 					AllyPositions = positionsOf(if isHero then self.Heroes else self.Enemies),
 					EnemyPositions = positionsOf(if isHero then self.Enemies else self.Heroes),
-					PetPos = if isHero and source.Pet and tostring(e.Ability):sub(1, 4) == "Pet_" then source.Pet:Pos() else nil,
+					PetPos = if isHero and source.Pet and tostring(e.Ability):sub(1, 4) == "Pet_" then (if e.PetSlot == 2 and source.Pet2 then source.Pet2 else source.Pet):Pos() else nil,
 				})
 			else
 				flash(scene, source:Pos(), Color3.fromRGB(255, 230, 150), 3)
@@ -717,6 +741,9 @@ function Replay:Destroy()
 	self:_clearEnemies()
 	for _, hero in pairs(self.Heroes) do
 		hero.Pet:Destroy()
+		if hero.Pet2 then
+			hero.Pet2:Destroy()
+		end
 		hero:Destroy()
 	end
 	self.Formation = {}

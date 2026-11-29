@@ -38,7 +38,7 @@ local function bout(a, b, seed)
 	for _, pair in ipairs({ { party, a, false }, { foes, b, true } }) do
 		for _, entity in ipairs(pair[1]) do
 			table.insert(roster, {
-				Id = entity.Id, Name = entity.Name, Team = entity.Team, DefId = entity.DefId, PetId = entity.PetId,
+				Id = entity.Id, Name = entity.Name, Team = entity.Team, DefId = entity.DefId, PetId = entity.PetId, Pet2Id = entity.Pet2Id,
 				Look = lookOf(pair[2]), MaxHealth = entity.Stats.MaxHealth, Row = sim:RowOf(entity),
 				UserId = tonumber(entity.Id), Hero = if pair[3] then true else nil, Ghost = if pair[2].Profile then nil else true,
 			})

@@ -349,10 +349,17 @@ function Pets.Equip(profile, petId)
 end
 
 -- Second pet slot (VIP perk PetSlots): a support pet. Its stat bonuses count like the main pet's,
--- but only the main pet fights and uses its skill.
+-- but only the main pet fights and uses its skill. A Beastmaster (path of the active character) gets the slot
+-- without VIP and its second pet fights too (Pets.SecondFights; StatCalc adds its strike and skill).
 local Passes = require(script.Parent.Passes)
+function Pets.SecondFights(profile)
+	local season = profile.Season
+	local subclassId = season and season.Subclasses and season.Subclasses[season.ClassId]
+	return subclassId ~= nil and require(script.Parent.Subclasses).SecondPetFights(subclassId)
+end
+
 function Pets.HasSecondSlot(profile)
-	return (Passes.Perks(profile).PetSlots or 0) >= 1
+	return (Passes.Perks(profile).PetSlots or 0) >= 1 or Pets.SecondFights(profile)
 end
 
 function Pets.Second(profile)

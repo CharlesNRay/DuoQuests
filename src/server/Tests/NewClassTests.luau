@@ -171,6 +171,29 @@ return function(modulesOverride)
 	check("A Beastmaster's pet skill is stronger (more levels)", petSlot ~= nil and slotOf(plain, "Pet_Arcanix") ~= nil and petSlot.Level > slotOf(plain, "Pet_Arcanix").Level)
 	check("A Beastmaster with no pet just gets its own bonuses", petless.Stats.Attack > beastPetless.Stats.Attack)
 	check("The pet bonus on top of the path is larger than the path alone", plainSub.Stats.Attack > petless.Stats.Attack)
+	-- 2026-11-29: a Beastmaster's second pet fights too (its strike and skill, marked Pet2); other paths ignore it
+	local two = StatCalc.NewPartyMember("t", "T", "Ranger", 20, { PetId = "Arcanix", PetRank = 1, Pet2Id = "Foxling", Pet2Rank = 1, SubclassId = "Beastmaster" })
+	local notBeast = StatCalc.NewPartyMember("u", "U", "Ranger", 20, { PetId = "Arcanix", PetRank = 1, Pet2Id = "Foxling", Pet2Rank = 1, SubclassId = "Sharpshooter" })
+	local function pet2Slots(entity)
+		local n = 0
+		for _, slot in ipairs(entity.Abilities) do
+			if slot.Pet2 then
+				n += 1
+			end
+		end
+		return n
+	end
+	check("A Beastmaster's second pet fights (strike + skill)", pet2Slots(two) >= 1 and two.Pet2Id == "Foxling" and slotOf(two, "Pet_Foxling") ~= nil)
+	check("Other paths' second pet does not fight", pet2Slots(notBeast) == 0 and notBeast.Pet2Id == nil)
+	local strikes = { [1] = 0, [2] = 0 }
+	local duelSim = Simulation.new({ Party = { two }, Enemies = { StatCalc.NewEnemy("e", "TrainingDummy", 1) }, Seed = 7, MaxSeconds = 20 })
+	duelSim:Run()
+	for _, e in ipairs(duelSim.Events) do
+		if e.Type == "Cast" and tostring(e.Ability):sub(1, 10) == "Pet_Strike" then
+			strikes[e.PetSlot or 1] += 1
+		end
+	end
+	check("Both pets strike in a fight", strikes[1] > 0 and strikes[2] > 0)
 
 	-- picking a class at creation unlocks it ---------------------------------------------------------
 	for _, classId in ipairs(NEW) do

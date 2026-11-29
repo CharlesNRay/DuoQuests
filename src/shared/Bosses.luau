@@ -92,7 +92,7 @@ function Bosses.Challenge(members, cfg, frontier, seed, record, ultimateId)
 					maxHealth = math.max(1, math.floor(Bosses.DamageScale(frontier) * 3))
 				end
 				table.insert(roster, {
-					Id = entity.Id, Name = entity.Name, Team = entity.Team, DefId = entity.DefId, PetId = entity.PetId,
+					Id = entity.Id, Name = entity.Name, Team = entity.Team, DefId = entity.DefId, PetId = entity.PetId, Pet2Id = entity.Pet2Id,
 					Ghost = ghosts[entity.Id] or nil, Look = looks[entity.Id], MaxHealth = maxHealth, Row = sim:RowOf(entity),
 					UserId = if entity.Team == "Party" then tonumber(entity.Id) else nil,
 					TideCycle = entity.TideCycle and entity.TideCycle.Order, -- the season 2 Maelstrom's orbs (client TideLook)

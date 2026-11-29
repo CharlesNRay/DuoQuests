@@ -72,6 +72,7 @@ function StageRunner.NewParty(members)
 	local party = {}
 	for _, member in ipairs(members) do
 		local classId, level, loadout, slotLevels, passiveIds, passiveLevels, petId, petLevel, petRank, equipped, subclassId, extraMods
+		local pet2Id, pet2Rank
 		if member.Profile then
 			local season = member.Profile.Season
 			classId, level = season.ClassId, season.Level
@@ -79,6 +80,7 @@ function StageRunner.NewParty(members)
 			slotLevels = SkillProgress.SlotLevelsFor(season, loadout)
 			passiveIds, passiveLevels = season.PassiveLoadouts[classId], season.PassiveSlotLevels[classId]
 			petId, petLevel, petRank = Pets.Active(member.Profile)
+			pet2Id, _, pet2Rank = Pets.Second(member.Profile)
 			subclassId = season.Subclasses and season.Subclasses[classId] or nil
 			equipped = season.Equipment and season.Equipment.Equipped
 			extraMods = Consumables.Mods(member.Profile, os.time())
@@ -104,6 +106,7 @@ function StageRunner.NewParty(members)
 			slotLevels = if snapshot.SkillLevels then SkillProgress.WithBonus(SkillProgress.LevelsFor(loadout, snapshot.SkillLevels), snapshot.SlotBonus) else snapshot.SlotLevels
 			passiveIds, passiveLevels = snapshot.PassiveIds, snapshot.PassiveLevels
 			petId, petLevel, petRank = snapshot.PetId, snapshot.PetLevel, snapshot.PetRank
+			pet2Id, pet2Rank = snapshot.Pet2Id, snapshot.Pet2Rank
 			subclassId = snapshot.SubclassId
 			equipped = snapshot.Gear
 			extraMods = snapshot.CollectionMods
@@ -127,6 +130,8 @@ function StageRunner.NewParty(members)
 				PetId = petId,
 				PetLevel = petLevel,
 				PetRank = petRank,
+				Pet2Id = pet2Id,
+				Pet2Rank = pet2Rank,
 				Equipped = equipped,
 				SubclassId = subclassId,
 				ExtraMods = extraMods,
@@ -200,6 +205,7 @@ function StageRunner.Run(members, stage, seed, ultimate, record, setup)
 					Team = entity.Team,
 					DefId = entity.DefId,
 					PetId = entity.PetId,
+					Pet2Id = entity.Pet2Id,
 					Ghost = ghosts[entity.Id] or nil,
 					Look = looks[entity.Id],
 					MaxHealth = entity.Stats.MaxHealth,

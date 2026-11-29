@@ -104,14 +104,20 @@ local function wishAll(profile)
 		m.SkillProgress.Consume(profile, abilityId, "All")
 		local n = 0 while m.SkillProgress.RankUp(profile, abilityId) do n += 1 if n > 50 then error("skill rankup loop") end end
 	end
-	local best, bestScore = nil, -1
+	local best, bestScore, second, secondScore = nil, -1, nil, -1
 	for petId in pairs(if doPet then (profile.Permanent.Pets or {}) else {}) do
 		local n = 0 while m.Pets.RankUp(profile, petId) do n += 1 if n > 50 then error("pet rankup loop") end end
 		local def = m.PetConfig.Defs[petId]
 		local score = RARITY_SCORE[def.Rarity] * 10 * (def.Power or 1) + m.Pets.Rank(profile, petId)
-		if score > bestScore then best, bestScore = petId, score end
+		if score > bestScore then
+			second, secondScore = best, bestScore
+			best, bestScore = petId, score
+		elseif score > secondScore then
+			second, secondScore = petId, score
+		end
 	end
 	if best then m.Pets.Equip(profile, best) end
+	if second and m.Pets.HasSecondSlot(profile) then m.Pets.EquipSecond(profile, second) end -- Beastmaster (or VIP)
 end
 local function spend(profile, classId)
 	local sub = m.Subclasses.Current(profile, classId)

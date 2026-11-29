@@ -923,7 +923,10 @@ function Screens.Pets(container, state, call, extra)
 			end
 		end)
 		Kit.Hover(second, function()
-			return if vip then "Second pet slot: this pet's stat bonuses count too. Only your main pet fights." else "VIP: a second pet slot. Its stat bonuses count too (only your main pet fights)."
+			if state.Player.SecondPetFights then
+				return "Beastmaster: your second pet fights beside your main pet, and its stat bonuses count too."
+			end
+			return if vip then "Second pet slot: this pet's stat bonuses count too. Only your main pet fights (a Beastmaster's second pet fights too)." else "VIP: a second pet slot. Its stat bonuses count too (only your main pet fights). Beastmasters get the slot free."
 		end)
 	end
 	Kit.label({ Size = UDim2.new(1, -20, 0, 18), Position = UDim2.fromOffset(10, 70), Text = ("IP %s"):format(NumberFormat.Short(Power.Pet(pet.Id, pet.Level, pet.Rank))), TextSize = 14, Font = Enum.Font.GothamBold, Parent = detail })

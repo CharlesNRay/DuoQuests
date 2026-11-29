@@ -110,7 +110,7 @@ local function applyPassives(stats, classId, passiveIds, passiveLevels)
 	applyMods(stats, Passives.Resolve(classId, passiveIds, passiveLevels).Combat)
 end
 
--- options (all optional): AbilityIds, SlotLevels, PassiveIds, PassiveLevels, PetId, PetLevel,
+-- options (all optional): AbilityIds, SlotLevels, PassiveIds, PassiveLevels, PetId, PetLevel, Pet2Id, Pet2Rank (Beastmaster),
 -- Equipped (gear: { [slot] = item }), SubclassId, ExtraMods (list of { Stat, Mode, Value })
 function StatCalc.NewPartyMember(id, name, classId, level, options)
 	local class = Classes[classId]
@@ -140,6 +140,21 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 		applyMods(stats, options.ExtraMods) -- timed boosts from consumables
 	end
 
+	local abilities = StatCalc.WithPetSkill(StatCalc.ClassAbilities(classId, options.AbilityIds, options.SlotLevels), options.PetId, (options.PetRank or 1) + (if options.SubclassId then Subclasses.PetBoost(options.SubclassId).SkillLevels else 0))
+	-- Beastmaster: the second pet fights too (its own strike and skill; its stat bonuses already ride in ExtraMods)
+	local pet2Id = nil
+	if options.Pet2Id and options.Pet2Id ~= options.PetId and options.SubclassId and Subclasses.SecondPetFights(options.SubclassId) then
+		local before = #abilities
+		StatCalc.WithPetSkill(abilities, options.Pet2Id, (options.Pet2Rank or 1) + Subclasses.PetBoost(options.SubclassId).SkillLevels)
+		for i = before + 1, #abilities do
+			abilities[i].Pet2 = true -- Simulation tags its Cast events PetSlot 2 (Replay animates the second pet)
+			if abilities[i].Timer then
+				abilities[i].Timer += 0.75 -- the two strikes take turns instead of landing together
+			end
+		end
+		pet2Id = if #abilities > before then options.Pet2Id else nil
+	end
+
 	local entity = Entity.new({
 		Id = id,
 		Name = name,
@@ -149,8 +164,9 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 		DamageType = class.DamageType,
 		BasicAttack = class.BasicAttack,
 		Stats = stats,
-		Abilities = StatCalc.WithPetSkill(StatCalc.ClassAbilities(classId, options.AbilityIds, options.SlotLevels), options.PetId, (options.PetRank or 1) + (if options.SubclassId then Subclasses.PetBoost(options.SubclassId).SkillLevels else 0)),
+		Abilities = abilities,
 	})
+	entity.Pet2Id = pet2Id
 	-- season mechanic Tides: options.Attune = { [abilityId] = element }; only equipped skills count (Combat/TideMatch)
 	if options.Attune then
 		local attune, set = {}, {}

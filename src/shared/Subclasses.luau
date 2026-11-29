@@ -92,6 +92,16 @@ function Subclasses.PetBoost(subclassId)
 	return total
 end
 
+-- Beastmaster: the second pet slot is open (no VIP needed) and that pet fights beside the main one
+function Subclasses.SecondPetFights(subclassId)
+	for _, def in ipairs(Subclasses.Chain(subclassId)) do
+		if def.SecondPetFights then
+			return true
+		end
+	end
+	return false
+end
+
 function Subclasses.SkillIds(subclassId)
 	local ids = {}
 	for _, def in ipairs(Subclasses.Chain(subclassId)) do

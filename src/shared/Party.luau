@@ -246,6 +246,7 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 	end
 
 	local petId, petLevel, petRank = Pets.Active(profile)
+	local pet2Id, pet2Level, pet2Rank = Pets.Second(profile)
 	return {
 		UserId = userId,
 		Name = name,
@@ -254,6 +255,9 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 		PetId = petId,
 		PetLevel = petLevel,
 		PetRank = petRank,
+		Pet2Id = pet2Id, -- Beastmaster: the second pet fights too (StatCalc ignores it for other paths)
+		Pet2Level = pet2Level,
+		Pet2Rank = pet2Rank,
 		SubclassId = season.Subclasses and season.Subclasses[classId] or nil,
 		Gear = TableUtil.DeepCopy((season.Equipment and season.Equipment.Equipped) or {}),
 		CollectionMods = (function() -- the pet-collection bonus plus the VIP second pet's stats, so a ghost keeps both

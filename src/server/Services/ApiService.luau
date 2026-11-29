@@ -268,6 +268,7 @@ local function buildState(player)
 			ActivePet = (Pets.Active(profile)),
 			SecondPet = (Pets.Second(profile)), -- VIP second pet slot (nil when empty or not VIP)
 			HasSecondPetSlot = Pets.HasSecondSlot(profile),
+			SecondPetFights = Pets.SecondFights(profile), -- Beastmaster: the slot is free and that pet fights
 			SubclassId = Subclasses.Current(profile, classId),
 			SubclassChoices = subclassChoices(profile, classId),
 			SubclassUnlockLevel = (Subclasses.Choices(classId, Subclasses.Current(profile, classId))[1] or {}).UnlockLevel,

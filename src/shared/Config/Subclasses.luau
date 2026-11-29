@@ -147,6 +147,7 @@ return {
 				{ Stat = "DamageDealt", Mode = "Mul", Value = -0.35 }, -- was -0.500, then -0.42 (2026-11-26: lowest at L100)
 			},
 			PetBoost = { Stats = 1.25, SkillLevels = 8 }, -- was 0.75 / 4 (owner 2026-11-26)
+			SecondPetFights = true, -- owner 2026-11-29: a Beastmaster's second pet fights too (and the 2nd slot is free for them)
 			Skills = { "PackHowl", "Stampede", "NaturesBond" },
 		},
 		Assassin = {

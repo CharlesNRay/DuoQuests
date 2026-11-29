@@ -1131,7 +1131,7 @@ function Simulation:Cast(caster, slot)
 	end
 
 	slot.Uses = (slot.Uses or 0) + 1
-	self:_record({ Type = "Cast", Source = caster.Id, Ability = def.Id, Level = slot.Level })
+	self:_record({ Type = "Cast", Source = caster.Id, Ability = def.Id, Level = slot.Level, PetSlot = if slot.Pet2 then 2 else nil })
 	if caster.Team == "Party" and not slot.IsUltimate and not def.NoCharge then
 		self:AddUltimateCharge(Ultimates.ChargePerCast)
 	end
@@ -1288,8 +1288,7 @@ function Simulation:_tryPetStrike(caster)
 		if slot.Timer <= EPSILON then
 			local def = self.AbilityDefs[slot.Id]
 			if def and def.Pet and def.NoCharge and tostring(def.Id):sub(1, 10) == "Pet_Strike" then
-				self:Cast(caster, slot)
-				return
+				self:Cast(caster, slot) -- every ready strike (a Beastmaster has two pets)
 			end
 		end
 	end
