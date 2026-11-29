@@ -137,6 +137,7 @@ local mapPinKey = function(snapshot)
 	end
 	return table.concat(parts, ",")
 end
+local watchingSlot = nil -- the lot whose fight the battle view shows (set by watch below; declared early for applyWorld)
 local function applyWorld(snapshot)
 	local applyStart = os.clock()
 	lastWorld = snapshot
@@ -144,7 +145,9 @@ local function applyWorld(snapshot)
 	snapshot = StressTest.Merge(snapshot) -- Studio stress test: fake parties on the free lots (nil effect otherwise)
 	arenas:Apply(snapshot)
 	local mine = arenas:MySlot()
-	if mine then
+	-- keep the camera on your lot, unless you are watching someone else's fight (every world update used to pull the
+	-- battle view back to your own fight a few seconds after you started watching another party)
+	if mine and (watchingSlot == nil or watchingSlot == mine) then
 		BattleCamera.SetTarget(arenas:OriginOf(mine))
 	end
 	local taken = {}
@@ -1011,13 +1014,19 @@ push.OnClientEvent:Connect(function(kind, info)
 		end)
 	elseif kind == "ArenaFight" then
 		arenas:Play(info.Slot, info)
+		-- watching another party: the combat log and damage meter follow their fight (owner 2026-11-29)
+		if watchingSlot == info.Slot and info.Slot ~= arenas:MySlot() and BattleCamera.IsBattleView() then
+			liveLog:Play(info, 0.8)
+		end
 	elseif kind == "Fight" then
 		extra.LastFight = info
 		if current == "Log" then
 			redraw()
 		end
 		hud:OnFight(info)
-		liveLog:Play(info, 0.8)
+		if watchingSlot == nil or watchingSlot == info.Slot or not BattleCamera.IsBattleView() then
+			liveLog:Play(info, 0.8) -- (while you watch another party, the log shows theirs)
+		end
 		fighting = true
 		arenas:Play(info.Slot, info, function()
 			fighting = false
@@ -1074,7 +1083,6 @@ end)
 BattleCamera.Start()
 BattleCamera.SetBattleView(false) -- start walking around, not in the fixed battle view
 -- Camera: walk around, snap to your own battle, or watch someone else's.
-local watchingSlot = nil
 function stopWatching()
 	watchingSlot = nil
 	local mine = arenas:MySlot()
