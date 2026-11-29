@@ -51,3 +51,8 @@ name, season boss look, prize aura and a title.
   is a slightly harder push (wins ~47% vs ~53%), paid back by double gold there (~1.2x gold/h). Set real dates for both seasons before launch.
 - **Season 3: Relics.** The big build-variety season, once the base game balance is settled from real players.
 - Later: Mutations, Curses, Invasion.
+
+## Idea: roguelike talents (owner liked, 2026-11-29)
+A season mechanic: from level 30, every 10 levels the hero is offered 3 random talents for their class and keeps one
+(rerolls cost gold). The picks last the season only, so every season's build starts fresh. Sits on top of the class
+talent tree (the tree stays the permanent part of a character's power within the season).
