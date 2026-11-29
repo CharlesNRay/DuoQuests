@@ -90,7 +90,9 @@ function PetFollower.new(getPetIds)
 				local side = if index % 2 == 1 then 1 else -1
 				-- flyers keep further out to the side so they never hang between the camera and you
 				local out = if pet.Flies then 3.6 else 2.6
-				local anchor = root.CFrame * CFrame.new(side * out, -2.6, (if pet.Flies then 1.6 else 3.4) + math.floor((index - 1) / 2) * 2)
+				-- the second pet walks on your other side and a step further back, so two pets never share a spot
+				local back = (if pet.Flies then 1.6 else 3.4) + math.floor((index - 1) / 2) * 2 + (if index % 2 == 0 then 1.2 else 0)
+				local anchor = root.CFrame * CFrame.new(side * out, -2.6, back)
 				local target = Vector3.new(anchor.Position.X, anchor.Position.Y, anchor.Position.Z)
 				if pet.Pos == nil or (pet.Pos - target).Magnitude > 40 then
 					pet.Pos = target -- first frame, or you teleported

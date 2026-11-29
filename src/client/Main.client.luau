@@ -503,8 +503,15 @@ local function showSeason(keep)
 	open("Season", "Season Rewards", keep)
 end
 PetFollower.new(function()
-	local pet = state and state.Player and state.Player.ActivePet
-	return if pet then { pet } else {}
+	local p = state and state.Player
+	local ids = {}
+	if p and p.ActivePet then
+		table.insert(ids, p.ActivePet)
+	end
+	if p and p.SecondPet and p.SecondPet ~= p.ActivePet then
+		table.insert(ids, p.SecondPet) -- VIP second pet: walks on your other side (PetFollower)
+	end
+	return ids
 end)
 extra.OpenPanel = function(name, label)
 	open(name, label, true)
