@@ -1,0 +1,232 @@
+<title>Ranger Path Skills</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* Layout: path picker on top, the Ranger's skill pool split into Kept / Lost / New, a detail card beside it, then the plan for the other classes. Single dark game look by choice, matching the talent prototype. */
+:root {
+  color-scheme: dark;
+  --bg: #121826;
+  --panel: #1b2335;
+  --panel-2: #232d44;
+  --line: #34405e;
+  --fg: #e9edf7;
+  --muted: #9aa5c0;
+  --gold: #f5c451;
+  --ranger: #6ebe64;
+  --sharp: #6cb6ff;
+  --beast: #e08a4c;
+  --lost: #ff8a8a;
+  --display: "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 40px;
+}
+.wrap { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: 30px; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 20px; margin: 0; }
+h3 { font-family: var(--display); font-weight: 400; font-size: 16px; margin: 0; }
+p { margin: 0; line-height: 1.5; }
+.sub { color: var(--muted); max-width: 75ch; margin-top: 4px; }
+button { font: inherit; cursor: pointer; color: var(--fg); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 700px) { .paths { grid-template-columns: 1fr; } }
+.path { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; text-align: left; display: grid; gap: 4px; }
+.path b { font-family: var(--display); font-weight: 400; font-size: 19px; color: var(--c); }
+.path span { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.path[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--panel)); }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+@media (max-width: 880px) { .main { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.group { display: grid; gap: 8px; }
+.ghead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ghead small { color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.skill { background: var(--panel-2); border: 2px solid var(--line); border-radius: 12px; padding: 9px 10px; text-align: left; display: grid; grid-template-columns: auto 1fr; gap: 2px 9px; align-items: center; min-width: 0; position: relative; }
+.skill .ic { grid-row: span 2; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 21px; background: color-mix(in srgb, var(--c, var(--ranger)) 30%, var(--bg)); border: 1.5px solid var(--c, var(--ranger)); }
+.skill .n { font-weight: 800; line-height: 1.15; min-width: 0; }
+.skill .r { font-size: 11px; color: var(--muted); }
+.skill.lost { opacity: .5; }
+.skill.lost .n { text-decoration: line-through; text-decoration-color: var(--lost); }
+.skill.new::after { content: "NEW"; position: absolute; top: -7px; right: 8px; background: var(--gold); color: #1b1404; font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 1px 6px; border-radius: 99px; }
+.skill.sel { border-color: var(--fg); }
+.skill:hover { border-color: var(--muted); }
+.lostnote { color: var(--lost); font-size: 12.5px; }
+.detail { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.detail .top { display: flex; gap: 12px; align-items: center; }
+.detail .ic { width: 54px; height: 54px; border-radius: 14px; display: grid; place-items: center; font-size: 30px; flex: none; background: color-mix(in srgb, var(--c) 30%, var(--bg)); border: 2px solid var(--c); }
+.detail h2 { color: var(--c); }
+.tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.status { padding: 8px 10px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: var(--panel-2); }
+.status.lost { color: var(--lost); }
+.status.new { color: var(--gold); }
+.counts { display: flex; gap: 16px; flex-wrap: wrap; }
+.counts div { display: grid; }
+.counts b { font-family: var(--display); font-weight: 400; font-size: 22px; font-variant-numeric: tabular-nums; }
+.counts span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.tablebox { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 13px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
+td b { color: var(--gold); }
+.rules { margin: 0; padding-left: 18px; line-height: 1.6; color: var(--muted); }
+.rules b { color: var(--fg); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Ranger path skills</h1>
+    <p class="sub">At level 30 a Ranger picks a path. The path closes the skills that belong to the other style and opens a set of its own, so a Beastmaster plays like a pet commander and a Sharpshooter like a sniper. Pick a path to see what changes. Names and numbers are placeholders.</p>
+  </header>
+
+  <section class="paths" id="paths" aria-label="Pick a path"></section>
+
+  <section class="main">
+    <div class="card" id="pool"></div>
+    <aside class="card detail" id="detail" aria-live="polite"></aside>
+  </section>
+
+  <section class="card">
+    <h2>The same idea for every class</h2>
+    <p class="sub">Each class keeps a few shared basics. Skills that fit only one style close for the other path, and each path gets about 6 new skills of its own.</p>
+    <div class="tablebox">
+      <table>
+        <thead><tr><th>Class</th><th>Path</th><th>Closes</th><th>New skills lean into</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="2">Warrior</td><td>Berserker</td><td>Shield and taunt skills</td><td><b>Rage</b>: bleeding strikes, lifesteal, attacks that grow stronger as health drops</td></tr>
+          <tr><td>Guardian</td><td>Reckless strikes</td><td><b>Protection</b>: shields on allies, taunts, blocks, damage taken for others</td></tr>
+          <tr><td rowspan="2">Cleric</td><td>Priest</td><td>Holy damage skills</td><td><b>Healing</b>: heal over time, cleanses, revives, party shields</td></tr>
+          <tr><td>Templar</td><td>Big heals</td><td><b>Holy fighting</b>: smites, judgments, auras that heal while hitting</td></tr>
+          <tr><td rowspan="2">Mage</td><td>Pyromancer</td><td>Frost skills</td><td><b>Fire</b>: burns that stack, explosions, spreading flames</td></tr>
+          <tr><td>FrostWeaver</td><td>Fire skills</td><td><b>Frost</b>: chills, freezes, ice armour, shatter finishers</td></tr>
+          <tr><td rowspan="2">Ranger</td><td>Sharpshooter</td><td>Pet skills (Hunter's Mark)</td><td><b>Precision</b>: aimed shots, guaranteed crits, ricochets</td></tr>
+          <tr><td>Beastmaster</td><td>Bow skills</td><td><b>Pets</b>: commands, pet buffs, pet bleeds, a third beast</td></tr>
+          <tr><td rowspan="2">Rogue</td><td>Assassin</td><td>Parry and duel skills</td><td><b>Burst</b>: stealth, openers, executes, poisons</td></tr>
+          <tr><td>Duelist</td><td>Stealth openers</td><td><b>Dueling</b>: parries, ripostes, flurries on one target</td></tr>
+          <tr><td rowspan="2">Summoner</td><td>Necromancer</td><td>Spirit skills</td><td><b>Undead</b>: raise skeletons, curses, life drain</td></tr>
+          <tr><td>SpiritCaller</td><td>Undead skills</td><td><b>Spirits</b>: guardian spirits, party buffs, ancestral strikes</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="rules">
+      <li><b>Before level 30</b> every class skill is open, as today.</li>
+      <li><b>Closed skills</b> stay in your collection. They come back if you switch paths, so copies and ranks are never lost.</li>
+      <li><b>Path skills</b> come from the Skill Wish like other skills, only for heroes on that path, so wishes are never wasted on a closed skill.</li>
+      <li>A skill used by both paths (Snare, Evasion) stays open for both.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const COLOR = { Ranger: "var(--ranger)", Sharpshooter: "var(--sharp)", Beastmaster: "var(--beast)" };
+// Who: "Both" = shared, "Bow" = closes for Beastmaster, "Pet" = closes for Sharpshooter, or a path name = that path only
+const SKILLS = [
+  { id: "PowerShot", n: "Power Shot", g: "🏹", r: "Common", who: "Bow", d: "A hard-pulled arrow into one enemy. Adds a layer of Tracked.", cd: "6 s" },
+  { id: "Volley", n: "Volley", g: "🌧", r: "Common", who: "Bow", d: "Rains arrows on every enemy.", cd: "9 s" },
+  { id: "PiercingArrow", n: "Piercing Arrow", g: "🪡", r: "Rare", who: "Bow", d: "Armour-piercing shot for big single-target damage. Adds a layer of Tracked.", cd: "10 s" },
+  { id: "RapidFire", n: "Rapid Fire", g: "💨", r: "Epic", who: "Bow", d: "Looses arrows faster for a while; the target bleeds.", cd: "16 s" },
+  { id: "ExplosiveArrow", n: "Explosive Arrow", g: "💥", r: "Epic", who: "Bow", d: "Explodes among the enemies. Finisher: +25% per layer of Tracked.", cd: "14 s" },
+  { id: "Snare", n: "Snare", g: "🕸", r: "Rare", who: "Both", d: "Pins an enemy in a net: damage and much slower attacks.", cd: "12 s" },
+  { id: "Evasion", n: "Evasion", g: "🍃", r: "Rare", who: "Both", d: "Dodges aside: takes far less damage for a while and catches its breath.", cd: "18 s" },
+  { id: "HuntersMark", n: "Hunter's Mark", g: "📍", r: "Epic", who: "Pet", d: "Marks an enemy for the hunt: +20% damage taken, pets hit it 60% harder.", cd: "16 s" },
+  // Sharpshooter: today's three + new
+  { id: "DeadEye", n: "Dead Eye", g: "👁", r: "Epic", who: "Sharpshooter", d: "Locks on: crit chance and attack soar, the target is Tracked twice.", cd: "20 s" },
+  { id: "Headshot", n: "Headshot", g: "🎯", r: "Epic", who: "Sharpshooter", d: "One devastating shot on one enemy that stuns it.", cd: "18 s" },
+  { id: "Barrage", n: "Barrage", g: "🌠", r: "Rare", who: "Sharpshooter", d: "A storm of arrows on every enemy that pins them.", cd: "16 s" },
+  { id: "AimedShot", n: "Aimed Shot", g: "🔭", r: "Common", who: "Sharpshooter", isNew: true, d: "Takes a breath and fires: 250% damage, +15% for each layer of Tracked (keeps the layers).", cd: "8 s" },
+  { id: "CalledShot", n: "Called Shot", g: "📢", r: "Rare", who: "Sharpshooter", isNew: true, d: "Your next 2 skills are sure to crit.", cd: "20 s" },
+  { id: "TrickShot", n: "Trick Shot", g: "🪃", r: "Rare", who: "Sharpshooter", isNew: true, d: "An arrow that ricochets to 2 more enemies at 70% each.", cd: "10 s" },
+  { id: "Kneecap", n: "Kneecap", g: "🦵", r: "Rare", who: "Sharpshooter", isNew: true, d: "A low shot: the target bleeds and attacks 40% slower.", cd: "14 s" },
+  { id: "SnipersNest", n: "Sniper's Nest", g: "🗼", r: "Epic", who: "Sharpshooter", isNew: true, d: "Settles in for 10 s: +30% Attack and +15% crit damage, but no Evasion.", cd: "24 s" },
+  { id: "Quickdraw", n: "Quickdraw", g: "⚡", r: "Epic", who: "Sharpshooter", isNew: true, d: "Three fast shots at the weakest enemy. Finisher: +20% per layer of Tracked.", cd: "15 s" },
+  // Beastmaster: today's three + new
+  { id: "PackHowl", n: "Pack Howl", g: "🐺", r: "Epic", who: "Beastmaster", d: "A howl that emboldens the whole party.", cd: "22 s" },
+  { id: "Stampede", n: "Stampede", g: "🐗", r: "Rare", who: "Beastmaster", d: "The beasts stampede through every enemy and knock them down.", cd: "18 s" },
+  { id: "NaturesBond", n: "Nature's Bond", g: "🌿", r: "Rare", who: "Beastmaster", d: "The wild mends every ally.", cd: "20 s" },
+  { id: "SicEm", n: "Sic 'Em", g: "🐕", r: "Common", who: "Beastmaster", isNew: true, d: "Both pets strike the target at once for 150% each. Adds a layer of Savaged.", cd: "6 s" },
+  { id: "AlphaCall", n: "Alpha Call", g: "📯", r: "Rare", who: "Beastmaster", isNew: true, d: "Your pets attack 40% faster for 8 s.", cd: "18 s" },
+  { id: "FeralBond", n: "Feral Bond", g: "💞", r: "Rare", who: "Beastmaster", isNew: true, d: "For 8 s, 30% of your pets' damage heals you.", cd: "20 s" },
+  { id: "Rend", n: "Rend", g: "🩸", r: "Rare", who: "Beastmaster", isNew: true, d: "Your pets maul the target: a heavy bleed. Adds a layer of Savaged.", cd: "10 s" },
+  { id: "GuardianBeast", n: "Guardian Beast", g: "🐻", r: "Epic", who: "Beastmaster", isNew: true, d: "Your main pet guards the weakest ally and takes 25% of the damage aimed at them for 6 s.", cd: "20 s" },
+  { id: "PackTakedown", n: "Pack Takedown", g: "🐾", r: "Epic", who: "Beastmaster", isNew: true, d: "All your beasts pounce on one enemy. Finisher: +30% per layer of Savaged.", cd: "16 s" },
+  { id: "CallOfTheWild", n: "Call of the Wild", g: "🦁", r: "Epic", who: "Beastmaster", isNew: true, d: "A wild beast joins the fight for 15 s and fights like a third pet.", cd: "30 s" },
+];
+const PATHS = [
+  { id: "None", name: "No path yet", c: "var(--ranger)", text: "Levels 1 to 29. Every Ranger skill is open." },
+  { id: "Sharpshooter", name: "Sharpshooter", c: "var(--sharp)", text: "Keeps the bow skills, loses Hunter's Mark, gains 6 precision skills." },
+  { id: "Beastmaster", name: "Beastmaster", c: "var(--beast)", text: "Loses the 5 bow skills, keeps Snare, Evasion and Hunter's Mark, gains 7 pet skills." },
+];
+let path = "Beastmaster";
+let sel = "SicEm";
+const $ = id => document.getElementById(id);
+
+function stateOf(s) {
+  if (path === "None") {
+    if (s.who === "Sharpshooter" || s.who === "Beastmaster") return "hidden";
+    return "kept";
+  }
+  if (s.who === "Both") return "kept";
+  if (s.who === "Bow") return path === "Sharpshooter" ? "kept" : "lost";
+  if (s.who === "Pet") return path === "Beastmaster" ? "kept" : "lost";
+  if (s.who === path) return s.isNew ? "new" : "path";
+  return "hidden";
+}
+function colorOf(s) { return COLOR[s.who] || "var(--ranger)"; }
+
+function tile(s, st) {
+  return `<button type="button" class="skill ${st === "lost" ? "lost" : ""} ${st === "new" ? "new" : ""} ${sel === s.id ? "sel" : ""}" style="--c:${colorOf(s)}" data-id="${s.id}">
+    <span class="ic" aria-hidden="true">${s.g}</span><span class="n">${s.n}</span><span class="r">${s.r} · ${s.cd}</span></button>`;
+}
+
+function render() {
+  $("paths").innerHTML = PATHS.map(p => `<button type="button" class="path" style="--c:${p.c}" data-path="${p.id}" aria-pressed="${p.id === path}"><b>${p.name}</b><span>${p.text}</span></button>`).join("");
+  const by = { kept: [], path: [], new: [], lost: [] };
+  SKILLS.forEach(s => { const st = stateOf(s); if (by[st]) by[st].push(s); });
+  if (!SKILLS.some(s => s.id === sel && stateOf(s) !== "hidden")) sel = (by.new[0] || by.kept[0]).id;
+  const name = PATHS.find(p => p.id === path).name;
+  let html = `<div class="counts"><div><b>${by.kept.length + by.path.length + by.new.length}</b><span>Skills you can use</span></div>
+    <div><b>${by.new.length}</b><span>New with the path</span></div><div><b>${by.lost.length}</b><span>Closed</span></div></div>`;
+  html += group("Class skills you keep", by.kept, "kept", path === "None" ? "Open to every Ranger" : "Shared by both paths or fit this style");
+  if (path !== "None") {
+    html += group(`${name} skills`, by.path.concat(by.new), "path", `${by.path.length} today, ${by.new.length} new`);
+    html += group("Closed by this path", by.lost, "lost", path === "Beastmaster" ? "A Beastmaster fights through the pets, not the bow" : "Hunter's Mark is a pet skill now");
+  }
+  $("pool").innerHTML = html;
+  renderDetail();
+}
+function group(title, list, kind, note) {
+  if (!list.length) return "";
+  return `<div class="group"><div class="ghead"><h3>${title}</h3><small>${note}</small></div>
+    <div class="grid">${list.map(s => tile(s, stateOf(s))).join("")}</div></div>`;
+}
+function renderDetail() {
+  const s = SKILLS.find(x => x.id === sel);
+  const st = stateOf(s);
+  const owner = s.who === "Bow" ? "Ranger (bow)" : s.who === "Pet" ? "Ranger (pet)" : s.who === "Both" ? "Ranger (both paths)" : s.who;
+  const status = st === "lost" ? `<div class="status lost">Closed for ${path}s. It stays in your collection and comes back if you switch paths.</div>`
+    : st === "new" ? `<div class="status new">New skill, only for ${s.who}s.</div>`
+    : `<div class="status">You can equip this.</div>`;
+  $("detail").style.setProperty("--c", colorOf(s));
+  $("detail").innerHTML = `<div class="top"><div class="ic" aria-hidden="true">${s.g}</div><div><div class="tag">${owner}</div><h2>${s.n}</h2></div></div>
+    <p>${s.d}</p>
+    <dl class="facts"><dt>Rarity</dt><dd>${s.r}</dd><dt>Cooldown</dt><dd>${s.cd}</dd></dl>
+    ${status}
+    <p class="tag">Icons here are stand-ins until the image icons are in.</p>`;
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.path) { path = b.dataset.path; render(); }
+  else if (b.dataset.id) { sel = b.dataset.id; render(); }
+});
+render();
+</script>
