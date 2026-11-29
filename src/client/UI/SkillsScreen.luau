@@ -381,7 +381,22 @@ function SkillsScreen.Skills(container, state, call, extra)
 					call("ChooseSubclass", choice.Id)
 				end)
 				Kit.Hover(b, function()
-					return ("<b>%s</b>\n%s\n%s\n%s"):format(choice.Name, choice.Description, Kit.tint(choice.Summary, C.Dim), "New skills: " .. table.concat(choice.SkillNames, ", "))
+					-- the path split: what this path closes, and its own passives
+					local closes = {}
+					for id in pairs(Subclasses.Closed(choice.Id)) do
+						table.insert(closes, Abilities[id] and Abilities[id].DisplayName or id)
+					end
+					for id in pairs(Subclasses.ClosedPassives(choice.Id)) do
+						table.insert(closes, (PassiveCfg.Defs[id] and PassiveCfg.Defs[id].DisplayName or id) .. " (passive)")
+					end
+					table.sort(closes)
+					local passives = {}
+					for _, id in ipairs(Subclasses.PassiveIds(choice.Id)) do
+						table.insert(passives, PassiveCfg.Defs[id] and PassiveCfg.Defs[id].DisplayName or id)
+					end
+					return ("<b>%s</b>\n%s\n%s\nNew skills: %s\nNew passives: %s%s"):format(choice.Name, choice.Description, Kit.tint(choice.Summary, C.Dim),
+						table.concat(choice.SkillNames, ", "), table.concat(passives, ", "),
+						if #closes > 0 then "\n" .. Kit.tint("Closes: " .. table.concat(closes, ", "), Color3.fromRGB(255, 140, 140)) else "")
 				end)
 			end
 			poolY += 42
@@ -477,6 +492,41 @@ function SkillsScreen.Skills(container, state, call, extra)
 				extra.SkillSel = { Id = id }
 				redraw()
 			end)
+		end
+	end
+	-- the path split (2026-11-29): class skills and passives your path closes stay owned but cannot be used
+	if not isPartner and me.SubclassId then
+		local closedSkills = {}
+		for id in pairs(Subclasses.Closed(me.SubclassId)) do
+			if Abilities[id] and ownedSet[id] then
+				table.insert(closedSkills, id)
+			end
+		end
+		local closedPassives = {}
+		for id in pairs(Subclasses.ClosedPassives(me.SubclassId)) do
+			if PassiveCfg.Defs[id] then
+				table.insert(closedPassives, id)
+			end
+		end
+		table.sort(closedSkills)
+		table.sort(closedPassives)
+		if #closedSkills + #closedPassives > 0 then
+			section("CLOSED BY YOUR PATH")
+			local g = iconGrid()
+			for _, id in ipairs(closedSkills) do
+				local def = Abilities[id]
+				local tile = Icons.Skill(g, def, { Locked = true, GlyphMax = 34 })
+				Kit.Hover(tile, function()
+					return Tips.Skill(def, 1) .. "\n<i>Your path closes this skill. It stays in your collection.</i>"
+				end)
+			end
+			for _, id in ipairs(closedPassives) do
+				local pdef = PassiveCfg.Defs[id]
+				local tile = Icons.Passive(g, pdef, { Locked = true, GlyphMax = 34 })
+				Kit.Hover(tile, function()
+					return ("<b>%s</b>\n%s\n<i>Your path closes this passive.</i>"):format(pdef.DisplayName, pdef.Description)
+				end)
+			end
 		end
 	end
 	if not isPartner then

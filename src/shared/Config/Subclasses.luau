@@ -143,7 +143,7 @@ local Subclasses = {
 				{ Stat = "MaxHealth", Mode = "Mul", Value = -0.15 }, -- was -0.236 (2026-11-26 long fights)
 				{ Stat = "Defense", Mode = "Mul", Value = 0.2 },
 				{ Stat = "Attack", Mode = "Mul", Value = 0.15 },
-				{ Stat = "PetDamage", Mode = "Mul", Value = 2.0 }, -- the pet is the main damage dealer (was 1.2; owner 2026-11-26: pets a good bit stronger)
+				{ Stat = "PetDamage", Mode = "Mul", Value = 1.7 }, -- the pet is the main damage dealer (was 1.2; owner 2026-11-26: 2.0; 2026-11-29: 1.7 with two pets and pet skills, L100 frontier 179/141 in 78-109 h)
 				{ Stat = "DamageDealt", Mode = "Mul", Value = -0.35 }, -- was -0.500, then -0.42 (2026-11-26: lowest at L100)
 			},
 			PetBoost = { Stats = 1.25, SkillLevels = 8 }, -- was 0.75 / 4 (owner 2026-11-26)
