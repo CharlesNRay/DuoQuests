@@ -84,8 +84,8 @@ td b { color: var(--gold); }
 
 <div class="wrap">
   <header>
-    <h1>Ranger path skills</h1>
-    <p class="sub">At level 30 a Ranger picks a path. The path closes the skills that belong to the other style and opens a set of its own, so a Beastmaster plays like a pet commander and a Sharpshooter like a sniper. Pick a path to see what changes. Names and numbers are placeholders.</p>
+    <h1>Ranger path skills and passives</h1>
+    <p class="sub">At level 30 a Ranger picks a path. The path closes the skills and passives that belong to the other style and opens a set of its own, so a Beastmaster plays like a pet commander and a Sharpshooter like a sniper. Pick a path to see what changes. Names and numbers are placeholders.</p>
   </header>
 
   <section class="paths" id="paths" aria-label="Pick a path"></section>
@@ -97,7 +97,7 @@ td b { color: var(--gold); }
 
   <section class="card">
     <h2>The same idea for every class</h2>
-    <p class="sub">Each class keeps a few shared basics. Skills that fit only one style close for the other path, and each path gets about 6 new skills of its own.</p>
+    <p class="sub">Each class keeps a few shared basics. Skills and passives that fit only one style close for the other path. Each path gets about 6 new skills and 4 new passives. Utility passives (gold, XP, drops) stay open for both.</p>
     <div class="tablebox">
       <table>
         <thead><tr><th>Class</th><th>Path</th><th>Closes</th><th>New skills lean into</th></tr></thead>
@@ -121,7 +121,8 @@ td b { color: var(--gold); }
       <li><b>Before level 30</b> every class skill is open, as today.</li>
       <li><b>Closed skills</b> stay in your collection. They come back if you switch paths, so copies and ranks are never lost.</li>
       <li><b>Path skills</b> come from the Skill Wish like other skills, only for heroes on that path, so wishes are never wasted on a closed skill.</li>
-      <li>A skill used by both paths (Snare, Evasion) stays open for both.</li>
+      <li>A skill or passive that suits both paths (Snare, Evasion, Steady Aim) stays open for both.</li>
+      <li><b>Passives</b> follow the same rule: Fletching (bow damage) closes for Beastmasters, Beast Lore (pet bonuses) closes for Sharpshooters.</li>
     </ul>
   </section>
 </div>
@@ -159,11 +160,27 @@ const SKILLS = [
   { id: "GuardianBeast", n: "Guardian Beast", g: "🐻", r: "Epic", who: "Beastmaster", isNew: true, d: "Your main pet guards the weakest ally and takes 25% of the damage aimed at them for 6 s.", cd: "20 s" },
   { id: "PackTakedown", n: "Pack Takedown", g: "🐾", r: "Epic", who: "Beastmaster", isNew: true, d: "All your beasts pounce on one enemy. Finisher: +30% per layer of Savaged.", cd: "16 s" },
   { id: "CallOfTheWild", n: "Call of the Wild", g: "🦁", r: "Epic", who: "Beastmaster", isNew: true, d: "A wild beast joins the fight for 15 s and fights like a third pet.", cd: "30 s" },
+  // passives (pas: true): the same rule, closed for the other style
+  { pas: true, id: "SteadyAim", n: "Steady Aim", g: "🎯", r: "Passive", who: "Both", d: "Higher crit chance (your pets' hits use it too).", cd: "always on" },
+  { pas: true, id: "Fletching", n: "Fletching", g: "🪶", r: "Passive", who: "Bow", d: "Bow skills deal more damage.", cd: "always on" },
+  { pas: true, id: "Camouflage", n: "Camouflage", g: "🌲", r: "Passive", who: "Both", d: "Take less damage.", cd: "always on" },
+  { pas: true, id: "Scavenger", n: "Scavenger", g: "🧺", r: "Passive", who: "Both", d: "Enemies drop more gold.", cd: "always on" },
+  { pas: true, id: "Tracker", n: "Tracker", g: "🐕", r: "Passive", who: "Both", d: "Earn more experience.", cd: "always on" },
+  { pas: true, id: "KeenEye", n: "Keen Eye", g: "🔎", r: "Passive", who: "Both", d: "Better item rarity from drops.", cd: "always on" },
+  { pas: true, id: "BeastLore", n: "Beast Lore", g: "📖", r: "Passive", who: "Pet", d: "Your pet's stat bonuses are 10% stronger.", cd: "always on" },
+  { pas: true, id: "EagleEye", n: "Eagle Eye", g: "🦅", r: "Passive", who: "Sharpshooter", isNew: true, d: "+25% crit damage.", cd: "always on" },
+  { pas: true, id: "FirstBlood", n: "First Blood", g: "🩹", r: "Passive", who: "Sharpshooter", isNew: true, d: "Your first hit on each enemy deals +60%.", cd: "always on" },
+  { pas: true, id: "LongRange", n: "Long Range", g: "📏", r: "Passive", who: "Sharpshooter", isNew: true, d: "+15% damage to enemies in the back row.", cd: "always on" },
+  { pas: true, id: "Relentless", n: "Relentless", g: "🔁", r: "Passive", who: "Sharpshooter", isNew: true, d: "Tracked can stack 2 more layers.", cd: "always on" },
+  { pas: true, id: "PackLeader", n: "Pack Leader", g: "👑", r: "Passive", who: "Beastmaster", isNew: true, d: "+20% pet damage.", cd: "always on" },
+  { pas: true, id: "Bloodhound", n: "Bloodhound", g: "🐶", r: "Passive", who: "Beastmaster", isNew: true, d: "Pet strikes leave a short bleed.", cd: "always on" },
+  { pas: true, id: "SharedSpirit", n: "Shared Spirit", g: "🫂", r: "Passive", who: "Beastmaster", isNew: true, d: "5% of your pets' damage heals you.", cd: "always on" },
+  { pas: true, id: "WildInstinct", n: "Wild Instinct", g: "🌙", r: "Passive", who: "Beastmaster", isNew: true, d: "Pets strike 15% more often.", cd: "always on" },
 ];
 const PATHS = [
   { id: "None", name: "No path yet", c: "var(--ranger)", text: "Levels 1 to 29. Every Ranger skill is open." },
-  { id: "Sharpshooter", name: "Sharpshooter", c: "var(--sharp)", text: "Keeps the bow skills, loses Hunter's Mark, gains 6 precision skills." },
-  { id: "Beastmaster", name: "Beastmaster", c: "var(--beast)", text: "Loses the 5 bow skills, keeps Snare, Evasion and Hunter's Mark, gains 7 pet skills." },
+  { id: "Sharpshooter", name: "Sharpshooter", c: "var(--sharp)", text: "Keeps the bow skills, loses Hunter's Mark and Beast Lore, gains 6 precision skills and 4 passives." },
+  { id: "Beastmaster", name: "Beastmaster", c: "var(--beast)", text: "Loses the 5 bow skills and Fletching, keeps Snare, Evasion and Hunter's Mark, gains 7 pet skills and 4 pet passives." },
 ];
 let path = "Beastmaster";
 let sel = "SicEm";
@@ -184,26 +201,35 @@ function colorOf(s) { return COLOR[s.who] || "var(--ranger)"; }
 
 function tile(s, st) {
   return `<button type="button" class="skill ${st === "lost" ? "lost" : ""} ${st === "new" ? "new" : ""} ${sel === s.id ? "sel" : ""}" style="--c:${colorOf(s)}" data-id="${s.id}">
-    <span class="ic" aria-hidden="true">${s.g}</span><span class="n">${s.n}</span><span class="r">${s.r} · ${s.cd}</span></button>`;
+    <span class="ic" aria-hidden="true">${s.g}</span><span class="n">${s.n}</span><span class="r">${s.pas ? "Passive" : `${s.r} · ${s.cd}`}</span></button>`;
 }
 
 function render() {
   $("paths").innerHTML = PATHS.map(p => `<button type="button" class="path" style="--c:${p.c}" data-path="${p.id}" aria-pressed="${p.id === path}"><b>${p.name}</b><span>${p.text}</span></button>`).join("");
-  const by = { kept: [], path: [], new: [], lost: [] };
-  SKILLS.forEach(s => { const st = stateOf(s); if (by[st]) by[st].push(s); });
-  if (!SKILLS.some(s => s.id === sel && stateOf(s) !== "hidden")) sel = (by.new[0] || by.kept[0]).id;
+  const visible = SKILLS.filter(s => stateOf(s) !== "hidden");
+  if (!visible.some(s => s.id === sel)) sel = visible[0].id;
   const name = PATHS.find(p => p.id === path).name;
-  let html = `<div class="counts"><div><b>${by.kept.length + by.path.length + by.new.length}</b><span>Skills you can use</span></div>
-    <div><b>${by.new.length}</b><span>New with the path</span></div><div><b>${by.lost.length}</b><span>Closed</span></div></div>`;
-  html += group("Class skills you keep", by.kept, "kept", path === "None" ? "Open to every Ranger" : "Shared by both paths or fit this style");
-  if (path !== "None") {
-    html += group(`${name} skills`, by.path.concat(by.new), "path", `${by.path.length} today, ${by.new.length} new`);
-    html += group("Closed by this path", by.lost, "lost", path === "Beastmaster" ? "A Beastmaster fights through the pets, not the bow" : "Hunter's Mark is a pet skill now");
-  }
+  const count = st => SKILLS.filter(s => stateOf(s) === st).length;
+  const usable = visible.filter(s => stateOf(s) !== "lost").length;
+  let html = `<div class="counts"><div><b>${usable}</b><span>Skills + passives you can use</span></div>
+    <div><b>${count("new")}</b><span>New with the path</span></div><div><b>${count("lost")}</b><span>Closed</span></div></div>`;
+  [["Skills", false], ["Passives", true]].forEach(([label, pas]) => {
+    const by = { kept: [], path: [], new: [], lost: [] };
+    SKILLS.filter(s => !!s.pas === pas).forEach(s => { const st = stateOf(s); if (by[st]) by[st].push(s); });
+    const low = label.toLowerCase();
+    html += `<h2>${label}</h2>`;
+    html += group(`Class ${low} you keep`, by.kept, path === "None" ? "Open to every Ranger" : "Shared by both paths or fit this style");
+    if (path !== "None") {
+      html += group(`${name} ${low}`, by.path.concat(by.new), by.path.length ? `${by.path.length} today, ${by.new.length} new` : `${by.new.length} new`);
+      const why = pas ? (path === "Beastmaster" ? "Fletching only helps bow skills" : "Beast Lore only helps pets")
+        : (path === "Beastmaster" ? "A Beastmaster fights through the pets, not the bow" : "Hunter's Mark is a pet skill now");
+      html += group("Closed by this path", by.lost, why);
+    }
+  });
   $("pool").innerHTML = html;
   renderDetail();
 }
-function group(title, list, kind, note) {
+function group(title, list, note) {
   if (!list.length) return "";
   return `<div class="group"><div class="ghead"><h3>${title}</h3><small>${note}</small></div>
     <div class="grid">${list.map(s => tile(s, stateOf(s))).join("")}</div></div>`;
@@ -218,7 +244,7 @@ function renderDetail() {
   $("detail").style.setProperty("--c", colorOf(s));
   $("detail").innerHTML = `<div class="top"><div class="ic" aria-hidden="true">${s.g}</div><div><div class="tag">${owner}</div><h2>${s.n}</h2></div></div>
     <p>${s.d}</p>
-    <dl class="facts"><dt>Rarity</dt><dd>${s.r}</dd><dt>Cooldown</dt><dd>${s.cd}</dd></dl>
+    <dl class="facts">${s.pas ? `<dt>Type</dt><dd>Passive, always on</dd>` : `<dt>Rarity</dt><dd>${s.r}</dd><dt>Cooldown</dt><dd>${s.cd}</dd>`}</dl>
     ${status}
     <p class="tag">Icons here are stand-ins until the image icons are in.</p>`;
 }
