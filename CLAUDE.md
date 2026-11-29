@@ -145,6 +145,11 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   BackRowDamage, PetDamageTaken (Hunter's Mark -> Hunted); Damage effects with `PetHit` count as pet hits. Beastmaster:
   2nd pet slot free and that pet fights (PetSlot 2 events, `Replay` Pet2). Prototypes: `branding/mockups/path_skills.html`,
   `talent_tree.html`. Party: Find & invite tab + invite card (NOT seen). Expeditions are per character (`Season.Expedition`).
+- **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
+  1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
+  the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
+  nodes, a team-gap choice, a capstone choice. Prototype (Ranger only so far): `branding/mockups/talent_tree.html`.
+  NOT built in game yet; the owner keeps refining the Ranger prototype first.
 - **Studio check queued for tonight (owner 2026-11-28)**: an ultimate firing in a world boss fight (purple banner;
   `Bosses.Challenge` now takes the party ultimate), the one-at-a-time boss arena banner, the loss-hold auto retry after
   12 wins (party was holding on stage 25), the lowered flying pet, the pet no longer jittering when you walk up to it, the VIP second pet following on your other side. Then stop Play, clear StudioMute, Ctrl+S.
