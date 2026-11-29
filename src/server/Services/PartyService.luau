@@ -42,6 +42,7 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
@@ -677,43 +678,212 @@ function PartyService.GetTeammates(player)
 	return list
 end
 
--- Finding and inviting (owner 2026-11-29): the Party screen's "Find & invite" tab. Everything is about this server:
--- a friend on another server joins you from the Roblox friends list first.
+-- Finding and inviting (owner 2026-11-29): the Party screen's "Find & invite" tab, across every server.
+--   Party board  MemoryStore sorted map <Prefix>PartyBoard: every party with a free seat that has not turned listing off
+--                is published by the server hosting it (each minute); it stays BOARD_TTL after everyone went offline,
+--                so offline parties can be found and joined too (the joiner's server hosts it from then on).
+--   Invites      MemoryStore sorted map <Prefix>PartyInvites, key = invited user id: up to MAX_INVITES pending invites
+--                each, kept INVITE_TTL, so a friend who is offline finds it when they next play.
+-- Studio without MemoryStore access falls back to tables in this server.
+local MemoryStoreService = game:GetService("MemoryStoreService")
+local BOARD_TTL = 3 * 86400
+local INVITE_TTL = 7 * 86400
+local MAX_INVITES = 10
+local PUBLISH_SECONDS = 60
+local ONLINE_SECONDS = 150 -- a board entry newer than this belongs to a party someone is playing in right now
+
+local function newMap(name)
+	local ok, map = pcall(function()
+		return MemoryStoreService:GetSortedMap(STORE_PREFIX .. name)
+	end)
+	local memory = {}
+	local live = ok and map ~= nil
+	local wrap = {}
+	function wrap:Get(key)
+		if live then
+			local okGet, value = pcall(function()
+				return map:GetAsync(key)
+			end)
+			if okGet then
+				return value
+			end
+			live = false
+		end
+		return memory[key]
+	end
+	function wrap:Set(key, value, ttl)
+		memory[key] = value
+		if live then
+			local okSet = pcall(function()
+				map:SetAsync(key, value, ttl)
+			end)
+			live = okSet
+		end
+	end
+	function wrap:Remove(key)
+		memory[key] = nil
+		if live then
+			pcall(function()
+				map:RemoveAsync(key)
+			end)
+		end
+	end
+	function wrap:Update(key, fn, ttl)
+		if live then
+			local okUpdate = pcall(function()
+				map:UpdateAsync(key, fn, ttl)
+			end)
+			if okUpdate then
+				return
+			end
+			live = false
+		end
+		memory[key] = fn(memory[key])
+	end
+	function wrap:All(limit)
+		if live then
+			local okRange, items = pcall(function()
+				return map:GetRangeAsync(Enum.SortDirection.Ascending, limit)
+			end)
+			if okRange then
+				return items
+			end
+			live = false
+		end
+		local items = {}
+		for key, value in pairs(memory) do
+			table.insert(items, { key = key, value = value })
+		end
+		return items
+	end
+	return wrap
+end
+local boardMap, inviteMap = nil, nil
+local function maps()
+	if boardMap == nil then
+		boardMap, inviteMap = newMap("PartyBoard"), newMap("PartyInvites")
+	end
+	return boardMap, inviteMap
+end
+
+local Classes = require(Shared.Config.Classes)
+local function roleOf(classId)
+	local def = Classes[classId]
+	return def and def.Role or "Damage"
+end
+
 local function memberSummary(entry, userId)
 	local snapshot = entry.Record.Snapshots and entry.Record.Snapshots[tostring(userId)]
 	local online = entry.Online[userId]
 	local season = online and online.Profile and online.Profile.Season
+	local classId = (season and season.ClassId) or (snapshot and snapshot.ClassId) or "Warrior"
 	return {
 		Name = (snapshot and snapshot.Name) or tostring(userId),
-		ClassId = (season and season.ClassId) or (snapshot and snapshot.ClassId) or "Warrior",
+		ClassId = classId,
+		Role = roleOf(classId),
 		Level = (season and season.Level) or (snapshot and snapshot.Level) or 1,
 		Online = online ~= nil,
 	}
 end
 
--- Listed in "Find a party": the party lets anyone on this server join without an invite (memory only, per server)
+local function boardEntry(partyId, entry)
+	local members = {}
+	for _, memberId in ipairs(entry.Record.Members) do
+		table.insert(members, memberSummary(entry, memberId))
+	end
+	return { PartyId = partyId, Members = members, Frontier = entry.Record.Frontier or 1, At = os.time() }
+end
+
+-- a party is listed unless its members turned it off (Unlisted, kept in this server's memory)
+local function isListed(entry)
+	return not entry.Unlisted and not entry.Dead and Party.IsOpen(entry.Record)
+end
+
+-- runs each minute (PartyService.Init): publish this server's open parties, take full or unlisted ones down
+local publishedAt = {} -- [partyId] = os.clock() of the last publish
+local function publishBoard()
+	local board = maps()
+	for partyId, entry in pairs(hosted) do
+		if isListed(entry) and next(entry.Online) ~= nil then
+			if os.clock() - (publishedAt[partyId] or -math.huge) >= PUBLISH_SECONDS - 1 then
+				board:Set(partyId, boardEntry(partyId, entry), BOARD_TTL)
+				publishedAt[partyId] = os.clock()
+			end
+		elseif publishedAt[partyId] then
+			board:Remove(partyId)
+			publishedAt[partyId] = nil
+		end
+	end
+end
+
 function PartyService.SetListed(player, on)
 	local entry = entryFor(player)
 	if not entry then
 		return false, "NoParty"
 	end
-	entry.Listed = on == true or nil
+	entry.Unlisted = if on then nil else true
+	local partyId = partyOf[player.UserId]
+	if on and isListed(entry) then
+		maps():Set(partyId, boardEntry(partyId, entry), BOARD_TTL)
+		publishedAt[partyId] = os.clock()
+	else
+		maps():Remove(partyId)
+		publishedAt[partyId] = nil
+	end
 	return true
 end
 
-function PartyService.Social(player)
+-- your Roblox friends (cached a few minutes): the ones you can invite even while they are offline
+local friendCache = {} -- [userId] = { At, List }
+local function friendsOf(player)
+	local cached = friendCache[player.UserId]
+	if cached and os.clock() - cached.At < 300 then
+		return cached.List
+	end
+	local list = {}
+	pcall(function()
+		local pages = Players:GetFriendsAsync(player.UserId)
+		for _ = 1, 4 do
+			for _, item in ipairs(pages:GetCurrentPage()) do
+				table.insert(list, { UserId = item.Id, Name = item.DisplayName or item.Username })
+			end
+			if pages.IsFinished then
+				break
+			end
+			pages:AdvanceToNextPageAsync()
+		end
+	end)
+	friendCache[player.UserId] = { At = os.clock(), List = list }
+	return list
+end
+
+local function invitesFor(userId)
+	local _, invites = maps()
+	local list = invites:Get(tostring(userId))
+	return if type(list) == "table" then list else {}
+end
+
+local boardCache = { At = -math.huge, Items = {} }
+function PartyService.Social(player, extraLists)
 	local mine = entryFor(player)
 	local myPartyId = partyOf[player.UserId]
 	local result = {
-		Listed = mine ~= nil and mine.Listed == true,
+		Listed = mine ~= nil and isListed(mine),
 		Size = mine and #mine.Record.Members or 1,
 		Open = mine ~= nil and Party.IsOpen(mine.Record),
 		Players = {},
 		Parties = {},
+		Friends = {},
+		Guild = (extraLists and extraLists.Guild) or {},
+		Invites = invitesFor(player.UserId),
+		Now = os.time(),
+		OnlineSeconds = ONLINE_SECONDS,
 	}
+	local here = {}
 	for partyId, entry in pairs(hosted) do
 		if not entry.Dead and next(entry.Online) ~= nil then
 			for userId in pairs(entry.Online) do
+				here[userId] = true
 				if userId ~= player.UserId then
 					local info = memberSummary(entry, userId)
 					info.UserId = userId
@@ -722,37 +892,56 @@ function PartyService.Social(player)
 					table.insert(result.Players, info)
 				end
 			end
-			if partyId ~= myPartyId and entry.Listed and Party.IsOpen(entry.Record) then
-				local members = {}
-				for _, memberId in ipairs(entry.Record.Members) do
-					table.insert(members, memberSummary(entry, memberId))
-				end
-				table.insert(result.Parties, { PartyId = partyId, Members = members, Frontier = entry.Record.Frontier or 1 })
+		end
+	end
+	-- the board (every server), read at most every 20 s by this server
+	if os.clock() - boardCache.At > 20 then
+		boardCache = { At = os.clock(), Items = maps():All(200) }
+	end
+	for _, item in ipairs(boardCache.Items) do
+		local value = item.value
+		if type(value) == "table" and item.key ~= myPartyId and #(value.Members or {}) < Party.MAX_MEMBERS then
+			local local_ = hosted[item.key]
+			if local_ == nil or isListed(local_) then
+				table.insert(result.Parties, value)
 			end
 		end
+	end
+	for _, friend in ipairs(friendsOf(player)) do
+		friend.Here = here[friend.UserId] == true
+		table.insert(result.Friends, friend)
 	end
 	table.sort(result.Players, function(a, b)
 		return a.Name < b.Name
 	end)
-	table.sort(result.Parties, function(a, b)
-		return (a.Frontier or 0) > (b.Frontier or 0)
-	end)
 	return true, result
 end
 
--- Join a party from the list (it must still be listed and have a seat) or the party of the player who invited you
-local function joinHosted(player, partyId)
-	local entry = hosted[partyId]
-	if not entry or entry.Dead or next(entry.Online) == nil then
-		return false, "NoParty"
+-- Join any party by id (from the board or an invite): hosted here or not, online or offline. The joiner's party must be
+-- solo (PartyCore refuses otherwise); when the party is hosted on another server, attach() teleports the joiner there.
+function PartyService.JoinPartyId(player, partyId)
+	if type(partyId) ~= "string" then
+		return false, "BadArgs"
 	end
 	if partyOf[player.UserId] == partyId then
 		return false, "OwnParty"
 	end
-	if not Party.IsOpen(entry.Record) then
+	local entry = hosted[partyId]
+	local record
+	if entry and not entry.Dead then
+		record = entry.Record
+	else
+		local ok, stored = PartyCore.Get(deps, partyId)
+		if not ok then
+			maps():Remove(partyId) -- gone: take it off the board
+			return false, stored
+		end
+		record = stored
+	end
+	if not Party.IsOpen(record) then
 		return false, "PartyFull"
 	end
-	local ok, code = PartyCore.CreateCode(deps, partyId, entry.Record.Members[1])
+	local ok, code = PartyCore.CreateCode(deps, partyId, record.Members[1])
 	if not ok then
 		return false, code
 	end
@@ -761,18 +950,84 @@ end
 
 function PartyService.JoinListed(player, partyId)
 	local entry = hosted[partyId]
-	if not entry or not entry.Listed then
+	if entry and not isListed(entry) then
 		return false, "NotListed"
 	end
-	return joinHosted(player, partyId)
+	return PartyService.JoinPartyId(player, partyId)
 end
 
-function PartyService.JoinPlayersParty(player, inviter)
-	local partyId = partyOf[inviter.UserId]
-	if not partyId then
+-- An invite to anyone (online here, elsewhere or offline). Kept until answered or INVITE_TTL.
+function PartyService.Invite(player, targetUserId, fromProfile)
+	local partyId = partyOf[player.UserId]
+	local entry = partyId and hosted[partyId]
+	if not entry then
 		return false, "NoParty"
 	end
-	return joinHosted(player, partyId)
+	if not Party.IsOpen(entry.Record) then
+		return false, "PartyFull"
+	end
+	if table.find(entry.Record.Members, targetUserId) then
+		return false, "AlreadyTogether"
+	end
+	local _, invites = maps()
+	local invite = {
+		From = player.UserId, FromName = player.DisplayName, PartyId = partyId,
+		ClassId = fromProfile and fromProfile.Season.ClassId, Level = fromProfile and fromProfile.Season.Level, At = os.time(),
+	}
+	invites:Update(tostring(targetUserId), function(old)
+		local list = {}
+		for _, other in ipairs(type(old) == "table" and old or {}) do
+			if other.From ~= player.UserId and os.time() - (other.At or 0) < INVITE_TTL then
+				table.insert(list, other)
+			end
+		end
+		table.insert(list, 1, invite)
+		while #list > MAX_INVITES do
+			table.remove(list)
+		end
+		return list
+	end, INVITE_TTL)
+	return true, invite
+end
+
+-- Answers an invite: takes it off the list; accept joins that party (wherever it is hosted)
+function PartyService.AnswerInvite(player, fromUserId, accept)
+	local _, invites = maps()
+	local found = nil
+	invites:Update(tostring(player.UserId), function(old)
+		local list = {}
+		for _, other in ipairs(type(old) == "table" and old or {}) do
+			if other.From == fromUserId and found == nil then
+				found = other
+			else
+				table.insert(list, other)
+			end
+		end
+		return list
+	end, INVITE_TTL)
+	if found == nil then
+		return false, "InviteExpired"
+	end
+	if not accept then
+		return true, found
+	end
+	local ok, reason = PartyService.JoinPartyId(player, found.PartyId)
+	return ok, if ok then found else reason
+end
+
+-- invites waiting for players online here (the server tells them once per new invite)
+local toldInvites = {} -- [userId] = newest invite At told
+function PartyService.NewInvitesFor(player)
+	local list = invitesFor(player.UserId)
+	local newest = 0
+	for _, invite in ipairs(list) do
+		newest = math.max(newest, invite.At or 0)
+	end
+	if newest > (toldInvites[player.UserId] or 0) then
+		toldInvites[player.UserId] = newest
+		return list
+	end
+	return nil
 end
 
 function PartyService.PartyOpen(player)
@@ -1033,6 +1288,11 @@ local function tickEntry(entry, currentTime)
 	end
 end
 
+local inviteListener = nil -- ApiService: fn(player, invites) tells an online player about new invites
+function PartyService.SetInviteListener(fn)
+	inviteListener = fn
+end
+
 function PartyService.Init()
 	if initialized then
 		return
@@ -1067,6 +1327,22 @@ function PartyService.Init()
 		end,
 	}
 
+	-- the party board and invites (Find & invite): publish this server's open parties, tell players about new invites
+	task.spawn(function()
+		while true do
+			task.wait(PUBLISH_SECONDS)
+			local ok, err = pcall(publishBoard)
+			if not ok then
+				warn("[PartyService] party board: " .. tostring(err))
+			end
+			for _, player in ipairs(Players:GetPlayers()) do
+				local okInv, list = pcall(PartyService.NewInvitesFor, player)
+				if okInv and list and inviteListener then
+					inviteListener(player, list)
+				end
+			end
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(LOOP_INTERVAL)

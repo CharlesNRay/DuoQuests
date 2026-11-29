@@ -944,6 +944,8 @@ end
 push.OnClientEvent:Connect(function(kind, info)
 	if kind == "PartyInvite" then
 		showInvite(info)
+	elseif kind == "PartyInvites" then -- invites that came in from another server (or while you were away)
+		hud:Notify(("👥 %s invited you to a party. See Party > Find & invite."):format(tostring(info.From or "Someone")))
 	elseif kind == "PartyNotice" then
 		hud:Notify(tostring(info.Text))
 		if info.Refresh then

@@ -415,6 +415,23 @@ local function myId(profile)
 	return profile.Permanent.Guild and profile.Permanent.Guild.Id
 end
 
+-- your guild mates (Party > Find & invite lists them to invite, online or not)
+function GuildService.MemberList(player, profile)
+	local id = profile and myId(profile)
+	local g = id and fetch(id)
+	local list = {}
+	for key, member in pairs(g and g.Members or {}) do
+		local userId = tonumber(key)
+		if userId and userId ~= player.UserId then
+			table.insert(list, { UserId = userId, Name = member.Name or key, Level = member.Level, LastSeen = member.LastSeen })
+		end
+	end
+	table.sort(list, function(a, b)
+		return (a.LastSeen or 0) > (b.LastSeen or 0)
+	end)
+	return list
+end
+
 function GuildService.Leave(player, profile)
 	local id = myId(profile)
 	if not id then

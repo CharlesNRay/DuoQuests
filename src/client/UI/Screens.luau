@@ -1385,10 +1385,18 @@ local function bondsPane(pane, rows)
 	end
 end
 
--- "Find & invite" (owner 2026-11-29): your code (selectable, to copy), join with a code, invite players on this
--- server, and parties that are listed as open to join. Companions only fill seats nobody takes.
+-- "Find & invite" (owner 2026-11-29): your code (selectable, to copy) and a box for a friend's code, invites waiting for
+-- you, the party board of every server (filters: needs your role, near your stage, online now), and people to invite
+-- (players here, Roblox friends, guild mates: online or offline, the invite waits for them). Companions only fill
+-- seats nobody takes.
+local SOCIAL_FILTERS = {
+	{ Id = "Role", Label = "Needs my role" },
+	{ Id = "Near", Label = "Near my stage" },
+	{ Id = "Online", Label = "Online now" },
+}
 local function socialPane(pane, state, call, extra, redraw)
 	local data = extra.Social
+	local me = state.Player
 	local scroll = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -8, 1, -8), Position = UDim2.fromOffset(4, 4), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = pane })
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
 	Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 2), Parent = scroll })
@@ -1399,6 +1407,9 @@ local function socialPane(pane, state, call, extra, redraw)
 	end
 	local function heading(text)
 		Kit.label({ Size = UDim2.new(1, 0, 0, 18), LayoutOrder = nextOrder(), Text = text, TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, Parent = scroll })
+	end
+	local function note(text)
+		Kit.label({ Size = UDim2.new(1, 0, 0, 16), LayoutOrder = nextOrder(), Text = text, TextSize = 11, TextColor3 = C.Dim, Parent = scroll })
 	end
 	local function row(height)
 		return Kit.frame({ Size = UDim2.new(1, 0, 0, height or 30), LayoutOrder = nextOrder(), BackgroundTransparency = 1, NoCorner = true, Parent = scroll })
@@ -1416,12 +1427,25 @@ local function socialPane(pane, state, call, extra, redraw)
 		return
 	end
 	local inParty = (data.Size or 1) > 1
+	local myRole = (ClassCfg[me.ClassId] and ClassCfg[me.ClassId].Role) or "Damage"
+	local myStage = me.Frontier or (state.Party and state.Party.Frontier) or 1
+	local function ago(at)
+		local secs = math.max(0, (data.Now or os.time()) - (at or 0))
+		if secs < (data.OnlineSeconds or 150) then
+			return "online", C.Good
+		elseif secs < 3600 then
+			return ("seen %dm ago"):format(secs // 60), C.Dim
+		elseif secs < 86400 then
+			return ("seen %dh ago"):format(secs // 3600), C.Dim
+		end
+		return ("seen %dd ago"):format(secs // 86400), C.Dim
+	end
 
-	-- your code
-	heading("Your party code")
+	-- your code, and a friend's code
+	heading("Party code")
 	local codeRow = row(30)
 	if data.Open then
-		Kit.button({ Size = UDim2.fromOffset(110, 28), Text = if extra.Code then "New code" else "Show code", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = codeRow }, function()
+		Kit.button({ Size = UDim2.fromOffset(100, 28), Text = if extra.Code then "New code" else "Show code", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = codeRow }, function()
 			local ok, code = call("CreateCode")
 			if ok then
 				extra.Code = code
@@ -1430,81 +1454,139 @@ local function socialPane(pane, state, call, extra, redraw)
 		end)
 		if extra.Code then
 			-- Roblox games cannot write to the clipboard: the code sits in a box you can select and copy (Ctrl+C)
-			local box = Kit.new("TextBox", { Size = UDim2.fromOffset(120, 28), Position = UDim2.fromOffset(116, 0), Text = extra.Code, TextEditable = false, ClearTextOnFocus = false, BackgroundColor3 = C.PanelLight, TextColor3 = C.Text, Font = Enum.Font.GothamBold, TextSize = 16, Parent = codeRow })
+			local box = Kit.new("TextBox", { Size = UDim2.fromOffset(100, 28), Position = UDim2.fromOffset(106, 0), Text = extra.Code, TextEditable = false, ClearTextOnFocus = false, BackgroundColor3 = C.PanelLight, TextColor3 = C.Text, Font = Enum.Font.GothamBold, TextSize = 16, Parent = codeRow })
 			Kit.corner(6).Parent = box
-			Kit.label({ Size = UDim2.new(1, -244, 1, 0), Position = UDim2.fromOffset(244, 0), Text = "Click the code, select it, Ctrl+C to copy. It works on any server.", TextSize = 11, TextColor3 = C.Dim, Parent = codeRow })
 		end
 	else
-		Kit.label({ Size = UDim2.fromScale(1, 1), Text = "Your party is full (4 of 4).", TextSize = 12, TextColor3 = C.Dim, Parent = codeRow })
+		Kit.label({ Size = UDim2.fromOffset(206, 28), Text = "Your party is full (4 of 4).", TextSize = 12, TextColor3 = C.Dim, Parent = codeRow })
 	end
-
-	-- join with a code
-	heading("Join a friend's party with their code")
-	local joinRow = row(30)
-	local box = Kit.new("TextBox", { Size = UDim2.fromOffset(120, 28), PlaceholderText = "Code", Text = extra.JoinText or "", BackgroundColor3 = C.PanelLight, TextColor3 = C.Text, Font = Enum.Font.GothamBold, TextSize = 15, ClearTextOnFocus = false, Parent = joinRow })
-	Kit.corner(6).Parent = box
-	box:GetPropertyChangedSignal("Text"):Connect(function()
-		extra.JoinText = box.Text
+	local joinBox = Kit.new("TextBox", { Size = UDim2.fromOffset(110, 28), Position = UDim2.new(1, -176, 0, 0), PlaceholderText = "Friend's code", Text = extra.JoinText or "", BackgroundColor3 = C.PanelLight, TextColor3 = C.Text, Font = Enum.Font.GothamBold, TextSize = 14, ClearTextOnFocus = false, Parent = codeRow })
+	Kit.corner(6).Parent = joinBox
+	joinBox:GetPropertyChangedSignal("Text"):Connect(function()
+		extra.JoinText = joinBox.Text
 	end)
-	Kit.button({ Size = UDim2.fromOffset(70, 28), Position = UDim2.fromOffset(126, 0), Text = "Join", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = joinRow }, function()
-		if call("JoinByCode", box.Text) then
+	Kit.button({ Size = UDim2.fromOffset(60, 28), Position = UDim2.new(1, -62, 0, 0), Text = "Join", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = codeRow }, function()
+		if call("JoinByCode", joinBox.Text) then
 			extra.Social, extra.JoinText = nil, nil
 		end
 	end)
-	if inParty then
-		Kit.label({ Size = UDim2.new(1, -204, 1, 0), Position = UDim2.fromOffset(204, 0), Text = "Leave your party first to join another.", TextSize = 11, TextColor3 = C.Dim, Parent = joinRow })
+	note(if inParty then "Codes work on any server. To join another party, leave yours first." else "Codes work on any server. Select your code and press Ctrl+C to copy it.")
+
+	-- invites waiting for you
+	if #(data.Invites or {}) > 0 then
+		heading(("Invites for you (%d)"):format(#data.Invites))
+		for _, invite in ipairs(data.Invites) do
+			local r = row(30)
+			local def = ClassCfg[invite.ClassId or ""]
+			Kit.label({ Size = UDim2.new(1, -170, 1, 0), RichText = true, Text = ("👥 %s   %s"):format(tostring(invite.FromName), Kit.tint(("%s Lv %d, %s"):format(def and def.DisplayName or "?", invite.Level or 1, (ago(invite.At))), C.Dim)), TextSize = 12, Parent = r })
+			Kit.button({ Size = UDim2.fromOffset(76, 26), Position = UDim2.new(1, -160, 0, 2), Text = "Join", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = r }, function()
+				if call("PartyInviteAnswer", invite.From, true) then
+					extra.Social = nil
+				end
+			end)
+			Kit.button({ Size = UDim2.fromOffset(76, 26), Position = UDim2.new(1, -80, 0, 2), Text = "No thanks", TextSize = 12, Parent = r }, function()
+				call("PartyInviteAnswer", invite.From, false)
+				refresh()
+			end)
+		end
 	end
 
-	-- listed parties
+	-- the party board (every server)
 	heading("Find a party")
 	local listRow = row(30)
-	Kit.button({ Size = UDim2.fromOffset(200, 28), Text = if data.Listed then "✓ My party is listed" else "List my party", TextSize = 12, BackgroundColor3 = if data.Listed then C.Good else C.PanelLight, TextColor3 = if data.Listed then DARK_TEXT else C.Text, Parent = listRow }, function()
+	Kit.button({ Size = UDim2.fromOffset(190, 28), Text = if data.Listed then "✓ My party is listed" else "List my party", TextSize = 12, BackgroundColor3 = if data.Listed then C.Good else C.PanelLight, TextColor3 = if data.Listed then DARK_TEXT else C.Text, Parent = listRow }, function()
 		call("PartyListed", not data.Listed)
 		refresh()
 	end)
-	Kit.label({ Size = UDim2.new(1, -208, 1, 0), Position = UDim2.fromOffset(208, 0), Text = "Listed parties can be joined by anyone on this server.", TextSize = 11, TextColor3 = C.Dim, Parent = listRow })
-	if #data.Parties == 0 then
-		Kit.label({ Size = UDim2.new(1, 0, 0, 18), LayoutOrder = nextOrder(), Text = "No open parties on this server right now. List yours, or invite someone below.", TextSize = 11, TextColor3 = C.Dim, Parent = scroll })
+	Kit.label({ Size = UDim2.new(1, -198, 1, 0), Position = UDim2.fromOffset(198, 0), Text = "Listed parties show here for players on every server.", TextSize = 11, TextColor3 = C.Dim, Parent = listRow })
+	extra.SocialFilters = extra.SocialFilters or {}
+	local filterRow = row(28)
+	Kit.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Parent = filterRow })
+	for _, f in ipairs(SOCIAL_FILTERS) do
+		local on = extra.SocialFilters[f.Id] == true
+		Kit.button({ Size = UDim2.fromOffset(120, 26), Text = (if on then "✓ " else "") .. (if f.Id == "Role" then ("Needs a %s"):format(myRole) else f.Label), TextSize = 12, BackgroundColor3 = if on then C.Accent else C.PanelLight, TextColor3 = if on then DARK_TEXT else C.Text, Parent = filterRow }, function()
+			extra.SocialFilters[f.Id] = not on or nil
+			redraw()
+		end)
 	end
-	for _, entry in ipairs(data.Parties) do
+	local shown = {}
+	for _, party in ipairs(data.Parties or {}) do
+		local roles = {}
+		for _, m in ipairs(party.Members or {}) do
+			roles[m.Role or "Damage"] = (roles[m.Role or "Damage"] or 0) + 1
+		end
+		local needsMe = if myRole == "Damage" then (roles.Damage or 0) < 2 else (roles[myRole] or 0) == 0
+		local near = math.abs((party.Frontier or 1) - myStage) <= math.max(10, myStage * 0.2)
+		local online = (data.Now or 0) - (party.At or 0) < (data.OnlineSeconds or 150)
+		if (not extra.SocialFilters.Role or needsMe) and (not extra.SocialFilters.Near or near) and (not extra.SocialFilters.Online or online) then
+			table.insert(shown, { Party = party, Score = math.abs((party.Frontier or 1) - myStage) - (if needsMe then 1000 else 0) - (if online then 500 else 0) })
+		end
+	end
+	table.sort(shown, function(a, b)
+		return a.Score < b.Score -- the best fit first: needs your role, online, then nearest stage
+	end)
+	if #shown == 0 then
+		note(if #(data.Parties or {}) == 0 then "No open parties yet. List yours so others can find you, or invite people below." else "No party fits these filters. Turn one off to see more.")
+	end
+	for index, item in ipairs(shown) do
+		if index > 25 then
+			break
+		end
+		local party = item.Party
 		local r = row(34)
 		local names = {}
-		for _, m in ipairs(entry.Members) do
-			local def = ClassCfg[m.ClassId]
-			table.insert(names, ("%s %s (%s %d)"):format(CLASS_GLYPH[m.ClassId] or "", m.Name, def and def.DisplayName or m.ClassId, m.Level or 1))
+		for _, m in ipairs(party.Members or {}) do
+			table.insert(names, ("%s %s %d"):format(CLASS_GLYPH[m.ClassId] or "", m.Name, m.Level or 1))
 		end
-		Kit.label({ Size = UDim2.new(1, -90, 1, 0), RichText = true, Text = ("%s   %s"):format(table.concat(names, ", "), Kit.tint(("%d/4, stage %d"):format(#entry.Members, entry.Frontier or 1), C.Dim)), TextSize = 12, Parent = r })
+		local status, statusColor = ago(party.At)
+		Kit.label({ Size = UDim2.new(1, -90, 1, 0), RichText = true, TextTruncate = Enum.TextTruncate.AtEnd, Text = ("%s   %s"):format(table.concat(names, ", "), Kit.tint(("%d/4, stage %d, %s"):format(#(party.Members or {}), party.Frontier or 1, status), statusColor)), TextSize = 12, Parent = r })
 		Kit.button({ Size = UDim2.fromOffset(80, 28), Position = UDim2.new(1, -82, 0, 3), Text = "Join", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = r }, function()
-			if call("JoinListed", entry.PartyId) then
+			if call("JoinListed", party.PartyId) then
 				extra.Social = nil
 			end
 		end)
 	end
 
-	-- invite players on this server
-	heading("Invite players on this server")
-	if #data.Players == 0 then
-		Kit.label({ Size = UDim2.new(1, 0, 0, 18), LayoutOrder = nextOrder(), Text = "Nobody else is on this server.", TextSize = 11, TextColor3 = C.Dim, Parent = scroll })
-	end
-	for _, p in ipairs(data.Players) do
-		local r = row(30)
-		local def = ClassCfg[p.ClassId]
-		local note = if p.SameParty then "in your party" elseif (p.PartySize or 1) > 1 then ("in a party of %d"):format(p.PartySize) else "solo"
-		Kit.label({ Size = UDim2.new(1, -110, 1, 0), RichText = true, Text = ("%s %s   %s"):format(CLASS_GLYPH[p.ClassId] or "", p.Name, Kit.tint(("%s Lv %d, %s"):format(def and def.DisplayName or p.ClassId, p.Level or 1, note), C.Dim)), TextSize = 12, Parent = r })
-		if not p.SameParty and data.Open then
-			local sent = extra.Invited and extra.Invited[p.UserId]
-			Kit.button({ Size = UDim2.fromOffset(100, 26), Position = UDim2.new(1, -102, 0, 2), Text = if sent then "Invited" else "Invite", TextSize = 12, BackgroundColor3 = if sent then C.PanelLight else C.Accent, TextColor3 = if sent then C.Dim else DARK_TEXT, Parent = r }, function()
-				if call("PartyInvite", p.UserId) then
-					extra.Invited = extra.Invited or {}
-					extra.Invited[p.UserId] = true
-					redraw()
-				end
-			end)
+	-- people to invite: here, friends, guild (an invite waits for someone offline)
+	local function inviteRows(title, people, describe)
+		heading(title)
+		if #people == 0 then
+			note("Nobody here yet.")
+			return
+		end
+		for index, p in ipairs(people) do
+			if index > 30 then
+				break
+			end
+			local r = row(28)
+			Kit.label({ Size = UDim2.new(1, -110, 1, 0), RichText = true, Text = ("%s   %s"):format(p.Name, Kit.tint(describe(p), C.Dim)), TextSize = 12, Parent = r })
+			if data.Open and not p.SameParty then
+				local sent = extra.Invited and extra.Invited[p.UserId]
+				Kit.button({ Size = UDim2.fromOffset(100, 24), Position = UDim2.new(1, -102, 0, 2), Text = if sent then "Invited" else "Invite", TextSize = 12, BackgroundColor3 = if sent then C.PanelLight else C.Accent, TextColor3 = if sent then C.Dim else DARK_TEXT, Parent = r }, function()
+					if call("PartyInvite", p.UserId) then
+						extra.Invited = extra.Invited or {}
+						extra.Invited[p.UserId] = true
+						redraw()
+					end
+				end)
+			end
 		end
 	end
-	local foot = row(34)
-	Kit.label({ Size = UDim2.new(1, -96, 1, 0), Text = "Friend on another server? Join them from your Roblox friends list, then invite each other here.", TextSize = 11, TextColor3 = C.Dim, Parent = foot })
-	Kit.button({ Size = UDim2.fromOffset(86, 26), Position = UDim2.new(1, -88, 0, 4), Text = "Refresh", TextSize = 12, Parent = foot }, refresh)
+	inviteRows("On this server", data.Players or {}, function(p)
+		local def = ClassCfg[p.ClassId]
+		local where = if p.SameParty then "in your party" elseif (p.PartySize or 1) > 1 then ("in a party of %d"):format(p.PartySize) else "solo"
+		return ("%s %s Lv %d, %s"):format(CLASS_GLYPH[p.ClassId] or "", def and def.DisplayName or p.ClassId, p.Level or 1, where)
+	end)
+	inviteRows("Roblox friends (online or not: the invite waits for them)", data.Friends or {}, function(p)
+		return if p.Here then "on this server" else "friend"
+	end)
+	if #(data.Guild or {}) > 0 then
+		inviteRows("Guild mates", data.Guild, function(p)
+			return ("Lv %d"):format(p.Level or 1)
+		end)
+	end
+	local foot = row(30)
+	Kit.button({ Size = UDim2.fromOffset(86, 26), Position = UDim2.new(1, -88, 0, 2), Text = "Refresh", TextSize = 12, Parent = foot }, refresh)
 end
 
 function Screens.Party(container, state, call, extra)
