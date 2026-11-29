@@ -48,20 +48,20 @@ return function(modulesOverride)
 			loadoutOk = loadoutOk and table.find(def.AbilityPool, id) ~= nil
 		end
 		check(classId .. " has 8 real skills and a loadout from them", poolOk and loadoutOk)
-		local passiveOk = #def.PassivePool == 6
+		local passiveOk = #def.PassivePool >= 6 -- the path split (2026-11-29) may add class passives
 		for _, id in ipairs(def.PassivePool) do
 			passiveOk = passiveOk and PassiveConfig.Defs[id] ~= nil and PassiveConfig.Defs[id].Class == classId
 		end
-		check(classId .. " has 6 passives", passiveOk)
+		check(classId .. " has 6+ passives", passiveOk)
 		local paths = Subclasses.Choices(classId)
 		local pathsOk = #paths == 2
 		for _, path in ipairs(paths) do
-			pathsOk = pathsOk and #path.Skills == 3
+			pathsOk = pathsOk and #path.Skills >= 3 -- 3 at first, more since the path split
 			for _, skillId in ipairs(path.Skills) do
 				pathsOk = pathsOk and Abilities[skillId] ~= nil and Abilities[skillId].Subclass == path.Id and Abilities[skillId].Class == classId
 			end
 		end
-		check(classId .. " has two paths of three skills each", pathsOk)
+		check(classId .. " has two paths of three+ skills each", pathsOk)
 		check(classId .. " has a prize pet that is a season reward", m.PetConfig.Defs[m.SeasonRewardsConfig.ClassPets[classId] or ""] ~= nil)
 	end
 

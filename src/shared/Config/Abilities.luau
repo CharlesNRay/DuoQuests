@@ -56,7 +56,7 @@
 	Every number here is a PLACEHOLDER to be tuned during playtesting.
 ]]
 
-return {
+local Abilities = {
 	-- Warrior ----------------------------------------------------------------------
 	ShieldBash = {
 		Id = "ShieldBash",
@@ -2425,3 +2425,9 @@ return {
 	},
 
 }
+-- path skills (Config/PathContent, 2026-11-29)
+for id, def in pairs(require(script.Parent.PathContent).Abilities) do
+	assert(Abilities[id] == nil, "duplicate ability id " .. id)
+	Abilities[id] = def
+end
+return Abilities

@@ -26,7 +26,7 @@
 	Every number is a PLACEHOLDER to be tuned (see docs/PROGRESSION.md).
 ]]
 
-return {
+local Subclasses = {
 	Defs = {
 		Berserker = {
 			Id = "Berserker",
@@ -351,3 +351,15 @@ return {
 		SpiritCaller = { Attack = 0.8, Defense = 1.2, MaxHealth = 1.4 },
 	},
 }
+-- the path split (Config/PathContent, 2026-11-29): closed skills/passives, the path's own passives, more path skills
+for pathId, extra in pairs(require(script.Parent.PathContent).Paths) do
+	local def = Subclasses.Defs[pathId]
+	assert(def ~= nil, "unknown path " .. pathId)
+	def.Closes = extra.Closes
+	def.ClosesPassives = extra.ClosesPassives
+	def.Passives = extra.Passives
+	for _, skillId in ipairs(extra.Skills or {}) do
+		table.insert(def.Skills, skillId)
+	end
+end
+return Subclasses

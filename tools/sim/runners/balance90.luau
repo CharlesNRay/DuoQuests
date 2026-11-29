@@ -3,7 +3,7 @@ local m = {
 	ProfileTemplate = require("./ProfileTemplate"), StageRunner = require("./StageRunner"), Skills = require("./Skills"), Economy = require("./Economy"),
 	Classes = require("./Config/Classes"), Wishing = require("./Wishing"), SkillProgress = require("./SkillProgress"), Subclasses = require("./Subclasses"),
 	Gear = require("./Gear"), Pets = require("./Pets"), PetConfig = require("./Config/Pets"), SubclassConfig = require("./Config/Subclasses"),
-	Party = require("./Party"), Abilities = require("./Config/Abilities"),
+	Party = require("./Party"), Abilities = require("./Config/Abilities"), Passives = require("./Passives"), PassiveConfig = require("./Config/Passives"),
 	PetGear = require("./PetGear"), PetGearConfig = require("./Config/PetGear"), Consumables = require("./Consumables"),
 	Runes = require("./Runes"), RunesConfig = require("./Config/Runes"),
 	Activities = require("./Activities"), Bosses = require("./Bosses"), BossCfg = require("./Config/Bosses"), TableUtil = require("./Util/TableUtil"),
@@ -144,8 +144,10 @@ local function equipBest(profile, classId)
 	-- and a Cleric keeps Blessing (the party's +25% attack: a Cleric squad without it was ~16 stages behind at L40)
 	local owns = profile.Season.OwnedAbilities
 	local keepList = ({ Cleric = { "Heal", "Blessing" }, Warrior = { "Taunt", "IronSkin" } })[classId] or {} -- Warrior without Iron Skin: ~6 stages behind at L40
+	local usable = {}
+	for _, id in ipairs(m.Skills.Pool(classId, sub)) do usable[id] = true end
 	for _, id in ipairs(keepList) do
-		if owns[id] then table.insert(best, id) end
+		if owns[id] and usable[id] then table.insert(best, id) end -- a path may close it (Berserker: Taunt)
 	end
 	local keep = keepList[1]
 	-- combos (2026-11-19): like a player who reads the skill text, wear an owned finisher with its owned builders first
@@ -177,6 +179,21 @@ local function equipBest(profile, classId)
 		if not table.find(best, owned[i].Id) then table.insert(best, owned[i].Id) end
 	end
 	m.Economy.Equip(profile, classId, best)
+	-- passives (2026-11-29, path split): like a player, the path's own passives first, then the class's combat ones
+	local slots = m.Passives.SlotsAt(profile.Season.HighestStage)
+	if slots > 0 then
+		local pick = {}
+		for _, id in ipairs(if sub then m.Subclasses.PassiveIds(sub) else {}) do
+			if #pick < slots then table.insert(pick, id) end
+		end
+		for _, id in ipairs(m.Passives.Pool(classId, sub)) do
+			local def = m.PassiveConfig.Defs[id]
+			if #pick < slots and not table.find(pick, id) and def and (def.Category == "Damage" or def.Category == "Defense" or def.Category == "Healing") and m.Passives.IsUnlocked(id, profile.Season.HighestStage) then
+				table.insert(pick, id)
+			end
+		end
+		m.Economy.EquipPassives(profile, classId, pick)
+	end
 end
 local function equipGear(profile)
 	m.Gear.EquipBest(profile) -- the real "Equip best" button

@@ -22,7 +22,7 @@
 	them freely.
 ]]
 
-return {
+local Statuses = {
 	-- Defense ------------------------------------------------------------------
 	Fortified = {
 		Id = "Fortified",
@@ -287,3 +287,9 @@ return {
 		Mods = { { Stat = "CritMultiplier", Mode = "Add", Value = 0.6 }, { Stat = "CritChance", Mode = "Add", Value = 0.15 } },
 	},
 }
+-- statuses of the path skills (Config/PathContent, 2026-11-29)
+for id, def in pairs(require(script.Parent.PathContent).Statuses) do
+	assert(Statuses[id] == nil, "duplicate status id " .. id)
+	Statuses[id] = def
+end
+return Statuses

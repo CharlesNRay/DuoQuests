@@ -33,7 +33,7 @@
 	drop. Every number here is a PLACEHOLDER to be tuned during playtesting.
 ]]
 
-return {
+local Passives = {
 	Slots = 3,
 	SlotUnlocks = {
 		{ Stage = 1, Slots = 1 },
@@ -379,3 +379,9 @@ return {
 		},
 	},
 }
+-- path passives and new class passives (Config/PathContent, 2026-11-29)
+for id, def in pairs(require(script.Parent.PathContent).Passives) do
+	assert(Passives.Defs[id] == nil, "duplicate passive id " .. id)
+	Passives.Defs[id] = def
+end
+return Passives

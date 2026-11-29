@@ -43,6 +43,12 @@ SKILLS = {
     "DeadEye": ("👁", (240, 190, 80)), "Headshot": ("🔭", (170, 120, 90)), "Barrage": ("🎆", (210, 120, 80)),
     "PackHowl": ("🐺", (120, 130, 140)), "Stampede": ("🐗", (140, 100, 70)), "NaturesBond": ("🌳", (80, 150, 80)),
     "RainOfArrows": ("☔", (110, 140, 190)), "PrimalSurge": ("🦍", (110, 90, 70)),
+    # Ranger path split (2026-11-29): Beastmaster, Sharpshooter
+    "SicEm": ("🦮", (170, 120, 70)), "AlphaCall": ("📯", (200, 160, 70)), "FeralBond": ("🤎", (150, 100, 70)),
+    "Rend": ("🦷", (190, 60, 60)), "GuardianBeast": ("🐻", (130, 100, 70)), "PackTakedown": ("🐅", (220, 140, 50)),
+    "CallOfTheWild": ("🌕", (230, 200, 110)),
+    "AimedShot": ("🔍", (140, 170, 210)), "CalledShot": ("🗣", (210, 170, 80)), "TrickShot": ("🎳", (190, 120, 160)),
+    "Kneecap": ("🦵", (170, 110, 90)), "SnipersNest": ("🗼", (120, 140, 170)), "Quickdraw": ("🤠", (200, 150, 90)),
     # Rogue
     "Backstab": ("🗡", (120, 120, 140)), "FanOfKnives": ("🔪", (170, 170, 190)), "PoisonBlade": ("🐍", (100, 180, 80)),
     "Smokescreen": ("🌫", (140, 140, 150)), "Shadowstep": ("👣", (80, 70, 110)), "Eviscerate": ("✂", (190, 60, 70)),
@@ -61,6 +67,9 @@ SKILLS = {
 
 # statuses: id: (kind, glyph, (r, g, b)); kinds: Shield, Buff, Debuff, Dot, Cc
 STATUSES = {
+    "Savaged": ("Debuff", "🐊", (150, 170, 80)), "AlphaCalled": ("Buff", "🔊", (220, 180, 90)),
+    "FeralBonded": ("Buff", "🧡", (240, 150, 70)), "WildCall": ("Buff", "🌴", (90, 170, 90)),
+    "CalledShot": ("Buff", "💯", (240, 80, 80)), "Nested": ("Buff", "🏕", (150, 140, 100)),
     "Aegis": ("Buff", "🏵", (240, 210, 140)), "ArcaneCharge": ("Debuff", "✳", (170, 120, 255)),
     "ArcaneSurge": ("Buff", "🌌", (170, 110, 235)), "Bleeding": ("Dot", "🩸", (225, 55, 65)),
     "Blessed": ("Buff", "🙌", (255, 235, 150)), "Burning": ("Dot", "♨", (255, 130, 50)),
@@ -105,6 +114,10 @@ PET_SKILLS = {
 }
 
 PASSIVES = {
+    "BeastLore": ("📓", (150, 120, 80)), "PackLeader": ("🐩", (230, 190, 80)), "Bloodhound": ("🐶", (170, 120, 80)),
+    "SharedSpirit": ("♻", (110, 190, 120)), "WildInstinct": ("🌙", (150, 150, 210)),
+    "EagleEye": ("🔎", (160, 130, 90)), "OpeningShot": ("🥇", (240, 200, 80)), "LongRange": ("📏", (170, 170, 120)),
+    "QuickHands": ("🤚", (220, 170, 130)),
     "IronHide": ("🐘", (90, 110, 150)), "TreasureSense": ("🗝", (200, 165, 60)), "BruteForce": ("🥊", (190, 80, 70)),
     "Vitality": ("❤", (200, 70, 80)), "QuickStudy": ("📝", (120, 100, 200)), "FortuneSeeker": ("🍀" if False else "🎲", (190, 110, 170)),
     "HolyLight": ("🕯" if False else "💡", (240, 220, 130)), "Tithe": ("🪙" if False else "💰", (200, 165, 60)),

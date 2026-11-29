@@ -264,6 +264,7 @@ Simulation.Effects = {
 					Tag = castCtx.Ability.Id,
 					DamageType = damageType,
 					Element = castCtx.Ability.Element,
+					PetHit = effect.PetHit, -- Beastmaster skills: the pets do the hitting (pet damage stats count)
 				})
 			end
 		end
@@ -873,8 +874,29 @@ function Simulation:DealDamage(source, target, amount, info)
 	end
 
 	-- pets hit far harder than their raw skill numbers say (Config/Pets DamageScale); Beastmasters add PetDamage on top
+	local petHit = false
 	if type(ctx.Tag) == "string" and ctx.Tag:sub(1, 4) == "Pet_" then
 		ctx.Amount *= PetConfig.DamageScale * self:GetStat(source, "PetDamage") * self:GetStat(target, "PetDamageTaken")
+		petHit = true
+	elseif info.PetHit then -- a Beastmaster skill the pets carry out (no DamageScale: the skill numbers are already sized)
+		ctx.Amount *= self:GetStat(source, "PetDamage") * self:GetStat(target, "PetDamageTaken")
+		petHit = true
+	end
+	ctx.PetHit = petHit
+	-- path passives (2026-11-29): the first hit on each enemy, and hits on the back row
+	if not info.Dot and source.Team == "Party" then
+		local opening = self:GetStat(source, "OpeningStrike")
+		if opening > 0 then
+			target.HitBy = target.HitBy or {}
+			if not target.HitBy[source.Id] then
+				ctx.Amount *= 1 + opening
+			end
+			target.HitBy[source.Id] = true
+		end
+		local backRow = self:GetStat(source, "BackRowDamage")
+		if backRow > 0 and self:RowOf(target) == "Back" then
+			ctx.Amount *= 1 + backRow
+		end
 	end
 	ctx.Amount *= self:GetStat(source, "DamageDealt")
 	if ctx.DamageType == "Magical" then
@@ -1008,6 +1030,16 @@ function Simulation:DealDamage(source, target, amount, info)
 		if steal > 0 and source.Health > 0 then
 			self:Heal(source, source, final * steal, { Tag = "Lifesteal", Element = "Shadow" })
 		end
+		if ctx.PetHit and source.Health > 0 then
+			local petSteal = self:GetStat(source, "PetLifesteal") -- Beastmaster: pet damage heals the owner
+			if petSteal > 0 then
+				self:Heal(source, source, final * petSteal, { Tag = "Lifesteal", Element = "Nature" })
+			end
+			local bleed = self:GetStat(source, "PetBleed") -- chance a pet hit leaves a bleed
+			if bleed > 0 and target.Health > 0 and self.Rng() < bleed then
+				self:ApplyStatus(target, "Bleeding", 4, source)
+			end
+		end
 		if source.Minion and source.Leech then
 			local owner = self:_entityById(source.OwnerId)
 			if owner and owner.Health > 0 then
@@ -1117,6 +1149,9 @@ function Simulation:Cast(caster, slot)
 	end
 
 	slot.Timer = AbilityStats.Cooldown(def, slot.Level) / (1 + math.clamp(self:GetStat(caster, "Haste"), 0, Simulation.MAX_HASTE))
+	if def.Pet then -- the pets' own strikes and skills: PetHaste (Beastmaster) makes them come round faster
+		slot.Timer /= 1 + math.clamp(self:GetStat(caster, "PetHaste"), 0, 1.5)
+	end
 
 	local ctx = {
 		Caster = caster,

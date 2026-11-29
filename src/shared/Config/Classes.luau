@@ -271,4 +271,10 @@ for _, class in pairs(Classes) do
 	end
 end
 
+-- class passives added by the path split (Config/PathContent, 2026-11-29)
+for classId, ids in pairs(require(script.Parent.PathContent).ClassPassives) do
+	for _, id in ipairs(ids) do
+		table.insert(Classes[classId].PassivePool, id)
+	end
+end
 return Classes
