@@ -136,6 +136,9 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (`Gear.WearIfEmpty`/`FillEmpty`), a loss-hold retries the frontier after 12 wins (`Party.AUTO_RETRY_WINS`), Market
   prices fixed, Sunstone packs view-only (`Config/Premium.PacksForSale`), level 90 Advanced Class Pack, walk speed 32,
   flying pets hover (NOT re-seen after lowering them). The Studio command bar is multi-line: press its Run button.
+- **Studio check queued for tonight (owner 2026-11-28)**: an ultimate firing in a world boss fight (purple banner;
+  `Bosses.Challenge` now takes the party ultimate), the one-at-a-time boss arena banner, the loss-hold auto retry after
+  12 wins (party was holding on stage 25), the lowered flying pet. Then stop Play, clear StudioMute, Ctrl+S.
 - **Studio test mute**: Workspace attribute `StudioMute = true` (Edit mode, command bar) silences all game sound in Studio
   (owner asked: no sound while Claude tests). Set it before test runs, clear it (nil) before Ctrl+S.
 
