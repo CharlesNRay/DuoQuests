@@ -203,6 +203,9 @@ function Progression.ApplyClear(profile, stage, rand)
 	local item, itemSoldFor
 	if dropped then
 		item, itemSoldFor = Gear.Grant(profile, dropStage, dropped)
+		if item and not itemSoldFor then
+			Gear.WearIfEmpty(profile, item) -- an empty slot takes the drop at once
+		end
 	end
 
 	if item or itemSoldFor then

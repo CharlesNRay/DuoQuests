@@ -175,6 +175,7 @@ function Characters.Select(profile, slot)
 	c.Created = true
 	c.UseAvatar = true -- heroes wear the player's own Roblox avatar
 	Gear.EnsureStarter(profile) -- every character owns a weapon
+	Gear.FillEmpty(profile) -- empty slots take the best fitting piece from the bag
 	return true
 end
 

@@ -137,7 +137,12 @@ return function(modulesOverride)
 	-- clears can drop gear
 	local clearProfile = ProfileTemplate.New()
 	local summary = Progression.ApplyClear(clearProfile, 1, fixed(0.0, 0.0, 0.0))
-	check("A clear can drop an item", summary.Item ~= nil and #clearProfile.Season.Equipment.Inventory == 1)
+	local worn = 0
+	for _, piece in pairs(clearProfile.Season.Equipment.Equipped) do
+		if piece.Id == (summary.Item and summary.Item.Id) then worn += 1 end
+	end
+	check("A clear can drop an item", summary.Item ~= nil)
+	check("A drop for an empty slot is worn at once (not left in the bag)", worn == 1 and #clearProfile.Season.Equipment.Inventory == 0)
 	local noDrop = Progression.ApplyClear(ProfileTemplate.New(), 1, fixed(0.99))
 	check("A clear can also drop nothing", noDrop.Item == nil)
 

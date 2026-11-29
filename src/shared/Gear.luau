@@ -19,6 +19,7 @@
 	  Gear.Cap(profile) / Gear.BagUpgradeCost(profile) / Gear.UpgradeBag(profile)   bag size and its Merchant upgrade
 	  Gear.RarityWeights(stage)             -> { Common=, Uncommon=, Rare=, Epic=, Legendary= } drop weights at that stage
 	  Gear.Grant(profile, stage, drop)      -> item, soldFor  (bag full: sold for gold)
+	  Gear.WearIfEmpty(profile, item)       -> true when the item went into an empty worn slot
 	  Gear.Equip(profile, itemId, wornSlot?)  reasons: "NotFound", "BadSlot"; a Ring goes to a free ring slot, else replaces the weaker
 	  Gear.Replaced(equipped, type)         -> the worn item an item of that type would replace (nil if a slot is free)
 	  Gear.Migrate(profile)                 old saves: Trinket -> Amulet
@@ -426,6 +427,40 @@ function Gear.Grant(profile, stage, drop)
 	end
 	table.insert(equipment.Inventory, item)
 	return item, nil
+end
+
+-- Every empty worn slot takes the strongest fitting piece from the bag (Characters.Select: characters made before
+-- drops were worn at once kept their pieces in the bag).
+function Gear.FillEmpty(profile)
+	local equipment = bag(profile)
+	for _, slotName in ipairs(Config.SlotOrder) do
+		if equipment.Equipped[slotName] == nil then
+			local best, bestValue = nil, -math.huge
+			for _, item in ipairs(equipment.Inventory) do
+				if Config.WornType[slotName] == item.Slot then
+					local _, value = Gear.StatOf(item)
+					if value > bestValue then
+						best, bestValue = item, value
+					end
+				end
+			end
+			if best then
+				Gear.Equip(profile, best.Id, slotName)
+			end
+		end
+	end
+end
+
+-- A piece for a slot you wear nothing in goes straight on (owner 2026-11-28 playtest: new players never pressed
+-- "Equip best" and fought with empty helmet, boots and shield slots). Stage drops call this (Progression.ApplyClear).
+function Gear.WearIfEmpty(profile, item)
+	local equipment = bag(profile)
+	for _, slotName in ipairs(Config.SlotOrder) do
+		if Config.WornType[slotName] == item.Slot and equipment.Equipped[slotName] == nil then
+			return Gear.Equip(profile, item.Id, slotName)
+		end
+	end
+	return false
 end
 
 local function findInBag(equipment, itemId)

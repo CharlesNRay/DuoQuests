@@ -35,7 +35,7 @@ end
 
 -- Flying pets (Bird, Drake, Wisp: Models.Pet sets the Flies attribute) hover above the ground, drift up and down, tilt
 -- into the way they fly and flap their wings: slow and lazy while idle, fast while following you.
-local HOVER = 2.4 -- studs above where a walking pet stands
+local HOVER = 1.3 -- studs above where a walking pet stands (2.4 sat at chest height behind you and blocked the camera)
 local function flyPose(pet, moving, t)
 	local speed = math.clamp(moving / 16, 0, 1)
 	local bob = math.sin(t * (1.6 + speed * 2) + pet.Phase) * (0.35 - speed * 0.15)
@@ -88,7 +88,9 @@ function PetFollower.new(getPetIds)
 			pet.Model.Parent = if hidden then nil else folder
 			if not hidden and pet.Model.PrimaryPart then
 				local side = if index % 2 == 1 then 1 else -1
-				local anchor = root.CFrame * CFrame.new(side * 2.6, -2.6, 3.4 + math.floor((index - 1) / 2) * 2)
+				-- flyers keep further out to the side so they never hang between the camera and you
+				local out = if pet.Flies then 3.6 else 2.6
+				local anchor = root.CFrame * CFrame.new(side * out, -2.6, (if pet.Flies then 1.6 else 3.4) + math.floor((index - 1) / 2) * 2)
 				local target = Vector3.new(anchor.Position.X, anchor.Position.Y, anchor.Position.Z)
 				if pet.Pos == nil or (pet.Pos - target).Magnitude > 40 then
 					pet.Pos = target -- first frame, or you teleported
