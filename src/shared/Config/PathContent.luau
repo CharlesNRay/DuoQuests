@@ -180,7 +180,7 @@ end
 -- Warrior: Berserker (rage, bleeds, lifesteal) / Guardian (protection) -------------------------------------------------
 add({
 	skill("RagingStrike", "Raging Strike", "Warrior", "Berserker", "Common", 5, 3, "A furious blow that leaves a bleed. Combo: adds a layer of Sundered.",
-		{ hit("Primary", 2.0, 0.14), status("Primary", "Bleeding", 7), status("Primary", "Sundered", 10) }),
+		{ hit("Primary", 1.7, 0.12), status("Primary", "Bleeding", 7), status("Primary", "Sundered", 10) }), -- 2.0 / 0.14 before pass 3 (Berserker L100 173)
 	skill("Bloodthirst", "Bloodthirst", "Warrior", "Berserker", "Rare", 9, 5, "Strikes and drinks in the wound: heals for a share of max health.",
 		{ hit("Primary", 1.8, 0.13), heal("Self", 0, 0, 0.04) }), -- heal 0.06 -> 0.04: Berserker L100 171-173 after pass 1
 	skill("Rampage", "Rampage", "Warrior", "Berserker", "Rare", 11, 6, "Tears through every enemy and leaves them all bleeding.",
@@ -389,8 +389,8 @@ local Passives = {
 	-- Warrior
 	Bloodlust = passive("Bloodlust", "Bloodlust", "Warrior", "Berserker", "Healing", "Heal for a share of the damage you deal.", "Lifesteal", "Add", 0.01, 0.001),
 	Fury = passive("Fury", "Fury", "Warrior", "Berserker", "Damage", "Attack faster.", "AttackSpeed", "Mult", 0.03, 0.003),
-	Savagery = passive("Savagery", "Savagery", "Warrior", "Berserker", "Damage", "Crits hit harder.", "CritMultiplier", "Add", 0.06, 0.006),
-	Wrath = passive("Wrath", "Wrath", "Warrior", "Berserker", "Damage", "More attack.", "Attack", "Mult", 0.03, 0.003),
+	Savagery = passive("Savagery", "Savagery", "Warrior", "Berserker", "Damage", "Crits hit harder.", "CritMultiplier", "Add", 0.04, 0.004), -- 0.06 / 0.006 before pass 3
+	Wrath = passive("Wrath", "Wrath", "Warrior", "Berserker", "Damage", "More attack.", "Attack", "Mult", 0.02, 0.002), -- 0.03 / 0.003 before pass 3
 	Stalwart = passive("Stalwart", "Stalwart", "Warrior", "Guardian", "Defense", "More defense.", "Defense", "Mult", 0.03, 0.003),
 	ThickPlate = passive("ThickPlate", "Thick Plate", "Warrior", "Guardian", "Defense", "More maximum health.", "MaxHealth", "Mult", 0.03, 0.003),
 	GuardiansOath = passive("GuardiansOath", "Guardian's Oath", "Warrior", "Guardian", "Defense", "Take more healing.", "HealingTaken", "Mult", 0.04, 0.004),
