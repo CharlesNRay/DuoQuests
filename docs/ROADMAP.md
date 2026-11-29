@@ -28,7 +28,7 @@ In rough order.
 - ⬜ Pets as combatants
 - ⬜ Rebirth ranks / Legacy progression polish
 - ⬜ Friend invites and random partner matchmaking
-- ⬜ Pacing and balance pass including passives and ultimates
+- 🔨 Pacing and balance pass including passives and ultimates (ultimates: first pass 2026-11-28, BALANCE.md "Party ultimates")
 - ⬜ Live-server testing: teleport between places, real DataStore saves
 - ⬜ Mobile / tablet / PC playtest pass (UI scale, touch controls, gamepad)
 - ⬜ Seasonal reset testing and season rewards

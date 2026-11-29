@@ -642,3 +642,26 @@ zone the bot either unattunes (`best`) or stays on Fire (`any`), L100 frontier:
 
 The same: in a Void zone attuning is a real choice (more damage, harder hits back), not a must. With the first `best`
 seed the swap-to-counter play averages ~139 vs ~135 for no attunement.
+
+## Party ultimates (2026-11-28, owner: "did we ever balance party ultimates?" - no, first pass)
+
+Probe `tools/sim/runners/ultprobe.luau -a <hero level> <seeds> <stage> [ult level]`: a level 20 Warrior/Cleric/Mage/Ranger
+party in Epic gear fights one stage with no ultimate and with each of the 17 forced in. Stage 12 = every fight won
+(fight time = damage value); stages 15-17 = every fight lost without one (wins / enemy health left = survival value).
+Outcomes are nearly all-or-nothing per stage, so read the two together.
+
+Before (ult level 10): DuelOfSteel best at both (-46% fight time, 100% wins at 15, 75% at 17 even at ult level 1);
+BulwarkOfDawn (unlock 40) won 95% of a fight nobody else won at ult level 1; WarbandVolley, ShadowLegion, Shadowflame,
+SanctifiedCharge, HolyCataclysm weak at both (-16..-29% time, no wins, most health left).
+
+Changes: DuelOfSteel x4.5 -> 3.5, Frenzied 9 -> 5 s, per-level growth halved; BulwarkOfDawn shield 30% -> 24%, Chilled
+6 -> 4 s, growth halved; SpectralTempest Cursed 8 -> 6 s, growth halved; the four shield ults x4.5 -> 5.0; BlessedBarrage
+x5.0; WarbandVolley x5.5 + an 18% party shield, Fortified 12 s; Shadowflame / ShadowLegion x6.5; HolyCataclysm x5.5 and
+SanctifiedCharge x5.0, heals 20/25% -> 40%.
+
+After (ult level 10): every ult has a job. Damage ones (DuelOfSteel, ArcaneArrowstorm, WildHunt, HailOfBlades,
+SpectralTempest, Shadowflame, BlessedBarrage, ShadowLegion): fights -28..-39%. Shield ones (GraveGuard, SpiritChoir,
+RunicSmash, SacredBlades, WarbandVolley): -18% but win 35% of the stage 15 fight. Heals last the longest in the hardest
+fight at ult level 1. BulwarkOfDawn stays the survival pick (75% at 15, 60% at 16; only -9% time). Not seen in Studio.
+Progression (abl full, 2 seeds, hours to L60): Warrior 29.9 -> 31.2, Mage 38.7 -> 33.3, Rogue 31.1 -> 35.4 (DuelOfSteel
+is the Rogue+Warrior ult), Cleric 29.2 -> 28.8: within the usual noise.
