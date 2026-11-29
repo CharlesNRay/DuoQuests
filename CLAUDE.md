@@ -150,6 +150,13 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
   nodes, a team-gap choice, a capstone choice. Prototype (Ranger only so far): `branding/mockups/talent_tree.html`.
   NOT built in game yet; the owner keeps refining the Ranger prototype first.
+- **Seen in Studio 2026-11-29 night**: path pick tooltip (new skills/passives, "Closes" in red), Berserker pick in the
+  test season (Taunt/Shield Bash leave the bar, "Closed by your path" section, new path icons), Party > Find & invite
+  (code, friend code box, listing, filters, Roblox friends with Invite), battle card Hide + Settings toggle, watching
+  another lot stays put (fix works) + the Mine button, fallen-ally banner/outline, Tides attune row glyphs. NOT seen:
+  ultimate in a world boss fight (boss was already up; not fought), watched party's damage meter (needs a real 2nd
+  player: stress parties are client-only), cross-server invites. Mishap: a misclick gave the owner's REAL Season 1 save
+  +50M gold (Test cheats panel scrolled to the top after a click). Rampage icon swapped 🐃 -> 🐘 (too dark).
 - **Studio check queued for tonight (owner 2026-11-28)**: an ultimate firing in a world boss fight (purple banner;
   `Bosses.Challenge` now takes the party ultimate), the one-at-a-time boss arena banner, the loss-hold auto retry after
   12 wins (party was holding on stage 25), the lowered flying pet, the pet no longer jittering when you walk up to it, the VIP second pet following on your other side. Then stop Play, clear StudioMute, Ctrl+S.
