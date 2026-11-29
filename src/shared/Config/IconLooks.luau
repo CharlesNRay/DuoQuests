@@ -100,7 +100,7 @@ return {
 		Quickdraw = { Glyph = "🤠", Color = { 200, 150, 90 } },
 		RagingStrike = { Glyph = "😡", Color = { 170, 140, 110 } },
 		Bloodthirst = { Glyph = "🍒", Color = { 170, 140, 110 } },
-		Rampage = { Glyph = "🐃", Color = { 170, 140, 110 } },
+		Rampage = { Glyph = "🚜", Color = { 170, 140, 110 } },
 		Recklessness = { Glyph = "🎰", Color = { 170, 140, 110 } },
 		BerserkersRage = { Glyph = "👺", Color = { 170, 140, 110 } },
 		SkullSplitter = { Glyph = "🥥", Color = { 170, 140, 110 } },

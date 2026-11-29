@@ -52,7 +52,7 @@ SKILLS = {
     # path split: Warrior, Cleric, Mage, Rogue, Summoner
     "RagingStrike": ("😡", (170, 140, 110)),
     "Bloodthirst": ("🍒", (170, 140, 110)),
-    "Rampage": ("🐘", (170, 140, 110)),
+    "Rampage": ("🚜", (170, 140, 110)),
     "Recklessness": ("🎰", (170, 140, 110)),
     "BerserkersRage": ("👺", (170, 140, 110)),
     "SkullSplitter": ("🥥", (170, 140, 110)),
