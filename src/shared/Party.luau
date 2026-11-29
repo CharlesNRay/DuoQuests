@@ -67,6 +67,7 @@ local Ultimates = require(script.Parent.Ultimates)
 local Classes = require(script.Parent.Config.Classes)
 
 local Party = {}
+Party.AUTO_RETRY_WINS = 12 -- wins on a stage held after a loss before the party tries the frontier again
 
 Party.VERSION = 1
 Party.HISTORY_LIMIT = 5
@@ -201,6 +202,7 @@ function Party.EnsureSeason(party, seasonId)
 	party.Frontier = 1
 	party.Pending = {}
 	party.Farm = nil -- a replay picked last season must not hold the new season at stage 1 (seen 2026-11-28)
+	party.HoldWins = nil
 	party.Companion = nil
 	party.Companions = nil
 	party.CharStash = nil -- characters restart with the season: nothing parked carries over
@@ -571,6 +573,7 @@ function Party.SetStage(party, userId, stage)
 	end
 	party.Stage = stage
 	party.Farm = if stage < party.Frontier then true else nil
+	party.HoldWins = nil -- a stage picked by hand is farmed until the player moves on
 	return true
 end
 
@@ -726,7 +729,7 @@ function Party.SwitchCharacter(party, userId, held, slot, profile)
 	local solo = #party.Members == 1
 	local parked = { Pending = party.Pending[k] }
 	if solo then
-		parked.Stage, parked.Frontier, parked.Farm = party.Stage, party.Frontier, party.Farm
+		parked.Stage, parked.Frontier, parked.Farm, parked.HoldWins = party.Stage, party.Frontier, party.Farm, party.HoldWins
 		parked.UltimateId, parked.Companions = party.UltimateId, party.Companions
 	end
 	party.CharStash[k .. ":" .. held] = parked
@@ -742,6 +745,7 @@ function Party.SwitchCharacter(party, userId, held, slot, profile)
 		party.Frontier = own
 		party.Stage = math.clamp(back and back.Stage or own, 1, own)
 		party.Farm = back and back.Farm or nil
+		party.HoldWins = back and back.HoldWins or nil
 		party.UltimateId = back and back.UltimateId or nil
 		party.Companions = back and back.Companions or nil -- nil: rebuilt for the new class (SyncCompanions)
 	else
@@ -883,6 +887,15 @@ function Party.OnlineTick(party, online, seed, now)
 	-- so the party simply tries again after stepping back.)
 	if not outcome.Won and stage > FIRST_BOSS_STAGE then
 		party.Farm = true
+		party.HoldWins = 0 -- a hold after a loss (not a replay picked on the map): it retries on its own later
+	end
+	-- after AUTO_RETRY_WINS wins on the held stage the party tries the frontier again by itself (owner 2026-11-28
+	-- playtest: a party held after one loss farmed stage 12 forever until someone pressed Advance)
+	if outcome.Won and party.Farm == true and party.HoldWins ~= nil then
+		party.HoldWins += 1
+		if party.HoldWins >= Party.AUTO_RETRY_WINS then
+			party.Farm, party.HoldWins = nil, nil
+		end
 	end
 	local farming = party.Farm == true and outcome.Won and stage < party.Frontier
 	party.Stage = if farming then stage else outcome.NextStage

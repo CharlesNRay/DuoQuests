@@ -332,5 +332,29 @@ return function(modulesOverride)
 		check("... so the new character is not caught up", Party.Claim(fresh, uid, newbie).CatchUp.Stages == 0 and newbie.Season.Level == 1)
 	end
 
+	-- a hold after a loss retries the frontier on its own after AUTO_RETRY_WINS wins (owner 2026-11-28 playtest)
+	do
+		local uid = 777
+		local strong = ProfileTemplate.New()
+		strong.Season.ClassId = "Warrior"
+		strong.Permanent.UnlockedClasses.Warrior = true
+		ProfileTemplate.GrantClassStarters(strong.Season, "Warrior")
+		strong.Season.Level = 40
+		strong.Season.HighestStage = 16
+		local held = Party.NewOpen("hold", 2, uid, 1000, 1)
+		Party.RefreshSnapshot(held, uid, "Ann", strong, 1000)
+		held.Stage, held.Frontier, held.Farm, held.HoldWins = 15, 16, true, Party.AUTO_RETRY_WINS - 2
+		local on = { { UserId = uid, Name = "Ann", Profile = strong } }
+		local o1 = Party.OnlineTick(held, on, 3, 1000)
+		check("A held party keeps farming before the retry count", o1.Won and held.Stage == 15 and held.Farm == true)
+		local o2 = Party.OnlineTick(held, on, 4, 1001)
+		check("... and tries the frontier again after enough wins", o2.Won and held.Stage == 16 and held.Farm == nil)
+		held.Stage, held.Farm, held.HoldWins = 15, true, nil -- a stage picked on the map: no retry count
+		for i = 1, Party.AUTO_RETRY_WINS + 1 do
+			Party.OnlineTick(held, on, 10 + i, 1002 + i)
+		end
+		check("A stage picked on the map is farmed until the player moves on", held.Stage == 15 and held.Farm == true)
+	end
+
 	print(("PartyTests done: %d passed, %d failed"):format(passed, failed))
 end

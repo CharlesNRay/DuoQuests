@@ -182,6 +182,7 @@ function PartyCore.SaveProgress(deps, mine, managed)
 		old.Companions = mine.Companions
 		old.UltimateId = mine.UltimateId
 		old.Farm = mine.Farm
+		old.HoldWins = mine.HoldWins
 		-- characters (Party.SwitchCharacter): which character each member plays, and the others' parked progress
 		old.Chars = mine.Chars
 		old.CharStash = mine.CharStash
