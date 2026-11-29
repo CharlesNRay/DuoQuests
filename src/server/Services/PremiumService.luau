@@ -77,20 +77,28 @@ end
 -- Matches the profile's passes to what Roblox says the player owns (ignores passes with no id yet): grants owned ones and,
 -- in the live game, removes ones the player no longer owns (a refund). Studio keeps them: test purchases and the
 -- Test cheats toggles are not real ownership. A failed check changes nothing.
+-- Returns changed (a pass was granted or removed) and failed (Roblox could not be asked for some pass).
 function PremiumService.SyncPasses(player, profile)
 	local live = not RunService:IsStudio()
+	local changed, failed = false, false
 	for id, def in pairs(Config.Passes) do
 		if def.GamePassId ~= 0 then
 			local ok, owns = pcall(function()
 				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, def.GamePassId)
 			end)
-			if ok and owns and not Passes.Has(profile, id) then
+			if not ok then
+				failed = true
+				warn(("[IdlePartyQuest] pass check failed for %s (%s): %s"):format(player.Name, id, tostring(owns)))
+			elseif owns and not Passes.Has(profile, id) then
 				Passes.Grant(profile, id)
-			elseif ok and owns == false and live and Passes.Has(profile, id) then
+				changed = true
+			elseif owns == false and live and Passes.Has(profile, id) then
 				Passes.Revoke(profile, id)
+				changed = true
 			end
 		end
 	end
+	return changed, failed
 end
 
 function PremiumService.Init(getProfile, saveNow, onGranted)
@@ -99,7 +107,18 @@ function PremiumService.Init(getProfile, saveNow, onGranted)
 			for _ = 1, 60 do
 				local profile = getProfile(player)
 				if profile then
-					PremiumService.SyncPasses(player, profile)
+					-- the first check runs after the first state was sent: push a fresh state when it changed
+					-- something (the VIP pet slot showed locked until the next refresh); retry a failed check
+					for attempt = 1, 3 do
+						local changed, failed = PremiumService.SyncPasses(player, profile)
+						if changed and onGranted and player.Parent then
+							onGranted(player)
+						end
+						if not failed or player.Parent == nil then
+							return
+						end
+						task.wait(10 * attempt)
+					end
 					return
 				end
 				task.wait(0.5)
