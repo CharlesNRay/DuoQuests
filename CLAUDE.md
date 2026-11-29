@@ -129,6 +129,13 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   handler `Attune`), circle in `Combat/TideMatch` (Simulation DealDamage, Damage event `TideHit`); Maelstrom
   `TideCycle` (TideShift events + TideSurge); client `Battle/TideLook` (tint/aura/orbs), combat card chip in Hud,
   Skills screen attune row. Void is monster-only (players: `Config/Tides.Attunable` Fire/Storm/Frost). Element glyphs 🟠 🔵 ⚪ 🟣 (Emoji 12, not yet seen rendering). BALANCE.md "Tidebreak attunement".
+- **Playtest fixes 2026-11-28** (tests green; SEEN in Studio: blank game fixed, character switch/delete, Market
+  prices, premium confirm, ultimate text, gems pill): party progress is per character (`Party.HeldSlot/SwitchCharacter`,
+  `CharStash`, stable `Slots[i].Key`; a deleted character's ghost counts as "gone"), character delete (main menu 🗑),
+  `NumberFormat.Short` no longer eats whole-number zeros (190K showed "19K"), drops wear into empty slots
+  (`Gear.WearIfEmpty`/`FillEmpty`), a loss-hold retries the frontier after 12 wins (`Party.AUTO_RETRY_WINS`), Market
+  prices fixed, Sunstone packs view-only (`Config/Premium.PacksForSale`), level 90 Advanced Class Pack, walk speed 32,
+  flying pets hover (NOT re-seen after lowering them). The Studio command bar is multi-line: press its Run button.
 - **Studio test mute**: Workspace attribute `StudioMute = true` (Edit mode, command bar) silences all game sound in Studio
   (owner asked: no sound while Claude tests). Set it before test runs, clear it (nil) before Ctrl+S.
 
