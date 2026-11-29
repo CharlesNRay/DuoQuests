@@ -1525,6 +1525,69 @@ function handlers.JoinByCode(player, _, code)
 	return PartyService.JoinByCode(player, code)
 end
 
+-- Party screen "Find & invite" tab (owner 2026-11-29): players and listed parties on this server, invites, joining
+function handlers.PartySocial(player)
+	return PartyService.Social(player)
+end
+
+function handlers.PartyListed(player, _, on)
+	return PartyService.SetListed(player, on == true)
+end
+
+function handlers.JoinListed(player, _, partyId)
+	if type(partyId) ~= "string" then
+		return false, "BadArgs"
+	end
+	return PartyService.JoinListed(player, partyId)
+end
+
+local invites = {} -- [invitedUserId] = { From = userId, At = os.clock() }
+local lastInvite = {} -- [userId] = os.clock()
+local INVITE_SECONDS = 120
+function handlers.PartyInvite(player, profile, targetUserId)
+	local target = type(targetUserId) == "number" and Players:GetPlayerByUserId(targetUserId) or nil
+	if target == nil or target == player then
+		return false, "NotHere"
+	end
+	if PartyService.SameParty(player, target) then
+		return false, "AlreadyTogether"
+	end
+	if not PartyService.PartyOpen(player) then
+		return false, "PartyFull"
+	end
+	if os.clock() - (lastInvite[player.UserId] or -math.huge) < 3 then
+		return false, "Slow down"
+	end
+	lastInvite[player.UserId] = os.clock()
+	invites[target.UserId] = { From = player.UserId, At = os.clock() }
+	pushRemote:FireClient(target, "PartyInvite", {
+		From = player.UserId, Name = player.DisplayName,
+		ClassId = profile and profile.Season.ClassId, Level = profile and profile.Season.Level,
+	})
+	return true
+end
+
+function handlers.PartyInviteAnswer(player, _, fromUserId, accept)
+	local invite = invites[player.UserId]
+	if invite == nil or invite.From ~= fromUserId or os.clock() - invite.At > INVITE_SECONDS then
+		return false, "InviteExpired"
+	end
+	invites[player.UserId] = nil
+	local inviter = Players:GetPlayerByUserId(fromUserId)
+	if inviter == nil then
+		return false, "NotHere"
+	end
+	if accept ~= true then
+		pushRemote:FireClient(inviter, "PartyNotice", { Text = ("%s said no to your party invite."):format(player.DisplayName) })
+		return true
+	end
+	local ok, reason = PartyService.JoinPlayersParty(player, inviter)
+	if ok then
+		pushRemote:FireClient(inviter, "PartyNotice", { Text = ("%s joined your party!"):format(player.DisplayName), Refresh = true })
+	end
+	return ok, reason
+end
+
 -- Town errands: press the prompt at an errand spot (an NPC, the tavern, the hay pile, the cat ...). The player must be there.
 function handlers.Errand(player, profile, spotId)
 	if type(spotId) ~= "string" or not World.TownSpots[spotId] then
@@ -1725,7 +1788,7 @@ function handlers.Leave(player)
 	return PartyService.Leave(player)
 end
 
-local PROFILE_FREE = { GetState = true, GetWorld = true, Inspect = true, GetLeaderboard = true, CreateCode = true, JoinByCode = true, Leave = true, RevertMyGhost = true }
+local PROFILE_FREE = { GetState = true, GetWorld = true, Inspect = true, GetLeaderboard = true, CreateCode = true, JoinByCode = true, Leave = true, PartySocial = true, PartyListed = true, JoinListed = true, PartyInviteAnswer = true, RevertMyGhost = true }
 
 -- Tells a client its Sunstones changed (a Robux purchase just went through) so it refreshes its screen.
 function ApiService.PushState(player)

@@ -882,8 +882,57 @@ end
 -- the fight log lives in the battle view (its bar has a Log button)
 hud.OnLog = function() open("Log", "Last Fight") end
 
+-- party invite card (owner 2026-11-29): Join / No thanks; it goes away by itself after a minute
+local inviteCard = nil
+local function refreshState()
+	task.spawn(function()
+		local ok, fresh = api:InvokeServer("GetState")
+		if ok and fresh then
+			state = fresh
+			redraw()
+		end
+	end)
+end
+local function showInvite(info)
+	if inviteCard then
+		inviteCard:Destroy()
+	end
+	local card = Kit.frame({ Size = UDim2.fromOffset(340, 118), Position = UDim2.new(0.5, -170, 0, 90), BackgroundColor3 = Kit.Colors.Panel, Parent = gui })
+	card.ZIndex = 50
+	inviteCard = card
+	Kit.new("UIStroke", { Color = Kit.Colors.Accent, Thickness = 2, Parent = card })
+	Kit.label({ Size = UDim2.new(1, -20, 0, 44), Position = UDim2.fromOffset(10, 8), RichText = true, TextSize = 14, Text = ("👥 <b>%s</b> invites you to their party%s."):format(tostring(info.Name), if info.ClassId then (" (%s Lv %d)"):format(tostring(info.ClassId), info.Level or 1) else ""), Parent = card })
+	Kit.label({ Size = UDim2.new(1, -20, 0, 16), Position = UDim2.fromOffset(10, 50), TextSize = 11, TextColor3 = Kit.Colors.Dim, Text = "You fight together on one lot. You can leave any time.", Parent = card })
+	local function close()
+		if inviteCard == card then
+			inviteCard = nil
+		end
+		card:Destroy()
+	end
+	Kit.button({ Size = UDim2.fromOffset(150, 32), Position = UDim2.fromOffset(10, 76), Text = "Join", BackgroundColor3 = Kit.Colors.Accent, TextColor3 = Color3.fromRGB(30, 24, 10), Parent = card }, function()
+		close()
+		local ok, reason = api:InvokeServer("PartyInviteAnswer", info.From, true)
+		hud:Notify(if ok then ("You joined %s's party."):format(tostring(info.Name)) elseif reason == "AlreadyInParty" then "Leave your party first, then ask for a new invite." else ("Could not join: %s"):format(tostring(reason)))
+		if ok then
+			refreshState()
+		end
+	end)
+	Kit.button({ Size = UDim2.fromOffset(150, 32), Position = UDim2.fromOffset(180, 76), Text = "No thanks", Parent = card }, function()
+		close()
+		api:InvokeServer("PartyInviteAnswer", info.From, false)
+	end)
+	task.delay(60, close)
+end
+
 push.OnClientEvent:Connect(function(kind, info)
-	if kind == "World" then
+	if kind == "PartyInvite" then
+		showInvite(info)
+	elseif kind == "PartyNotice" then
+		hud:Notify(tostring(info.Text))
+		if info.Refresh then
+			refreshState()
+		end
+	elseif kind == "World" then
 		applyWorld(info)
 	elseif kind == "Gift" then
 		hud:Notify(("🎁 %s sent you %s %s x%d!"):format(tostring(info.From), tostring(info.Glyph), tostring(info.Item), info.Count or 1))

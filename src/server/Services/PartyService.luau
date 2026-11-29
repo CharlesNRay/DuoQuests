@@ -677,6 +677,113 @@ function PartyService.GetTeammates(player)
 	return list
 end
 
+-- Finding and inviting (owner 2026-11-29): the Party screen's "Find & invite" tab. Everything is about this server:
+-- a friend on another server joins you from the Roblox friends list first.
+local function memberSummary(entry, userId)
+	local snapshot = entry.Record.Snapshots and entry.Record.Snapshots[tostring(userId)]
+	local online = entry.Online[userId]
+	local season = online and online.Profile and online.Profile.Season
+	return {
+		Name = (snapshot and snapshot.Name) or tostring(userId),
+		ClassId = (season and season.ClassId) or (snapshot and snapshot.ClassId) or "Warrior",
+		Level = (season and season.Level) or (snapshot and snapshot.Level) or 1,
+		Online = online ~= nil,
+	}
+end
+
+-- Listed in "Find a party": the party lets anyone on this server join without an invite (memory only, per server)
+function PartyService.SetListed(player, on)
+	local entry = entryFor(player)
+	if not entry then
+		return false, "NoParty"
+	end
+	entry.Listed = on == true or nil
+	return true
+end
+
+function PartyService.Social(player)
+	local mine = entryFor(player)
+	local myPartyId = partyOf[player.UserId]
+	local result = {
+		Listed = mine ~= nil and mine.Listed == true,
+		Size = mine and #mine.Record.Members or 1,
+		Open = mine ~= nil and Party.IsOpen(mine.Record),
+		Players = {},
+		Parties = {},
+	}
+	for partyId, entry in pairs(hosted) do
+		if not entry.Dead and next(entry.Online) ~= nil then
+			for userId in pairs(entry.Online) do
+				if userId ~= player.UserId then
+					local info = memberSummary(entry, userId)
+					info.UserId = userId
+					info.SameParty = partyId == myPartyId
+					info.PartySize = #entry.Record.Members
+					table.insert(result.Players, info)
+				end
+			end
+			if partyId ~= myPartyId and entry.Listed and Party.IsOpen(entry.Record) then
+				local members = {}
+				for _, memberId in ipairs(entry.Record.Members) do
+					table.insert(members, memberSummary(entry, memberId))
+				end
+				table.insert(result.Parties, { PartyId = partyId, Members = members, Frontier = entry.Record.Frontier or 1 })
+			end
+		end
+	end
+	table.sort(result.Players, function(a, b)
+		return a.Name < b.Name
+	end)
+	table.sort(result.Parties, function(a, b)
+		return (a.Frontier or 0) > (b.Frontier or 0)
+	end)
+	return true, result
+end
+
+-- Join a party from the list (it must still be listed and have a seat) or the party of the player who invited you
+local function joinHosted(player, partyId)
+	local entry = hosted[partyId]
+	if not entry or entry.Dead or next(entry.Online) == nil then
+		return false, "NoParty"
+	end
+	if partyOf[player.UserId] == partyId then
+		return false, "OwnParty"
+	end
+	if not Party.IsOpen(entry.Record) then
+		return false, "PartyFull"
+	end
+	local ok, code = PartyCore.CreateCode(deps, partyId, entry.Record.Members[1])
+	if not ok then
+		return false, code
+	end
+	return PartyService.JoinByCode(player, code)
+end
+
+function PartyService.JoinListed(player, partyId)
+	local entry = hosted[partyId]
+	if not entry or not entry.Listed then
+		return false, "NotListed"
+	end
+	return joinHosted(player, partyId)
+end
+
+function PartyService.JoinPlayersParty(player, inviter)
+	local partyId = partyOf[inviter.UserId]
+	if not partyId then
+		return false, "NoParty"
+	end
+	return joinHosted(player, partyId)
+end
+
+function PartyService.PartyOpen(player)
+	local entry = entryFor(player)
+	return entry ~= nil and Party.IsOpen(entry.Record)
+end
+
+function PartyService.SameParty(a, b)
+	return partyOf[a.UserId] ~= nil and partyOf[a.UserId] == partyOf[b.UserId]
+end
+
 -- the first teammate (older screens show one partner)
 function PartyService.GetPartner(player)
 	return PartyService.GetTeammates(player)[1]
