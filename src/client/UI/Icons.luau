@@ -73,7 +73,7 @@ local function tile(parent, color, glyph, border, props)
 		Size = UDim2.fromScale(1, 1), Text = glyph, TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack,
 		TextScaled = true, TextTransparency = if props.Locked then 0.5 else 0, Parent = f,
 	})
-	Kit.new("UITextSizeConstraint", { MaxTextSize = 26, MinTextSize = 8, Parent = f:FindFirstChildOfClass("TextLabel") })
+	Kit.new("UITextSizeConstraint", { MaxTextSize = (props and props.GlyphMax) or 26, MinTextSize = 8, Parent = f:FindFirstChildOfClass("TextLabel") }) -- GlyphMax: a bigger glyph (Skills screen)
 	if props.Band and not props.Locked then
 		-- the class band: a strip in the class colour along the bottom, so a class's skills read as one family
 		local band = Kit.frame({ Size = UDim2.new(1, -8, 0, 5), Position = UDim2.new(0, 4, 1, -7), BackgroundColor3 = props.Band, ZIndex = 1, NoCorner = true, Parent = f })

@@ -105,6 +105,14 @@ return function(modulesOverride)
 	buyFirst.Season.Level = 30
 	Premium.AddSunstones(buyFirst, 500)
 	check("Buying from the pop-up needs no earlier close", select(1, Premium.Buy(buyFirst, "SubclassPack")) and Premium.Offer(buyFirst) == nil)
+	-- the level 90 Advanced Class Pack
+	check("No Advanced Class Pack before level 90", not listed(sub, "AdvancedClassPack") and select(2, Premium.Buy(sub, "AdvancedClassPack")) == "LimitReached")
+	sub.Season.Level = 90
+	local adv = Premium.Offer(sub)
+	check("Level 90 pops the Advanced Class Pack up with its own title", adv ~= nil and adv.Id == "AdvancedClassPack" and adv.Title == "Level 90 reached!")
+	Premium.AddSunstones(sub, 400)
+	local picks = sub.Season.Currencies.SkillPicks
+	check("The Advanced Class Pack gives 6 skill picks, once a season", select(1, Premium.Buy(sub, "AdvancedClassPack")) and sub.Season.Currencies.SkillPicks == picks + 6 and select(2, Premium.Buy(sub, "AdvancedClassPack")) == "LimitReached")
 
 	-- pass: premium, max-out, and the cheaper bundle
 	local function cost(id)

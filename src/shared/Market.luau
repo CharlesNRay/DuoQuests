@@ -1,7 +1,8 @@
 --[[
 	Market (ModuleScript): the gold shop with limits. Daily items refresh every day; season items can be bought a few times per
-	season. Prices are multiples of what one frontier stage clear pays, so they keep up as income grows, and rise with each
-	purchase of the same item inside one limit window.
+	season. Prices are FIXED gold (owner 2026-11-28: the Market should not scale with the player; they used to be multiples
+	of one frontier clear's gold), set from a stage 25 clear (~2.1K gold), and rise with each purchase of the same item inside
+	one limit window.
 
 	  Market.Items                       data list: { Id, Name, Glyph, Window = "Day"|"Season", Limit, Clears or Price (fixed gold), Grant }
 	  Market.Of(profile, now, seasonId)  -> list of { Id, Name, Glyph, Window, Limit, Bought, Price, Text } (rolls the day / season over)
@@ -16,13 +17,13 @@ Market.RiseStep = 0.35 -- each purchase in a window adds this share of the base 
 
 -- Grant: what one purchase gives (Items = consumables, Wishstones / SkillPicks = currencies, Gear = a drop)
 Market.Items = {
-	{ Id = "PetWish", Name = "Pet Wish", Glyph = "🐾", Window = "Day", Limit = 3, Clears = 90, Grant = { Items = { PetWish = 1 } } },
-	{ Id = "SkillWish", Name = "Skill Wish", Glyph = "✨", Window = "Day", Limit = 3, Clears = 90, Grant = { Items = { SkillWish = 1 } } },
-	{ Id = "XPTonic", Name = "XP Tonic", Glyph = "🧪", Window = "Day", Limit = 5, Clears = 25, Grant = { Items = { XPTonic = 1 } } },
-	{ Id = "PowerElixir", Name = "Power Elixir", Glyph = "💪", Window = "Day", Limit = 2, Clears = 40, Grant = { Items = { PowerElixir = 1 } } },
-	{ Id = "Wishstones", Name = "10 Wishstones", Glyph = "💎", Window = "Season", Limit = 3, Clears = 300, Grant = { Wishstones = 10 } },
-	{ Id = "SkillPick", Name = "Skill Pick", Glyph = "🎯", Window = "Season", Limit = 2, Clears = 700, Grant = { SkillPicks = 1 } },
-	{ Id = "EpicChest", Name = "Epic Gear Chest", Glyph = "🎁", Window = "Season", Limit = 1, Clears = 1500, Grant = { Gear = { Rarity = "Epic", Bonus = 8 } } },
+	{ Id = "PetWish", Name = "Pet Wish", Glyph = "🐾", Window = "Day", Limit = 3, Price = 190000, Grant = { Items = { PetWish = 1 } } },
+	{ Id = "SkillWish", Name = "Skill Wish", Glyph = "✨", Window = "Day", Limit = 3, Price = 190000, Grant = { Items = { SkillWish = 1 } } },
+	{ Id = "XPTonic", Name = "XP Tonic", Glyph = "🍹", Window = "Day", Limit = 5, Price = 52000, Grant = { Items = { XPTonic = 1 } } },
+	{ Id = "PowerElixir", Name = "Power Elixir", Glyph = "🧪", Window = "Day", Limit = 2, Price = 84000, Grant = { Items = { PowerElixir = 1 } } },
+	{ Id = "Wishstones", Name = "10 Wishstones", Glyph = "💎", Window = "Season", Limit = 3, Price = 630000, Grant = { Wishstones = 10 } },
+	{ Id = "SkillPick", Name = "Skill Pick", Glyph = "🎯", Window = "Season", Limit = 2, Price = 1500000, Grant = { SkillPicks = 1 } },
+	{ Id = "EpicChest", Name = "Epic Gear Chest", Glyph = "🎁", Window = "Season", Limit = 1, Price = 3200000, Grant = { Gear = { Rarity = "Epic", Bonus = 8 } } },
 }
 
 local function row(profile, now, seasonId)

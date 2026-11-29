@@ -1313,12 +1313,13 @@ local function ultimatePane(pane, state, call, extra, redraw)
 		Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 4), Text = "Join a party to unlock a party ultimate.", TextColor3 = C.Dim, Parent = pane })
 		return
 	end
-	Kit.label({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 4), Text = "Fires on its own when the shared gauge fills. The options depend on the classes in the party.", TextSize = 11, TextColor3 = C.Dim, Parent = pane })
+	-- (heights fit the text: the lines were cut off, owner 2026-11-28)
+	Kit.label({ Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, 4), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = "Fires on its own when the shared gauge fills. The options depend on the classes in the party.", TextSize = 11, TextColor3 = C.Dim, Parent = pane })
 	local sel = extra.PartyUlt
 	if not sel or not table.find(info.Options, sel) then
 		sel = info.Chosen or info.Options[1]
 	end
-	local grid = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -16, 0, 54), Position = UDim2.fromOffset(8, 24), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, Parent = pane })
+	local grid = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -16, 0, 54), Position = UDim2.fromOffset(8, 34), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, Parent = pane })
 	Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(44, 44), CellPadding = UDim2.fromOffset(6, 6), Parent = grid })
 	Kit.new("UIPadding", { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), Parent = grid })
 	for _, id in ipairs(info.Options) do
@@ -1341,8 +1342,8 @@ local function ultimatePane(pane, state, call, extra, redraw)
 		return
 	end
 	local unlocked = info.Frontier >= def.UnlockStage
-	Kit.label({ Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 82), Text = def.DisplayName .. (if info.Chosen == sel then "  (equipped)" else ""), TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = Kit.rarityColor(def.Rarity), Parent = pane })
-	Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 104), TextWrapped = true, Text = if unlocked then (def.Description or "") else ("Unlocks at stage %d."):format(def.UnlockStage), TextSize = 12, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = pane })
+	Kit.label({ Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 92), TextTruncate = Enum.TextTruncate.AtEnd, Text = def.DisplayName .. (if info.Chosen == sel then "  (equipped)" else ""), TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = Kit.rarityColor(def.Rarity), Parent = pane })
+	Kit.label({ Size = UDim2.new(1, -16, 1, -160), Position = UDim2.fromOffset(8, 116), TextWrapped = true, Text = if unlocked then (def.Description or "") else ("Unlocks at stage %d."):format(def.UnlockStage), TextSize = 12, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = pane })
 	local canEquip = unlocked and info.Chosen ~= sel
 	local b = Kit.button({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.new(0, 8, 1, -38), Text = if info.Chosen == sel then "Equipped" elseif unlocked then "Equip" else "Locked", TextSize = 13, BackgroundColor3 = if canEquip then C.Accent else C.PanelLight, TextColor3 = if canEquip then DARK_TEXT else C.Dim, Parent = pane }, function()
 		if canEquip then

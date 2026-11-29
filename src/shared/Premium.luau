@@ -126,6 +126,9 @@ local function available(profile, item)
 	if item.Offer == "Subclass" and profile.Season.Level < SUBCLASS_LEVEL then
 		return false
 	end
+	if item.Offer == "Level" and profile.Season.Level < (item.OfferLevel or math.huge) then
+		return false
+	end
 	if g.Premium and pass.Premium then
 		return false
 	end
@@ -141,7 +144,7 @@ end
 function Premium.Offer(profile)
 	for _, item in ipairs(Config.Items) do
 		if item.Offer and available(profile, item) and not seenOffers(profile)[item.Id] and boughtCount(profile, item) < (item.Limit and item.Limit.Count or math.huge) then
-			return { Id = item.Id, Name = item.Name, Text = item.Text, Cost = item.Cost }
+			return { Id = item.Id, Name = item.Name, Text = item.Text, Cost = item.Cost, Title = item.Title }
 		end
 	end
 	return nil

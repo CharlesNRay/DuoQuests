@@ -16,7 +16,8 @@
 	           FirstBonus: the first time a player buys that pack they get this many extra Sunstones.
 	  Items    the Premium shop. { Id, Name, Text, Cost (Sunstones), Limit, Grants }
 	           Tag    optional label on the row ("BEST VALUE", "SAVE 10%")
-	           Offer  "Subclass" = hidden until the player reaches the subclass level and has seen the pop-up for it
+	           Offer  "Subclass" = hidden until the player reaches the subclass level and has seen the pop-up for it;
+	                  "Level" = the same at OfferLevel (the Advanced Class Pack at 90). Title = the pop-up's heading
 	           Limit  nil = unlimited | { Per = "Account" | "Season", Count = n }
 	           Grants any of: SkillPicks = n, Items = { [consumableId] = n }, PassMax = true (season pass straight to the top level),
 	                  BagUpgrades = n, Premium = true (the premium pass track)
@@ -68,6 +69,14 @@ return {
 			Id = "SubclassPack", Name = "Subclass Pack", Offer = "Subclass", Limit = { Per = "Season", Count = 1 }, Cost = 180,
 			Text = "4 free skill picks to unlock the skills you want (including subclass skills), plus defense and speed boosts.",
 			Grants = { SkillPicks = 4, Items = { IronTonic = 3, HasteDraught = 3 } },
+			Title = "Subclass unlocked!",
+		},
+		{
+			-- owner 2026-11-28: a level 90 pack, offered by pop-up like the Subclass Pack (Mastery talents open at 81)
+			Id = "AdvancedClassPack", Name = "Advanced Class Pack", Offer = "Level", OfferLevel = 90, Limit = { Per = "Season", Count = 1 }, Cost = 360,
+			Text = "For the endgame push: 6 free skill picks, 8 Power Elixirs, 5 Iron Tonics, 5 Haste Draughts and 5 Pet Feasts.",
+			Grants = { SkillPicks = 6, Items = { PowerElixir = 8, IronTonic = 5, HasteDraught = 5, GrandPetFood = 5 } },
+			Title = "Level 90 reached!",
 		},
 		{
 			Id = "PremiumPass", Name = "Premium Season Pass", Limit = { Per = "Season", Count = 1 }, Cost = 400,

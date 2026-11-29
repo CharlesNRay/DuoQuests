@@ -538,7 +538,7 @@ hud.OnPartner = function(index)
 end
 hud.OnParty = function() open("Party", "Party", true) end
 hud:AddButton("Hero", "dock", "🧙", "Hero", function() open("Hero", "Hero") end)
-hud:AddButton("Skills", "dock", "⚔️", "Skills", function() open("Skills", "Skills") end)
+hud:AddButton("Skills", "dock", "📘", "Skills", function() open("Skills", "Skills") end)
 hud:AddButton("Pets", "dock", "🐱", "Pets", function() open("Pets", "Pets") end)
 hud:AddButton("Party", "dock", "👥", "Party", function() open("Party", "Party") end)
 hud:AddButton("Talents", "dock", "✨", "Talents", function() open("Talents", "Talents") end)

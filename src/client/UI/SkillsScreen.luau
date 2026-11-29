@@ -306,7 +306,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	for slot, id in ipairs(equipped) do
 		local def = Abilities[id]
 		if def then
-			local tile = Icons.Skill(main, def, skillProps(me, id, { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset((slot - 1) * 58, 16), Level = levels[slot] }))
+			local tile = Icons.Skill(main, def, skillProps(me, id, { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset((slot - 1) * 58, 16), Level = levels[slot], GlyphMax = 38 }))
 			slotTiles[slot] = tile
 			if not isPartner and #equipped > 1 then -- unequip
 				local x = Kit.button({ Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset((slot - 1) * 58 + 36, 8), Text = "X", TextSize = 10, BackgroundColor3 = C.Down, ZIndex = 12, Parent = main }, function()
@@ -413,7 +413,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	end
 	local function iconGrid()
 		local g = Kit.frame({ Size = UDim2.new(1, 0, 0, 10), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, NoCorner = true, LayoutOrder = nextOrder(), Parent = pool })
-		Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(42, 42), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = g })
+		Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(48, 48), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = g })
 		return g
 	end
 
@@ -450,7 +450,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 		local g = iconGrid()
 		for _, id in ipairs(owned) do
 			local def = Abilities[id]
-			local tile = Icons.Skill(g, def, if isPartner then {} else skillProps(me, id, { Level = (me.SkillInfo or {})[id] and me.SkillInfo[id].Level or nil }))
+			local tile = Icons.Skill(g, def, if isPartner then { GlyphMax = 34 } else skillProps(me, id, { Level = (me.SkillInfo or {})[id] and me.SkillInfo[id].Level or nil, GlyphMax = 34 }))
 			Kit.Hover(tile, function() return Tips.Skill(def, if isPartner then 1 else ((me.SkillInfo or {})[id] or {}).Level or 1, ((me.SkillInfo or {})[id] or {}).Tier) end)
 			attach(tile, def, sel.Id == id, function()
 				extra.SkillSel = { Id = id, Target = sel.Slot or sel.Target }
@@ -471,7 +471,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 		local g = iconGrid()
 		for _, id in ipairs(locked) do
 			local def = Abilities[id]
-			local tile = Icons.Skill(g, def, { Locked = true })
+			local tile = Icons.Skill(g, def, { Locked = true, GlyphMax = 34 })
 			Kit.Hover(tile, function() return Tips.Skill(def, 1) end)
 			attach(tile, def, sel.Id == id, function()
 				extra.SkillSel = { Id = id }
