@@ -72,7 +72,8 @@ return function(modulesOverride)
 	profile.Season.Currencies.Shards = 5000
 	check("The path's other skills can be bought with shards", Economy.UnlockAbility(profile, "Warrior", "Cleave") and profile.Season.OwnedAbilities.Cleave == true)
 	check("The class pool shows them", table.find(Skills.Pool("Warrior", "Berserker"), "ExecutionerStrike") ~= nil and table.find(Skills.Pool("Warrior"), "ExecutionerStrike") == nil)
-	check("A loadout can use a path skill", Economy.Equip(profile, "Warrior", { "BloodFrenzy", "Cleave", "Taunt", "IronSkin" }))
+	check("A loadout can use a path skill", Economy.Equip(profile, "Warrior", { "BloodFrenzy", "Cleave", "Whirlwind", "IronSkin" }))
+	check("A skill the path closes cannot be equipped (Berserker: Taunt)", select(1, Economy.Equip(profile, "Warrior", { "BloodFrenzy", "Taunt" })) == false)
 	check("A path skill cannot be equipped unowned", select(1, Economy.Equip(profile, "Warrior", { "ExecutionerStrike", "Cleave", "Taunt", "IronSkin" })) == false)
 
 	-- power spike
@@ -150,7 +151,7 @@ return function(modulesOverride)
 	Config.Defs.TestWarlord = { Id = "TestWarlord", Class = "Warrior", Parent = "Berserker", UnlockLevel = 60, Mods = { { Stat = "Attack", Mode = "Mul", Value = 0.1 } }, Skills = {}, DisplayName = "T", Description = "" }
 	local chain = Subclasses.Chain("TestWarlord")
 	check("Deeper tiers chain through their parents", #chain == 2 and chain[1].Id == "Berserker" and chain[2].Id == "TestWarlord")
-	check("Their stats and skills stack", #Subclasses.Mods("TestWarlord") == #Config.Defs.Berserker.Mods + 1 and #Subclasses.SkillIds("TestWarlord") == 3)
+	check("Their stats and skills stack", #Subclasses.Mods("TestWarlord") == #Config.Defs.Berserker.Mods + 1 and #Subclasses.SkillIds("TestWarlord") == #Config.Defs.Berserker.Skills)
 	table.insert(Config.Order, "TestWarlord")
 	check("They are offered after the first tier", #Subclasses.Choices("Warrior", "Berserker") == 2) -- the real level-90 form plus this test one
 	check("But not before it", #Subclasses.Choices("Warrior") == 2)

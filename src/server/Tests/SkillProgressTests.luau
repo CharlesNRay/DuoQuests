@@ -40,7 +40,7 @@ return function(modulesOverride)
 	-- the first class with a Common skill it does not start with (the Warrior has none since 2026-11-22)
 	for _, classId in ipairs({ "Warrior", "Cleric", "Mage", "Ranger", "Rogue", "Summoner" }) do
 		local c, r = nil, nil
-		for _, id in ipairs(m.Skills.AllSkills(classId)) do
+		for _, id in ipairs(m.Skills.Pool(classId)) do -- class skills (path skills come with a path)
 			local base = SP.BaseTier(id)
 			if base == "Common" and not c and not season.OwnedAbilities[id] then c = id end
 			if base == "Rare" and not r then r = id end
