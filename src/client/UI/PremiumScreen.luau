@@ -46,7 +46,9 @@ local function shopTab(area, state, call, extra, redraw)
 			local limit = if item.Max then (if item.Per == "Account" then ("Once per account (%d/%d)"):format(item.Bought, item.Max) else ("%d/%d this season"):format(item.Bought, item.Max)) else "Unlimited"
 			Kit.label({ Size = UDim2.new(1, -170, 0, 14), Position = UDim2.fromOffset(10, 54), Text = limit, TextSize = 10, TextColor3 = C.Dim, Parent = row })
 			local can = item.Affordable and not soldOut
-			local btn = Kit.button({ Size = UDim2.fromOffset(140, 44), Position = UDim2.new(1, -150, 0.5, -22), Text = if soldOut then "Sold out" else ("🔶 " .. commas(item.Cost)), BackgroundColor3 = if can then ORANGE else ORANGE_DARK, TextColor3 = if can then Color3.fromRGB(40, 24, 6) else C.Dim, Parent = row }, function()
+			-- the first tap asks "Sure?" (owner 2026-11-28: confirm before spending Sunstones); the second buys
+			local confirming = extra.PremiumConfirm == item.Id and can
+			local btn = Kit.button({ Size = UDim2.fromOffset(140, if confirming then 30 else 44), Position = UDim2.new(1, -150, 0.5, if confirming then -32 else -22), Text = if soldOut then "Sold out" elseif confirming then ("Sure? Buy 🔶 " .. commas(item.Cost)) else ("🔶 " .. commas(item.Cost)), TextSize = if confirming then 12 else nil, BackgroundColor3 = if confirming then C.Good elseif can then ORANGE else ORANGE_DARK, TextColor3 = if can then Color3.fromRGB(40, 24, 6) else C.Dim, Parent = row }, function()
 				if soldOut then
 					return
 				end
@@ -56,11 +58,24 @@ local function shopTab(area, state, call, extra, redraw)
 					redraw()
 					return
 				end
+				if not confirming then
+					extra.PremiumConfirm = item.Id
+					extra.PremiumMsg = nil
+					redraw()
+					return
+				end
+				extra.PremiumConfirm = nil
 				local ok = call("BuyPremium", item.Id)
 				extra.PremiumMsg = if ok then ("Bought: " .. item.Name .. "!") else nil
 				redraw()
 			end)
 			btn.Active = not soldOut
+			if confirming then
+				Kit.button({ Size = UDim2.fromOffset(140, 24), Position = UDim2.new(1, -150, 0.5, 4), Text = "Cancel", TextSize = 11, BackgroundColor3 = C.Panel, Parent = row }, function()
+					extra.PremiumConfirm = nil
+					redraw()
+				end)
+			end
 		end
 	end
 end
@@ -113,7 +128,15 @@ function PremiumScreen.Popup(parent, state, call, openShop)
 		call("DismissPremiumOffer", offer.Id)
 	end
 	local canBuy = (state.Player.Sunstones or 0) >= offer.Cost
-	Kit.button({ Size = UDim2.fromOffset(200, 46), Position = UDim2.new(0, 12, 1, -58), Text = if canBuy then ("Buy  🔶 " .. commas(offer.Cost)) else ("🔶 " .. commas(offer.Cost) .. " - get Sunstones"), BackgroundColor3 = ORANGE, TextColor3 = Color3.fromRGB(40, 24, 6), ZIndex = 22, Parent = card }, function()
+	local sure = false -- the first tap asks "Sure?", the second buys
+	local buyBtn
+	buyBtn = Kit.button({ Size = UDim2.fromOffset(200, 46), Position = UDim2.new(0, 12, 1, -58), Text = if canBuy then ("Buy  🔶 " .. commas(offer.Cost)) else ("🔶 " .. commas(offer.Cost) .. " - get Sunstones"), BackgroundColor3 = ORANGE, TextColor3 = Color3.fromRGB(40, 24, 6), ZIndex = 22, Parent = card }, function()
+		if canBuy and not sure then
+			sure = true
+			buyBtn.Text = ("Sure? Buy 🔶 " .. commas(offer.Cost))
+			buyBtn.BackgroundColor3 = C.Good
+			return
+		end
 		if canBuy then
 			backdrop:Destroy()
 			call("BuyPremium", offer.Id)
