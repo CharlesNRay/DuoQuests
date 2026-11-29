@@ -167,10 +167,20 @@ function BossArena.Play(info, onClose)
 			leaving = true
 		end)
 		-- banners from the replay (dungeon waves, ultimates, big boss attacks), below the HUD's stage card (they sat on it)
+		-- one banner at a time: a new one replaces the last (two at once were drawn on top of each other: an ultimate's
+		-- name under "Earthshaker Stomp incoming!", seen 2026-11-28)
+		local current = nil
 		replay.OnBanner = function(text, color)
+			if current then
+				current:Destroy()
+			end
 			local label = Kit.label({ Size = UDim2.fromOffset(500, 40), Position = UDim2.new(0.5, 0, 0.3, 0), AnchorPoint = Vector2.new(0.5, 0), Text = text, TextSize = 26, Font = Enum.Font.GothamBlack, TextColor3 = color or GOLD, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, Parent = gui })
+			current = label
 			task.delay(2.2, function()
 				label:Destroy()
+				if current == label then
+					current = nil
+				end
 			end)
 		end
 	end)
