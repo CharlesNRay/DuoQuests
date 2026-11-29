@@ -60,6 +60,12 @@ function Characters.Ensure(profile)
 	if p.ActiveSlot > #list then
 		p.ActiveSlot = 0
 	end
+	-- an empty placeholder season (after deleting the last-played character) must still be well formed: the state the
+	-- client gets reads its loadout (seen 2026-11-28: a blank game, ApiService buildState failed on a nil loadout)
+	local season = profile.Season
+	if season and season.ClassId and (season.Loadouts == nil or season.Loadouts[season.ClassId] == nil) then
+		ProfileTemplate.GrantClassStarters(season, season.ClassId)
+	end
 	for _, slot in ipairs(list) do -- stable keys (older saves had none: they get 1, 2... in order)
 		if slot.Key == nil then
 			p.NextCharKey = (p.NextCharKey or 0) + 1
@@ -90,6 +96,7 @@ function Characters.Delete(profile, slot)
 		table.remove(list, slot)
 		p.ActiveSlot = 0
 		profile.Season = ProfileTemplate.NewSeasonData(SeasonClock.CurrentId()) -- nothing active: an empty season until one is picked
+		ProfileTemplate.GrantClassStarters(profile.Season, profile.Season.ClassId) -- (well formed: the state reads its loadout)
 		if #list == 0 then
 			Character.Get(profile).Created = false -- (Ensure would otherwise rebuild a slot from the empty season)
 		end

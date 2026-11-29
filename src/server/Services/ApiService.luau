@@ -160,6 +160,7 @@ local function suppliesOf(profile)
 end
 
 local function heroSheetOf(profile)
+	Characters.Ensure(profile) -- repairs an empty placeholder season (no character picked yet)
 	local season = profile.Season
 	local classId = season.ClassId
 	local petId, petLevel, petRank = Pets.Active(profile)
@@ -240,16 +241,16 @@ local function buildState(player)
 			Frontier = season.HighestStage,
 			Runes = Runes.List(profile),
 			RunePouch = RunesConfig.Pouch.Gold,
-			Loadout = table.clone(season.Loadouts[classId]),
+			Loadout = table.clone((season.Loadouts or {})[classId] or {}),
 			Attune = if Tides.On() and season.Attune then table.clone(season.Attune) else nil, -- season mechanic Tides: attuned skills
 			SlotLevels = SkillProgress.SlotLevelsFor(season, season.Loadouts[classId], classId),
 			PetGear = PetGear.View(profile, os.time()),
-			SlotBase = table.clone(season.SlotLevels[classId] or {}),
+			SlotBase = table.clone((season.SlotLevels or {})[classId] or {}),
 			SkillInfo = SkillProgress.Info(season),
 			SkillReady = SkillProgress.AnyReady(season),
-			Owned = table.clone(season.OwnedAbilities),
-			PassiveIds = table.clone(season.PassiveLoadouts[classId]),
-			PassiveLevels = table.clone(season.PassiveSlotLevels[classId]),
+			Owned = table.clone(season.OwnedAbilities or {}),
+			PassiveIds = table.clone((season.PassiveLoadouts or {})[classId] or {}),
+			PassiveLevels = table.clone((season.PassiveSlotLevels or {})[classId] or {}),
 			PassiveSlots = Passives.SlotsAt(season.HighestStage),
 			Pets = Pets.List(profile),
 			IP = Power.Hero(profile),

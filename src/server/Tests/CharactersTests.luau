@@ -70,6 +70,12 @@ return function(modulesOverride)
 	Characters.Create(menu, "Rogue")
 	Characters.Select(menu, 1)
 	check("At the menu the last-played character can be deleted", Characters.Delete(menu, 1) == true and Characters.Active(menu) == 0 and #menu.Permanent.Slots == 1)
+	check("... leaving a well-formed placeholder season (it has a loadout)", menu.Season.Loadouts[menu.Season.ClassId] ~= nil)
+	local broken = ProfileTemplate.New() -- a save made before that fix: placeholder season with no loadout
+	Characters.Create(broken, "Mage")
+	broken.Season.Loadouts = {}
+	Characters.Ensure(broken)
+	check("Ensure repairs a placeholder season with no loadout", broken.Season.Loadouts[broken.Season.ClassId] ~= nil)
 	check("... and the other one shifts into slot 1 and can be played", Characters.Select(menu, 1) == true and menu.Season.ClassId == "Rogue")
 	check("Bad slot numbers are refused", select(2, Characters.Delete(menu, 9)) == "BadSlot")
 
