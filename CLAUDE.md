@@ -136,6 +136,15 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (`Gear.WearIfEmpty`/`FillEmpty`), a loss-hold retries the frontier after 12 wins (`Party.AUTO_RETRY_WINS`), Market
   prices fixed, Sunstone packs view-only (`Config/Premium.PacksForSale`), level 90 Advanced Class Pack, walk speed 32,
   flying pets hover (NOT re-seen after lowering them). The Studio command bar is multi-line: press its Run button.
+- **Path split 2026-11-29** (tests green, 57 suites; NOT seen in Studio): a path closes the other style's class skills and
+  passives and opens its own: `Config/PathContent` (merged into Abilities / Statuses / Passives / Subclasses / Classes at
+  require time; `Paths[id] = { Closes, ClosesPassives, Skills, Passives }`), `Subclasses.Closed/ClosedPassives/PassiveIds/
+  CleanLoadouts`, `Skills.Pool(class, path)` and `Passives.Pool(class, path)` follow the path, loadout checks take the path.
+  6 new skills + 4 new passives per path (12 paths), icons via icons.py (388 glyphs, emoji are nearly used up: image icons
+  are the next step), Skills screen "Closed by your path". New sim stats PetHaste, PetLifesteal, PetBleed, OpeningStrike,
+  BackRowDamage, PetDamageTaken (Hunter's Mark -> Hunted); Damage effects with `PetHit` count as pet hits. Beastmaster:
+  2nd pet slot free and that pet fights (PetSlot 2 events, `Replay` Pet2). Prototypes: `branding/mockups/path_skills.html`,
+  `talent_tree.html`. Party: Find & invite tab + invite card (NOT seen). Expeditions are per character (`Season.Expedition`).
 - **Studio check queued for tonight (owner 2026-11-28)**: an ultimate firing in a world boss fight (purple banner;
   `Bosses.Challenge` now takes the party ultimate), the one-at-a-time boss arena banner, the loss-hold auto retry after
   12 wins (party was holding on stage 25), the lowered flying pet, the pet no longer jittering when you walk up to it, the VIP second pet following on your other side. Then stop Play, clear StudioMute, Ctrl+S.
