@@ -418,10 +418,10 @@ local function run(classId, pathId, seedBase, goalLevel)
 		local rising = false
 		if TIDES then -- as Party.OnlineTick: every zone's monsters carry its element, a rising zone's are tougher;
 			-- the bot attunes every equipped skill of every hero (TIDEATTUNE: best = the safe counter to the zone, none
-			-- for Void zones; none; void = always Void)
+			-- for Void zones; none; any = the counter, and Fire in Void zones (Void is monster-only))
 			local zoneEl = m.Tides.StageElement(stage)
 			local how = ARGS.TideAttune or "best"
-			local el = if how == "void" then "Void" elseif how == "none" then nil else (zoneEl and m.TideMatch.Counter(zoneEl))
+			local el = if how == "none" then nil else (zoneEl and (m.TideMatch.Counter(zoneEl) or (if how == "any" then "Fire" else nil)))
 			for _, member in ipairs(team) do
 				member.BondMods = nil
 				local map = nil

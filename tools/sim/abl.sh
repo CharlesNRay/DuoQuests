@@ -6,7 +6,7 @@
 #   env:     SEEDS=n runs n seeds per path (default 1; single runs are noisy, use 3+ to compare builds)
 #            SEEDOFF=n starts at seed n+1 (run more seeds of one path as parallel jobs: SEEDOFF=0, 2, 4 with SEEDS=2)
 #            TIDEWEEK=h mode "tides": game hours of fighting per tide week (default 35, ~4-5 weeks to L100)
-#            TIDEATTUNE=best|none|void mode "tides": how the bot attunes skills (best = the safe counter to each zone)
+#            TIDEATTUNE=best|none|any mode "tides": how the bot attunes skills (best = the safe counter to each zone)
 #            NOSYNC=1 skips copying src (sync once yourself first when starting many jobs at the same time)
 # Run several at once; each takes ~3-5 minutes per seed for goal 40 (a partner roughly doubles it).
 H="$(cd "$(dirname "$0")" && pwd)"; LUAU="${LUAU:-luau}"

@@ -595,7 +595,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	if attuneRow then
 		-- attune this skill: None, then each element (free, any time, this season only)
 		local choices = { false }
-		for _, id in ipairs(TideConfig.Order) do
+		for _, id in ipairs(TideConfig.Attunable) do -- (Void is for monsters only)
 			table.insert(choices, id)
 		end
 		local current = attuneMap[selectedId]
@@ -630,9 +630,6 @@ function SkillsScreen.Skills(container, state, call, extra)
 				local lines = { ("<b>%s %s</b>"):format(def.Glyph, def.Short), ("▲ +%d%% damage vs %s monsters"):format(math.floor((a.Strong - 1) * 100 + 0.5), table.concat(beats, ", ")) }
 				if #weakTo > 0 then
 					table.insert(lines, ("▼ %d%% damage vs %s monsters"):format(math.floor((a.Weak - 1) * 100 + 0.5), table.concat(weakTo, ", ")))
-				end
-				if element == "Void" then
-					table.insert(lines, ("▼ %d%% damage vs Void and non-elemental foes"):format(math.floor((a.VoidDull - 1) * 100 + 0.5)))
 				end
 				table.insert(lines, ("%s monsters hit you +%d%% harder while this skill is equipped"):format(table.concat(hitBy, ", "), math.floor((a.Exposed - 1) * 100 + 0.5)))
 				return table.concat(lines, "\n")

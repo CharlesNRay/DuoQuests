@@ -257,7 +257,7 @@ function Hud.new(root)
 	self.TideZone = Kit.label({ Size = UDim2.new(1, 0, 0, 15), LayoutOrder = 2, Text = "", TextSize = 11, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.new(1, 1, 1), Parent = self.TideChip })
 	self.TideWarn = Kit.label({ Size = UDim2.new(1, 0, 0, 15), LayoutOrder = 3, Text = "", TextSize = 11, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(255, 120, 100), Parent = self.TideChip })
 	Kit.Hover(self.TideChip, function()
-		return "<b>Elemental tides</b>\nEvery zone's monsters carry an element. Attune skills (Skills screen) to the element that beats it: Fire > Frost > Storm > Fire, Void beats and loses to all three.\nAttuned skills hit ▲ harder the element they beat and ▼ softer the one that beats them; monsters hit harder heroes attuned to an element they beat.\nThe week's rising zones are tougher and pay more on every win."
+		return "<b>Elemental tides</b>\nEvery zone's monsters carry an element. Attune skills (Skills screen) to the element that beats it: Fire > Frost > Storm > Fire. Void monsters take more from every attuned skill but hit every attuned hero harder.\nAttuned skills hit ▲ harder the element they beat and ▼ softer the one that beats them; monsters hit harder heroes attuned to an element they beat.\nThe week's rising zones are tougher and pay more on every win."
 	end)
 	self.Fight = Kit.frame({ Size = UDim2.fromOffset(180, 5), Position = UDim2.new(0.5, -90, 0, 128), BackgroundColor3 = Color3.fromRGB(16, 18, 30), Parent = combat })
 	self.FightFill = Kit.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Accent, Parent = self.Fight })
@@ -486,7 +486,7 @@ function Hud.new(root)
 			local counter = TideMatch.Counter(zoneEl)
 			self.TideZone.Text = if counter
 				then ("%s %s zone  -  attune %s %s"):format(def.Glyph, def.Short, TideConfig.Elements[counter].Glyph, TideConfig.Elements[counter].Short)
-				else ("%s %s zone  -  any element beats it, but Void hits them harder"):format(def.Glyph, def.Short)
+				else ("%s %s zone  -  every element hits it harder, it hits back harder"):format(def.Glyph, def.Short)
 			self.TideBonus.Visible = rising
 			if rising then
 				self.TideBonus.Text = ("+%d%% 💰   +%d%% XP"):format(math.floor(tide.GoldGain * 100 + 0.5), math.floor(tide.XPGain * 100 + 0.5))

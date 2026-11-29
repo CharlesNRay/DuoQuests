@@ -12,8 +12,8 @@
 	                                           equipped attuned elements are the set `attuned` ({ [element] = true })
 	  TideMatch.Label(factor)               -> "Strong" | "Weak" | nil (for the fight log and damage numbers)
 	  TideMatch.Counter(defend)             -> the safe element to attune against a foe of `defend`: beats it, and the
-	                                           foe does not beat it back (nil for Void foes: every element they face is
-	                                           either beaten by Void or dull against it)
+	                                           foe does not beat it back (nil for Void foes: they beat every element a
+	                                           player can attune)
 ]]
 
 local Config = require(script.Parent.Parent.Config.Tides)
@@ -35,9 +35,6 @@ function TideMatch.SkillFactor(attack, defend)
 	if TideMatch.Beats(defend, attack) then
 		return Config.Attune.Weak
 	end
-	if attack == "Void" then -- Void is dull against Void and against foes with no element
-		return Config.Attune.VoidDull
-	end
 	return 1
 end
 
@@ -48,7 +45,7 @@ function TideMatch.HitFactor(monster, attuned)
 	local factor = 1
 	for element in pairs(attuned) do
 		if TideMatch.Beats(monster, element) then
-			factor = math.max(factor, if element == "Void" then Config.Attune.VoidExposed else Config.Attune.Exposed)
+			factor = Config.Attune.Exposed
 		end
 	end
 	return factor
@@ -64,7 +61,7 @@ function TideMatch.Label(factor)
 end
 
 function TideMatch.Counter(defend)
-	for _, element in ipairs(Config.Order) do
+	for _, element in ipairs(Config.Attunable) do
 		if TideMatch.Beats(element, defend) and not TideMatch.Beats(defend, element) then
 			return element
 		end

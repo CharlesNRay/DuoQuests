@@ -118,8 +118,8 @@ function Tides.SetAttune(map, abilityId, element)
 	if type(abilityId) ~= "string" then
 		return false, "BadSkill"
 	end
-	if element ~= nil and Config.Elements[element] == nil then
-		return false, "BadElement"
+	if element ~= nil and not table.find(Config.Attunable, element) then
+		return false, "BadElement" -- Void is for monsters only
 	end
 	map[abilityId] = element
 	return true

@@ -11,8 +11,9 @@
 	all season (dungeons, world boss, raids do not). A player attunes any of their skills to an element (free, any time,
 	this season only). An attuned skill hits harder against the element it beats and softer against the one that beats
 	it; a monster hits harder any hero who has a skill equipped that is attuned to an element the monster beats.
-	The circle: Fire > Frost > Storm > Fire. Void beats all three AND is beaten by all three, and a Void skill hits
-	Void and non-elemental foes softer (Combat/TideMatch).
+	The circle: Fire > Frost > Storm > Fire. Void is for monsters only (owner 2026-11-28: players cannot attune Void):
+	Void monsters hit harder any attuned hero, and every attuned skill hits them harder (Combat/TideMatch).
+	  Attunable       the elements a player may attune (Void is not one)
 
 	  Zones[element]  zone indexes (Config/Zones order, 1-20; zones past 200 loop round to the same themes)
 	  Power           rising zones: enemy health and attack x(1 + Power)
@@ -20,8 +21,7 @@
 	  RuneRolls       rising zones: extra rune drop rolls on a win there (runes mostly drop on frontier wins)
 	  Beats[a][d]     element a beats element d
 	  Attune          damage factors: Strong (attuned skill vs an element it beats), Weak (vs one that beats it),
-	                  VoidDull (Void skill vs Void or a non-elemental foe), Exposed (a monster vs a hero attuned to an
-	                  element the monster beats), VoidExposed (the same when that element is Void)
+	                  Exposed (a monster vs a hero attuned to an element the monster beats)
 ]]
 return {
 	Mechanic = "Tides",
@@ -43,7 +43,6 @@ return {
 		Storm = { Fire = true, Void = true },
 		Void = { Fire = true, Frost = true, Storm = true },
 	},
-	-- VoidExposed: a Void-attuned hero is hit harder by every non-Void zone, so it takes less than Exposed (owner
-	-- 2026-11-28: soften Void into a real gamble; at Exposed it was a trap, BALANCE.md "Tidebreak attunement")
-	Attune = { Strong = 1.3, Weak = 0.85, VoidDull = 0.8, Exposed = 1.2, VoidExposed = 1.08 },
+	Attune = { Strong = 1.3, Weak = 0.85, Exposed = 1.2 },
+	Attunable = { "Fire", "Storm", "Frost" },
 }
