@@ -157,6 +157,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   ultimate in a world boss fight (boss was already up; not fought), watched party's damage meter (needs a real 2nd
   player: stress parties are client-only), cross-server invites. Mishap: a misclick gave the owner's REAL Season 1 save
   +50M gold (Test cheats panel scrolled to the top after a click). Rampage icon swapped 🐃 -> 🐘 (too dark).
+- **Image icons 2026-11-30** (NOT seen in Studio): game-icons.net (CC BY 3.0, credits in branding/icons/CREDITS.md and a
+  Settings line) for 171 skills, 85 passives, 53 statuses: `tools/icons/image_map.py` (which icon), `render_images.py`
+  (headless Edge -> branding/icons/<set>/*.png), `upload_icons.py` (owner runs it with their own Open Cloud key; skills
+  uploaded 2026-11-30 as Decals, passives/statuses NOT yet), ids in `tools/icons/image_ids.json`; icons.py writes
+  `Image = "rbxthumb://type=Asset&id=..."` (a decal id does not draw in an ImageLabel). Skill + passive tiles and the
+  health-bar status pips show the picture, emoji until an id exists. Skills were "Pending" moderation 2026-11-30.
+  Tutorial got a last step "Play with friends" (Party > Find & invite). New-player sim to L36 (Assassin, Priest,
+  Necromancer, Guardian) fine; Necromancer lost 46x at the stage 30 boss (for the post-tree balance pass).
 - **Studio check queued for tonight (owner 2026-11-28)**: an ultimate firing in a world boss fight (purple banner;
   `Bosses.Challenge` now takes the party ultimate), the one-at-a-time boss arena banner, the loss-hold auto retry after
   12 wins (party was holding on stage 25), the lowered flying pet, the pet no longer jittering when you walk up to it, the VIP second pet following on your other side. Then stop Play, clear StudioMute, Ctrl+S.

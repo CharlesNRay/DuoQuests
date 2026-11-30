@@ -1118,7 +1118,7 @@ function watch(slot, origin)
 		watch(mine, arenas:OriginOf(mine))
 	end else nil)
 	if tutorial then
-		tutorial:Opened("Watch") -- the tutorial's last step: watch a battle
+		tutorial:Opened("Watch") -- the tutorial step: watch a battle
 	end
 end
 arenas.OnWatch = watch

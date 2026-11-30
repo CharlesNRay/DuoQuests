@@ -37,6 +37,8 @@ Tutorial.Steps = {
 	{ Id = "Wish", Title = "Make your wishes", Text = "Your wishes are here! Visit the Wishing Tree for new pets and skills.", Target = "Go", Kind = "open", Goal = "Wish", Go = "Tree", GoText = "Take me there" },
 	{ Id = "Equip", Title = "Equip your new skills", Text = "Wishes gave you new skills. Tap Skills and drag one onto a slot.", Target = "Skills", Kind = "equip" },
 	{ Id = "Watch", Title = "Watch your battle", Text = "Tap Home to watch your team fight live. You can watch other parties too.", Target = "Home", Kind = "open", Goal = "Watch" },
+	-- 2026-11-30 (playtests): companions fill empty seats, but real players are better: show where to team up
+	{ Id = "PartyOpen", Title = "Play with friends", Text = "Tap Party, then Find & invite: share your code, invite friends or join an open party.", Target = "Party", Kind = "open", Goal = "Party" },
 }
 -- the step whose goal is beating the first boss (the reward is paid then; the steps after it are the wrap-up)
 Tutorial.BossStep = 9
