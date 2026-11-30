@@ -308,7 +308,8 @@ def write_lua():
                 cls = classes and classes.get(k)
                 extra = ', Class = "%s"' % cls if cls else ""
                 if images and images.get(k):  # an uploaded game-icons.net picture (tools/icons/image_ids.json)
-                    extra += ', Image = "rbxassetid://%s"' % int(images[k])
+                    # uploaded as Decals (upload_icons.py): a decal id does not draw in an ImageLabel, its thumbnail does
+                    extra += ', Image = "rbxthumb://type=Asset&id=%s&w=150&h=150"' % int(images[k])
                 out.append('\t\t%s = { Glyph = "%s", Color = %s%s },' % (lua_key(k), v[0], lua_color(tint(v[1], cls)), extra))
         out.append("\t},")
     out.append("\tClasses = {")
