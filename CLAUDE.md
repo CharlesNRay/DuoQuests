@@ -145,6 +145,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   BackRowDamage, PetDamageTaken (Hunter's Mark -> Hunted); Damage effects with `PetHit` count as pet hits. Beastmaster:
   2nd pet slot free and that pet fights (PetSlot 2 events, `Replay` Pet2). Prototypes: `branding/mockups/path_skills.html`,
   `talent_tree.html`. Party: Find & invite tab + invite card (NOT seen). Expeditions are per character (`Season.Expedition`).
+- **Join requests 2026-11-30** (SEEN in Studio, 2-client local test: Ask to join, "Your requests" pending + Cancel,
+  board row "⏳ Pending", host's "Asking to join your party" with Accept/Decline, accept -> joined at once): board parties
+  are no longer joined directly (owner). MemoryStore map `PartyRequests` ("p:<partyId>" waiting list, "u:<userId>" sent,
+  3 days, 3 out at once); only the host (`Record.Members[1]`) answers; an accepted request becomes an `Approved` invite
+  that `PartyService.JoinApproved` takes up when the asker is online and solo (minute loop). Handlers `PartyRequestJoin/
+  Cancel/Answer` (JoinListed is gone). Codes and invites still join directly. NOT seen: Decline, cross-server accept.
+  Local multi-client tests: test players have ids -1/-2, which clash with companion ids ("Duplicate entity id"), so
+  fights do not run there (real players are fine). The Studio board shows the owner's REAL parties: never click those.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
