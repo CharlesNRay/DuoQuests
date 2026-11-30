@@ -871,6 +871,7 @@ local function invitesFor(userId)
 end
 
 local requestsOf, sentBy -- join requests (below)
+local requestCount = {} -- [partyId] = requests waiting, as last read or written here (the HUD dot; no MemoryStore read per GetState)
 local boardCache = { At = -math.huge, Items = {} }
 function PartyService.Social(player, extraLists)
 	local mine = entryFor(player)
@@ -1015,6 +1016,9 @@ function requestsOf(partyId)
 			table.insert(list, item)
 		end
 	end
+	if partyId then
+		requestCount[partyId] = #list
+	end
 	return list
 end
 
@@ -1033,7 +1037,7 @@ end
 -- takes userId's request off a party's list; returns it (nil when it was gone)
 local function dropRequest(partyId, userId)
 	local _, _, requests = maps()
-	local found = nil
+	local found, left = nil, nil
 	requests:Update("p:" .. partyId, function(old)
 		found = nil -- MemoryStore may run this more than once
 		local list = {}
@@ -1044,8 +1048,12 @@ local function dropRequest(partyId, userId)
 				table.insert(list, item)
 			end
 		end
+		left = #list
 		return list
 	end, REQUEST_TTL)
+	if left then
+		requestCount[partyId] = left
+	end
 	return found
 end
 
@@ -1124,6 +1132,7 @@ function PartyService.RequestJoin(player, partyId, profile)
 		From = player.UserId, FromName = player.DisplayName, At = os.time(),
 		ClassId = profile and profile.Season.ClassId, Level = profile and profile.Season.Level,
 	}
+	local waiting = nil
 	requests:Update("p:" .. partyId, function(old)
 		local list = {}
 		for _, item in ipairs(type(old) == "table" and old or {}) do
@@ -1135,8 +1144,12 @@ function PartyService.RequestJoin(player, partyId, profile)
 		while #list > MAX_REQUESTS do
 			table.remove(list, 1)
 		end
+		waiting = #list
 		return list
 	end, REQUEST_TTL)
+	if waiting then
+		requestCount[partyId] = waiting
+	end
 	requests:Update("u:" .. tostring(player.UserId), function(old)
 		local list = { { PartyId = partyId, HostName = hostName, At = os.time() } }
 		for _, item in ipairs(type(old) == "table" and old or {}) do
@@ -1463,6 +1476,17 @@ end
 
 function PartyService.GetLastClaim(player)
 	return lastClaim[player.UserId]
+end
+
+-- join requests waiting for this player to answer (only the host answers): the Party button's red dot. Uses the count
+-- this server last saw (the minute loop rereads it for every online host), so GetState costs no MemoryStore read.
+function PartyService.PendingRequests(player)
+	local partyId = partyOf[player.UserId]
+	local entry = partyId and hosted[partyId]
+	if not entry or entry.Record.Members[1] ~= player.UserId then
+		return 0
+	end
+	return requestCount[partyId] or 0
 end
 
 function PartyService.GetState(player)

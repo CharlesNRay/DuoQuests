@@ -567,7 +567,7 @@ function Hud.new(root)
 			end
 		end
 		self:SetBadge("Pets", petReady)
-		self:SetBadge("Party", party == nil)
+		self:SetBadge("Party", party == nil or (party.Requests or 0) > 0) -- solo, or players asking to join (host)
 		-- red dot on Quests when a quest, the daily bonus or a pass level is waiting to be claimed
 		local waiting = me.Quests ~= nil and me.Quests.BonusReady == true
 		for _, q in ipairs(me.Quests and me.Quests.Quests or {}) do

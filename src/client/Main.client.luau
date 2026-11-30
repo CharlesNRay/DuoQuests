@@ -951,7 +951,10 @@ push.OnClientEvent:Connect(function(kind, info)
 		hud:Notify(("👥 %s invited you to a party. See Party > Find & invite."):format(tostring(info.From or "Someone")))
 	elseif kind == "PartyNotice" then
 		hud:Notify(tostring(info.Text))
-		if info.Refresh then
+		if info.Requests then -- someone asks to join: the Party button's dot and the open list follow
+			extra.Social = nil
+		end
+		if info.Refresh or info.Requests then
 			refreshState()
 		end
 	elseif kind == "World" then

@@ -312,6 +312,7 @@ local function buildState(player)
 		party.Partner = party.Teammates[1]
 		party.Ultimate = PartyService.GetUltimateInfo(player)
 		party.MyGhostEdits = PartyService.GetMyGhostHistory(player)
+		party.Requests = PartyService.PendingRequests(player) -- join requests waiting for you (host): red dot on Party
 		state.Party = party
 	end
 	state.LastClaim = PartyService.GetLastClaim(player)
