@@ -66,6 +66,10 @@ function Characters.Ensure(profile)
 	if season and season.ClassId and (season.Loadouts == nil or season.Loadouts[season.ClassId] == nil) then
 		ProfileTemplate.GrantClassStarters(season, season.ClassId)
 	end
+	-- the path split (2026-11-29): a path picked before it may still have closed skills/passives equipped
+	if season and season.ClassId and season.Subclasses and season.Subclasses[season.ClassId] then
+		require(script.Parent.Subclasses).CleanLoadouts(profile, season.ClassId)
+	end
 	for _, slot in ipairs(list) do -- stable keys (older saves had none: they get 1, 2... in order)
 		if slot.Key == nil then
 			p.NextCharKey = (p.NextCharKey or 0) + 1

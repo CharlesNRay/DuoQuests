@@ -418,6 +418,9 @@ function PartyService.JoinByCode(player, code)
 	end
 	partyOf[userId] = nil
 	attach(player, profile)
+	if PartyService._WithdrawAll then
+		pcall(PartyService._WithdrawAll, userId)
+	end
 	return true
 end
 
@@ -684,6 +687,10 @@ end
 --                so offline parties can be found and joined too (the joiner's server hosts it from then on).
 --   Invites      MemoryStore sorted map <Prefix>PartyInvites, key = invited user id: up to MAX_INVITES pending invites
 --                each, kept INVITE_TTL, so a friend who is offline finds it when they next play.
+--   Requests     MemoryStore sorted map <Prefix>PartyRequests (owner 2026-11-30: board parties are not joined directly):
+--                "p:<partyId>" = players asking to join, waiting for the party's host (Record.Members[1]) to answer;
+--                "u:<userId>" = the requests that player sent (pending). An accepted request becomes an Approved invite
+--                that the player's server takes up by itself (JoinApproved) as soon as they are online and solo.
 -- Studio without MemoryStore access falls back to tables in this server.
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local BOARD_TTL = 3 * 86400
@@ -758,12 +765,12 @@ local function newMap(name)
 	end
 	return wrap
 end
-local boardMap, inviteMap = nil, nil
+local boardMap, inviteMap, requestMap = nil, nil, nil
 local function maps()
 	if boardMap == nil then
-		boardMap, inviteMap = newMap("PartyBoard"), newMap("PartyInvites")
+		boardMap, inviteMap, requestMap = newMap("PartyBoard"), newMap("PartyInvites"), newMap("PartyRequests")
 	end
-	return boardMap, inviteMap
+	return boardMap, inviteMap, requestMap
 end
 
 local Classes = require(Shared.Config.Classes)
@@ -791,7 +798,7 @@ local function boardEntry(partyId, entry)
 	for _, memberId in ipairs(entry.Record.Members) do
 		table.insert(members, memberSummary(entry, memberId))
 	end
-	return { PartyId = partyId, Members = members, Frontier = entry.Record.Frontier or 1, At = os.time() }
+	return { PartyId = partyId, HostId = entry.Record.Members[1], Members = members, Frontier = entry.Record.Frontier or 1, At = os.time() }
 end
 
 -- a party is listed unless its members turned it off (Unlisted, kept in this server's memory)
@@ -863,6 +870,7 @@ local function invitesFor(userId)
 	return if type(list) == "table" then list else {}
 end
 
+local requestsOf, sentBy -- join requests (below)
 local boardCache = { At = -math.huge, Items = {} }
 function PartyService.Social(player, extraLists)
 	local mine = entryFor(player)
@@ -876,6 +884,9 @@ function PartyService.Social(player, extraLists)
 		Friends = {},
 		Guild = (extraLists and extraLists.Guild) or {},
 		Invites = invitesFor(player.UserId),
+		Requests = if mine then requestsOf(myPartyId) else {},
+		IsHost = mine ~= nil and mine.Record.Members[1] == player.UserId,
+		Sent = sentBy(player.UserId),
 		Now = os.time(),
 		OnlineSeconds = ONLINE_SECONDS,
 	}
@@ -948,12 +959,21 @@ function PartyService.JoinPartyId(player, partyId)
 	return PartyService.JoinByCode(player, code)
 end
 
-function PartyService.JoinListed(player, partyId)
-	local entry = hosted[partyId]
-	if entry and not isListed(entry) then
-		return false, "NotListed"
-	end
-	return PartyService.JoinPartyId(player, partyId)
+local function addInvite(targetUserId, invite)
+	local _, invites = maps()
+	invites:Update(tostring(targetUserId), function(old)
+		local list = {}
+		for _, other in ipairs(type(old) == "table" and old or {}) do
+			if other.From ~= invite.From and os.time() - (other.At or 0) < INVITE_TTL then
+				table.insert(list, other)
+			end
+		end
+		table.insert(list, 1, invite)
+		while #list > MAX_INVITES do
+			table.remove(list)
+		end
+		return list
+	end, INVITE_TTL)
 end
 
 -- An invite to anyone (online here, elsewhere or offline). Kept until answered or INVITE_TTL.
@@ -969,25 +989,245 @@ function PartyService.Invite(player, targetUserId, fromProfile)
 	if table.find(entry.Record.Members, targetUserId) then
 		return false, "AlreadyTogether"
 	end
-	local _, invites = maps()
 	local invite = {
 		From = player.UserId, FromName = player.DisplayName, PartyId = partyId,
 		ClassId = fromProfile and fromProfile.Season.ClassId, Level = fromProfile and fromProfile.Season.Level, At = os.time(),
 	}
-	invites:Update(tostring(targetUserId), function(old)
+	addInvite(targetUserId, invite)
+	return true, invite
+end
+
+-- Join requests (owner 2026-11-30): a board party is joined by asking; the host accepts or declines in Party > Find & invite.
+local REQUEST_TTL = 3 * 86400
+local MAX_REQUESTS = 12 -- waiting at one party (the oldest drops off)
+local MAX_SENT = 3 -- pending requests one player may have out at once
+
+local function fresh(item, ttl)
+	return type(item) == "table" and os.time() - (item.At or 0) < ttl
+end
+
+function requestsOf(partyId)
+	local _, _, requests = maps()
+	local stored = partyId and requests:Get("p:" .. partyId)
+	local list = {}
+	for _, item in ipairs(type(stored) == "table" and stored or {}) do
+		if fresh(item, REQUEST_TTL) then
+			table.insert(list, item)
+		end
+	end
+	return list
+end
+
+function sentBy(userId)
+	local _, _, requests = maps()
+	local stored = requests:Get("u:" .. tostring(userId))
+	local list = {}
+	for _, item in ipairs(type(stored) == "table" and stored or {}) do
+		if fresh(item, REQUEST_TTL) then
+			table.insert(list, item)
+		end
+	end
+	return list
+end
+
+-- takes userId's request off a party's list; returns it (nil when it was gone)
+local function dropRequest(partyId, userId)
+	local _, _, requests = maps()
+	local found = nil
+	requests:Update("p:" .. partyId, function(old)
+		found = nil -- MemoryStore may run this more than once
 		local list = {}
-		for _, other in ipairs(type(old) == "table" and old or {}) do
-			if other.From ~= player.UserId and os.time() - (other.At or 0) < INVITE_TTL then
-				table.insert(list, other)
+		for _, item in ipairs(type(old) == "table" and old or {}) do
+			if item.From == userId and found == nil then
+				found = item
+			elseif fresh(item, REQUEST_TTL) then
+				table.insert(list, item)
 			end
 		end
-		table.insert(list, 1, invite)
-		while #list > MAX_INVITES do
-			table.remove(list)
+		return list
+	end, REQUEST_TTL)
+	return found
+end
+
+-- takes partyId off the player's sent list (nil = all of them)
+local function dropSent(userId, partyId)
+	local _, _, requests = maps()
+	requests:Update("u:" .. tostring(userId), function(old)
+		local list = {}
+		for _, item in ipairs(type(old) == "table" and old or {}) do
+			if partyId ~= nil and item.PartyId ~= partyId and fresh(item, REQUEST_TTL) then
+				table.insert(list, item)
+			end
 		end
 		return list
-	end, INVITE_TTL)
-	return true, invite
+	end, REQUEST_TTL)
+end
+
+-- the player joined a party: every request they still had out is withdrawn
+local function withdrawAll(userId)
+	local sent = sentBy(userId)
+	if #sent == 0 then
+		return
+	end
+	for _, item in ipairs(sent) do
+		dropRequest(item.PartyId, userId)
+	end
+	dropSent(userId, nil)
+end
+PartyService._WithdrawAll = withdrawAll -- JoinByCode (above) calls it after any join
+
+-- Asks to join a party from the board. Returns true, { HostId, HostName } (to tell the host when they are here).
+function PartyService.RequestJoin(player, partyId, profile)
+	if type(partyId) ~= "string" then
+		return false, "BadArgs"
+	end
+	local myPartyId = partyOf[player.UserId]
+	if myPartyId == partyId then
+		return false, "OwnParty"
+	end
+	local mine = myPartyId and hosted[myPartyId]
+	if mine and #mine.Record.Members > 1 then
+		return false, "AlreadyInParty"
+	end
+	local hostId, hostName, size
+	local entry = hosted[partyId]
+	if entry and not entry.Dead then
+		if not isListed(entry) then
+			return false, "NotListed"
+		end
+		hostId = entry.Record.Members[1]
+		hostName = memberSummary(entry, hostId).Name
+		size = #entry.Record.Members
+	else
+		local board = maps()
+		local listed = board:Get(partyId)
+		if type(listed) ~= "table" or type(listed.Members) ~= "table" or listed.Members[1] == nil then
+			return false, "NotListed"
+		end
+		hostId = listed.HostId
+		hostName = listed.Members[1].Name
+		size = #listed.Members
+	end
+	if size >= Party.MAX_MEMBERS then
+		return false, "PartyFull"
+	end
+	local sent = sentBy(player.UserId)
+	local already = false
+	for _, item in ipairs(sent) do
+		already = already or item.PartyId == partyId
+	end
+	if not already and #sent >= MAX_SENT then
+		return false, "TooManyRequests"
+	end
+	local _, _, requests = maps()
+	local request = {
+		From = player.UserId, FromName = player.DisplayName, At = os.time(),
+		ClassId = profile and profile.Season.ClassId, Level = profile and profile.Season.Level,
+	}
+	requests:Update("p:" .. partyId, function(old)
+		local list = {}
+		for _, item in ipairs(type(old) == "table" and old or {}) do
+			if item.From ~= player.UserId and fresh(item, REQUEST_TTL) then
+				table.insert(list, item)
+			end
+		end
+		table.insert(list, request)
+		while #list > MAX_REQUESTS do
+			table.remove(list, 1)
+		end
+		return list
+	end, REQUEST_TTL)
+	requests:Update("u:" .. tostring(player.UserId), function(old)
+		local list = { { PartyId = partyId, HostName = hostName, At = os.time() } }
+		for _, item in ipairs(type(old) == "table" and old or {}) do
+			if item.PartyId ~= partyId and fresh(item, REQUEST_TTL) then
+				table.insert(list, item)
+			end
+		end
+		return list
+	end, REQUEST_TTL)
+	return true, { HostId = hostId, HostName = hostName }
+end
+
+function PartyService.CancelRequest(player, partyId)
+	if type(partyId) ~= "string" then
+		return false, "BadArgs"
+	end
+	dropRequest(partyId, player.UserId)
+	dropSent(player.UserId, partyId)
+	return true
+end
+
+-- An accepted request waiting for this player: join that party now if they are solo (returns the invite it used).
+-- Not solo: it stays in their invites as "accepted your request" with a Join button.
+function PartyService.JoinApproved(player)
+	local myPartyId = partyOf[player.UserId]
+	local mine = myPartyId and hosted[myPartyId]
+	if not mine or #mine.Record.Members > 1 then
+		return nil
+	end
+	for _, invite in ipairs(invitesFor(player.UserId)) do
+		if invite.Approved and fresh(invite, INVITE_TTL) and invite.PartyId ~= myPartyId then
+			local ok = PartyService.AnswerInvite(player, invite.From, true)
+			if ok then
+				return invite
+			end
+		end
+	end
+	return nil
+end
+
+-- The host answers a request. Accepting turns it into an Approved invite; when the asker is on this server and solo they
+-- join at once (joinedNow), otherwise their own server takes it up (JoinApproved) when they are online and solo.
+function PartyService.AnswerRequest(player, fromUserId, accept, profile)
+	if type(fromUserId) ~= "number" then
+		return false, "BadArgs"
+	end
+	local entry = entryFor(player)
+	local partyId = partyOf[player.UserId]
+	if not entry then
+		return false, "NoParty"
+	end
+	if entry.Record.Members[1] ~= player.UserId then
+		return false, "HostOnly"
+	end
+	if accept and not Party.IsOpen(entry.Record) then
+		return false, "PartyFull"
+	end
+	local found = dropRequest(partyId, fromUserId)
+	dropSent(fromUserId, partyId)
+	if found == nil then
+		return false, "RequestGone"
+	end
+	if not accept then
+		return true, found, false
+	end
+	addInvite(fromUserId, {
+		From = player.UserId, FromName = player.DisplayName, PartyId = partyId, Approved = true,
+		ClassId = profile and profile.Season.ClassId, Level = profile and profile.Season.Level, At = os.time(),
+	})
+	local asker = Players:GetPlayerByUserId(fromUserId)
+	local joinedNow = asker ~= nil and PartyService.JoinApproved(asker) ~= nil
+	return true, found, joinedNow
+end
+
+-- new requests at parties hosted here, for hosts online here (told once per new request)
+local toldRequests = {} -- [partyId] = newest request At told
+local function newRequestsFor(partyId, entry)
+	local hostId = entry.Record.Members[1]
+	if entry.Dead or not entry.Online[hostId] then
+		return nil
+	end
+	local list = requestsOf(partyId)
+	local newest = 0
+	for _, item in ipairs(list) do
+		newest = math.max(newest, item.At or 0)
+	end
+	if newest > (toldRequests[partyId] or 0) then
+		toldRequests[partyId] = newest
+		return hostId, list
+	end
+	return nil
 end
 
 -- Answers an invite: takes it off the list; accept joins that party (wherever it is hosted)
@@ -995,6 +1235,7 @@ function PartyService.AnswerInvite(player, fromUserId, accept)
 	local _, invites = maps()
 	local found = nil
 	invites:Update(tostring(player.UserId), function(old)
+		found = nil -- MemoryStore may run this more than once (retries): start fresh each time
 		local list = {}
 		for _, other in ipairs(type(old) == "table" and old or {}) do
 			if other.From == fromUserId and found == nil then
@@ -1289,8 +1530,13 @@ local function tickEntry(entry, currentTime)
 end
 
 local inviteListener = nil -- ApiService: fn(player, invites) tells an online player about new invites
+local requestListener = nil -- ApiService: fn(player, "Requests" | "Joined", data): join requests for a host, an accepted request joined
 function PartyService.SetInviteListener(fn)
 	inviteListener = fn
+end
+
+function PartyService.SetRequestListener(fn)
+	requestListener = fn
 end
 
 function PartyService.Init()
@@ -1336,9 +1582,20 @@ function PartyService.Init()
 				warn("[PartyService] party board: " .. tostring(err))
 			end
 			for _, player in ipairs(Players:GetPlayers()) do
+				local okJoin, joined = pcall(PartyService.JoinApproved, player)
+				if okJoin and joined and requestListener then
+					requestListener(player, "Joined", joined)
+				end
 				local okInv, list = pcall(PartyService.NewInvitesFor, player)
 				if okInv and list and inviteListener then
 					inviteListener(player, list)
+				end
+			end
+			for partyId, entry in pairs(table.clone(hosted)) do
+				local okReq, hostId, list = pcall(newRequestsFor, partyId, entry)
+				local host = okReq and hostId and Players:GetPlayerByUserId(hostId)
+				if host and requestListener then
+					requestListener(host, "Requests", list)
 				end
 			end
 		end

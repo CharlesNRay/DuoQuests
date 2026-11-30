@@ -1478,7 +1478,8 @@ local function socialPane(pane, state, call, extra, redraw)
 		for _, invite in ipairs(data.Invites) do
 			local r = row(30)
 			local def = ClassCfg[invite.ClassId or ""]
-			Kit.label({ Size = UDim2.new(1, -170, 1, 0), RichText = true, Text = ("👥 %s   %s"):format(tostring(invite.FromName), Kit.tint(("%s Lv %d, %s"):format(def and def.DisplayName or "?", invite.Level or 1, (ago(invite.At))), C.Dim)), TextSize = 12, Parent = r })
+			local what = if invite.Approved then Kit.tint("accepted your request (leave your party to join)", C.Good) else Kit.tint(("%s Lv %d, %s"):format(def and def.DisplayName or "?", invite.Level or 1, (ago(invite.At))), C.Dim)
+			Kit.label({ Size = UDim2.new(1, -170, 1, 0), RichText = true, TextTruncate = Enum.TextTruncate.AtEnd, Text = ("👥 %s   %s"):format(tostring(invite.FromName), what), TextSize = 12, Parent = r })
 			Kit.button({ Size = UDim2.fromOffset(76, 26), Position = UDim2.new(1, -160, 0, 2), Text = "Join", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = r }, function()
 				if call("PartyInviteAnswer", invite.From, true) then
 					extra.Social = nil
@@ -1486,6 +1487,44 @@ local function socialPane(pane, state, call, extra, redraw)
 			end)
 			Kit.button({ Size = UDim2.fromOffset(76, 26), Position = UDim2.new(1, -80, 0, 2), Text = "No thanks", TextSize = 12, Parent = r }, function()
 				call("PartyInviteAnswer", invite.From, false)
+				refresh()
+			end)
+		end
+	end
+
+	-- players asking to join your party (the host answers; owner 2026-11-30)
+	local requests = data.Requests or {}
+	if #requests > 0 then
+		heading(("Asking to join your party (%d)"):format(#requests))
+		for _, request in ipairs(requests) do
+			local r = row(30)
+			local def = ClassCfg[request.ClassId or ""]
+			Kit.label({ Size = UDim2.new(1, -170, 1, 0), RichText = true, TextTruncate = Enum.TextTruncate.AtEnd, Text = ("🙋 %s   %s"):format(tostring(request.FromName), Kit.tint(("%s %s Lv %d"):format(CLASS_GLYPH[request.ClassId] or "", def and def.DisplayName or "?", request.Level or 1), C.Dim)), TextSize = 12, Parent = r })
+			if data.IsHost then
+				Kit.button({ Size = UDim2.fromOffset(76, 26), Position = UDim2.new(1, -160, 0, 2), Text = "Accept", TextSize = 12, BackgroundColor3 = C.Good, TextColor3 = DARK_TEXT, Parent = r }, function()
+					call("PartyRequestAnswer", request.From, true)
+					refresh()
+				end)
+				Kit.button({ Size = UDim2.fromOffset(76, 26), Position = UDim2.new(1, -80, 0, 2), Text = "Decline", TextSize = 12, Parent = r }, function()
+					call("PartyRequestAnswer", request.From, false)
+					refresh()
+				end)
+			else
+				Kit.label({ Size = UDim2.fromOffset(156, 26), Position = UDim2.new(1, -160, 0, 2), Text = "waiting for the host", TextSize = 11, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Right, Parent = r })
+			end
+		end
+		note(if data.IsHost then "Accepted players join as soon as they are online (and not in another party)." else "Only the party's host can accept or decline.")
+	end
+	local sent = data.Sent or {}
+	local sentTo = {}
+	if #sent > 0 then
+		heading(("Your requests (%d)"):format(#sent))
+		for _, item in ipairs(sent) do
+			sentTo[item.PartyId] = true
+			local r = row(28)
+			Kit.label({ Size = UDim2.new(1, -110, 1, 0), RichText = true, Text = ("⏳ %s's party   %s"):format(tostring(item.HostName), Kit.tint("pending, waiting for the host", C.Dim)), TextSize = 12, Parent = r })
+			Kit.button({ Size = UDim2.fromOffset(100, 24), Position = UDim2.new(1, -102, 0, 2), Text = "Cancel", TextSize = 12, Parent = r }, function()
+				call("PartyRequestCancel", item.PartyId)
 				refresh()
 			end)
 		end
@@ -1527,6 +1566,8 @@ local function socialPane(pane, state, call, extra, redraw)
 	end)
 	if #shown == 0 then
 		note(if #(data.Parties or {}) == 0 then "No open parties yet. List yours so others can find you, or invite people below." else "No party fits these filters. Turn one off to see more.")
+	elseif inParty then
+		note("Leave your party to ask to join another one.")
 	end
 	for index, item in ipairs(shown) do
 		if index > 25 then
@@ -1539,12 +1580,15 @@ local function socialPane(pane, state, call, extra, redraw)
 			table.insert(names, ("%s %s %d"):format(CLASS_GLYPH[m.ClassId] or "", m.Name, m.Level or 1))
 		end
 		local status, statusColor = ago(party.At)
-		Kit.label({ Size = UDim2.new(1, -90, 1, 0), RichText = true, TextTruncate = Enum.TextTruncate.AtEnd, Text = ("%s   %s"):format(table.concat(names, ", "), Kit.tint(("%d/4, stage %d, %s"):format(#(party.Members or {}), party.Frontier or 1, status), statusColor)), TextSize = 12, Parent = r })
-		Kit.button({ Size = UDim2.fromOffset(80, 28), Position = UDim2.new(1, -82, 0, 3), Text = "Join", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = r }, function()
-			if call("JoinListed", party.PartyId) then
-				extra.Social = nil
-			end
-		end)
+		Kit.label({ Size = UDim2.new(1, -110, 1, 0), RichText = true, TextTruncate = Enum.TextTruncate.AtEnd, Text = ("%s   %s"):format(table.concat(names, ", "), Kit.tint(("%d/4, stage %d, %s"):format(#(party.Members or {}), party.Frontier or 1, status), statusColor)), TextSize = 12, Parent = r })
+		if sentTo[party.PartyId] then
+			Kit.label({ Size = UDim2.fromOffset(100, 28), Position = UDim2.new(1, -102, 0, 3), Text = "⏳ Pending", TextSize = 12, TextColor3 = C.Dim, Parent = r })
+		elseif not inParty then
+			Kit.button({ Size = UDim2.fromOffset(100, 28), Position = UDim2.new(1, -102, 0, 3), Text = "Ask to join", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = DARK_TEXT, Parent = r }, function()
+				call("PartyRequestJoin", party.PartyId)
+				refresh()
+			end)
+		end
 	end
 
 	-- people to invite: here, friends, guild (an invite waits for someone offline)

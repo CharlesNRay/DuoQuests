@@ -72,6 +72,15 @@ return function(modulesOverride)
 	check("Closed skills stay owned", p.Season.OwnedAbilities.PowerShot ~= nil)
 	check("Equipping on the path follows the path", Economy.Equip(p, "Ranger", { "PowerShot" }) == false)
 
+	-- a save from before the split: path picked, closed skills/passives still equipped -> cleaned on load
+	if m.Characters then
+		p.Season.Loadouts.Ranger = { "PowerShot", "Snare" }
+		p.Season.PassiveLoadouts.Ranger = { "Fletching", "SteadyAim" }
+		m.Characters.Ensure(p)
+		check("Old saves lose closed skills and passives on load", not has(p.Season.Loadouts.Ranger, "PowerShot")
+			and has(p.Season.Loadouts.Ranger, "Snare") and not has(p.Season.PassiveLoadouts.Ranger, "Fletching"))
+	end
+
 	-- data
 	local dataOk, bad = true, {}
 	for pathId, extra in pairs(PathContent.Paths) do

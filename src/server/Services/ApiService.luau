@@ -1540,11 +1540,46 @@ function handlers.PartyListed(player, _, on)
 	return PartyService.SetListed(player, on == true)
 end
 
-function handlers.JoinListed(player, _, partyId)
+-- board parties are asked to join (owner 2026-11-30): the host accepts or declines in Party > Find & invite
+local lastRequest = {} -- [userId] = os.clock()
+function handlers.PartyRequestJoin(player, profile, partyId)
 	if type(partyId) ~= "string" then
 		return false, "BadArgs"
 	end
-	return PartyService.JoinListed(player, partyId)
+	if os.clock() - (lastRequest[player.UserId] or -math.huge) < 2 then
+		return false, "Slow down"
+	end
+	lastRequest[player.UserId] = os.clock()
+	local ok, info = PartyService.RequestJoin(player, partyId, profile)
+	if not ok then
+		return false, info
+	end
+	local host = info.HostId and Players:GetPlayerByUserId(info.HostId)
+	if host then -- on this server: tell them at once (other servers' hosts hear within a minute)
+		pushRemote:FireClient(host, "PartyNotice", { Text = ("👥 %s asks to join your party. Answer in Party > Find & invite."):format(player.DisplayName), Requests = true })
+	end
+	return true
+end
+
+function handlers.PartyRequestCancel(player, _, partyId)
+	return PartyService.CancelRequest(player, partyId)
+end
+
+function handlers.PartyRequestAnswer(player, profile, fromUserId, accept)
+	local ok, request, joinedNow = PartyService.AnswerRequest(player, fromUserId, accept == true, profile)
+	if not ok then
+		return false, request
+	end
+	local asker = Players:GetPlayerByUserId(fromUserId)
+	if asker then
+		pushRemote:FireClient(asker, "PartyNotice", {
+			Text = if not accept then ("%s's party said no to your request."):format(player.DisplayName)
+				elseif joinedNow then ("✓ %s accepted: you joined their party!"):format(player.DisplayName)
+				else ("✓ %s accepted your request. Leave your party to join theirs (Party > Find & invite)."):format(player.DisplayName),
+			Refresh = joinedNow,
+		})
+	end
+	return true, { Joined = joinedNow }
 end
 
 local lastInvite = {} -- [userId] = os.clock()
@@ -1783,7 +1818,7 @@ function handlers.Leave(player)
 	return PartyService.Leave(player)
 end
 
-local PROFILE_FREE = { GetState = true, GetWorld = true, Inspect = true, GetLeaderboard = true, CreateCode = true, JoinByCode = true, Leave = true, PartySocial = true, PartyListed = true, JoinListed = true, PartyInviteAnswer = true, RevertMyGhost = true }
+local PROFILE_FREE = { GetState = true, GetWorld = true, Inspect = true, GetLeaderboard = true, CreateCode = true, JoinByCode = true, Leave = true, PartySocial = true, PartyListed = true, PartyRequestCancel = true, PartyInviteAnswer = true, RevertMyGhost = true }
 
 -- Tells a client its Sunstones changed (a Robux purchase just went through) so it refreshes its screen.
 function ApiService.PushState(player)
@@ -1851,6 +1886,14 @@ function ApiService.Init()
 		return events
 	end
 
+	PartyService.SetRequestListener(function(target, kind, data)
+		if kind == "Joined" then
+			push:FireClient(target, "PartyNotice", { Text = ("✓ %s accepted your request: you joined their party!"):format(tostring(data.FromName)), Refresh = true })
+		elseif kind == "Requests" then
+			local newest = data[#data]
+			push:FireClient(target, "PartyNotice", { Text = ("👥 %s asks to join your party. Answer in Party > Find & invite."):format(tostring(newest and newest.FromName or "Someone")), Requests = true })
+		end
+	end)
 	PartyService.SetInviteListener(function(target, invites)
 		push:FireClient(target, "PartyInvites", { Count = #invites, From = invites[1] and invites[1].FromName })
 	end)
