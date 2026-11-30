@@ -116,6 +116,8 @@ function SettingsScreen.Settings(container, state, _, extra)
 		end)
 		Kit.label({ Size = UDim2.new(1, -220, 0, 34), Position = UDim2.fromOffset(212, 6), Text = "Switch character or make a new one. Your fights keep going.", TextSize = 12, TextWrapped = true, TextColor3 = C.Dim, Parent = menuRow })
 	end
+	-- icon credits (game-icons.net, CC BY 3.0: the license asks for this; branding/icons/CREDITS.md)
+	Kit.label({ Size = UDim2.new(1, -8, 0, 28), Text = "Skill icons by Lorc, Delapouite and others at game-icons.net (CC BY 3.0).", TextSize = 11, TextWrapped = true, TextColor3 = C.Dim, Parent = list })
 	redraw = function()
 		for key, bar in pairs(bars) do
 			bar.Fill.Size = UDim2.fromScale(math.clamp(values[key], 0, 1), 1)

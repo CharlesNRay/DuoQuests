@@ -17,3 +17,6 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# game-icons.net download (tools/icons): not committed
+tools/icons/vendor-src/

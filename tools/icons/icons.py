@@ -8,7 +8,7 @@ Talents, runes and consumables keep their Glyph in their own Config files; this 
 usage: py -3 tools/icons/icons.py [emoji-test.txt]
 emoji-test.txt: https://unicode.org/Public/emoji/15.1/emoji-test.txt (versions per emoji). Without it only duplicates are checked.
 """
-import os, re, sys
+import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -297,7 +297,9 @@ def write_lua():
            "]]", "", "return {"]
     skill_class = class_of("src/shared/Config/Abilities.luau", None)
     passive_class = class_of("src/shared/Config/Passives.luau", None)
-    def block(name, table, kind=False, classes=None):
+    ids_path = os.path.join(ROOT, "tools", "icons", "image_ids.json")
+    image_ids = json.load(open(ids_path, encoding="utf-8")) if os.path.isfile(ids_path) else {}
+    def block(name, table, kind=False, classes=None, images=None):
         out.append("\t%s = {" % name)
         for k, v in table.items():
             if kind:
@@ -305,13 +307,15 @@ def write_lua():
             else:
                 cls = classes and classes.get(k)
                 extra = ', Class = "%s"' % cls if cls else ""
+                if images and images.get(k):  # an uploaded game-icons.net picture (tools/icons/image_ids.json)
+                    extra += ', Image = "rbxassetid://%s"' % int(images[k])
                 out.append('\t\t%s = { Glyph = "%s", Color = %s%s },' % (lua_key(k), v[0], lua_color(tint(v[1], cls)), extra))
         out.append("\t},")
     out.append("\tClasses = {")
     for k, c in CLASSES.items():
         out.append("\t\t%s = { Color = %s }," % (k, lua_color(c)))
     out.append("\t},")
-    block("Skills", SKILLS, classes=skill_class)
+    block("Skills", SKILLS, classes=skill_class, images=image_ids.get("Skills", {}))
     block("Statuses", STATUSES, True)
     block("Ultimates", ULTIMATES)
     block("PetSkills", PET_SKILLS)

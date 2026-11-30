@@ -69,11 +69,20 @@ local function tile(parent, color, glyph, border, props)
 	})
 	Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 150)), Parent = f })
 	Kit.new("UIStroke", { Color = border, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = f })
-	Kit.label({
-		Size = UDim2.fromScale(1, 1), Text = glyph, TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack,
-		TextScaled = true, TextTransparency = if props.Locked then 0.5 else 0, Parent = f,
-	})
-	Kit.new("UITextSizeConstraint", { MaxTextSize = (props and props.GlyphMax) or 26, MinTextSize = 8, Parent = f:FindFirstChildOfClass("TextLabel") }) -- GlyphMax: a bigger glyph (Skills screen)
+	if props.Image then
+		-- an uploaded game-icons.net picture (Config/IconLooks Image): white symbol, the tile colour shows behind it
+		Kit.new("ImageLabel", {
+			Name = "Glyph", Size = UDim2.fromScale(0.82, 0.82), Position = UDim2.fromScale(0.5, 0.47), AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundTransparency = 1, Image = props.Image, ScaleType = Enum.ScaleType.Fit,
+			ImageTransparency = if props.Locked then 0.5 else 0, Parent = f,
+		})
+	else
+		Kit.label({
+			Size = UDim2.fromScale(1, 1), Text = glyph, TextXAlignment = Enum.TextXAlignment.Center, Font = Enum.Font.GothamBlack,
+			TextScaled = true, TextTransparency = if props.Locked then 0.5 else 0, Parent = f,
+		})
+		Kit.new("UITextSizeConstraint", { MaxTextSize = (props and props.GlyphMax) or 26, MinTextSize = 8, Parent = f:FindFirstChildOfClass("TextLabel") }) -- GlyphMax: a bigger glyph (Skills screen)
+	end
 	if props.Band and not props.Locked then
 		-- the class band: a strip in the class colour along the bottom, so a class's skills read as one family
 		local band = Kit.frame({ Size = UDim2.new(1, -8, 0, 5), Position = UDim2.new(0, 4, 1, -7), BackgroundColor3 = props.Band, ZIndex = 1, NoCorner = true, Parent = f })
@@ -145,6 +154,11 @@ function Icons.Skill(parent, def, props)
 	local kind = Icons.SkillKind(def)
 	local own = lookOf(Looks.Skills, def.Id)
 	props = withBand(props, def.Class or (Looks.Skills[def.Id] and Looks.Skills[def.Id].Class))
+	local image = Looks.Skills[def.Id] and Looks.Skills[def.Id].Image
+	if image and not (props and props.Image) then
+		props = table.clone(props or {})
+		props.Image = image
+	end
 	return tile(parent, if own then own[1] else KIND_COLORS[kind], if own then own[2] else KIND_GLYPHS[kind], Kit.rarityColor((props and props.Tier) or def.Rarity), props)
 end
 
