@@ -80,6 +80,7 @@ local initialized = false
 local hosted = {} -- [partyId] = { Record, Online = {[userId] = {Player, Profile, Name}}, NextFightAt, NextSaveAt, Dirty, Saving }
 local partyOf = {} -- [userId] = partyId
 local lastClaim = {} -- [userId] = what the player was paid at login
+local welcomeAt = {} -- [userId] = the claim stamp of this visit: joining another party later does not show the card again
 local fightListener = nil -- function(record, outcome, onlineList, waitSeconds), set by ApiService
 
 -- Stores ----------------------------------------------------------------------------------
@@ -311,7 +312,8 @@ function attach(player, profile)
 	entry.Online[userId] = { Player = player, Profile = profile, Name = nameOf(player, profile) }
 
 	local claim = Party.Claim(entry.Record, userId, profile)
-	claim.At = os.time() -- the client's "welcome back" card shows each claim once
+	welcomeAt[userId] = welcomeAt[userId] or os.time()
+	claim.At = welcomeAt[userId] -- the client's "welcome back" card shows once per visit (not again after a join)
 	lastClaim[userId] = claim
 	entry.Dirty = true
 
@@ -368,6 +370,7 @@ function PartyService.OnPlayerLeaving(player)
 	local partyId = partyOf[userId]
 	partyOf[userId] = nil
 	lastClaim[userId] = nil
+	welcomeAt[userId] = nil
 	local entry = partyId and hosted[partyId]
 	if not entry then
 		return

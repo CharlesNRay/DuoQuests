@@ -71,7 +71,9 @@ Party.AUTO_RETRY_WINS = 12 -- wins on a stage held after a loss before the party
 
 Party.VERSION = 1
 Party.HISTORY_LIMIT = 5
-Party.COMPANION_ID = -1 -- the first starter ghost's id; the others are -2, -3 (real user ids are positive)
+Party.COMPANION_ID = -1001 -- the first starter ghost's id; the others are -1002, -1003 (real user ids are positive; Studio's
+-- local test players are -1, -2..., which clashed with the old -1..-3: "Duplicate entity id" and no fights. Old saves
+-- are renumbered by SyncCompanions on load)
 Party.MAX_MEMBERS = 4
 Party.SEATS = 4 -- every fight has this many heroes: members (or their ghosts) plus companions in the empty seats
 
