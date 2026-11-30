@@ -150,9 +150,17 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   are no longer joined directly (owner). MemoryStore map `PartyRequests` ("p:<partyId>" waiting list, "u:<userId>" sent,
   3 days, 3 out at once); only the host (`Record.Members[1]`) answers; an accepted request becomes an `Approved` invite
   that `PartyService.JoinApproved` takes up when the asker is online and solo (minute loop). Handlers `PartyRequestJoin/
-  Cancel/Answer` (JoinListed is gone). Codes and invites still join directly. NOT seen: Decline, cross-server accept.
-  Local multi-client tests: test players have ids -1/-2, which clash with companion ids ("Duplicate entity id"), so
-  fights do not run there (real players are fine). The Studio board shows the owner's REAL parties: never click those.
+  Cancel/Answer` (JoinListed is gone). Codes and invites still join directly. NOT seen: cross-server accept.
+  The Studio board shows the owner's REAL parties: never click those.
+  Later 2026-11-30 (SEEN in Studio, 2 clients): red dot on the host's Party button while requests wait
+  (`PartyService.PendingRequests` -> `state.Party.Requests`, a per-party count cached on every read/write, no
+  MemoryStore read per GetState); the open Find & invite list reloads on a request notice; Decline works; welcome back
+  card shows once per visit (`welcomeAt`, joining a party no longer brings it back). Companion ids are now -1001..-1003
+  (`Party.COMPANION_ID`, old saves renumbered by SyncCompanions): Studio's local test players (-1, -2) fight fine now.
+  The asker's notice after an answer now also reloads their list (NOT re-seen; before it showed a stale "pending").
+  Same run SEEN: party ultimate (Sanctified Charge) fires in a world boss fight; flying pet (Ember Drake) hovers at
+  shoulder height; VIP second pet (Colossling) walks on the hero's other side. NOT seen: loss-hold auto retry after 12
+  wins, pet jitter (stills only). All 309 image icons approved by moderation 2026-11-30 (owner: publish + restart).
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
@@ -173,9 +181,8 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   health-bar status pips show the picture, emoji until an id exists. Skills were "Pending" moderation 2026-11-30.
   Tutorial got a last step "Play with friends" (Party > Find & invite). New-player sim to L36 (Assassin, Priest,
   Necromancer, Guardian) fine; Necromancer lost 46x at the stage 30 boss (for the post-tree balance pass).
-- **Studio check queued for tonight (owner 2026-11-28)**: an ultimate firing in a world boss fight (purple banner;
-  `Bosses.Challenge` now takes the party ultimate), the one-at-a-time boss arena banner, the loss-hold auto retry after
-  12 wins (party was holding on stage 25), the lowered flying pet, the pet no longer jittering when you walk up to it, the VIP second pet following on your other side. Then stop Play, clear StudioMute, Ctrl+S.
+- **Studio check queued for tonight (owner 2026-11-28)**: DONE 2026-11-30 except the one-at-a-time boss arena banner, the
+  loss-hold auto retry after 12 wins and pet jitter (see Join requests entry).
 - **Studio test mute**: Workspace attribute `StudioMute = true` (Edit mode, command bar) silences all game sound in Studio
   (owner asked: no sound while Claude tests). Set it before test runs, clear it (nil) before Ctrl+S.
 

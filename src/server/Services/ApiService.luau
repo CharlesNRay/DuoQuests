@@ -1578,6 +1578,7 @@ function handlers.PartyRequestAnswer(player, profile, fromUserId, accept)
 				elseif joinedNow then ("✓ %s accepted: you joined their party!"):format(player.DisplayName)
 				else ("✓ %s accepted your request. Leave your party to join theirs (Party > Find & invite)."):format(player.DisplayName),
 			Refresh = joinedNow,
+			Requests = true, -- their "Your requests" list changed: the open Party screen reloads it
 		})
 	end
 	return true, { Joined = joinedNow }
