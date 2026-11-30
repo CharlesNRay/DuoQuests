@@ -303,7 +303,8 @@ def write_lua():
         out.append("\t%s = {" % name)
         for k, v in table.items():
             if kind:
-                out.append('\t\t%s = { Kind = "%s", Glyph = "%s", Color = %s },' % (lua_key(k), v[0], v[1], lua_color(v[2])))
+                img = ', Image = "rbxthumb://type=Asset&id=%s&w=150&h=150"' % int(images[k]) if images and images.get(k) else ""
+                out.append('\t\t%s = { Kind = "%s", Glyph = "%s", Color = %s%s },' % (lua_key(k), v[0], v[1], lua_color(v[2]), img))
             else:
                 cls = classes and classes.get(k)
                 extra = ', Class = "%s"' % cls if cls else ""
@@ -317,10 +318,10 @@ def write_lua():
         out.append("\t\t%s = { Color = %s }," % (k, lua_color(c)))
     out.append("\t},")
     block("Skills", SKILLS, classes=skill_class, images=image_ids.get("Skills", {}))
-    block("Statuses", STATUSES, True)
+    block("Statuses", STATUSES, True, images=image_ids.get("Statuses", {}))
     block("Ultimates", ULTIMATES)
     block("PetSkills", PET_SKILLS)
-    block("Passives", PASSIVES, classes=passive_class)
+    block("Passives", PASSIVES, classes=passive_class, images=image_ids.get("Passives", {}))
     out.append("}")
     path = os.path.join(ROOT, "src", "shared", "Config", "IconLooks.luau")
     with open(path, "w", encoding="utf-8", newline="\n") as f:

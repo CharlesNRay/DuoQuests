@@ -1,6 +1,6 @@
 # Icon credits
 
-The skill icons in `branding/icons/skills/` come from **game-icons.net** (https://game-icons.net,
+The icons in `branding/icons/` (skills, passives, statuses) come from **game-icons.net** (https://game-icons.net,
 https://github.com/game-icons/icons), licensed under **Creative Commons Attribution 3.0**
 (https://creativecommons.org/licenses/by/3.0/). They were recoloured (white symbol, transparent background) by
 `tools/icons/render_images.py`.

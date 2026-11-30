@@ -171,6 +171,11 @@ local PASSIVE_LOOK = {
 function Icons.Passive(parent, def, props)
 	local look = (def and lookOf(Looks.Passives, def.Id)) or PASSIVE_LOOK[def and def.Category or ""] or { Color3.fromRGB(70, 74, 96), "+" }
 	props = withBand(props, def and (def.Class or (Looks.Passives[def.Id] and Looks.Passives[def.Id].Class)))
+	local image = def and Looks.Passives[def.Id] and Looks.Passives[def.Id].Image
+	if image and not (props and props.Image) then
+		props = table.clone(props or {})
+		props.Image = image
+	end
 	return tile(parent, look[1], look[2], if def then Color3.fromRGB(235, 225, 190) else Color3.fromRGB(110, 116, 140), props)
 end
 

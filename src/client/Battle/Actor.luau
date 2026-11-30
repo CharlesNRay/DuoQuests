@@ -536,7 +536,7 @@ function Actor:AddStatus(id, info)
 	local st = self.Statuses[id]
 	local fresh = st == nil
 	if fresh then
-		st = { Id = id, Kind = look.Kind, Color = look.Color, Glyph = look.Glyph, Combo = look.Combo }
+		st = { Id = id, Kind = look.Kind, Color = look.Color, Glyph = look.Glyph, Image = look.Image, Combo = look.Combo }
 		self.Statuses[id] = st
 	end
 	local amountBefore = st.Amount or 0
@@ -653,13 +653,23 @@ function Actor:_updatePip(st, fresh)
 		edge.Color = st.Color
 		edge.Thickness = 1.3
 		edge.Parent = frame
-		local glyph = Instance.new("TextLabel")
-		glyph.Size = UDim2.fromScale(1, 1)
-		glyph.BackgroundTransparency = 1
-		glyph.Text = st.Glyph
-		glyph.TextSize = 10
-		glyph.TextColor3 = st.Color:Lerp(Color3.new(1, 1, 1), 0.5)
-		glyph.Parent = frame
+		if st.Image then -- an uploaded game-icons.net picture (Config/IconLooks Image)
+			local picture = Instance.new("ImageLabel")
+			picture.Size = UDim2.fromScale(0.9, 0.9)
+			picture.Position = UDim2.fromScale(0.05, 0.02)
+			picture.BackgroundTransparency = 1
+			picture.Image = st.Image
+			picture.ScaleType = Enum.ScaleType.Fit
+			picture.Parent = frame
+		else
+			local glyph = Instance.new("TextLabel")
+			glyph.Size = UDim2.fromScale(1, 1)
+			glyph.BackgroundTransparency = 1
+			glyph.Text = st.Glyph
+			glyph.TextSize = 10
+			glyph.TextColor3 = st.Color:Lerp(Color3.new(1, 1, 1), 0.5)
+			glyph.Parent = frame
+		end
 		local drain = Instance.new("Frame")
 		drain.Size = UDim2.new(1, 0, 0, 2)
 		drain.Position = UDim2.new(0, 0, 1, -2)

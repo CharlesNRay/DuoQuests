@@ -71,3 +71,56 @@ SKILL_IMAGES = {
     "SpiritBolt": "spark-spirit", "AncestralWard": "feathered-wing", "TotemOfVigor": "totem-mask", "SpiritLink": "linked-rings",
     "Hex": "voodoo-doll", "SpiritWalk": "ghost",
 }
+
+# Passives (2026-11-30): class passives (combat + gold / XP / drop luck) and the path passives
+PASSIVE_IMAGES = {
+    # Warrior
+    "IronHide": "breastplate", "TreasureSense": "open-treasure-chest", "BruteForce": "muscle-up", "Vitality": "heart-bottle",
+    "QuickStudy": "book-cover", "FortuneSeeker": "clover",
+    "Bloodlust": "bleeding-heart", "Fury": "angry-eyes", "Savagery": "saber-tooth", "Wrath": "fire-axe",
+    "Stalwart": "metal-plate", "ThickPlate": "chest-armor", "GuardiansOath": "hand-of-god", "Unshakable": "anvil",
+    # Cleric
+    "HolyLight": "candlebright", "Tithe": "two-coins", "Devotion": "sun-priest", "Warding": "bell-shield",
+    "Scholar": "open-book", "Providence": "all-seeing-eye",
+    "Benediction": "glowing-hands", "Serenity": "lotus", "Grace": "fairy-wings", "Faith": "candle-holder",
+    "Zeal": "heraldic-sun", "Conviction": "law-star", "Sanctity": "cross-flare", "Purity": "water-drop",
+    # Mage
+    "ArcanePower": "crystal-wand", "Alchemy": "erlenmeyer", "Focus": "crystal-ball", "WardedRobes": "robe",
+    "Wisdom": "book-aura", "Gemcutter": "cut-diamond",
+    "Kindling": "campfire", "Ignition": "fire-bowl", "Wildfire": "flamed-leaf", "Heatwave": "heat-haze",
+    "Permafrost": "snowflake-1", "Frostbite": "frozen-ring", "GlacialFocus": "crystal-growth", "WintersGrasp": "snowman",
+    # Ranger
+    "SteadyAim": "archery-target", "Scavenger": "swap-bag", "Fletching": "arrowhead", "Camouflage": "oak-leaf",
+    "Tracker": "footprint", "KeenEye": "magnifying-glass",
+    "BeastLore": "secret-book", "PackLeader": "flat-paw-print", "Bloodhound": "basset-hound-head", "SharedSpirit": "paw-front",
+    "WildInstinct": "beast-eye", "EagleEye": "hawk-emblem", "OpeningShot": "target-arrows", "LongRange": "arrow-scope",
+    "QuickHands": "hand",
+    # Rogue
+    "Nimble": "running-shoe", "Pickpocket": "hand-bag", "Lethality": "cloak-dagger", "Fleetfoot": "wingfoot",
+    "Streetwise": "domino-mask", "Fence": "gems",
+    "Ruthless": "dripping-sword", "FirstBlood": "dagger-rose", "Toxicology": "poison-gas", "ShadowArts": "cowled",
+    "Footwork": "footsteps", "Finesse": "piercing-sword", "Tempo": "hourglass", "Poise": "feather",
+    # Summoner
+    "SpiritBond": "chained-heart", "Tribute": "coins-pile", "Dominion": "crowned-skull", "Vampirism": "vampire-dracula",
+    "Occultist": "pentacle", "Medium": "crystal-eye",
+    "GravePact": "tombstone", "DarkRitual": "candle-skull", "Ossify": "crossed-bones", "NecroticTouch": "black-hand-shield",
+    "AncestralWisdom": "feather-necklace", "SpiritHaste": "wind-slap", "Ethereal": "floating-ghost", "GuidingSpirits": "lantern-flame",
+}
+
+# Statuses (2026-11-30): buffs, debuffs, damage over time, crowd control and combo layers
+STATUS_IMAGES = {
+    "Aegis": "layered-armor", "ArcaneCharge": "magic-palm", "ArcaneSurge": "crystal-shine", "Bleeding": "droplets",
+    "Blessed": "chalice-drops", "Burning": "flamer", "Chilled": "snow-bottle", "Consecrated": "sun-spear",
+    "Condemned": "despair", "Cursed": "cursed-star", "DeadEye": "dead-eye", "Emboldened": "biceps",
+    "Enraged": "evil-moon", "Evasive": "dodging", "Exposed": "cracked-shield", "Fortified": "checked-shield",
+    "Frenzied": "lightning-shout", "Frozen": "crystalize", "GuardianAngel": "heart-wings", "Hasted": "run",
+    "IronSkin": "armor-vest", "Judged": "justice-star", "LastStand": "rear-aura", "Marked": "human-target",
+    "Hunted": "flying-target", "Opened": "broken-heart", "Poisoned": "poison-cloud", "Rallied": "flying-flag",
+    "Shadowed": "bottled-shadow", "Shield": "attached-shield", "Snared": "spider-web", "SoulRot": "death-juice",
+    "Stunned": "knocked-out-stars", "Sundered": "armor-downgrade", "Taunting": "acoustic-megaphone", "TeamAura": "allied-star",
+    "Tracked": "convergence-target", "Unbreakable": "diamond-hard",
+    "Reckless": "dice-fire", "Raging": "burning-eye", "Bastioned": "crenulated-shield", "Beacon": "lantern",
+    "RighteousFury": "barbed-sun", "Combusting": "fire-dash", "ColdBlood": "brain-freeze", "EnGarde": "dervish-swords",
+    "Unholy": "moon-claws", "Savaged": "claws", "AlphaCalled": "top-paw", "FeralBonded": "paw-print",
+    "WildCall": "werewolf", "CalledShot": "bullseye", "Nested": "bird-house",
+}

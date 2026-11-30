@@ -18,7 +18,7 @@ local StatusLook = {}
 local Looks = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.IconLooks)
 local LOOK = {}
 for id, look in pairs(Looks.Statuses) do
-	LOOK[id] = { look.Kind, rgb(look.Color[1], look.Color[2], look.Color[3]), look.Glyph }
+	LOOK[id] = { look.Kind, rgb(look.Color[1], look.Color[2], look.Color[3]), look.Glyph, look.Image }
 end
 
 local SHIELD = LOOK.Shield or { "Shield", rgb(90, 175, 255), "🔷" }
@@ -27,11 +27,11 @@ function StatusLook.Of(statusId)
 	local def = Statuses[statusId]
 	if def and def.Flags and def.Flags.Absorb then
 		local own = LOOK[statusId] or SHIELD -- soaks damage: drawn as a shield, but keeps its own glyph
-		return { Kind = SHIELD[1], Color = own[2], Glyph = own[3] }
+		return { Kind = SHIELD[1], Color = own[2], Glyph = own[3], Image = own[4] }
 	end
 	local own = LOOK[statusId]
 	if own then
-		return { Kind = own[1], Color = own[2], Glyph = own[3], Combo = (def and def.Combo) or nil }
+		return { Kind = own[1], Color = own[2], Glyph = own[3], Image = own[4], Combo = (def and def.Combo) or nil }
 	end
 	if def and def.Dot then
 		return { Kind = "Dot", Color = rgb(230, 120, 80), Glyph = "☠" }

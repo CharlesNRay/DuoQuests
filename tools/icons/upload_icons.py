@@ -1,4 +1,4 @@
-"""Uploads the rendered skill icons (branding/icons/skills/*.png) to Roblox with the Open Cloud Assets API and writes
+"""Uploads the rendered icons (branding/icons/skills, passives, statuses) to Roblox with the Open Cloud Assets API and writes
 their asset ids to tools/icons/image_ids.json. Then run `py -3 tools/icons/icons.py` to put them into the game.
 
 YOU run this (your key stays on your PC):
@@ -53,19 +53,21 @@ def main():
     if not key or not user_id:
         sys.exit("Set ROBLOX_API_KEY and ROBLOX_USER_ID first (see the top of this file).")
     ids = json.load(open(IDS, encoding="utf-8")) if os.path.isfile(IDS) else {}
-    skills = ids.setdefault("Skills", {})
-    files = sorted(f for f in os.listdir(ICONS) if f.endswith(".png"))
-    for index, file in enumerate(files, 1):
-        skill_id = file[:-4]
-        if skills.get(skill_id):
-            continue
-        try:
-            skills[skill_id] = upload(os.path.join(ICONS, file), "IPQ skill " + skill_id, key, user_id)
-            print("%3d/%d %s -> %s" % (index, len(files), skill_id, skills[skill_id]))
-        except Exception as err:  # keep what worked; run again for the rest
-            print("%3d/%d %s FAILED: %s" % (index, len(files), skill_id, err))
-        json.dump(ids, open(IDS, "w", encoding="utf-8"), indent=2, sort_keys=True)
-        time.sleep(0.5)
+    for set_name, folder, label in (("Skills", "skills", "skill"), ("Passives", "passives", "passive"), ("Statuses", "statuses", "status")):
+        done = ids.setdefault(set_name, {})
+        path = os.path.join(ROOT, "branding", "icons", folder)
+        files = sorted(f for f in os.listdir(path) if f.endswith(".png"))
+        for index, file in enumerate(files, 1):
+            icon_id = file[:-4]
+            if done.get(icon_id):
+                continue
+            try:
+                done[icon_id] = upload(os.path.join(path, file), "IPQ %s %s" % (label, icon_id), key, user_id)
+                print("%s %3d/%d %s -> %s" % (set_name, index, len(files), icon_id, done[icon_id]))
+            except Exception as err:  # keep what worked; run again for the rest
+                print("%s %3d/%d %s FAILED: %s" % (set_name, index, len(files), icon_id, err))
+            json.dump(ids, open(IDS, "w", encoding="utf-8"), indent=2, sort_keys=True)
+            time.sleep(0.5)
     print("done. Now run: py -3 tools/icons/icons.py")
 
 
