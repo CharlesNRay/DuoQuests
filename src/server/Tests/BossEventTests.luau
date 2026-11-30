@@ -37,6 +37,21 @@ return function(modulesOverride)
 	check("A challenge is repeatable (same seed, same damage)", damage == Bosses.Challenge({ { Id = "1", Name = "A", Profile = p } }, Cfg.World, 1, 1))
 	check("A fresh player falls to the boss well before the time limit", seconds < Cfg.World.FightSeconds)
 	check("The boss uses its abilities (it is a real fight)", #Cfg.World.Abilities >= 3 and #Cfg.Season.Abilities >= 3)
+	-- 2026-11-28 bug (seen in Studio): boss fights never fired the party ultimate. Two heroes: it must fire.
+	local mage = ProfileTemplate.New()
+	mage.Permanent.UnlockedClasses.Mage = true
+	mage.Season.ClassId = "Mage"
+	ProfileTemplate.GrantClassStarters(mage.Season, "Mage")
+	local warrior = ProfileTemplate.New()
+	warrior.Season.Level, mage.Season.Level = 20, 20 -- strong enough to last until the ultimate is charged
+	local _, _, bossFight = Bosses.Challenge({ { Id = "1", Name = "A", Profile = warrior }, { Id = "2", Name = "B", Profile = mage } }, Cfg.World, 1, 3, true)
+	local ultimates = 0
+	for _, event in ipairs(bossFight and bossFight.Events or {}) do
+		if event.Type == "Ultimate" then
+			ultimates += 1
+		end
+	end
+	check("A party of two fires its ultimate in a world boss fight", ultimates > 0)
 
 	local scale = Bosses.DamageScale(1)
 	check("No damage reaches no tier", #Bosses.TiersReached(Cfg.World, 0, 1) == 0)
