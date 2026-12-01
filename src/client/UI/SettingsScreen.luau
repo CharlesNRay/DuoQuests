@@ -33,7 +33,8 @@ function SettingsScreen.Settings(container, state, _, extra)
 			end
 		end)
 	end
-	local list = Kit.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Parent = container })
+	-- scrolls: the panel is as tall as panels get (RefH 400) and Town tasks added a row (2026-12-01)
+	local list = Kit.new("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = container })
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 5), Parent = list })
 	Kit.label({ Size = UDim2.new(1, 0, 0, 22), Text = "🔊 Sound", TextSize = 18, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, Parent = list })
 	local redraw
@@ -107,6 +108,24 @@ function SettingsScreen.Settings(container, state, _, extra)
 		toggle.Text = if extra.BattleCardHidden() then "Hidden" else "Shown"
 		toggle.BackgroundColor3 = if extra.BattleCardHidden() then C.PanelLight else C.Accent
 		toggle.TextColor3 = if extra.BattleCardHidden() then C.Text else C.Bg
+	end
+	-- town tasks (owner 2026-12-01): the errand tracker and the ! / ? markers over townsfolk
+	if extra.SetErrandsHidden then
+		local taskRow = Kit.frame({ Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = C.PanelLight, Parent = list })
+		Kit.label({ Size = UDim2.fromOffset(170, 20), Position = UDim2.fromOffset(10, 2), Text = "Town tasks", TextSize = 15, Font = Enum.Font.GothamBold, Parent = taskRow })
+		Kit.label({ Size = UDim2.fromOffset(260, 16), Position = UDim2.fromOffset(10, 21), Text = "The errand tracker and ! markers in town", TextSize = 11, TextColor3 = C.Dim, Parent = taskRow })
+		local taskToggle
+		local function paint()
+			local hidden = extra.ErrandsHidden()
+			taskToggle.Text = if hidden then "Hidden" else "Shown"
+			taskToggle.BackgroundColor3 = if hidden then C.PanelLight else C.Accent
+			taskToggle.TextColor3 = if hidden then C.Text else C.Bg
+		end
+		taskToggle = Kit.button({ Size = UDim2.fromOffset(98, 34), Position = UDim2.new(1, -116, 0.5, -17), Text = "", Parent = taskRow }, function()
+			extra.SetErrandsHidden(not extra.ErrandsHidden())
+			paint()
+		end)
+		paint()
 	end
 	-- back to the main menu (switch character, make a new one); the only way there once you are in the game
 	if extra.OpenMenu then

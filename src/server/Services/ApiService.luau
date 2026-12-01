@@ -1832,6 +1832,7 @@ function handlers.SaveSettings(_, profile, values)
 		clean.HudScale = math.clamp(math.floor(hud * 10 + 0.5) / 10, 0.7, 1.3) -- the HUD size slider
 	end
 	clean.HideBattleCard = if values.HideBattleCard == true then true else nil -- Settings > Battle card
+	clean.HideErrands = if values.HideErrands == true then true else nil -- Settings > Town tasks (tracker + ! markers)
 	profile.Permanent.Settings = clean
 	return true
 end

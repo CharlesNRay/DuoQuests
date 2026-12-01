@@ -282,6 +282,9 @@ local function redraw()
 		if state.Player.Settings and state.Player.Settings.HideBattleCard then
 			arenas:SetCardHidden(true)
 		end
+		if state.Player.Settings and state.Player.Settings.HideErrands then
+			Town.SetErrandsHidden(true)
+		end
 		local saved = state.Player.Settings and tonumber(state.Player.Settings.HudScale)
 		if saved and extra.SetHudScale then
 			extra.SetHudScale(saved)
@@ -740,13 +743,34 @@ do
 	Kit.new("UIStroke", { Color = Color3.fromRGB(255, 196, 70), Thickness = 1.5, Parent = tracker })
 	local head = Kit.label({ Size = UDim2.new(1, -16, 0, 20), Position = UDim2.fromOffset(8, 4), Text = "", TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = Kit.Colors.Accent, Parent = tracker })
 	local body = Kit.label({ Size = UDim2.new(1, -16, 0, 38), Position = UDim2.fromOffset(8, 24), Text = "", TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tracker })
+	local lastInfo = nil
+	-- hide town tasks (owner 2026-12-01): the tracker's "x" or Settings > Town tasks; Settings shows them again
+	Kit.button({ Name = "HideTasks", Size = UDim2.fromOffset(22, 20), Position = UDim2.new(1, -26, 0, 4), Text = "✕", TextSize = 12, BackgroundColor3 = Kit.Colors.PanelLight, Parent = tracker }, function()
+		if extra.SetErrandsHidden then
+			extra.SetErrandsHidden(true)
+		end
+	end)
 	extra.RenderErrandTracker = function(info)
+		lastInfo = info
 		local active = info and info.Active
-		tracker.Visible = active ~= nil
+		tracker.Visible = active ~= nil and not Town.ErrandsHidden
 		if active then
 			head.Text = ("📜 %s  (%d/%d)"):format(active.Name, active.Step, active.Steps)
 			body.Text = active.Text
 		end
+	end
+	extra.ErrandsHidden = function()
+		return Town.ErrandsHidden == true
+	end
+	extra.SetErrandsHidden = function(on)
+		Town.SetErrandsHidden(on)
+		extra.RenderErrandTracker(lastInfo)
+		if on then
+			hud:Notify("Town tasks hidden. Show them again in Settings.")
+		end
+		local values = table.clone(Sound.Settings())
+		values.HudScale = hudScale
+		extra.SaveSettings(values)
 	end
 	local busy = false
 	local REFUSALS = { Busy = "Finish the errand you have first!", DoneToday = "Thanks again! Come back tomorrow.", Nothing = "Nothing I need today - try the Notice Board!" }
@@ -879,6 +903,7 @@ extra.SetHudScale = function(value)
 end
 extra.SaveSettings = function(values)
 	values.HideBattleCard = arenas.CardHidden == true
+	values.HideErrands = Town.ErrandsHidden == true
 	task.spawn(function()
 		api:InvokeServer("SaveSettings", values)
 	end)

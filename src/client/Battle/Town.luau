@@ -906,10 +906,21 @@ function Town.Say(id, text)
 	end)
 end
 
+-- Settings > Town tasks (owner 2026-12-01): hidden = no ! / ? markers over townsfolk (errands still work when you talk)
+Town.ErrandsHidden = false
+local lastErrands = nil
+function Town.SetErrandsHidden(on)
+	Town.ErrandsHidden = on == true
+	if lastErrands then
+		Town.SetErrands(lastErrands)
+	end
+end
+
 function Town.SetErrands(status)
 	if not status then
 		return
 	end
+	lastErrands = status
 	local active = status.Active
 	local stateOf = {}
 	for _, e in ipairs(status.List or {}) do
@@ -919,13 +930,13 @@ function Town.SetErrands(status)
 		if spot.Kind == "Giver" then
 			local turnIn = active ~= nil and active.Spot == id
 			local ready = active == nil and stateOf[id] == "Ready"
-			spot.Marker.Visible = turnIn or ready
+			spot.Marker.Visible = (turnIn or ready) and not Town.ErrandsHidden
 			spot.Marker.Text = if turnIn then "?" else "!"
 			spot.Prompt.ActionText = if turnIn then active.Prompt else "Talk"
 		elseif spot.Kind == "Pickup" or spot.Kind == "Cat" then
 			local need = active ~= nil and active.Spot == id
 			spot.Prompt.Enabled = need
-			spot.Marker.Visible = need
+			spot.Marker.Visible = need and not Town.ErrandsHidden
 			spot.Marker.Text = "?"
 			if need then
 				spot.Prompt.ActionText = active.Prompt
