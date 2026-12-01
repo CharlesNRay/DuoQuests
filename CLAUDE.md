@@ -176,6 +176,19 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   icons); `.claude/launch.json` "mockups" serves it on :8765 (big file: the browser pane will not open it from disk).
   STUDIO CHECK QUEUE: serpent in Sunbaked Dunes, Wishing Tree banners (3D pets, scroll, pool shows only featured),
   skill wish card, main menu slot pages + arrows, class picker radar + hover, new pets following (Lynx/Stag models).
+- **2026-12-01 night** (tests green, 57 suites). SEEN in Studio (2 local clients): gear lock star + Merchant "Sell all
+  unlocked" (two clicks; KeepScroll fix), Settings > Town tasks + tracker x, Skip fight (top middle) -> results, dungeon
+  and expedition reward lines (`Activities.DungeonRewards/ExpeditionRewards/RewardText`), Rune Carver gold rolls (roll,
+  Keep new / Discard, old stones still carve; `Runes.RollOnItem/ChooseRoll`, `Config/Runes.Roll`, stone drops off),
+  rebuilt pets (`Models` oval() = sphere-mesh blocks: a Ball part is always round; Moonlynx Lynx, Stormhorn Stag, Drake,
+  Aurora shapes; PetFollower stands the model's lowest point on the ground), pet icons/banners/wish cards use
+  `Models.PetViewport`, banner pets turn + detail card (drag to rotate, stats, skill numbers), guild create (auto-accept,
+  min level, min IP), raid tiers (tier 1, 2 battles/day, 34M of 208M per battle at L59). NOT seen: invites (test ids),
+  leader handover card, empty-guild expiry, guild daily missions, FrostWeaver in a fight, the "Player Arenas" sign.
+  Also: quests are per character (`Season.Quests/WeeklyQuests`), FrostWeaver = Frost Charges + skill speed (L100 stage
+  125-133, was 111), companion passives, `StatCalc.STAT_DEFAULTS` fix (Guardian's Oath, Kindling), Sand Serpent anchor.
+  Studio guilds live in memory (GuildService skips the DataStore in Studio). Client command bar: Window > Script >
+  Command Bar in a client window (Run button; Enter only adds a line); the Wishing Tree prompt is at (117, 9, -77).
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
