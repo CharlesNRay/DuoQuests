@@ -240,11 +240,24 @@ local function goldSpend(profile, classId, now)
 	-- half the gold trains skill slots, half upgrades worn gear (cheapest first), like a player using the Trainer and the Blacksmith
 	local cur = profile.Season.Currencies
 	local budget = cur.Gold
-	-- rune pouches at the Blacksmith: up to a tenth of the gold
+	-- rune rolls at the Rune Carver (2026-12-01, gold rolls replaced pouches): up to a tenth of the gold, on the worn piece
+	-- with the weakest rune; keep the new one when its rarity is at least as good
 	if doGear then
 		local runeBudget, spent = budget * 0.1, 0
-		while spent + m.RunesConfig.Pouch.Gold <= runeBudget and m.Runes.BuyPouch(profile, rand) do
-			spent += m.RunesConfig.Pouch.Gold
+		local rank = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5 }
+		for _ = 1, 20 do
+			local cost = m.Runes.RollCost(profile)
+			if spent + cost > runeBudget then break end
+			local weakest, weakRank = nil, math.huge
+			for _, item in pairs(profile.Season.Equipment.Equipped) do
+				local r = if item.Rune and item.Rune.Value then rank[item.Rune.Tier] or 0 else 0
+				if r < weakRank then weakest, weakRank = item, r end
+			end
+			if not weakest or weakRank >= 5 then break end
+			local ok, data = m.Runes.RollOnItem(profile, weakest.Id, rand)
+			if not ok then break end
+			spent += cost
+			m.Runes.ChooseRoll(profile, weakest.Id, (rank[data.Pending.Tier] or 0) >= weakRank)
 		end
 		gnote(profile, "Rune", budget - cur.Gold)
 		budget = cur.Gold

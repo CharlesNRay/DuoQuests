@@ -280,11 +280,7 @@ function Activities.RunDungeon(profile, members, id, seed, now, record)
 		lines = Bosses.GrantRewards(profile, chestFor(dungeon.Stage, cleared, full), dungeon.Stage)
 		Quests.Record(profile, "Strike", 1, now)
 	end
-	if full then -- a full clear also drops one rune, rolled as if the stage were further on
-		local runeStat, runeTier = Runes.Roll(dungeon.Stage + RunesConfig.DungeonStageBonus, math.random)
-		Runes.Grant(profile, runeStat, runeTier, 1)
-		table.insert(lines, "Rune: " .. Runes.Label({ Stat = runeStat, Tier = runeTier }))
-	end
+	-- (a full clear dropped a rune stone until 2026-12-01; runes are gold rolls at the Rune Carver now)
 	if fight and fight.Events then -- the bestiary counts dungeon kills too
 		Bestiary.Record(profile, Bestiary.CountKills(fight.Events, fight.Roster), os.time())
 	end

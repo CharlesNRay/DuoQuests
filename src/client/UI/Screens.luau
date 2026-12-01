@@ -422,8 +422,9 @@ function Screens.Bag(container, state, call, extra)
 			Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.fromOffset(3, 2), Text = "▼", TextSize = 11, TextColor3 = C.Bad, ZIndex = 3, Parent = card })
 		end
 		if item.Rune then
-			local glyph = (RuneCfg.Stats[item.Rune.Stat] or {}).Glyph or "?"
-			Kit.label({ Size = UDim2.fromOffset(18, 16), Position = UDim2.new(1, -20, 0, 2), Text = glyph, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = card })
+			-- a rolled rune shows as a diamond in its rarity colour; an old carved stone keeps its glyph
+			local glyph = if item.Rune.Value then "◆" else ((RuneCfg.Stats[item.Rune.Stat] or {}).Glyph or "?")
+			Kit.label({ Size = UDim2.fromOffset(18, 16), Position = UDim2.new(1, -20, 0, 2), Text = glyph, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Kit.rarityColor(item.Rune.Tier), ZIndex = 3, Parent = card })
 		end
 		if item.Locked then
 			Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.new(1, -18, 0, 40), Text = "★", TextSize = 13, TextColor3 = C.Accent, ZIndex = 3, Parent = card })

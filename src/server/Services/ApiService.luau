@@ -241,6 +241,7 @@ local function buildState(player)
 			Frontier = season.HighestStage,
 			Runes = Runes.List(profile),
 			RunePouch = RunesConfig.Pouch.Gold,
+			RuneRollCost = Runes.RollCost(profile), -- gold for one rune roll at the Rune Carver (2026-12-01)
 			Loadout = table.clone((season.Loadouts or {})[classId] or {}),
 			Attune = if Tides.On() and season.Attune then table.clone(season.Attune) else nil, -- season mechanic Tides: attuned skills
 			SlotLevels = SkillProgress.SlotLevelsFor(season, season.Loadouts[classId], classId),
@@ -845,6 +846,28 @@ function handlers.CarveRune(player, profile, itemId, key, confirm)
 		afterBuildChange(player)
 	end
 	return ok, data
+end
+
+-- gold rune rolls at the Rune Carver (owner 2026-12-01): roll, then keep the new rune or the old one
+function handlers.RuneRoll(player, profile, itemId)
+	if type(itemId) ~= "string" then
+		return false, "BadArgs"
+	end
+	if not nearShop(player, "RuneCarver") then
+		return false, "TooFar"
+	end
+	return Runes.RollOnItem(profile, itemId)
+end
+
+function handlers.RuneChoose(player, profile, itemId, keepNew)
+	if type(itemId) ~= "string" then
+		return false, "BadArgs"
+	end
+	local ok, rune = Runes.ChooseRoll(profile, itemId, keepNew == true)
+	if ok then
+		afterBuildChange(player)
+	end
+	return ok, rune
 end
 
 function handlers.BuyRunePouch(player, profile)

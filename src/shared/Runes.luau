@@ -16,6 +16,14 @@
 	  Runes.Carve(profile, itemId, key, confirm)         -> true, { Item, Replaced } | false, reason
 	      reasons: BadRune, NoRune, NoItem, ConfirmOverride (the old rune is a higher tier; resend with confirm = true)
 	  Runes.BuyPouch(profile, rand)                      -> true, { Stat, Tier, Label } | false, "NotEnoughGold"
+
+	Gold rolls (owner 2026-12-01, Config/Runes Roll): a rolled rune is { Stat, Tier = rarity, Value }.
+	  Runes.RollStats(classId)                           -> stat ids this class can roll
+	  Runes.RollCost(profile)                            -> gold for one roll
+	  Runes.RollRune(classId, rand)                      -> { Stat, Tier, Value }
+	  Runes.RollOnItem(profile, itemId, rand)            -> true, { Pending, Current } | false, reason
+	      reasons: NoItem, ChoosePending (keep or drop the last roll first), NotEnoughGold
+	  Runes.ChooseRoll(profile, itemId, keepNew)         -> true, rune | false, "NoItem" | "NothingPending"
 ]]
 local Config = require(script.Parent.Config.Runes)
 
@@ -50,9 +58,15 @@ function Runes.Value(stat, tier)
 	return def and def.Values[TIER_RANK[tier] or 1] or 0
 end
 
+local ROLL = Config.Roll
+
 function Runes.Mod(rune)
 	if type(rune) ~= "table" then
 		return nil
+	end
+	if type(rune.Value) == "number" then -- a gold-rolled rune carries its own value
+		local rdef = ROLL.Stats[rune.Stat]
+		return if rdef then { Stat = rune.Stat, Mode = rdef.Mode, Value = rune.Value } else nil
 	end
 	local def = Config.Stats[rune.Stat]
 	if not def or not TIER_RANK[rune.Tier] then
@@ -66,6 +80,9 @@ function Runes.ValueText(stat, value)
 	if stat == "CritMultiplier" then
 		return ("+%.2fx"):format(value)
 	end
+	if stat == "MinionPower" or stat == "Lifesteal" then
+		return ("+%.1f%%"):format(value * 100)
+	end
 	local pct = value * 100
 	local text = if math.abs(pct - math.floor(pct + 0.5)) < 0.05 then tostring(math.floor(math.abs(pct) + 0.5)) else ("%.1f"):format(math.abs(pct))
 	if stat == "Haste" then
@@ -75,6 +92,13 @@ function Runes.ValueText(stat, value)
 end
 
 function Runes.Label(rune)
+	if rune and type(rune.Value) == "number" then
+		local rdef = ROLL.Stats[rune.Stat]
+		if not rdef then
+			return "?"
+		end
+		return ("%s: %s %s (%s)"):format(rdef.Name, rdef.Label, Runes.ValueText(rune.Stat, rune.Value), rune.Tier)
+	end
 	local def = rune and Config.Stats[rune.Stat]
 	if not def then
 		return "?"
@@ -217,6 +241,101 @@ function Runes.Carve(profile, itemId, key, confirm)
 	end
 	item.Rune = new
 	return true, { Item = item.Id, Replaced = old and Runes.Label(old) or nil, Label = Runes.Label(new) }
+end
+
+-- Gold rolls -------------------------------------------------------------------------------------------------------
+function Runes.RollStats(classId)
+	local list = {}
+	for _, stat in ipairs(ROLL.Order) do
+		local def = ROLL.Stats[stat]
+		if def and (def.Classes == nil or def.Classes[classId]) then
+			table.insert(list, stat)
+		end
+	end
+	return list
+end
+
+function Runes.RollCost(profile)
+	local Progression = require(script.Parent.Progression) -- lazily: Progression requires Runes
+	local frontier = math.max(1, profile.Season.HighestStage or 1)
+	local clear = Progression.ClearRewards(frontier, true, nil).Gold
+	return math.max(ROLL.MinCost, math.floor(clear * ROLL.CostClears))
+end
+
+function Runes.RollRune(classId, rand)
+	rand = rand or math.random
+	local total = 0
+	for _, r in ipairs(ROLL.Rarities) do
+		total += ROLL.Weights[r]
+	end
+	local pick, rarity = rand() * total, ROLL.Rarities[1]
+	for _, r in ipairs(ROLL.Rarities) do
+		if pick < ROLL.Weights[r] then
+			rarity = r
+			break
+		end
+		pick -= ROLL.Weights[r]
+	end
+	local stats = Runes.RollStats(classId)
+	local stat = stats[math.clamp(math.floor(rand() * #stats) + 1, 1, #stats)]
+	local band = ROLL.Bands[rarity]
+	local fraction = band[1] + (band[2] - band[1]) * rand()
+	local value = math.floor(ROLL.Stats[stat].Max * fraction * 1000 + (if ROLL.Stats[stat].Max < 0 then -0.5 else 0.5)) / 1000
+	if value == 0 then -- a Common can round to nothing: give the smallest step
+		value = if ROLL.Stats[stat].Max < 0 then -0.001 else 0.001
+	end
+	return { Stat = stat, Tier = rarity, Value = value }
+end
+
+local function itemOf(profile, itemId)
+	local equipment = profile.Season.Equipment
+	if not equipment then
+		return nil
+	end
+	for _, item in pairs(equipment.Equipped or {}) do
+		if item.Id == itemId then
+			return item
+		end
+	end
+	for _, item in ipairs(equipment.Inventory or {}) do
+		if item.Id == itemId then
+			return item
+		end
+	end
+	return nil
+end
+
+function Runes.RollOnItem(profile, itemId, rand)
+	local item = itemOf(profile, itemId)
+	if not item then
+		return false, "NoItem"
+	end
+	if item.RunePending then
+		return false, "ChoosePending"
+	end
+	local cost = Runes.RollCost(profile)
+	local currencies = profile.Season.Currencies
+	if (currencies.Gold or 0) < cost then
+		return false, "NotEnoughGold"
+	end
+	currencies.Gold -= cost
+	item.RunePending = Runes.RollRune(profile.Season.ClassId, rand)
+	return true, { Pending = item.RunePending, Current = item.Rune, Cost = cost }
+end
+
+function Runes.ChooseRoll(profile, itemId, keepNew)
+	local item = itemOf(profile, itemId)
+	if not item then
+		return false, "NoItem"
+	end
+	if not item.RunePending then
+		return false, "NothingPending"
+	end
+	if keepNew then
+		item.Rune = item.RunePending
+	end
+	item.RunePending = nil
+	return true, item.Rune
 end
 
 function Runes.BuyPouch(profile, rand)

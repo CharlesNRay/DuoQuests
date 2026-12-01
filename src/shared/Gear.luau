@@ -710,7 +710,8 @@ local function row(item, classId, cap)
 		ItemPower = Gear.ItemPower(item), StatText = Gear.FormatStat(stat, value), SellValue = Gear.SellValue(item), SetId = item.SetId, SetName = setName, Locked = item.Locked == true,
 		BaseValue = select(2, Gear.BaseStat(item)),
 		Roll = item.Roll or 1, Upgrade = item.Upgrade or 0, MaxUpgrade = cap, UpgradeCost = cost, NextValue = nextValue,
-		Rune = if item.Rune then { Stat = item.Rune.Stat, Tier = item.Rune.Tier, Label = Runes.Label(item.Rune) } else nil,
+		Rune = if item.Rune then { Stat = item.Rune.Stat, Tier = item.Rune.Tier, Value = item.Rune.Value, Label = Runes.Label(item.Rune) } else nil,
+		RunePending = if item.RunePending then { Stat = item.RunePending.Stat, Tier = item.RunePending.Tier, Value = item.RunePending.Value, Label = Runes.Label(item.RunePending) } else nil,
 	}
 end
 

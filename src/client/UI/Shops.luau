@@ -363,21 +363,14 @@ function Shops.RuneCarver(container, state, call, extra)
 		Shops.RuneCarver(container, extra.State or state, call, extra)
 	end
 
-	-- top: the rune pouch
-	local price = state.Player.RunePouch or 0
+	-- top: what a roll costs and its odds (owner 2026-12-01: runes are gold rolls now)
+	local price = state.Player.RuneRollCost or 0
 	local top = row(container, 44)
-	Kit.label({ Size = UDim2.new(1, -140, 1, 0), Position = UDim2.fromOffset(10, 0), RichText = true, TextSize = 12, Text = ("<b>Rune pouch</b>: one random rune (80%% Common, 18%% Rare, 2%% Epic)   Gold %s\n%s"):format(Short(gold(state)), lastPouch or "Bosses, dungeons and a few frontier wins drop runes too."), Parent = top })
-	local can = gold(state) >= price
-	local buy = Kit.button({ Size = UDim2.fromOffset(120, 34), Position = UDim2.new(1, -126, 0.5, -17), Text = "Buy " .. Short(price) .. "g", BackgroundColor3 = if can then C.Accent else C.Panel, TextColor3 = if can then C.Bg else C.Dim, Parent = top }, function()
-		if can then
-			local ok, got = call("BuyRunePouch")
-			if ok and got then
-				lastPouch = "You got: " .. tostring(got.Label)
-				redraw() -- the call redrew before this line ran
-			end
-		end
-	end)
-	buy.Active = can
+	local odds = {}
+	for _, r in ipairs(RuneCfg.Roll.Rarities) do
+		table.insert(odds, Kit.tint(("%s %d%%"):format(r, RuneCfg.Roll.Weights[r]), Kit.rarityColor(r)))
+	end
+	Kit.label({ Size = UDim2.new(1, -12, 1, 0), Position = UDim2.fromOffset(10, 0), RichText = true, TextSize = 11, TextWrapped = true, Text = ("<b>Roll a rune</b> onto a piece for <b>%sg</b> (gold %s). Then keep the new rune or the old one.\n%s"):format(Short(price), Short(gold(state)), table.concat(odds, "  ")), Parent = top })
 
 	-- gear list (worn first)
 	local entries = {}
@@ -417,9 +410,39 @@ function Shops.RuneCarver(container, state, call, extra)
 		Kit.label({ Size = UDim2.new(1, -44, 1, 0), Position = UDim2.fromOffset(40, 0), RichText = true, TextSize = 11, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Text = ("%s%s\n%s"):format(if entry.Worn then "[worn] " else "", nameOf(item), runeText), Parent = b })
 	end
 
-	-- right: carve onto the chosen piece
+	-- right: roll onto the chosen piece (keep new / keep old), then old stones if any are left
 	local item = chosen.Item
 	local right = Kit.frame({ Size = UDim2.new(0.5, -4, 1, -52), Position = UDim2.new(0.5, 4, 0, 52), BackgroundColor3 = C.Panel, Parent = container })
+	if item.RunePending then
+		local pend = item.RunePending
+		Kit.label({ Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 6), Text = "You rolled:", TextSize = 13, Font = Enum.Font.GothamBold, Parent = right })
+		local newCard = Kit.frame({ Size = UDim2.new(1, -16, 0, 46), Position = UDim2.fromOffset(8, 30), BackgroundColor3 = C.PanelLight, Parent = right })
+		Kit.new("UIStroke", { Color = Kit.rarityColor(pend.Tier), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = newCard })
+		Kit.label({ Size = UDim2.new(1, -12, 1, 0), Position = UDim2.fromOffset(8, 0), RichText = true, TextSize = 13, TextWrapped = true, Text = Kit.tint("◆ " .. tostring(pend.Label), Kit.rarityColor(pend.Tier)), Parent = newCard })
+		Kit.label({ Size = UDim2.new(1, -16, 0, 34), Position = UDim2.fromOffset(8, 82), RichText = true, TextSize = 11, TextWrapped = true, Text = "Now on it: " .. (if item.Rune then Kit.tint(tostring(item.Rune.Label), Kit.rarityColor(item.Rune.Tier)) else Kit.tint("no rune", C.Dim)), Parent = right })
+		Kit.button({ Size = UDim2.new(0.5, -12, 0, 34), Position = UDim2.new(0, 8, 1, -42), Text = "Keep new", TextSize = 13, BackgroundColor3 = C.Accent, TextColor3 = Color3.fromRGB(30, 24, 10), Parent = right }, function()
+			call("RuneChoose", item.Id, true)
+		end)
+		Kit.button({ Size = UDim2.new(0.5, -12, 0, 34), Position = UDim2.new(0.5, 4, 1, -42), Text = if item.Rune then "Keep old" else "Discard", TextSize = 13, BackgroundColor3 = C.PanelLight, Parent = right }, function()
+			call("RuneChoose", item.Id, false)
+		end)
+		return
+	end
+	do
+		local canRoll = gold(state) >= price
+		Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 4), RichText = true, TextSize = 12, TextWrapped = true, Text = ("<b>%s</b>\n%s"):format(nameOf(item), if item.Rune then ("Rune: " .. Kit.tint(tostring(item.Rune.Label), Kit.rarityColor(item.Rune.Tier))) else Kit.tint("No rune yet", C.Dim)), Parent = right })
+		local roll = Kit.button({ Size = UDim2.new(1, -16, 0, 36), Position = UDim2.fromOffset(8, 48), Text = ("Roll a rune  -  %sg"):format(Short(price)), TextSize = 14, BackgroundColor3 = if canRoll then C.Accent else C.Panel, TextColor3 = if canRoll then Color3.fromRGB(30, 24, 10) else C.Dim, Parent = right }, function()
+			if canRoll then
+				call("RuneRoll", item.Id)
+			end
+		end)
+		roll.Active = canRoll
+		Kit.label({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 88), TextSize = 10, TextWrapped = true, TextColor3 = C.Dim, Text = "Any stat your class can use. Pet stats for everyone; minion power for Summoners; healing for Clerics and Summoners.", Parent = right })
+	end
+	if #runes == 0 then
+		return
+	end
+	-- rune stones from before 2026-12-01 can still be carved
 	local confirmKey = extra.CarveConfirm
 	if confirmKey then
 		local newRow
@@ -439,11 +462,11 @@ function Shops.RuneCarver(container, state, call, extra)
 		end)
 		return
 	end
-	Kit.label({ Size = UDim2.new(1, -16, 0, 32), Position = UDim2.fromOffset(8, 4), RichText = true, TextSize = 12, Text = ("<b>%s</b>\n%s"):format(nameOf(item), if item.Rune then ("Rune: " .. Kit.tint(tostring(item.Rune.Label), Kit.rarityColor(item.Rune.Tier))) else "No rune yet. One rune per piece; a new one replaces the old."), Parent = right })
-	local pick = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -8, 1, -44), Position = UDim2.fromOffset(4, 40), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, Parent = right })
+	Kit.label({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 122), TextSize = 11, TextColor3 = C.Accent, Text = "Your old rune stones (carve one onto it):", Parent = right })
+	local pick = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -8, 1, -144), Position = UDim2.fromOffset(4, 140), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, Parent = right })
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 3), Parent = pick })
 	if #runes == 0 then
-		Kit.label({ Size = UDim2.new(1, -6, 0, 40), Text = "You have no runes. Buy a pouch above, or beat bosses and dungeons.", TextSize = 11, TextColor3 = C.Dim, Parent = pick })
+		Kit.label({ Size = UDim2.new(1, -6, 0, 40), Text = "No rune stones.", TextSize = 11, TextColor3 = C.Dim, Parent = pick })
 	end
 	for _, r in ipairs(runes) do
 		local b = Kit.button({ Size = UDim2.new(1, -6, 0, 30), RichText = true, Text = ("%s %s  x%d   - carve"):format(r.Glyph or "", Kit.tint(r.Label, Kit.rarityColor(r.Tier)), r.Count), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, BackgroundColor3 = C.PanelLight, Parent = pick }, function()

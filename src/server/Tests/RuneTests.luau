@@ -88,7 +88,7 @@ return function(modulesOverride)
 		i += 1
 		return seq[i] or 0.5
 	end
-	check("A frontier boss always drops a rune", Runes.RollDrop(10, true, true, rand) ~= nil)
+	check("Rune stones no longer drop, not even from a frontier boss (gold rolls replace them)", Runes.RollDrop(10, true, true, rand) == nil)
 	check("Replays never drop runes", Runes.RollDrop(10, false, true, function() return 0 end) == nil)
 	check("A normal frontier win rarely drops one", Runes.RollDrop(5, true, false, function() return 0.99 end) == nil)
 	local w1, w100 = Runes.TierWeights(1), Runes.TierWeights(150)
@@ -102,6 +102,32 @@ return function(modulesOverride)
 	q.Season.Currencies.Gold = m.RunesConfig.Pouch.Gold
 	local okPouch, got = Runes.BuyPouch(q, function() return 0.1 end)
 	check("The pouch gives a rune and takes the gold", okPouch == true and q.Season.Currencies.Gold == 0 and #Runes.List(q) == 1 and got.Tier == "Common")
+
+	-- gold rolls (owner 2026-12-01)
+	local g = m.ProfileTemplate.New()
+	g.Season.ClassId = "Warrior"
+	local gearItem = m.Gear.Grant(g, 20, { Slot = "Weapon", Rarity = "Rare" })
+	local cost = Runes.RollCost(g)
+	check("A roll costs gold", cost >= m.RunesConfig.Roll.MinCost)
+	g.Season.Currencies.Gold = 0
+	check("A roll needs the gold", select(2, Runes.RollOnItem(g, gearItem.Id)) == "NotEnoughGold")
+	g.Season.Currencies.Gold = cost * 3
+	local okRoll, rolled = Runes.RollOnItem(g, gearItem.Id, function() return 0.999 end)
+	check("A roll takes the gold and waits for a choice", okRoll and g.Season.Currencies.Gold == cost * 2 and rolled.Pending ~= nil and gearItem.Rune == nil)
+	check("A Legendary roll sits in the top band", rolled.Pending.Tier == "Legendary" and math.abs(rolled.Pending.Value) >= math.abs(m.RunesConfig.Roll.Stats[rolled.Pending.Stat].Max) * 10 / 12 - 0.001)
+	check("You choose before rolling again", select(2, Runes.RollOnItem(g, gearItem.Id)) == "ChoosePending")
+	check("Keep new puts it on the piece", Runes.ChooseRoll(g, gearItem.Id, true) == true and gearItem.Rune ~= nil and gearItem.RunePending == nil)
+	local before = gearItem.Rune
+	Runes.RollOnItem(g, gearItem.Id, function() return 0.01 end)
+	Runes.ChooseRoll(g, gearItem.Id, false)
+	check("Keep old leaves the old rune", gearItem.Rune == before)
+	check("A rolled rune gives its own value", Runes.Mod(gearItem.Rune).Value == gearItem.Rune.Value)
+	local warriorStats, summonerStats = {}, {}
+	for _, id in ipairs(Runes.RollStats("Warrior")) do warriorStats[id] = true end
+	for _, id in ipairs(Runes.RollStats("Summoner")) do summonerStats[id] = true end
+	check("Minion power is for Summoners, pet damage for everyone", summonerStats.MinionPower and not warriorStats.MinionPower and warriorStats.PetDamage and summonerStats.PetDamage)
+	local common = Runes.RollRune("Mage", function() return 0 end)
+	check("A Common damage-band roll stays at 0-1% of a 12% stat", common.Tier == "Common" and math.abs(common.Value) <= math.abs(m.RunesConfig.Roll.Stats[common.Stat].Max) / 12 + 0.001)
 
 	print(("RuneTests done: %d passed, %d failed"):format(passed, failed))
 	return passed, failed
