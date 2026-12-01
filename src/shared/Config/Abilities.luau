@@ -1206,6 +1206,39 @@ local Abilities = {
 		},
 	},
 
+	-- banner Legendaries (2026-12-01): Moonlynx is single-target burst, Stormhorn area damage + control
+	Pet_Moonlynx = {
+		Id = "Pet_Moonlynx",
+		DisplayName = "Eclipse Pounce",
+		Description = "Pounces on your target: a heavy blow, far harder on a weakened foe, that leaves it Exposed.",
+		Class = "Pet",
+		Pet = true,
+		Rarity = "Legendary",
+		Cooldown = 10,
+		CooldownPerLevel = -0.25,
+		MinCooldown = 5,
+		Effects = {
+			{ Type = "Damage", Target = "Primary", Multiplier = 13, Execute = { Below = 0.35, Mult = 1.6 }, PerLevel = { Multiplier = 0.8 } },
+			{ Type = "ApplyStatus", Target = "Primary", Status = "Exposed", Duration = 6, PerLevel = { Duration = 0.2 } },
+		},
+	},
+
+	Pet_Stormhorn = {
+		Id = "Pet_Stormhorn",
+		DisplayName = "Thunder Stampede",
+		Description = "Charges through every enemy on a crack of lightning and stuns your target.",
+		Class = "Pet",
+		Pet = true,
+		Rarity = "Legendary",
+		Cooldown = 14,
+		CooldownPerLevel = -0.3,
+		MinCooldown = 7,
+		Effects = {
+			{ Type = "Damage", Target = "AllEnemies", Multiplier = 4.4, DamageType = "Magical", PerLevel = { Multiplier = 0.26 } },
+			{ Type = "ApplyStatus", Target = "Primary", Status = "Stunned", Duration = 1.5, PerLevel = { Duration = 0.05 } },
+		},
+	},
+
 	Pet_Colossling = {
 		Id = "Pet_Colossling",
 		DisplayName = "Colossal Stomp",

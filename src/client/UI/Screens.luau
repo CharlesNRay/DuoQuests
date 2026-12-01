@@ -975,10 +975,14 @@ local function wishPool(kind, tier, state)
 		for _, rarity in ipairs(WISH_RARITIES) do
 			if tier.Odds[rarity] then
 				local ids = {}
-				for _, id in ipairs(PetCfg.Order) do
-					local def = PetCfg.Defs[id]
-					if def and def.Wish and def.Rarity == rarity then
-						table.insert(ids, id)
+				if rarity == "Legendary" and tier.Featured then
+					ids = table.clone(tier.Featured) -- a banner's Legendary pulls are only its featured pair
+				else
+					for _, id in ipairs(PetCfg.Order) do
+						local def = PetCfg.Defs[id]
+						if def and def.Wish and def.Rarity == rarity then
+							table.insert(ids, id)
+						end
 					end
 				end
 				table.insert(groups, { Rarity = rarity, Ids = ids })
@@ -1036,6 +1040,39 @@ local function wishPoolOverlay(container, kind, tier, state, theme, onClose)
 end
 
 local ODDS_SHORT = { Common = "C", Rare = "R", Epic = "E", Legendary = "L" }
+
+-- a featured Legendary on a pet banner: its 3D model in a little window, name under it, skill on hover (owner 2026-12-01)
+local function bannerPet(parent, petId, position, size)
+	local PetCfg = require(Shared.Config.Pets)
+	local def = PetCfg.Defs[petId]
+	local frame = Kit.frame({ Size = size, Position = position, BackgroundColor3 = Color3.fromRGB(14, 16, 26), Parent = parent })
+	Kit.new("UIStroke", { Color = Kit.rarityColor("Legendary"), Thickness = 1, Transparency = 0.3, Parent = frame })
+	local vp = Instance.new("ViewportFrame")
+	vp.Size = UDim2.new(1, 0, 1, -16)
+	vp.BackgroundTransparency = 1
+	vp.Ambient = Color3.fromRGB(190, 190, 200)
+	vp.LightColor = Color3.new(1, 1, 1)
+	vp.LightDirection = Vector3.new(-1, -1.5, -0.6)
+	vp.Parent = frame
+	local ok, model = pcall(function()
+		return require(script.Parent.Parent.Battle.Models).Pet(petId)
+	end)
+	if ok and model then
+		model.Parent = vp
+		local cf, extents = model:GetBoundingBox()
+		local dist = extents.Magnitude * 1.25
+		local camera = Instance.new("Camera")
+		camera.FieldOfView = 38
+		camera.CFrame = CFrame.lookAt(cf.Position + Vector3.new(dist * 0.6, dist * 0.3, -dist * 0.75), cf.Position)
+		camera.Parent = vp
+		vp.CurrentCamera = camera
+	end
+	Kit.label({ Size = UDim2.new(1, -4, 0, 16), Position = UDim2.new(0, 2, 1, -16), Text = def and def.DisplayName or petId, TextSize = 11, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Kit.rarityColor("Legendary"), Parent = frame })
+	Kit.Hover(frame, function()
+		return ("<b>%s</b>  (Legendary)\n%s: %s"):format(def and def.DisplayName or petId, (def and def.Skill and def.Skill.Name) or "Skill", (def and def.Skill and def.Skill.Text) or "")
+	end)
+	return frame
+end
 function Screens.Wish(container, state, call, extra)
 	Kit.clear(container)
 	extra = extra or {}
@@ -1078,7 +1115,7 @@ function Screens.Wish(container, state, call, extra)
 	end
 
 	-- left: the three tiers
-	local left = Kit.frame({ Size = UDim2.new(0, 330, 1, -80), Position = UDim2.fromOffset(0, 80), BackgroundTransparency = 1, NoCorner = true, Parent = container })
+	local left = Kit.new("ScrollingFrame", { Size = UDim2.new(0, 336, 1, -80), Position = UDim2.fromOffset(0, 80), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = container }) -- pet banners are taller: it scrolls if the panel is short
 	local function wish(tier, count)
 		extra.WishResults = nil
 		if extra.WishAnim and extra.WishAnim.Parent then
@@ -1097,8 +1134,16 @@ function Screens.Wish(container, state, call, extra)
 			end
 		end
 	end
-	for index, tier in ipairs(info.Tiers) do
-		local card = Kit.frame({ Size = UDim2.new(1, 0, 0, 62), Position = UDim2.fromOffset(0, (index - 1) * 68), BackgroundColor3 = theme.Card, Parent = left })
+	local cardY = 0
+	for _, tier in ipairs(info.Tiers) do
+		local featured = tier.Featured and #tier.Featured > 0
+		local card = Kit.frame({ Size = UDim2.new(1, -6, 0, if featured then 128 else 62), Position = UDim2.fromOffset(0, cardY), BackgroundColor3 = theme.Card, Parent = left })
+		cardY += (if featured then 128 else 62) + 6
+		if featured then -- the two Legendary pets this banner can give, side by side under the header
+			for i, petId in ipairs(tier.Featured) do
+				bannerPet(card, petId, UDim2.new((i - 1) * 0.5, 6, 0, 56), UDim2.new(0.5, -9, 0, 68))
+			end
+		end
 		Kit.new("UIStroke", { Color = theme.Stroke, Thickness = 1, Transparency = 0.55, Parent = card })
 		local odds = {}
 		for _, r in ipairs({ "Common", "Rare", "Epic", "Legendary" }) do
@@ -1120,10 +1165,10 @@ function Screens.Wish(container, state, call, extra)
 		if tier.Unlocked then
 			local canOne = (pay == "Ticket" and info.Tickets >= tier.Tickets) or (pay == "Currency" and info.Currency >= tier.Cost)
 			local canTen = (pay == "Ticket" and info.Tickets >= tier.Tickets * 10) or (pay == "Currency" and info.Currency >= tier.Cost * 10)
-			local b1 = Kit.button({ Size = UDim2.fromOffset(64, 46), Position = UDim2.new(1, -140, 0.5, -23), Text = "Wish\nx1", TextSize = 12, BackgroundColor3 = if canOne then C.Up else C.Panel, Parent = card }, function()
+			local b1 = Kit.button({ Size = UDim2.fromOffset(64, 46), Position = UDim2.new(1, -140, 0, 6), Text = "Wish\nx1", TextSize = 12, BackgroundColor3 = if canOne then C.Up else C.Panel, Parent = card }, function()
 				wish(tier, 1)
 			end)
-			local b10 = Kit.button({ Size = UDim2.fromOffset(64, 46), Position = UDim2.new(1, -70, 0.5, -23), Text = "Wish\nx10", TextSize = 12, BackgroundColor3 = if canTen then C.Accent else C.Panel, TextColor3 = if canTen then Color3.fromRGB(30, 24, 10) else C.Text, Parent = card }, function()
+			local b10 = Kit.button({ Size = UDim2.fromOffset(64, 46), Position = UDim2.new(1, -70, 0, 6), Text = "Wish\nx10", TextSize = 12, BackgroundColor3 = if canTen then C.Accent else C.Panel, TextColor3 = if canTen then Color3.fromRGB(30, 24, 10) else C.Text, Parent = card }, function()
 				wish(tier, 10)
 			end)
 			b1.Active, b10.Active = canOne, canTen
@@ -1139,7 +1184,8 @@ function Screens.Wish(container, state, call, extra)
 			end
 		end
 	end
-	local pityText = ("Guaranteed: Rare+ within %d wishes, Epic+ within %d%s"):format(info.LeftRare, info.LeftEpic, info.LeftLegendary and (", Legendary within " .. info.LeftLegendary) or "")
+	local pityText = if kind == "Skill" then ("Every skill wish is Rare or better. Guaranteed: Epic+ within %d"):format(info.LeftEpic)
+		else ("Guaranteed: Rare+ within %d wishes, Epic+ within %d%s (shared by both banners)"):format(info.LeftRare, info.LeftEpic, info.LeftLegendary and (", Legendary within " .. info.LeftLegendary) or "")
 	if kind == "Skill" then
 		pityText ..= ("\n%d skills not found yet - spare copies become skill XP"):format(info.Remaining or 0)
 	end

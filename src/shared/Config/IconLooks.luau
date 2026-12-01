@@ -282,6 +282,8 @@ return {
 		Dragonfire = { Glyph = "🐲", Color = { 210, 70, 50 } },
 		["Colossal Stomp"] = { Glyph = "🦶", Color = { 150, 110, 80 } },
 		["Aurora Veil"] = { Glyph = "🌈", Color = { 140, 200, 220 } },
+		["Eclipse Pounce"] = { Glyph = "🌛", Color = { 120, 90, 200 } },
+		["Thunder Stampede"] = { Glyph = "🦄", Color = { 110, 200, 255 } },
 		["Royal Decree"] = { Glyph = "👑", Color = { 240, 200, 80 } },
 		["Victory March"] = { Glyph = "🏆", Color = { 150, 210, 110 } },
 		["Banner Guard"] = { Glyph = "🏁", Color = { 210, 90, 80 } },

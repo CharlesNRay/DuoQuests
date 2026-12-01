@@ -7,9 +7,11 @@
 	  Skill  pays a SkillWish ticket or Wishstones (the same currency); gives any skill of your class (copies of owned
 	         skills become XP or a waiting tier upgrade, see SkillProgress)
 
-	Pet wish tiers unlock as the frontier stage rises; skill wish tiers are open from the start. Higher tiers have better odds.
-	Pity (per kind): a wish is guaranteed Rare or better every PityRare wishes without one,
-	and Epic or better every PityEpic wishes without one. Pet wishes also have a tiny hard pity for Legendary.
+	Owner 2026-12-01: ONE skill wish (no Commons; three tiers made the top one the only sensible pick), and pet wishes are
+	BANNERS: each features two Legendary pets, and a Legendary pull on a banner is always one of its two (no other
+	Legendary comes from wishes). Swap a banner's Featured pair to rotate pets in and out later.
+	Pity (per kind, shared by both pet banners): a wish is guaranteed Rare or better every PityRare wishes without one,
+	Epic or better every PityEpic wishes, and (pets) Legendary every PityLegendary wishes.
 	A duplicate pet raises that pet's rank (pet XP once it is at max rank).
 
 	Every number is a PLACEHOLDER to be tuned.
@@ -24,34 +26,24 @@ return {
 	DupXP = { Common = 60, Rare = 120, Epic = 260, Legendary = 600 },
 
 	Tiers = {
+		-- Pet banners: both open from the start, same odds and price; they differ only in the two Legendary pets they feature.
 		Pet = {
 			{
-				Id = "Meadow", Name = "Meadow Wish", UnlockStage = 1, Cost = 3, Tickets = 1,
-				Odds = { Common = 80, Rare = 18, Epic = 2 },
+				Id = "Blaze", Name = "Blazing Eclipse", Theme = "Fire and shadow", UnlockStage = 1, Cost = 6, Tickets = 1,
+				Odds = { Common = 45, Rare = 38, Epic = 13, Legendary = 4 },
+				Featured = { "EmberDrake", "Moonlynx" },
 			},
 			{
-				Id = "Bright", Name = "Bright Wish", UnlockStage = 15, Cost = 5, Tickets = 1,
-				Odds = { Common = 52, Rare = 36, Epic = 10, Legendary = 2 },
-			},
-			{
-				Id = "Starlit", Name = "Starlit Wish", UnlockStage = 40, Cost = 8, Tickets = 1,
-				Odds = { Common = 25, Rare = 45, Epic = 24, Legendary = 6 },
+				Id = "Lights", Name = "Northern Lights", Theme = "Sky and storm", UnlockStage = 1, Cost = 6, Tickets = 1,
+				Odds = { Common = 45, Rare = 38, Epic = 13, Legendary = 4 },
+				Featured = { "Aurora", "Stormhorn" },
 			},
 		},
-		-- Skill wishes are never locked behind stage milestones: every tier is open from the start and any class skill
-		-- (and your chosen subclass's) can come up. Higher tiers just have better odds of higher rarities.
+		-- One skill wish, open from the start: any class skill (and your path's) can come up, never at Common.
 		Skill = {
 			{
-				Id = "Meadow", Name = "Meadow Wish", UnlockStage = 1, Cost = 3, Tickets = 1,
-				Odds = { Common = 70, Rare = 26, Epic = 3.5, Legendary = 0.5 },
-			},
-			{
-				Id = "Bright", Name = "Bright Wish", UnlockStage = 1, Cost = 5, Tickets = 1,
-				Odds = { Common = 45, Rare = 40, Epic = 13, Legendary = 2 },
-			},
-			{
-				Id = "Starlit", Name = "Starlit Wish", UnlockStage = 1, Cost = 8, Tickets = 1,
-				Odds = { Common = 20, Rare = 45, Epic = 30, Legendary = 5 },
+				Id = "Arcane", Name = "Arcane Wish", UnlockStage = 1, Cost = 8, Tickets = 1,
+				Odds = { Rare = 62, Epic = 32, Legendary = 6 },
 			},
 		},
 	},

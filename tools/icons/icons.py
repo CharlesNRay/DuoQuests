@@ -175,7 +175,7 @@ PET_SKILLS = {
     "Spark": ("🔌", (230, 220, 90)), "Ember Claw": ("🐾", (200, 80, 50)), "Tidal Shell": ("🐚", (70, 140, 200)),
     "Tailwind": ("🪁" if False else "🎏", (120, 200, 190)), "Cold Snap": ("🍧", (120, 190, 235)), "Star Wish": ("🌠", (240, 220, 120)),
     "Thorn Armor": ("🌵", (90, 140, 70)), "Dragonfire": ("🐲", (210, 70, 50)), "Colossal Stomp": ("🦶", (150, 110, 80)),
-    "Aurora Veil": ("🌈", (140, 200, 220)), "Royal Decree": ("👑", (240, 200, 80)), "Victory March": ("🏆", (150, 210, 110)),
+    "Aurora Veil": ("🌈", (140, 200, 220)), "Eclipse Pounce": ("🌛", (120, 90, 200)), "Thunder Stampede": ("🦄", (110, 200, 255)), "Royal Decree": ("👑", (240, 200, 80)), "Victory March": ("🏆", (150, 210, 110)),
     "Banner Guard": ("🏁", (210, 90, 80)), "Halo Mend": ("⭐", (250, 235, 160)), "Arcane Echo": ("📢", (150, 120, 220)),
     "Charter Flame": ("🏮", (230, 120, 60)), "Hawk Strike": ("🐦", (160, 130, 90)), "Hearth Ward": ("🏠", (200, 130, 90)),
     "Hearthstorm": ("🎑", (220, 110, 70)), "Mimic Bite": ("🎁", (170, 120, 60)), "Oath Mantle": ("🧣", (180, 80, 90)),

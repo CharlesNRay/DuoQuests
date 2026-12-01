@@ -87,7 +87,7 @@ function Wishing.Info(profile, kind)
 	for _, tier in ipairs(tiers) do
 		table.insert(out.Tiers, {
 			Id = tier.Id, Name = tier.Name, UnlockStage = tier.UnlockStage, Unlocked = frontier >= tier.UnlockStage,
-			Cost = tier.Cost, Tickets = tier.Tickets, Odds = tier.Odds,
+			Cost = tier.Cost, Tickets = tier.Tickets, Odds = tier.Odds, Featured = tier.Featured, Theme = tier.Theme,
 		})
 	end
 	return out
@@ -236,9 +236,15 @@ function Wishing.Wish(profile, kind, tierId, method, count, rng)
 	local results = {}
 	local pool, rarityOf
 	if kind == "Pet" then
+		-- a banner's Legendary pulls are its two featured pets (any wishable pet otherwise)
 		pool = {}
+		local featured = {}
+		for _, id in ipairs(tier.Featured or {}) do
+			featured[id] = true
+		end
 		for _, id in ipairs(PetConfig.Order) do
-			if PetConfig.Defs[id].Wish then
+			local def = PetConfig.Defs[id]
+			if def.Wish and (tier.Featured == nil or def.Rarity ~= "Legendary" or featured[id]) then
 				table.insert(pool, id)
 			end
 		end
