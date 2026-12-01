@@ -24,6 +24,7 @@ local function loadModules(override)
 		Economy = require(Shared.Economy),
 		StageRunner = require(Shared.StageRunner),
 		Party = require(Shared.Party),
+		PassiveConfig = require(Shared.Config.Passives),
 	}
 end
 
@@ -188,6 +189,32 @@ return function(modulesOverride)
 	}
 	local outcome = Party.OnlineTick(record2, live, 5, 100)
 	check("The party tick runs with an ultimate and passives in play", outcome ~= nil and outcome.Stage == 1)
+
+	-- pre-fight stat folding starts every stat where the fight does (2026-11-30: Guardian's Oath zeroed HealingTaken,
+	-- Kindling zeroed MagicalDamageDealt, because StatCalc started them at 0)
+	local same = true
+	for stat, value in pairs(Simulation.STAT_DEFAULTS or {}) do
+		if StatCalc.STAT_DEFAULTS[stat] ~= value then
+			same = false
+		end
+	end
+	check("StatCalc starts stats where Simulation does", same and Simulation.STAT_DEFAULTS ~= nil)
+	local PassiveDefs = (m.PassiveConfig and m.PassiveConfig.Defs) or nil
+	if PassiveDefs then
+		local zeroed = {}
+		for id, def in pairs(PassiveDefs) do
+			for _, mod in ipairs(def.Mods or {}) do
+				if (mod.Mode == "Mult" or mod.Mode == "Mul") and (mod.Base or 0) > 0 then
+					local member = StatCalc.NewPartyMember("t", "T", def.Class, 50, { PassiveIds = { id }, PassiveLevels = { 10 }, SubclassId = def.Subclass })
+					if not ((member.Stats[mod.Stat] or 0) > 0) then
+						table.insert(zeroed, id .. ":" .. mod.Stat)
+					end
+				end
+			end
+		end
+		table.sort(zeroed)
+		check("No passive that raises a stat leaves it at 0" .. (if #zeroed > 0 then ": " .. table.concat(zeroed, ", ") else ""), #zeroed == 0)
+	end
 
 	print(("PassiveUltimateTests done: %d passed, %d failed"):format(passed, failed))
 end

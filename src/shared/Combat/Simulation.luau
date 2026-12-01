@@ -106,6 +106,7 @@ local STAT_DEFAULTS = {
 	HealingDealt = 1,
 	HealingTaken = 1,
 }
+Simulation.STAT_DEFAULTS = STAT_DEFAULTS -- StatCalc folds pre-fight mods from the same values (PassiveUltimateTests)
 
 local function livingOf(list)
 	local living = {}

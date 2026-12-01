@@ -88,15 +88,22 @@ function StatCalc.WithPetSkill(slots, petId, rank)
 	return slots
 end
 
--- Stats that default to 1 when a class does not list them (see Simulation).
-local MULTIPLIER_STATS = { PetDamage = true, DamageDealt = true, HealingDealt = true, DamageTaken = true }
+-- What a stat is when a class does not list it: the same as Simulation's STAT_DEFAULTS (PassiveUltimateTests checks).
+-- Missing ones start at 0, so a "Mult" mod on them stayed 0: until 2026-11-30 HealingTaken, MagicalDamageDealt,
+-- PhysicalDamageDealt and PetDamageTaken were missing here, so Guardian's Oath stopped every heal on its Guardian and
+-- Kindling turned a Pyromancer's magical damage off (both since the path split, 2026-11-29).
+local STAT_DEFAULTS = {
+	AttackSpeed = 1, CritMultiplier = 1.5, DamageDealt = 1, PetDamage = 1, MagicalDamageDealt = 1, PhysicalDamageDealt = 1,
+	DamageTaken = 1, PetDamageTaken = 1, HealingDealt = 1, HealingTaken = 1,
+}
+StatCalc.STAT_DEFAULTS = STAT_DEFAULTS
 
 -- Folds modifiers (passives, pets) into base stats before the fight starts.
 local function applyMods(stats, mods)
 	for _, mod in ipairs(mods) do
 		local current = stats[mod.Stat]
 		if current == nil then
-			current = if MULTIPLIER_STATS[mod.Stat] then 1 elseif mod.Stat == "CritMultiplier" then 1.5 else 0
+			current = STAT_DEFAULTS[mod.Stat] or 0
 		end
 		if mod.Mode == "Add" then
 			stats[mod.Stat] = current + mod.Value
