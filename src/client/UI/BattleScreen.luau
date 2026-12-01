@@ -50,7 +50,7 @@ local function dungeons(container, state, call, extra, redraw)
 		local open = frontier >= d.Unlock
 		local f = Kit.frame({ Size = UDim2.new(1, -8, 0, 78), Position = UDim2.fromOffset(0, (i - 1) * 82), BackgroundColor3 = C.PanelLight, Parent = list })
 		-- rewards before you enter (owner 2026-12-01)
-		local rewardText = ("Full clear: %s, a rune"):format(Activities.RewardText(Activities.DungeonRewards(d)))
+		local rewardText = ("Full clear: %s"):format(Activities.RewardText(Activities.DungeonRewards(d)))
 		local bonusText = if dailyDone[d.Id] then "Daily bonus: taken today" else ("Daily bonus (first full clear): %s"):format(Activities.RewardText(Activities.DailyBonusRewards(d)))
 		Kit.label({ Size = UDim2.new(1, -160, 0, 18), Position = UDim2.fromOffset(12, 58), Text = rewardText .. "   ·   " .. bonusText, TextSize = 10, TextColor3 = C.Accent, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 		Kit.Hover(f, function()

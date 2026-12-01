@@ -50,6 +50,7 @@ end
 -- Merchant -----------------------------------------------------------------
 -- Tabs: Sell (bagged gear, one piece or in bulk) and Supplies (boosts for gold; pet food is at the Pet Store).
 function Shops.Merchant(container, state, call, extra)
+	container:SetAttribute("ScrollKey", "Merchant") -- Kit.KeepScroll: its own redraws keep the list where it was
 	extra = extra or {}
 	local tab = extra.MerchantTab or "Sell"
 	local gear = state.Player.Gear
@@ -126,7 +127,7 @@ function Shops.Merchant(container, state, call, extra)
 		local on = extra.SellRarities[rarity] == true
 		Kit.button({ Size = UDim2.new(0.2, -4, 0, 28), Position = UDim2.new((index - 1) * 0.2, 0, 0, 44), Text = (if on then "☑ " else "☐ ") .. rarity, TextSize = 12, TextWrapped = false, TextColor3 = Kit.rarityColor(rarity), BackgroundColor3 = if on then C.PanelLight else C.Panel, Parent = container }, function()
 			extra.SellRarities[rarity] = if on then nil else true
-			Shops.Merchant(container, state, call, extra)
+			Kit.KeepScroll(container, "Merchant", function() Shops.Merchant(container, state, call, extra) end) -- ticking a box keeps your place in the list
 		end)
 	end
 
@@ -172,7 +173,7 @@ function Shops.Merchant(container, state, call, extra)
 				call("SellBulk", "All")
 			else
 				extra.SellAllArmed = true
-				Shops.Merchant(container, state, call, extra)
+				Kit.KeepScroll(container, "Merchant", function() Shops.Merchant(container, state, call, extra) end) -- arming Sell all keeps your place (the confirm click missed it)
 			end
 		end)
 		allButton.LayoutOrder = shown + 2

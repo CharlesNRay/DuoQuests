@@ -64,6 +64,7 @@ end
 
 function GuildScreen.Guild(container, state, call, extra)
 	Kit.clear(container)
+	container:SetAttribute("ScrollKey", tostring(extra.GuildTab)) -- Kit.KeepScroll keys on the open tab
 	local data = extra.Guild
 	local function redraw()
 		Kit.KeepScroll(container, tostring(extra.GuildTab), function()
@@ -209,8 +210,10 @@ function GuildScreen.Guild(container, state, call, extra)
 				end
 			end
 			Kit.button({ Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, y + 64), Text = ("Min IP: %s (tap to change)"):format(if (g.MinIP or 0) > 0 then tostring(g.MinIP) else "none"), TextSize = 12, Parent = left }, function() act("GuildInfo", { MinIP = nextIP }) end)
-			Kit.label({ Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, y + 94), Text = "Players who meet the level and IP join at once while auto-accept is on. Everyone else can ask; you or an officer decide.", TextSize = 10, TextWrapped = true, TextColor3 = C.Dim, Parent = left })
-			y += 124
+			Kit.Hover(left, function()
+				return "<b>Auto-accept</b>\nPlayers who meet the min level and min IP join at once while it is on. Everyone else can still ask; you or an officer decide."
+			end)
+			y += 96
 		end
 		-- leaving (owner 2026-12-01: no disband): a leader picks who leads next, or lets the game pick the most progressed
 		-- active member; the last member out leaves an empty guild that is deleted after a day
@@ -284,7 +287,7 @@ function GuildScreen.Guild(container, state, call, extra)
 				inGuild[m.UserId] = true
 			end
 			for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
-				if not inGuild[p.UserId] and p.UserId > 0 then
+				if not inGuild[p.UserId] and p ~= game:GetService("Players").LocalPlayer then
 					local row = Kit.frame({ Size = UDim2.new(1, -8, 0, 30), BackgroundColor3 = Color3.fromRGB(40, 48, 74), Parent = list })
 					Kit.label({ Size = UDim2.new(1, -100, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("On this server: %s"):format(p.DisplayName), TextSize = 12, Parent = row })
 					Kit.button({ Size = UDim2.fromOffset(80, 24), Position = UDim2.new(1, -86, 0.5, -12), Text = "Invite", TextSize = 11, BackgroundColor3 = C.Up, Parent = row }, function()
@@ -372,7 +375,7 @@ function GuildScreen.Guild(container, state, call, extra)
 		end)
 		strike.Active = r.Attempts > 0 and not r.Defeated
 		local claim = r.CanClaim or r.PrevClaim
-		local claimButton = Kit.button({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 162), Text = if claim then "Claim last week's raid rewards" else ("Rewards at the week's end by damage share: +%d%% per tier cleared (%d so far)"):format(math.floor((r.TierBonus or 0.5) * 100 + 0.5), r.Cleared or 0), TextSize = 12, BackgroundColor3 = if claim then C.Up else C.PanelLight, Parent = left }, function()
+		local claimButton = Kit.button({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 162), Text = if claim then "Claim last week's raid rewards" else ("Paid at week's end by damage: +%d%%/tier (%d cleared)"):format(math.floor((r.TierBonus or 0.5) * 100 + 0.5), r.Cleared or 0), TextSize = 12, BackgroundColor3 = if claim then C.Up else C.PanelLight, Parent = left }, function()
 			if claim then
 				local ok, reply = act("GuildRaidClaim", if r.CanClaim then "Current" else "Prev")
 				if ok and reply.Reward then
