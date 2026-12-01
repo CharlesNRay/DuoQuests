@@ -25,6 +25,10 @@ local function prepare(model)
 	-- flying pets: remember each wing's place on the body so it can flap round its inner edge
 	local wings = {}
 	local pivot = model:GetPivot()
+	-- how far the pivot (the body) sits above the model's lowest point: the pet's lowest point stands on the ground
+	-- (2026-12-01: pets were placed by their body centre, so long legs sank into the floor: Stormhorn)
+	local box, extents = model:GetBoundingBox()
+	model:SetAttribute("GroundOffset", pivot.Position.Y - (box.Position.Y - extents.Y / 2))
 	for _, d in ipairs(model:GetChildren()) do
 		if d:IsA("BasePart") and d.Name == "Wing" then
 			table.insert(wings, { Part = d, Rel = pivot:ToObjectSpace(d.CFrame), Side = d:GetAttribute("Side") or 1, Half = d.Size.X / 2 })
@@ -92,8 +96,12 @@ function PetFollower.new(getPetIds)
 				local out = if pet.Flies then 3.6 else 2.6
 				-- the second pet walks on your other side and a step further back, so two pets never share a spot
 				local back = (if pet.Flies then 1.6 else 3.4) + math.floor((index - 1) / 2) * 2 + (if index % 2 == 0 then 1.2 else 0)
-				local anchor = root.CFrame * CFrame.new(side * out, -2.6, back)
-				local target = Vector3.new(anchor.Position.X, anchor.Position.Y, anchor.Position.Z)
+				local anchor = root.CFrame * CFrame.new(side * out, 0, back)
+				-- the ground under you: below the root by the hip height (R15) or the legs (R6); the pet's lowest point stands on it
+				local humanoid = character:FindFirstChildOfClass("Humanoid")
+				local drop = if humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then humanoid.HipHeight + root.Size.Y / 2 else 3
+				local groundY = root.Position.Y - drop + (pet.Model:GetAttribute("GroundOffset") or 0.4)
+				local target = Vector3.new(anchor.Position.X, groundY, anchor.Position.Z)
 				if pet.Pos == nil or (pet.Pos - target).Magnitude > 40 then
 					pet.Pos = target -- first frame, or you teleported
 				end

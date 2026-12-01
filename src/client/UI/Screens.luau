@@ -1053,36 +1053,129 @@ end
 local ODDS_SHORT = { Common = "C", Rare = "R", Epic = "E", Legendary = "L" }
 
 -- a featured Legendary on a pet banner: its 3D model in a little window, name under it, skill on hover (owner 2026-12-01)
-local function bannerPet(parent, petId, position, size)
+local function bannerPet(parent, petId, position, size, onOpen)
 	local PetCfg = require(Shared.Config.Pets)
 	local def = PetCfg.Defs[petId]
-	local frame = Kit.frame({ Size = size, Position = position, BackgroundColor3 = Color3.fromRGB(14, 16, 26), Parent = parent })
-	Kit.new("UIStroke", { Color = Kit.rarityColor("Legendary"), Thickness = 1, Transparency = 0.3, Parent = frame })
-	local vp = Instance.new("ViewportFrame")
-	vp.Size = UDim2.new(1, 0, 1, -16)
-	vp.BackgroundTransparency = 1
-	vp.Ambient = Color3.fromRGB(190, 190, 200)
-	vp.LightColor = Color3.new(1, 1, 1)
-	vp.LightDirection = Vector3.new(-1, -1.5, -0.6)
-	vp.Parent = frame
-	local ok, model = pcall(function()
-		return require(script.Parent.Parent.Battle.Models).Pet(petId)
+	local frame = Kit.button({ Size = size, Position = position, Text = "", BackgroundColor3 = Color3.fromRGB(14, 16, 26), Parent = parent }, function()
+		if onOpen then
+			onOpen(petId)
+		end
 	end)
-	if ok and model then
-		model.Parent = vp
-		local cf, extents = model:GetBoundingBox()
-		local dist = extents.Magnitude * 1.25
-		local camera = Instance.new("Camera")
-		camera.FieldOfView = 38
-		camera.CFrame = CFrame.lookAt(cf.Position + Vector3.new(dist * 0.6, dist * 0.3, -dist * 0.75), cf.Position)
-		camera.Parent = vp
-		vp.CurrentCamera = camera
+	Kit.new("UIStroke", { Color = Kit.rarityColor("Legendary"), Thickness = 1, Transparency = 0.3, Parent = frame })
+	local ok, vp, setYaw = pcall(function()
+		return require(script.Parent.Parent.Battle.Models).PetViewport(frame, petId, UDim2.new(1, 0, 1, -16), UDim2.new())
+	end)
+	if ok and setYaw then
+		-- a slow turn, so the banner shows the whole pet (owner 2026-12-01)
+		task.spawn(function()
+			local start = os.clock()
+			while vp.Parent do
+				setYaw((os.clock() - start) * 0.6)
+				task.wait(1 / 30)
+			end
+		end)
 	end
-	Kit.label({ Size = UDim2.new(1, -4, 0, 16), Position = UDim2.new(0, 2, 1, -16), Text = def and def.DisplayName or petId, TextSize = 11, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Kit.rarityColor("Legendary"), Parent = frame })
+	Kit.label({ Size = UDim2.new(1, -4, 0, 16), Position = UDim2.new(0, 2, 1, -16), Text = (def and def.DisplayName or petId) .. "  ⓘ", TextSize = 11, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = Kit.rarityColor("Legendary"), Parent = frame })
 	Kit.Hover(frame, function()
-		return ("<b>%s</b>  (Legendary)\n%s: %s"):format(def and def.DisplayName or petId, (def and def.Skill and def.Skill.Name) or "Skill", (def and def.Skill and def.Skill.Text) or "")
+		return ("<b>%s</b>  (Legendary)\n%s: %s\nClick for everything about it."):format(def and def.DisplayName or petId, (def and def.Skill and def.Skill.Name) or "Skill", (def and def.Skill and def.Skill.Text) or "")
 	end)
 	return frame
+end
+
+-- what a pet skill does, in numbers: "640% damage to your target (+40% per rank), far harder below 35% health; Exposed 6 s"
+local TARGET_TEXT = { Primary = "your target", AllEnemies = "every enemy", AllAllies = "the whole party", LowestAlly = "the most hurt ally", Self = "you" }
+local function petSkillLines(petId)
+	local ability = Abilities["Pet_" .. petId]
+	if not ability then
+		return {}
+	end
+	local lines = { ("Every %ds (%ds when fully ranked)"):format(ability.Cooldown or 0, math.max(ability.MinCooldown or 0, (ability.Cooldown or 0) + (ability.CooldownPerLevel or 0) * 5)) }
+	for _, e in ipairs(ability.Effects or {}) do
+		local who = TARGET_TEXT[e.Target] or tostring(e.Target)
+		local per = e.PerLevel or {}
+		if e.Type == "Damage" then
+			local text = ("%d%% damage to %s (+%d%% per rank)"):format(math.floor((e.Multiplier or 0) * 100 + 0.5), who, math.floor((per.Multiplier or 0) * 100 + 0.5))
+			if e.Execute then
+				text ..= (", %d%% harder below %d%% health"):format(math.floor((e.Execute.Mult - 1) * 100 + 0.5), math.floor(e.Execute.Below * 100 + 0.5))
+			end
+			table.insert(lines, text)
+		elseif e.Type == "Heal" then
+			table.insert(lines, ("Heals %s for %d%% of attack + %d%% of max health"):format(who, math.floor((e.Multiplier or 0) * 100 + 0.5), math.floor((e.PercentMaxHealth or 0) * 100 + 0.5)))
+		elseif e.Type == "Shield" then
+			table.insert(lines, ("Shields %s for %d%% of attack + %d%% of max health, %ds"):format(who, math.floor((e.Multiplier or 0) * 100 + 0.5), math.floor((e.PercentMaxHealth or 0) * 100 + 0.5), e.Duration or 0))
+		elseif e.Type == "ApplyStatus" then
+			local status = require(Shared.Config.Statuses)[e.Status]
+			table.insert(lines, ("%s on %s for %.1fs%s"):format((status and status.DisplayName) or e.Status, who, e.Duration or 0, if status and status.Description then " (" .. status.Description .. ")" else ""))
+		end
+	end
+	return lines
+end
+
+-- the pet detail card on a banner: drag the model to turn it; everything the pet does
+local function petDetailOverlay(container, petId, onClose)
+	local PetCfg = require(Shared.Config.Pets)
+	local def = PetCfg.Defs[petId]
+	local overlay = Kit.frame({ Name = "PetDetail", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(16, 18, 30), ZIndex = 20, Parent = container })
+	Kit.new("UIStroke", { Color = Kit.rarityColor("Legendary"), Thickness = 2, Parent = overlay })
+	Kit.button({ Size = UDim2.fromOffset(70, 26), Position = UDim2.new(1, -78, 0, 6), Text = "Back", TextSize = 13, ZIndex = 22, Parent = overlay }, onClose)
+	local view = Kit.frame({ Size = UDim2.new(0.42, -8, 1, -16), Position = UDim2.fromOffset(8, 8), BackgroundColor3 = Color3.fromRGB(10, 12, 20), ZIndex = 21, Parent = overlay })
+	local ok, vp, setYaw = pcall(function()
+		return require(script.Parent.Parent.Battle.Models).PetViewport(view, petId, UDim2.new(1, 0, 1, -20), UDim2.new())
+	end)
+	Kit.label({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 1, -20), Text = "Drag to turn it", TextSize = 11, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 22, Parent = view })
+	if ok and setYaw then
+		vp.ZIndex = 21
+		local yaw, dragging, lastX, idleSince = 0, false, 0, os.clock()
+		vp.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging, lastX = true, input.Position.X
+			end
+		end)
+		vp.InputEnded:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging, idleSince = false, os.clock()
+			end
+		end)
+		vp.InputChanged:Connect(function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				yaw += (input.Position.X - lastX) * 0.015
+				lastX = input.Position.X
+				setYaw(yaw)
+			end
+		end)
+		task.spawn(function()
+			local last = os.clock()
+			while vp.Parent do
+				local now = os.clock()
+				if not dragging and now - idleSince > 1.5 then -- turns by itself when you let go
+					yaw += (now - last) * 0.5
+					setYaw(yaw)
+				end
+				last = now
+				task.wait(1 / 30)
+			end
+		end)
+	end
+	local info = Kit.new("ScrollingFrame", { Size = UDim2.new(0.58, -12, 1, -44), Position = UDim2.new(0.42, 4, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ZIndex = 21, Parent = overlay })
+	Kit.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = info })
+	local order = 0
+	local function line(text, size, color, bold)
+		order += 1
+		Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, RichText = true, TextWrapped = true, Text = text, TextSize = size or 12, TextColor3 = color or C.Text, Font = if bold then Enum.Font.GothamBold else Enum.Font.Gotham, ZIndex = 22, Parent = info })
+	end
+	Kit.label({ Size = UDim2.new(0.58, -90, 0, 26), Position = UDim2.new(0.42, 4, 0, 6), Text = (def and def.DisplayName or petId), TextSize = 20, Font = Enum.Font.GothamBlack, TextColor3 = Kit.rarityColor("Legendary"), ZIndex = 22, Parent = overlay })
+	line("LEGENDARY PET  ·  only from its banner", 11, Kit.rarityColor("Legendary"), true)
+	line("<b>Stats</b> (they add to your hero)", 13)
+	line("Level 1, rank 1:  " .. PetsLib.Describe(petId, 1, 1), 11, C.Dim)
+	line(("Level %d, rank %d:  %s"):format(PetCfg.MaxLevel, PetCfg.MaxRank, PetsLib.Describe(petId, PetCfg.MaxLevel, PetCfg.MaxRank)), 11, C.Good)
+	line(("<b>Skill: %s</b>"):format(def and def.Skill and def.Skill.Name or "?"), 13)
+	line(def and def.Skill and def.Skill.Text or "", 11, C.Dim)
+	for _, text in ipairs(petSkillLines(petId)) do
+		line("•  " .. text, 11)
+	end
+	line("<b>Pet strike</b>", 13)
+	line(("It also strikes on its own every %.1fs, scaled by its rarity and rank. Duplicates rank it up (up to rank %d): +%d%% stats and +1 skill level each."):format(PetCfg.Strike.Cooldown, PetCfg.MaxRank, math.floor(PetCfg.RankBonus * 100 + 0.5)), 11, C.Dim)
+	return overlay
 end
 function Screens.Wish(container, state, call, extra)
 	Kit.clear(container)
@@ -1100,6 +1193,7 @@ function Screens.Wish(container, state, call, extra)
 			extra.WishKind = name
 			extra.WishResults = nil
 			extra.WishPool = nil
+			extra.PetDetail = nil
 			redraw()
 		end)
 	end
@@ -1152,7 +1246,10 @@ function Screens.Wish(container, state, call, extra)
 		cardY += (if featured then 128 else 62) + 6
 		if featured then -- the two Legendary pets this banner can give, side by side under the header
 			for i, petId in ipairs(tier.Featured) do
-				bannerPet(card, petId, UDim2.new((i - 1) * 0.5, 6, 0, 56), UDim2.new(0.5, -9, 0, 68))
+				bannerPet(card, petId, UDim2.new((i - 1) * 0.5, 6, 0, 56), UDim2.new(0.5, -9, 0, 68), function(id)
+					extra.PetDetail = id
+					redraw()
+				end)
 			end
 		end
 		Kit.new("UIStroke", { Color = theme.Stroke, Thickness = 1, Transparency = 0.55, Parent = card })
@@ -1184,6 +1281,12 @@ function Screens.Wish(container, state, call, extra)
 			end)
 			b1.Active, b10.Active = canOne, canTen
 		end
+	end
+	if extra.PetDetail and kind == "Pet" then
+		petDetailOverlay(container, extra.PetDetail, function()
+			extra.PetDetail = nil
+			redraw()
+		end)
 	end
 	if extra.WishPool then
 		for _, tier in ipairs(info.Tiers) do

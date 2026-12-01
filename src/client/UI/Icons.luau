@@ -186,7 +186,23 @@ function Icons.Pet(parent, petId, props)
 	local def = PetConfig.Defs[petId]
 	local look = def and def.Look or { Shape = "Ball", Color = { 120, 120, 130 } }
 	local color = Color3.fromRGB(look.Color[1], look.Color[2], look.Color[3])
-	return tile(parent, color, PET_GLYPHS[look.Shape] or "●", Kit.rarityColor(def and def.Rarity), props)
+	-- the pet's own 3D model in the tile (owner 2026-12-01: the glyphs did not look like the pets); glyph if that fails
+	local f = tile(parent, color:Lerp(Color3.fromRGB(30, 34, 50), 0.6), "", Kit.rarityColor(def and def.Rarity), props)
+	local ok = pcall(function()
+		local Models = require(script.Parent.Parent.Battle.Models)
+		local vp = Models.PetViewport(f, petId, UDim2.fromScale(0.94, 0.94), UDim2.fromScale(0.03, 0.03))
+		vp.ZIndex = 1
+		if props and props.Locked then
+			vp.ImageTransparency = 0.55
+		end
+	end)
+	if not ok then
+		local label = f:FindFirstChildOfClass("TextLabel")
+		if label then
+			label.Text = PET_GLYPHS[look.Shape] or "●"
+		end
+	end
+	return f
 end
 
 -- Pet skills: bordered by the pet's rarity, with the pet's rank as the level badge.

@@ -166,20 +166,20 @@ return {
 		},
 		Aurora = {
 			Id = "Aurora", DisplayName = "Aurora", Rarity = "Legendary", Wish = true, Power = 1.25, -- below Epics (petrank 2026-11-26)
-			Look = { Shape = "Wisp", Color = { 120, 255, 200 }, Size = 1.6 },
+			Look = { Shape = "Aurora", Color = { 120, 255, 200 }, Size = 1.4 }, -- its own shape since 2026-12-01 (was a plain Wisp)
 			Stats = { { Stat = "MaxHealth", Share = 0.6 }, { Stat = "Haste", Share = 0.6 } }, -- was Haste 0.7 + Crit 0.5 (2026-11-26: worth +41% to a Mage, +17% to a Warrior)
 			Skill = { Name = "Aurora Veil", Text = "Heals and shields the whole party." },
 		},
 		-- Banner Legendaries (owner 2026-12-01): each Wishing Tree banner features two (Config/Wishing Featured)
 		Moonlynx = {
 			Id = "Moonlynx", DisplayName = "Moonlynx", Rarity = "Legendary", Wish = true, Power = 1.15, -- petrank 2026-12-01: worth +37%, lifted toward EmberDrake and Aurora
-			Look = { Shape = "Lynx", Color = { 70, 56, 120 }, Size = 1.5, Accent = { 190, 160, 255 } },
+			Look = { Shape = "Lynx", Color = { 58, 46, 104 }, Size = 2.2, Accent = { 150, 100, 255 } },
 			Stats = { { Stat = "CritChance", Share = 0.7 }, { Stat = "Haste", Share = 0.5 } },
 			Skill = { Name = "Eclipse Pounce", Text = "Pounces on your target: a heavy blow, far harder on a weakened foe, that leaves it Exposed." },
 		},
 		Stormhorn = {
 			Id = "Stormhorn", DisplayName = "Stormhorn", Rarity = "Legendary", Wish = true, Power = 1.25, -- petrank 2026-12-01: worth +36%, lifted
-			Look = { Shape = "Stag", Color = { 238, 226, 196 }, Size = 1.6, Accent = { 110, 200, 255 } },
+			Look = { Shape = "Stag", Color = { 238, 226, 196 }, Size = 2.0, Accent = { 110, 200, 255 } },
 			Stats = { { Stat = "AttackSpeed", Share = 0.7 }, { Stat = "MaxHealth", Share = 0.5 } },
 			Skill = { Name = "Thunder Stampede", Text = "Charges through every enemy on a crack of lightning and stuns your target." },
 		},
