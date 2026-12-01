@@ -260,6 +260,13 @@ function Creatures.Build(look)
 	local c = Color3.fromRGB(look.Color[1], look.Color[2], look.Color[3])
 	local model = Instance.new("Model")
 	local root = builder(model, c, look.Size, look)
+	-- The model is placed each frame by its PrimaryPart (Actor PivotTo). An animated root (the Serpent's nodding head)
+	-- dragged every still part through its swing each frame, so the Sand Serpent's neck block spun round its head
+	-- (owner 2026-12-01). Animated roots get a still, invisible anchor at the same spot instead.
+	if root and root:GetAttribute("Anim") then
+		local anchor = part(model, { Name = "Anchor", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = root.CFrame })
+		root = anchor
+	end
 	model.PrimaryPart = root
 	return model
 end
