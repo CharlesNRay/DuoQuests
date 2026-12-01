@@ -11,6 +11,7 @@
 	  Power.Passive(level)               -> IP of one passive at a level
 	  Power.Pet(petId, level, rank)      -> IP of one pet
 	  Power.Hero(profile)                -> { Total, Level, Gear, Skills, Passives, Pet, Collection, Subclass, Titles, Guild }
+	  Power.Companion(snapshot, owner)   -> IP of a companion as it fights (Party.SyncCompanions keeps it on snapshot.IP)
 ]]
 
 local Gear = require(script.Parent.Gear)
@@ -109,6 +110,33 @@ function Power.Hero(profile)
 	end
 	out.Total = total
 	return out
+end
+
+-- A companion's IP from what it really fights with (Party followOwner): its level, the owner's gear copy, its starter
+-- skills at its slot levels, its pet, the owner's collection and the talent points it auto-spends, its path. No
+-- passives, titles or guild. (Before 2026-11-30 it kept the IP of the blank level-1 hero it was made from: 55-71.)
+function Power.Companion(snapshot, ownerProfile)
+	local level = snapshot.Level or 1
+	local total = level * LEVEL_IP
+	for _, item in pairs(snapshot.Gear or {}) do
+		total += Gear.ItemPower(item)
+	end
+	for index, id in ipairs(snapshot.GhostLoadout or {}) do
+		if id then
+			total += Power.Skill("Common", (snapshot.SlotLevels or {})[index] or 1)
+		end
+	end
+	if snapshot.PetId then
+		total += Power.Pet(snapshot.PetId, snapshot.PetLevel, snapshot.PetRank)
+	end
+	if ownerProfile then
+		total += Pets.Collection(ownerProfile).Points * COLLECTION_IP
+	end
+	total += math.max(0, level - 1) * TalentConfig.PointsPerLevel * TalentConfig.PowerPerRank
+	if snapshot.SubclassId then
+		total += SUBCLASS_IP
+	end
+	return math.floor(total)
 end
 
 return Power

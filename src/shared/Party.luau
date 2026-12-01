@@ -380,6 +380,7 @@ local function followOwner(companion, ownerProfile)
 		companion.SubclassId = pathId
 		companion.Owned[def.Skills[1]] = true
 	end
+	companion.IP = Power.Companion(companion, ownerProfile) -- the IP it fights with (it was the blank level-1 hero's)
 end
 
 function Party.MakeCompanion(ownerProfile, now, classId, id)
