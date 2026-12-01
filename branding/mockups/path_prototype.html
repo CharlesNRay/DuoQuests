@@ -1,0 +1,712 @@
+<title>Paths and Talents Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* Layout: class + path pickers and three tabs (the level 30 path tutorial, the talent tree, the skills and wish pool).
+   Single dark game look by choice, matching the earlier Ranger prototypes. */
+:root {
+  color-scheme: dark;
+  --bg: #121826; --panel: #1b2335; --panel-2: #232d44; --line: #34405e;
+  --fg: #e9edf7; --muted: #9aa5c0; --gold: #f5c451; --lock: #4a5470; --team: #c792ea; --lost: #ff8a8a;
+  --display: "Lilita One", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  --c: var(--gold);
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 14px; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 14px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: 30px; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 21px; margin: 0; }
+h3 { font-family: var(--display); font-weight: 400; font-size: 16px; margin: 0 0 8px; }
+p { margin: 0; line-height: 1.5; }
+.sub { color: var(--muted); max-width: 82ch; margin-top: 4px; }
+button { font: inherit; cursor: pointer; color: var(--fg); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bar { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.seg > span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; margin-right: 2px; }
+.btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 9px; padding: 7px 12px; font-weight: 800; }
+.btn:hover { border-color: var(--gold); }
+.btn[aria-pressed="true"] { border-color: var(--c, var(--gold)); background: color-mix(in srgb, var(--c, var(--gold)) 20%, var(--panel-2)); }
+.btn.big { padding: 10px 18px; font-size: 15px; }
+.btn.go { background: var(--gold); color: #1d1607; border-color: var(--gold); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; font-family: var(--display); font-size: 17px; color: var(--muted); }
+.tab[aria-selected="true"] { color: var(--fg); border-color: var(--gold); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+.hint { color: var(--muted); font-size: 12.5px; }
+[hidden] { display: none !important; }
+
+/* ---------- tutorial ---------- */
+.tut { background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--c) 22%, var(--panel)) 0%, var(--panel) 60%); border: 2px solid color-mix(in srgb, var(--c) 60%, var(--line)); border-radius: 18px; padding: 18px; display: grid; gap: 14px; }
+.steps { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.dot { width: 28px; height: 6px; border-radius: 99px; background: var(--line); }
+.dot.on { background: var(--gold); }
+.steps small { color: var(--muted); margin-left: 6px; }
+.banner { text-align: center; display: grid; gap: 6px; padding: 10px 0 4px; }
+.banner .lv { font-family: var(--display); font-size: 46px; color: var(--gold); line-height: 1; text-shadow: 0 3px 0 #0006; }
+.banner h2 { font-size: 26px; }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .duo { grid-template-columns: 1fr; } }
+.pcard { background: var(--panel-2); border: 2px solid var(--line); border-radius: 16px; padding: 14px; display: grid; gap: 10px; text-align: left; align-content: start; }
+.pcard.sel { border-color: var(--pc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 30%, transparent); }
+.pcard h2 { color: var(--pc); }
+.pcard .style { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.chart { display: grid; place-items: center; }
+.chart svg { width: 100%; max-width: 360px; height: auto; }
+.chart text { font-family: var(--body); font-weight: 800; font-size: 12px; fill: var(--fg); }
+.chart .num { font-size: 11px; fill: var(--gold); }
+.stars { display: grid; gap: 5px; }
+.stars div { display: grid; grid-template-columns: 82px 1fr; align-items: center; gap: 8px; font-weight: 800; font-size: 13px; }
+.stars i { font-style: normal; letter-spacing: 2px; color: var(--gold); }
+.stars i b { color: var(--lock); font-weight: 400; }
+.stars i em { font-style: normal; font-size: 11px; color: #7dff9a; margin-left: 6px; letter-spacing: 0; }
+.stars i em.dn { color: var(--lost); }
+.legend { display: flex; gap: 14px; justify-content: center; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--k); }
+.legend .dash::before { background: repeating-linear-gradient(90deg, var(--muted) 0 4px, transparent 4px 7px); }
+.mods { display: flex; flex-wrap: wrap; gap: 5px; }
+.mod { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: var(--bg); border: 1px solid var(--line); }
+.mod.up { color: #7dff9a; } .mod.dn { color: var(--lost); }
+.tnav { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.changes { display: grid; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); font-weight: 800; font-size: 13px; }
+.chip .g { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--bg); font-size: 15px; }
+.chip.lost { opacity: .55; text-decoration: line-through; text-decoration-color: var(--lost); }
+.chip.new { border-color: color-mix(in srgb, var(--pc) 70%, var(--line)); }
+.lbl { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.lbl b { color: var(--fg); }
+
+/* ---------- tree ---------- */
+.tbar { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
+.lvl { display: flex; align-items: center; gap: 10px; flex: 1 1 240px; min-width: 0; }
+.lvl label { font-weight: 800; white-space: nowrap; }
+.lvl input { flex: 1; min-width: 0; accent-color: var(--gold); }
+.lvl output { font-family: var(--display); font-size: 22px; color: var(--gold); width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.pts { display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
+.pts div { display: grid; }
+.pts b { font-family: var(--display); font-weight: 400; font-size: 22px; }
+.pts span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.pts .left b { color: var(--gold); }
+.note { flex-basis: 100%; color: var(--muted); font-size: 13px; }
+.note b { color: var(--fg); }
+.main { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 14px; align-items: start; }
+@media (max-width: 920px) { .main { grid-template-columns: 1fr; } }
+.treebox { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; min-width: 0; }
+.tree { position: relative; margin: 0 auto; }
+.tree svg { position: absolute; inset: 0; overflow: visible; }
+.tree line { stroke: var(--lock); stroke-width: 3; stroke-linecap: round; }
+.tree line.open { stroke: var(--muted); }
+.tree line.lit { stroke: var(--lc); stroke-width: 4; }
+.band { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--line); }
+.band span { position: absolute; left: 12px; top: -11px; background: var(--panel); padding: 0 8px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.band span b { color: var(--bc); }
+.node { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px; width: 104px; background: none; border: 0; padding: 0; }
+.ring { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; background: var(--panel-2); border: 3px solid var(--lock); position: relative; transition: border-color .15s, box-shadow .15s; }
+.choice .ring { border-radius: 14px; width: 58px; height: 52px; grid-template-columns: 1fr 1fr; font-size: 19px; overflow: hidden; padding: 0; }
+.choice .ring span { display: grid; place-items: center; height: 100%; opacity: .45; }
+.choice .ring span.on { opacity: 1; background: color-mix(in srgb, var(--nc) 35%, transparent); }
+.choice .ring span + span { border-left: 2px solid var(--line); }
+.cap .ring { width: 70px; height: 62px; font-size: 24px; border-width: 4px; }
+.badge { position: absolute; bottom: -7px; right: -12px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; font-size: 11px; font-weight: 800; padding: 1px 6px; font-style: normal; font-variant-numeric: tabular-nums; }
+.label { font-size: 11.5px; font-weight: 800; line-height: 1.1; text-align: center; color: var(--muted); }
+.node.locked .ring { opacity: .4; }
+.node.open .ring { border-color: var(--muted); }
+.node.open .label, .node.has .label { color: var(--fg); }
+.node.has .ring { border-color: var(--nc); }
+.node.full .ring { border-color: var(--nc); box-shadow: 0 0 12px color-mix(in srgb, var(--nc) 55%, transparent); }
+.node.sel .ring { outline: 3px solid var(--fg); outline-offset: 3px; }
+.node:hover .ring { border-color: var(--fg); }
+.detail { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+.dtop { display: flex; gap: 12px; align-items: center; }
+.dicon { font-size: 30px; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 14px; background: var(--panel-2); border: 2px solid var(--nc); flex: none; }
+.detail h2 { color: var(--nc); }
+.kind { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.req { color: var(--muted); font-size: 13px; }
+.req.bad { color: var(--lost); }
+.ctrl { display: flex; gap: 8px; align-items: center; }
+.ctrl .rk { flex: 1; text-align: center; font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.opts { display: grid; gap: 8px; }
+.opt { text-align: left; background: var(--panel-2); border: 2px solid var(--line); border-radius: 12px; padding: 9px 10px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; }
+.opt .g { font-size: 22px; grid-row: span 2; }
+.opt b { font-weight: 800; }
+.opt small { color: var(--muted); line-height: 1.35; }
+.opt.on { border-color: var(--nc); background: color-mix(in srgb, var(--nc) 16%, var(--panel-2)); }
+.opt.on small { color: var(--fg); }
+.toast { min-height: 18px; color: var(--gold); font-weight: 600; font-size: 13px; }
+.lower { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; }
+@media (max-width: 920px) { .lower { grid-template-columns: 1fr; } }
+.build { display: grid; gap: 6px; }
+.build div { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 6px 8px; border-radius: 10px; background: var(--panel-2); border-left: 4px solid var(--nc); }
+.build .g { font-size: 18px; grid-row: span 2; }
+.build b { font-weight: 800; }
+.build small { color: var(--muted); }
+.rules { margin: 0; padding-left: 18px; line-height: 1.6; color: var(--muted); }
+.rules b { color: var(--fg); }
+
+/* ---------- skills / wish ---------- */
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.sk { background: var(--panel-2); border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 1px 9px; align-items: center; position: relative; text-align: left; }
+.sk .ic { grid-row: span 2; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; background: var(--bg); border: 2px solid var(--rc, var(--line)); }
+.sk b { font-weight: 800; line-height: 1.15; }
+.sk small { color: var(--muted); font-size: 11.5px; line-height: 1.3; }
+.sk.lost { opacity: .45; }
+.sk.lost b { text-decoration: line-through; text-decoration-color: var(--lost); }
+.sk.new::after { content: "PATH"; position: absolute; top: -7px; right: 8px; background: var(--pc); color: #111; font-size: 10px; font-weight: 800; letter-spacing: .08em; padding: 1px 6px; border-radius: 99px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+@media (max-width: 920px) { .cols { grid-template-columns: 1fr; } }
+.tiers { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.rar { display: grid; gap: 6px; margin-bottom: 12px; }
+.rar h4 { margin: 0; font-size: 13px; display: flex; justify-content: space-between; color: var(--rc); }
+.rar h4 span { color: var(--muted); font-weight: 600; }
+.icons { display: flex; flex-wrap: wrap; gap: 5px; }
+.icons span { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--panel-2); border: 2px solid var(--rc); font-size: 17px; position: relative; }
+.icons span.p { box-shadow: 0 0 0 2px var(--pc) inset; }
+.icons span.o { opacity: .45; }
+.oddsnote { color: var(--muted); font-size: 12px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Paths and talents prototype</h1>
+    <p class="sub">Every class, both paths. Three parts: the <b>level 30 path tutorial</b> (with the chart), the <b>talent tree</b> for each class and path, and the <b>skills + Wishing Tree pool</b> each path really has in the game today. Skill and passive names come from the game config; talent numbers and chart ratings are placeholders.</p>
+  </header>
+
+  <section class="bar">
+    <div class="seg" role="group" aria-label="Class" id="classes"><span>Class</span></div>
+    <div class="seg" role="group" aria-label="Path" id="paths"><span>Path</span></div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="tut" aria-selected="true" type="button">1. Level 30: choose a path</button>
+    <button class="tab" role="tab" data-tab="tree" aria-selected="false" type="button">2. Talent tree</button>
+    <button class="tab" role="tab" data-tab="skills" aria-selected="false" type="button">3. Skills + wish pool</button>
+  </nav>
+
+  <!-- tutorial -->
+  <section id="tab-tut">
+    <div class="tut" id="tut"></div>
+  </section>
+
+  <!-- tree -->
+  <section id="tab-tree" hidden>
+    <div class="card tbar">
+      <div class="lvl"><label for="level">Hero level</label><input id="level" type="range" min="1" max="120" value="80"><output id="levelOut">80</output></div>
+      <div class="pts"><div><b id="spent">0</b><span>Spent</span></div><div class="left"><b id="left">0</b><span>Points left</span></div></div>
+      <div class="seg"><button class="btn" id="auto" type="button">Auto-spend</button><button class="btn" id="reset" type="button">Reset (free)</button></div>
+      <div class="note" id="budget"></div>
+    </div>
+    <div class="main" style="margin-top:14px">
+      <div class="treebox"><div class="tree" id="tree"><svg id="edges" aria-hidden="true"></svg></div></div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+    <div class="lower" style="margin-top:14px">
+      <div class="card"><h3>Your build</h3><div class="build" id="build"></div></div>
+      <div class="card"><h3>How the tree works</h3>
+        <ul class="rules">
+          <li><b>Opens at level 30</b>, with the path. 1 point per level from there (91 at level 120).</li>
+          <li><b>Replaces the old talents</b> (Might, Vitality ... and the four Mastery talents).</li>
+          <li><b>Round nodes</b>: ranks, 1 point each. <b>Square nodes</b>: pick one side, 3 points, swap any time. <b>Big node</b>: the path capstone, 5 points.</li>
+          <li>The path part opens with <b>20 points</b> in the class part.</li>
+          <li><b>Team</b> is the same for every class: Fill the Gap, or Lead by Role. No bonus for real players (owner rule).</li>
+          <li>Click a node to see it, click again to add a rank; right-click takes one back.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- skills + wish pool -->
+  <section id="tab-skills" hidden>
+    <div class="cols">
+      <div class="card" id="skillsCard"></div>
+      <div class="card" id="wishCard"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const DATA = {"Warrior": {"name": "Warrior", "role": "Tank", "blurb": "A frontline fighter. Draws enemy attacks with Taunt, shields the party and wins by outlasting. Paths: Berserker (damage) or Guardian (protector).", "base": {"hp": 26000, "atk": 1200, "def": 1400}, "skills": [{"id": "ShieldBash", "n": "Shield Bash", "r": "Common", "d": "Bashes an enemy, hurting a sliver of its health, and fortifies you. Combo: adds a layer of Sundered.", "g": "🔨"}, {"id": "Taunt", "n": "Taunt", "r": "Common", "d": "Redirects enemy attacks toward the Warrior; while they focus on it, every enemy is exposed and takes more damage.", "g": "📣"}, {"id": "IronSkin", "n": "Iron Skin", "r": "Common", "d": "Greatly increases the Warrior's defense and patches up a little health.", "g": "🔩"}, {"id": "Whirlwind", "n": "Whirlwind", "r": "Common", "d": "Spins through every enemy and leaves them bleeding. Combo: adds a layer of Sundered.", "g": "🌀"}, {"id": "ShieldWall", "n": "Shield Wall", "r": "Rare", "d": "Raises a shield worth a third of max health and fortifies defense.", "g": "🧱"}, {"id": "CrushingBlow", "n": "Crushing Blow", "r": "Rare", "d": "A huge blow that opens a deep, stacking wound. Combo finisher: +25% damage per layer of Sundered on the target, then the layers are used up.", "g": "💢"}, {"id": "LastStand", "n": "Last Stand", "r": "Epic", "d": "Temporarily prevents lethal damage, and the Warrior fights in a frenzy meanwhile.", "g": "💪"}, {"id": "RallyingCry", "n": "Rallying Cry", "r": "Epic", "d": "Increases the whole party's defense and attack.", "g": "🚩"}], "passives": [{"id": "IronHide", "n": "Iron Hide", "d": "More defense.", "g": "🐘"}, {"id": "TreasureSense", "n": "Treasure Sense", "d": "Enemies drop more gold.", "g": "🗝"}, {"id": "BruteForce", "n": "Brute Force", "d": "More damage dealt.", "g": "🥊"}, {"id": "Vitality", "n": "Vitality", "d": "More maximum health.", "g": "❤"}, {"id": "QuickStudy", "n": "Quick Study", "d": "Earn more experience.", "g": "📝"}, {"id": "FortuneSeeker", "n": "Fortune Seeker", "d": "Better item rarity from drops.", "g": "🎲"}], "paths": {"Berserker": {"name": "Berserker", "d": "All-out offense. Huge attack, attack speed and crits, and every blow heals: a tank that outlasts by hitting hard.", "closed": ["ShieldBash", "Taunt", "ShieldWall"], "newSkills": [{"id": "RagingStrike", "n": "Raging Strike", "r": "Common", "d": "A furious blow that leaves a bleed. Combo: adds a layer of Sundered.", "g": "😡"}, {"id": "Cleave", "n": "Cleave", "r": "Rare", "d": "A wide swing that hits every enemy hard and leaves them Exposed (they take more damage).", "g": "🪓"}, {"id": "Bloodthirst", "n": "Bloodthirst", "r": "Rare", "d": "Strikes and drinks in the wound: heals for a share of max health.", "g": "🍒"}, {"id": "Rampage", "n": "Rampage", "r": "Rare", "d": "Tears through every enemy and leaves them all bleeding.", "g": "🚜"}, {"id": "Recklessness", "n": "Recklessness", "r": "Rare", "d": "Throws caution away: much more attack, but takes more damage.", "g": "🎰"}, {"id": "BloodFrenzy", "n": "Blood Frenzy", "r": "Epic", "d": "Whips the Berserker into a frenzy: attack and attack speed soar, and the rush heals a tenth of its health.", "g": "👹"}, {"id": "ExecutionerStrike", "n": "Executioner Strike", "r": "Epic", "d": "A devastating blow on one enemy; 60% harder on a foe below 35% health.", "g": "☠"}, {"id": "BerserkersRage", "n": "Berserker's Rage", "r": "Epic", "d": "Below half health the rage takes over: attack, speed and lifesteal soar.", "g": "👺"}, {"id": "SkullSplitter", "n": "Skull Splitter", "r": "Epic", "d": "A crushing overhead blow, far harder on a weakened foe. Combo finisher: +20% per layer of Sundered.", "g": "🥥"}], "closedP": ["IronHide"], "newP": [{"id": "Bloodlust", "n": "Bloodlust", "d": "Heal for a share of the damage you deal.", "g": "💋"}, {"id": "Fury", "n": "Fury", "d": "Attack faster.", "g": "🐝"}, {"id": "Savagery", "n": "Savagery", "d": "Crits hit harder.", "g": "🦖"}, {"id": "Wrath", "n": "Wrath", "d": "More attack.", "g": "🗯"}], "mods": [{"s": "Attack", "m": "Mul", "v": 0.08}, {"s": "AttackSpeed", "m": "Mul", "v": 0.08}, {"s": "CritChance", "m": "Add", "v": 0.02}, {"s": "MaxHealth", "m": "Mul", "v": -0.18}, {"s": "Lifesteal", "m": "Add", "v": 0.04}]}, "Guardian": {"name": "Guardian", "d": "An immovable wall. Enormous health and defense, damage reduction and party-wide shields.", "closed": ["CrushingBlow", "LastStand"], "newSkills": [{"id": "ShieldSlam", "n": "Shield Slam", "r": "Common", "d": "Slams the shield into an enemy and braces. Combo: adds a layer of Sundered.", "g": "🥏"}, {"id": "Retribution", "n": "Retribution", "r": "Rare", "d": "Strikes back and recovers some health.", "g": "🔁"}, {"id": "Intervene", "n": "Intervene", "r": "Rare", "d": "Leaps in front of the most wounded ally and shields them.", "g": "🙅"}, {"id": "Provoke", "n": "Provoke", "r": "Rare", "d": "Bellows a challenge: every enemy turns on the Guardian and attacks slower.", "g": "🤨"}, {"id": "HoldTheLine", "n": "Hold the Line", "r": "Rare", "d": "Calls the party to brace: everyone's defense rises.", "g": "🚧"}, {"id": "Bulwark", "n": "Bulwark", "r": "Epic", "d": "Shields the whole party and draws every enemy's attention.", "g": "🏰"}, {"id": "UnbreakableVow", "n": "Unbreakable Vow", "r": "Epic", "d": "When hurt, the Guardian's defense more than doubles and it draws every enemy's attacks.", "g": "💍"}, {"id": "LastBastion", "n": "Last Bastion", "r": "Epic", "d": "Plants its feet: takes far less damage and gains a shield.", "g": "🗽"}, {"id": "ShieldCharge", "n": "Shield Charge", "r": "Epic", "d": "Charges through every enemy and knocks them down.", "g": "🦏"}], "closedP": ["BruteForce"], "newP": [{"id": "Stalwart", "n": "Stalwart", "d": "More defense.", "g": "🗻"}, {"id": "ThickPlate", "n": "Thick Plate", "d": "More maximum health.", "g": "🧥"}, {"id": "GuardiansOath", "n": "Guardian's Oath", "d": "Take more healing.", "g": "🤞"}, {"id": "Unshakable", "n": "Unshakable", "d": "Harder to crit.", "g": "⚓"}], "mods": [{"s": "MaxHealth", "m": "Mul", "v": 0.05}, {"s": "Defense", "m": "Mul", "v": 0.12}, {"s": "DamageTaken", "m": "Mul", "v": -0.05}, {"s": "Attack", "m": "Mul", "v": 0.15}]}}}, "Cleric": {"name": "Cleric", "role": "Healer", "blurb": "A holy caster. Heals, shields and revives allies, with holy damage on the side. Paths: Priest (healer) or Templar (holy warrior).", "base": {"hp": 13000, "atk": 1600, "def": 400}, "skills": [{"id": "Smite", "n": "Smite", "r": "Common", "d": "Holy light that also burns a little of the foe's health. Combo: adds a layer of Judged.", "g": "⚡"}, {"id": "Heal", "n": "Heal", "r": "Common", "d": "Heals the most wounded ally when someone is hurt.", "g": "➕"}, {"id": "Blessing", "n": "Blessing", "r": "Common", "d": "Increases the whole party's attack.", "g": "🙏"}, {"id": "RadiantBurst", "n": "Radiant Burst", "r": "Common", "d": "Damages all enemies and heals all allies. Combo: adds a layer of Judged.", "g": "☀"}, {"id": "Purify", "n": "Purify", "r": "Rare", "d": "Cleanses the party, heals a little and consecrates every enemy: they take more damage and hit weaker.", "g": "🧼"}, {"id": "DivineShield", "n": "Divine Shield", "r": "Rare", "d": "Shields the most wounded ally.", "g": "🔰"}, {"id": "GroupHeal", "n": "Group Heal", "r": "Rare", "d": "Heals the whole party and fortifies everyone's defense for a moment.", "g": "💞"}, {"id": "GuardianAngel", "n": "Guardian Angel", "r": "Epic", "d": "An angel guards the most wounded ally from lethal damage and inspires the whole party: more attack and attack speed.", "g": "👼"}, {"id": "Judgment", "n": "Judgment", "r": "Epic", "d": "Calls down devastating holy damage on one enemy and Condemns it: it hits 15% weaker for a while. Combo finisher: +30% damage per layer of Judged on the target, then the layers are used up.", "g": "⚖"}, {"id": "Resurrection", "n": "Resurrection", "r": "Epic", "d": "Returns a fallen ally to the fight. Once per combat.", "g": "🕊"}], "passives": [{"id": "HolyLight", "n": "Holy Light", "d": "Stronger healing.", "g": "💡"}, {"id": "Tithe", "n": "Tithe", "d": "Enemies drop more gold.", "g": "💰"}, {"id": "Devotion", "n": "Devotion", "d": "More attack.", "g": "📿"}, {"id": "Warding", "n": "Warding", "d": "Take less damage.", "g": "🧷"}, {"id": "Scholar", "n": "Scholar", "d": "Earn more experience.", "g": "🎓"}, {"id": "Providence", "n": "Providence", "d": "Better item rarity from drops.", "g": "🍯"}], "paths": {"Priest": {"name": "Priest", "d": "A true healer. Much stronger healing, more health, and party-wide heals and wards.", "closed": ["Smite", "Judgment"], "newSkills": [{"id": "Mend", "n": "Mend", "r": "Common", "d": "A quick heal on the most wounded ally.", "g": "🩹"}, {"id": "Renewal", "n": "Renewal", "r": "Rare", "d": "A powerful heal for a badly wounded ally that also hardens their defense.", "g": "🌿"}, {"id": "PrayerOfHealing", "n": "Prayer of Healing", "r": "Rare", "d": "A prayer that heals the whole party.", "g": "💒"}, {"id": "HolyWard", "n": "Holy Ward", "r": "Rare", "d": "Wraps the most wounded ally in a ward of light.", "g": "⛑"}, {"id": "CleansingLight", "n": "Cleansing Light", "r": "Rare", "d": "Washes every ally clean of harmful effects and heals a little.", "g": "🛁"}, {"id": "Sanctuary", "n": "Sanctuary", "r": "Epic", "d": "Heals and shields the whole party when they are hurt.", "g": "⛪"}, {"id": "HolyAegis", "n": "Holy Aegis", "r": "Epic", "d": "A holy ward raises the whole party's defense and heals them.", "g": "✝"}, {"id": "DivineHymn", "n": "Divine Hymn", "r": "Epic", "d": "A hymn that heals the whole party a lot and shields them.", "g": "🎼"}, {"id": "Beacon", "n": "Beacon of Light", "r": "Epic", "d": "Lights a beacon: every ally takes more healing for a while, and the weakest is healed now.", "g": "🚨"}], "closedP": ["Devotion"], "newP": [{"id": "Benediction", "n": "Benediction", "d": "Stronger healing.", "g": "🙇"}, {"id": "Serenity", "n": "Serenity", "d": "Skills recharge faster.", "g": "🌼"}, {"id": "Grace", "n": "Grace", "d": "More maximum health.", "g": "🌷"}, {"id": "Faith", "n": "Faith", "d": "Take less damage.", "g": "☦"}], "mods": [{"s": "HealingDealt", "m": "Mul", "v": 0.45}, {"s": "MaxHealth", "m": "Mul", "v": -0.188}, {"s": "Defense", "m": "Mul", "v": 0.12}, {"s": "Attack", "m": "Mul", "v": 0.1}, {"s": "DamageDealt", "m": "Mul", "v": -0.25}, {"s": "Haste", "m": "Add", "v": 0.08}]}, "Templar": {"name": "Templar", "d": "A holy warrior. Big attack and holy damage; smites enemies and blesses the party.", "closed": ["GroupHeal", "Resurrection"], "newSkills": [{"id": "CrusaderStrike", "n": "Crusader Strike", "r": "Common", "d": "A holy strike. Combo: adds a layer of Judged.", "g": "🏳"}, {"id": "Verdict", "n": "Verdict", "r": "Rare", "d": "Holy damage on one enemy; the light also mends the most hurt ally.", "g": "📜"}, {"id": "Consecration", "n": "Consecration", "r": "Rare", "d": "Hallows the ground under every enemy: damage, and they take more damage.", "g": "⛲"}, {"id": "RighteousFury", "n": "Righteous Fury", "r": "Rare", "d": "Fury of the faithful: more attack, and its blows heal.", "g": "🌻"}, {"id": "HammerOfJustice", "n": "Hammer of Justice", "r": "Rare", "d": "A hammer of light that stuns an enemy.", "g": "🔧"}, {"id": "HolyWrath", "n": "Holy Wrath", "r": "Epic", "d": "Smites every enemy and blesses the party with greater attack.", "g": "✴"}, {"id": "DivineSmite", "n": "Divine Smite", "r": "Epic", "d": "A massive burst of holy power on one enemy that stuns it.", "g": "🌟"}, {"id": "SealOfLight", "n": "Seal of Light", "r": "Epic", "d": "A blinding strike; the light mends the most wounded ally.", "g": "🏅"}, {"id": "DivineStorm", "n": "Divine Storm", "r": "Epic", "d": "Holy light on every enemy that also heals the party. Combo finisher: +20% per layer of Judged.", "g": "🌦"}], "closedP": ["HolyLight"], "newP": [{"id": "Zeal", "n": "Zeal", "d": "More attack.", "g": "✨"}, {"id": "Conviction", "n": "Conviction", "d": "Higher crit chance.", "g": "✊"}, {"id": "Sanctity", "n": "Sanctity", "d": "Take less damage.", "g": "🕍"}, {"id": "Purity", "n": "Purity", "d": "Heal for a share of the damage you deal.", "g": "🤍"}], "mods": [{"s": "Attack", "m": "Mul", "v": 0.28}, {"s": "DamageDealt", "m": "Mul", "v": -0.12}, {"s": "HealingDealt", "m": "Mul", "v": -0.6}, {"s": "CritChance", "m": "Add", "v": 0.04}, {"s": "MaxHealth", "m": "Mul", "v": -0.2}]}}}, "Mage": {"name": "Mage", "role": "Damage", "blurb": "Ranged spell damage. Fire, frost and lightning hit hard and wide, but the mage is fragile. Paths: Pyromancer (burning) or Frost Weaver (control).", "base": {"hp": 12000, "atk": 1800, "def": 300}, "skills": [{"id": "Fireball", "n": "Fireball", "r": "Common", "d": "A fireball that sets the target alight. Burns stack. Combo: adds a layer of Arcane Charge.", "g": "🔥"}, {"id": "ArcaneBlast", "n": "Arcane Blast", "r": "Common", "d": "A burst of arcane force hits every enemy. Combo finisher: +30% damage per layer of Arcane Charge on the target, then the layers are used up.", "g": "💠"}, {"id": "Blizzard", "n": "Blizzard", "r": "Rare", "d": "Deals damage and slows all enemies.", "g": "❄"}, {"id": "LightningBolt", "n": "Lightning Bolt", "r": "Rare", "d": "Deals high single-target damage. Combo: adds a layer of Arcane Charge.", "g": "🌩"}, {"id": "ChainLightning", "n": "Chain Lightning", "r": "Rare", "d": "Lightning leaps between every enemy and stuns the first one.", "g": "🔗"}, {"id": "ManaShield", "n": "Mana Shield", "r": "Rare", "d": "Wraps the mage in a shield of raw magic and quickens its casting.", "g": "🌐"}, {"id": "ArcaneSurge", "n": "Arcane Surge", "r": "Epic", "d": "Temporarily increases magical damage.", "g": "🔮"}, {"id": "Meteor", "n": "Meteor", "r": "Epic", "d": "Calls a meteor that scorches every enemy; burns stack.", "g": "☄"}], "passives": [{"id": "ArcanePower", "n": "Arcane Power", "d": "More damage dealt.", "g": "🧙"}, {"id": "Alchemy", "n": "Alchemy", "d": "Enemies drop more gold.", "g": "⚗"}, {"id": "Focus", "n": "Focus", "d": "Higher crit chance.", "g": "🧘"}, {"id": "WardedRobes", "n": "Warded Robes", "d": "More defense.", "g": "👘"}, {"id": "Wisdom", "n": "Wisdom", "d": "Earn more experience.", "g": "📚"}, {"id": "Gemcutter", "n": "Gemcutter", "d": "Better item rarity from drops.", "g": "🔹"}], "paths": {"FrostWeaver": {"name": "Frost Weaver", "d": "Control. More health and defense, takes less damage; freezes and chills enemies and shields the party.", "closed": ["Fireball", "Meteor"], "newSkills": [{"id": "Frostbolt", "n": "Frostbolt", "r": "Common", "d": "A bolt of ice that chills. Combo: adds a layer of Arcane Charge.", "g": "🐧"}, {"id": "DeepFreeze", "n": "Deep Freeze", "r": "Rare", "d": "Freezes an enemy solid (bosses are only chilled).", "g": "🌬"}, {"id": "IceLance", "n": "Ice Lance", "r": "Rare", "d": "A lance of ice for heavy single-target damage.", "g": "🍢"}, {"id": "FrostNova", "n": "Frost Nova", "r": "Rare", "d": "A ring of frost hurts and chills every enemy.", "g": "💮"}, {"id": "IceBarrier", "n": "Ice Barrier", "r": "Rare", "d": "A barrier of ice shields the mage and hardens it.", "g": "🥌"}, {"id": "FrostArmor", "n": "Frost Armor", "r": "Epic", "d": "Shields the whole party in ice and chills every enemy.", "g": "⛄"}, {"id": "Glacier", "n": "Glacier", "r": "Epic", "d": "A glacier slams every enemy and freezes them in place.", "g": "🏔"}, {"id": "ColdSnap", "n": "Cold Snap", "r": "Epic", "d": "A snap of cold shields the party and chills every enemy.", "g": "☃"}, {"id": "Shatter", "n": "Shatter", "r": "Epic", "d": "Shatters the ice in an enemy. Combo finisher: +25% per layer of Arcane Charge.", "g": "❇"}], "closedP": ["Focus"], "newP": [{"id": "Permafrost", "n": "Permafrost", "d": "More defense.", "g": "🏞"}, {"id": "Frostbite", "n": "Frostbite", "d": "More damage dealt.", "g": "🏂"}, {"id": "GlacialFocus", "n": "Glacial Focus", "d": "Skills recharge faster.", "g": "🔬"}, {"id": "WintersGrasp", "n": "Winter's Grasp", "d": "Take less damage.", "g": "🧤"}], "mods": [{"s": "MaxHealth", "m": "Mul", "v": -0.096}, {"s": "Defense", "m": "Mul", "v": 0.25}, {"s": "DamageTaken", "m": "Mul", "v": -0.08}, {"s": "Attack", "m": "Mul", "v": 0.15}, {"s": "DamageDealt", "m": "Mul", "v": -0.2}, {"s": "Haste", "m": "Add", "v": 0.06}]}, "Pyromancer": {"name": "Pyromancer", "d": "Fire and fury. Big attack and damage, with burning that keeps hurting; hits hard but stays fragile.", "closed": ["Blizzard"], "newSkills": [{"id": "Scorch", "n": "Scorch", "r": "Common", "d": "A lick of flame that sets the target burning. Combo: adds a layer of Arcane Charge.", "g": "🍳"}, {"id": "Ignite", "n": "Ignite", "r": "Rare", "d": "Sets an enemy ablaze: big damage and burning.", "g": "🌶"}, {"id": "FlameWave", "n": "Flame Wave", "r": "Rare", "d": "A wave of fire over every enemy; burns stack.", "g": "🌇"}, {"id": "Combustion", "n": "Combustion", "r": "Rare", "d": "The mage catches fire inside: much more magical damage for a while.", "g": "🟧"}, {"id": "LivingBomb", "n": "Living Bomb", "r": "Rare", "d": "Plants a fire in an enemy that burns long and hot.", "g": "💣"}, {"id": "Inferno", "n": "Inferno", "r": "Epic", "d": "Engulfs every enemy in flames that keep burning.", "g": "🌋"}, {"id": "PhoenixFire", "n": "Phoenix Fire", "r": "Epic", "d": "A blazing phoenix scorches one enemy and warms the mage.", "g": "🦅"}, {"id": "Pyroblast", "n": "Pyroblast", "r": "Epic", "d": "A huge ball of fire on one enemy that keeps it burning.", "g": "🔴"}, {"id": "Firestorm", "n": "Firestorm", "r": "Epic", "d": "Fire rains on every enemy. Combo finisher: +15% per layer of Arcane Charge.", "g": "🏜"}], "closedP": ["WardedRobes"], "newP": [{"id": "Kindling", "n": "Kindling", "d": "More magical damage.", "g": "🎋"}, {"id": "Ignition", "n": "Ignition", "d": "Higher crit chance.", "g": "🪔"}, {"id": "Wildfire", "n": "Wildfire", "d": "Cast faster.", "g": "🍂"}, {"id": "Heatwave", "n": "Heatwave", "d": "More damage to enemies in the back row.", "g": "🌡"}], "mods": [{"s": "Attack", "m": "Mul", "v": 0.24}, {"s": "DamageDealt", "m": "Mul", "v": 0}, {"s": "CritChance", "m": "Add", "v": 0.04}, {"s": "MaxHealth", "m": "Mul", "v": -0.1}, {"s": "Haste", "m": "Add", "v": 0.06}]}}}, "Ranger": {"name": "Ranger", "role": "Damage", "blurb": "A marksman with steady ranged damage, snares and marks. Paths: Sharpshooter (big crits) or Beastmaster (much stronger pets).", "base": {"hp": 12000, "atk": 1400, "def": 500}, "skills": [{"id": "PowerShot", "n": "Power Shot", "r": "Common", "d": "A hard-pulled arrow into one enemy. Combo: adds a layer of Tracked.", "g": "🏹"}, {"id": "Volley", "n": "Volley", "r": "Common", "d": "Rains arrows on every enemy.", "g": "🎇"}, {"id": "PiercingArrow", "n": "Piercing Arrow", "r": "Rare", "d": "An armor-piercing shot for big single-target damage. Combo: adds a layer of Tracked.", "g": "📌"}, {"id": "Snare", "n": "Snare", "r": "Rare", "d": "Pins an enemy in a net: damage and much slower attacks.", "g": "🕸"}, {"id": "Evasion", "n": "Evasion", "r": "Rare", "d": "Dodges aside: takes far less damage for a while and catches its breath.", "g": "🍃"}, {"id": "HuntersMark", "n": "Hunter's Mark", "r": "Epic", "d": "Marks an enemy for the hunt: it takes more damage, and pets hit it much harder.", "g": "📍"}, {"id": "RapidFire", "n": "Rapid Fire", "r": "Epic", "d": "Looses arrows faster for a short time; the target is left bleeding.", "g": "⏩"}, {"id": "ExplosiveArrow", "n": "Explosive Arrow", "r": "Epic", "d": "An arrow that explodes among the enemies. Combo finisher: +25% damage per layer of Tracked on the target, then the layers are used up.", "g": "🧨"}], "passives": [{"id": "SteadyAim", "n": "Steady Aim", "d": "Higher crit chance.", "g": "🎯"}, {"id": "Scavenger", "n": "Scavenger", "d": "Enemies drop more gold.", "g": "🧺"}, {"id": "Fletching", "n": "Fletching", "d": "More damage dealt.", "g": "🦃"}, {"id": "Camouflage", "n": "Camouflage", "d": "Take less damage.", "g": "🌲"}, {"id": "Tracker", "n": "Tracker", "d": "Earn more experience.", "g": "🐕"}, {"id": "KeenEye", "n": "Keen Eye", "d": "Better item rarity from drops.", "g": "🧐"}, {"id": "BeastLore", "n": "Beast Lore", "d": "Your pets hit harder.", "g": "📓"}], "paths": {"Sharpshooter": {"name": "Sharpshooter", "d": "Deadly aim. Huge crit chance and crit damage; single targets and bosses melt.", "closed": ["HuntersMark"], "newSkills": [{"id": "AimedShot", "n": "Aimed Shot", "r": "Common", "d": "A slow, careful shot for heavy damage. Combo: adds a layer of Tracked.", "g": "🔍"}, {"id": "Barrage", "n": "Barrage", "r": "Rare", "d": "A storm of arrows on every enemy that pins them (slower attacks).", "g": "🎆"}, {"id": "CalledShot", "n": "Called Shot", "r": "Rare", "d": "Calls the shot: for a few seconds every hit is a crit.", "g": "🗣"}, {"id": "TrickShot", "n": "Trick Shot", "r": "Rare", "d": "An arrow that ricochets: a hard hit on one enemy and a glancing hit on all the others.", "g": "🎳"}, {"id": "Kneecap", "n": "Kneecap", "r": "Rare", "d": "A low shot: the target bleeds and attacks much slower.", "g": "🦵"}, {"id": "DeadEye", "n": "Dead Eye", "r": "Epic", "d": "Locks on: crit chance and attack soar, and the target is Tracked twice (combo layers).", "g": "👁"}, {"id": "Headshot", "n": "Headshot", "r": "Epic", "d": "One devastating shot on a single enemy that stuns it.", "g": "🔭"}, {"id": "SnipersNest", "n": "Sniper's Nest", "r": "Epic", "d": "Settles in: more attack and much harder crits for a while.", "g": "🗼"}, {"id": "Quickdraw", "n": "Quickdraw", "r": "Epic", "d": "Three shots in a heartbeat. Combo finisher: +20% damage per layer of Tracked, then the layers are used up.", "g": "🤠"}], "closedP": ["BeastLore"], "newP": [{"id": "EagleEye", "n": "Eagle Eye", "d": "Crits hit harder.", "g": "🔎"}, {"id": "OpeningShot", "n": "Opening Shot", "d": "Your first hit on each enemy deals much more.", "g": "🥇"}, {"id": "LongRange", "n": "Long Range", "d": "More damage to enemies in the back row.", "g": "📏"}, {"id": "QuickHands", "n": "Quick Hands", "d": "Skills recharge faster.", "g": "🤚"}], "mods": [{"s": "Attack", "m": "Mul", "v": 0.25}, {"s": "CritChance", "m": "Add", "v": 0.1}, {"s": "CritMultiplier", "m": "Add", "v": 0.3}, {"s": "DamageDealt", "m": "Mul", "v": -0.03}, {"s": "MaxHealth", "m": "Mul", "v": 0}]}, "Beastmaster": {"name": "Beastmaster", "d": "Fights beside the wild. The equipped pet's bonuses are far stronger and its skill hits harder and sooner.", "closed": ["PowerShot", "Volley", "PiercingArrow", "RapidFire", "ExplosiveArrow"], "newSkills": [{"id": "SicEm", "n": "Sic 'Em", "r": "Common", "d": "Both your pets strike the target at once. Combo: adds a layer of Savaged.", "g": "🦮"}, {"id": "Stampede", "n": "Stampede", "r": "Rare", "d": "The beasts stampede through every enemy and knock them down.", "g": "🐗"}, {"id": "NaturesBond", "n": "Nature's Bond", "r": "Rare", "d": "The wild mends every ally.", "g": "🌳"}, {"id": "AlphaCall", "n": "Alpha Call", "r": "Rare", "d": "Your pets strike much more often for a while.", "g": "📯"}, {"id": "FeralBond", "n": "Feral Bond", "r": "Rare", "d": "For a while, a share of your pets' damage heals you.", "g": "🤎"}, {"id": "Rend", "n": "Rend", "r": "Rare", "d": "Your pets maul the target and leave a deep bleed. Combo: adds a layer of Savaged.", "g": "🦷"}, {"id": "PackHowl", "n": "Pack Howl", "r": "Epic", "d": "A howl that emboldens the whole party.", "g": "🐺"}, {"id": "GuardianBeast", "n": "Guardian Beast", "r": "Epic", "d": "Your main pet stands over the most wounded ally and shields them.", "g": "🐻"}, {"id": "PackTakedown", "n": "Pack Takedown", "r": "Epic", "d": "All your beasts pounce on one enemy. Combo finisher: +30% damage per layer of Savaged, then the layers are used up.", "g": "🐅"}, {"id": "CallOfTheWild", "n": "Call of the Wild", "r": "Epic", "d": "The wild answers: your pets strike far more often and hit harder for a while.", "g": "🌕"}], "closedP": ["Fletching"], "newP": [{"id": "PackLeader", "n": "Pack Leader", "d": "Your pets hit much harder.", "g": "🐩"}, {"id": "Bloodhound", "n": "Bloodhound", "d": "Pet hits may leave a bleed.", "g": "🐶"}, {"id": "SharedSpirit", "n": "Shared Spirit", "d": "A share of your pets' damage heals you.", "g": "♻"}, {"id": "WildInstinct", "n": "Wild Instinct", "d": "Your pets strike more often.", "g": "🌙"}], "mods": [{"s": "MaxHealth", "m": "Mul", "v": -0.15}, {"s": "Defense", "m": "Mul", "v": 0.2}, {"s": "Attack", "m": "Mul", "v": 0.15}, {"s": "PetDamage", "m": "Mul", "v": 1.7}, {"s": "DamageDealt", "m": "Mul", "v": -0.35}]}}}, "Rogue": {"name": "Rogue", "role": "Damage", "blurb": "A fast striker with crits, poison and dodging. Paths: Assassin (burst damage) or Duelist (evasion and ripostes).", "base": {"hp": 12500, "atk": 1300, "def": 400}, "skills": [{"id": "Backstab", "n": "Backstab", "r": "Common", "d": "Stabs from behind and coats the wound in poison. Combo: adds a layer of Opened.", "g": "🗡"}, {"id": "FanOfKnives", "n": "Fan of Knives", "r": "Common", "d": "Hurls knives at every enemy; each leaves a stack of poison.", "g": "🔪"}, {"id": "PoisonBlade", "n": "Poison Blade", "r": "Rare", "d": "A coated blade: damage and poison. Combo: adds a layer of Opened.", "g": "🐍"}, {"id": "Smokescreen", "n": "Smokescreen", "r": "Rare", "d": "Vanishes in smoke: takes far less damage, and the choking smoke slows every enemy's attacks.", "g": "🌫"}, {"id": "Shadowstep", "n": "Shadowstep", "r": "Rare", "d": "Slips into the shadows: attacks come faster, and the target is Opened (a combo layer).", "g": "👣"}, {"id": "Flurry", "n": "Flurry", "r": "Rare", "d": "A blur of cuts across every enemy.", "g": "🌪"}, {"id": "Eviscerate", "n": "Eviscerate", "r": "Epic", "d": "A brutal finishing strike. Combo finisher: +30% damage per layer of Opened on the target, then the layers are used up.", "g": "✂"}, {"id": "Vanish", "n": "Vanish", "r": "Epic", "d": "Fades from sight behind a veil of shadow.", "g": "🎩"}], "passives": [{"id": "Nimble", "n": "Nimble", "d": "Attack faster.", "g": "🐇"}, {"id": "Pickpocket", "n": "Pickpocket", "d": "Enemies drop more gold.", "g": "👛"}, {"id": "Lethality", "n": "Lethality", "d": "Crits hit harder.", "g": "🦂"}, {"id": "Fleetfoot", "n": "Fleetfoot", "d": "Take less damage.", "g": "👟"}, {"id": "Streetwise", "n": "Streetwise", "d": "Earn more experience.", "g": "🗺"}, {"id": "Fence", "n": "Fence", "d": "Better item rarity from drops.", "g": "💼"}], "paths": {"Duelist": {"name": "Duelist", "d": "A blade-master who cannot be hit. More health and defense, less damage taken, faster attacks, and ripostes that heal.", "closed": ["Shadowstep", "Vanish"], "newSkills": [{"id": "Lunge", "n": "Lunge", "r": "Common", "d": "A fast lunge. Combo: adds a layer of Opened.", "g": "🏇"}, {"id": "Riposte", "n": "Riposte", "r": "Rare", "d": "Turns an attack aside and strikes back, mending the duelist.", "g": "🤺"}, {"id": "Feint", "n": "Feint", "r": "Rare", "d": "A false attack: slips aside and cuts.", "g": "🎭"}, {"id": "EnGarde", "n": "En Garde", "r": "Rare", "d": "Takes a duelist's stance: tougher and quicker.", "g": "🤸"}, {"id": "Fleche", "n": "Fleche", "r": "Rare", "d": "A running thrust that leaves the duelist quicker for a moment.", "g": "🦘"}, {"id": "Disarm", "n": "Disarm", "r": "Rare", "d": "Knocks the weapon aside: the enemy hits weaker and takes more damage.", "g": "✋"}, {"id": "Parry", "n": "Parry", "r": "Epic", "d": "A perfect guard: tougher and much harder to hurt, and it draws the enemies' attacks for a moment.", "g": "🛡"}, {"id": "BladeDance", "n": "Blade Dance", "r": "Epic", "d": "Whirls through every enemy in a dance of steel, hard to hit while it lasts.", "g": "💃"}, {"id": "CoupDeGrace", "n": "Coup de Grace", "r": "Epic", "d": "The final touch. Combo finisher: +25% per layer of Opened.", "g": "🌹"}], "closedP": ["Lethality"], "newP": [{"id": "Footwork", "n": "Footwork", "d": "Take less damage.", "g": "🩰"}, {"id": "Finesse", "n": "Finesse", "d": "Higher crit chance.", "g": "🎻"}, {"id": "Tempo", "n": "Tempo", "d": "Attack faster.", "g": "⏱"}, {"id": "Poise", "n": "Poise", "d": "More defense.", "g": "🦩"}], "mods": [{"s": "MaxHealth", "m": "Mul", "v": 0.12}, {"s": "Defense", "m": "Mul", "v": 0.25}, {"s": "DamageTaken", "m": "Mul", "v": -0.14}, {"s": "Attack", "m": "Mul", "v": 0.32}, {"s": "AttackSpeed", "m": "Mul", "v": 0.08}, {"s": "DamageDealt", "m": "Mul", "v": 0}]}, "Assassin": {"name": "Assassin", "d": "Kills from the shadows. Huge crits and big single-target hits.", "closed": ["Smokescreen", "Flurry"], "newSkills": [{"id": "Ambush", "n": "Ambush", "r": "Common", "d": "Strikes from hiding for heavy damage. Combo: adds a layer of Opened.", "g": "🕳"}, {"id": "ShadowStrike", "n": "Shadow Strike", "r": "Rare", "d": "Strikes every enemy from the shadows and leaves them Exposed (they take more damage).", "g": "🌘"}, {"id": "Garrote", "n": "Garrote", "r": "Rare", "d": "A wire round the throat: a deep, lasting bleed.", "g": "🧵"}, {"id": "Envenom", "n": "Envenom", "r": "Rare", "d": "A dose of strong poison.", "g": "🦟"}, {"id": "KidneyShot", "n": "Kidney Shot", "r": "Rare", "d": "A low blow that stuns an enemy.", "g": "👊"}, {"id": "DeathMark", "n": "Death Mark", "r": "Epic", "d": "Marks an enemy for death: crits hit far harder.", "g": "🃏"}, {"id": "Execute", "n": "Execute", "r": "Epic", "d": "A killing blow on one enemy; 80% harder on a foe below 35% health.", "g": "⚰"}, {"id": "ColdBlood", "n": "Cold Blood", "r": "Epic", "d": "Ice in the veins: for a few seconds almost every hit is a crit.", "g": "🦈"}, {"id": "Assassinate", "n": "Assassinate", "r": "Epic", "d": "A killing stroke, far harder on a weakened foe. Combo finisher: +20% per layer of Opened.", "g": "🕴"}], "closedP": ["Nimble"], "newP": [{"id": "Ruthless", "n": "Ruthless", "d": "Crits hit harder.", "g": "😼"}, {"id": "FirstBlood", "n": "First Blood", "d": "Your first hit on each enemy deals much more.", "g": "🎬"}, {"id": "Toxicology", "n": "Toxicology", "d": "More damage dealt.", "g": "🧫"}, {"id": "ShadowArts", "n": "Shadow Arts", "d": "Higher crit chance.", "g": "🌚"}], "mods": [{"s": "Attack", "m": "Mul", "v": 0.28}, {"s": "DamageDealt", "m": "Mul", "v": 0.3}, {"s": "CritChance", "m": "Add", "v": 0.05}, {"s": "CritMultiplier", "m": "Add", "v": 0.3}, {"s": "MaxHealth", "m": "Mul", "v": 0}]}}}, "Summoner": {"name": "Summoner", "role": "Damage", "blurb": "Pays health to raise imps, skeletons and wraiths that fight and can die, casts dark spells and drains life to recover. Paths: Necromancer (ghouls, plague, lifesteal) or Spirit Caller (healing spirits).", "base": {"hp": 12000, "atk": 1500, "def": 400}, "skills": [{"id": "SummonImp", "n": "Summon Imp", "r": "Common", "d": "Spend a little health to summon an imp that hurls fire (up to 3 at once); the summoning flash burns the target.", "g": "👿"}, {"id": "WraithSwarm", "n": "Wraith Swarm", "r": "Common", "d": "Spend health to call two fast, fragile wraiths (up to 4 at once); their wail curses every enemy.", "g": "👻"}, {"id": "RaiseSkeleton", "n": "Raise Skeleton", "r": "Common", "d": "Spend health to raise a sturdy skeleton that taunts enemies and soaks up their hits.", "g": "💀"}, {"id": "SoulLeech", "n": "Soul Leech", "r": "Rare", "d": "Drains an enemy's life to mend the summoner. Combo finisher: +20% damage per layer of Soul Rot on the target, then the layers are used up.", "g": "🧛"}, {"id": "Haunt", "n": "Haunt", "r": "Rare", "d": "A haunting that makes an enemy take more damage and hit weaker. Combo: adds a layer of Soul Rot.", "g": "🏚"}, {"id": "BoneArmor", "n": "Bone Armor", "r": "Rare", "d": "Armor of bone shields the summoner.", "g": "🦴"}, {"id": "Devour", "n": "Devour", "r": "Epic", "d": "Consume your weakest minion to restore health: a share of your max HP plus part of its remaining life.", "g": "👄"}, {"id": "CallTitan", "n": "Call Titan", "r": "Epic", "d": "Spend a large share of your health to raise a towering bone titan that taunts and smashes.", "g": "🗿"}], "passives": [{"id": "SpiritBond", "n": "Spirit Bond", "d": "Your minions are stronger.", "g": "👐"}, {"id": "Tribute", "n": "Tribute", "d": "Enemies drop more gold.", "g": "🏦"}, {"id": "Dominion", "n": "Dominion", "d": "More damage dealt.", "g": "🖐"}, {"id": "Vampirism", "n": "Vampirism", "d": "Heal for a share of the damage you deal.", "g": "🍷"}, {"id": "Occultist", "n": "Occultist", "d": "Earn more experience.", "g": "🔯"}, {"id": "Medium", "n": "Medium", "d": "Better item rarity from drops.", "g": "🎴"}], "paths": {"Necromancer": {"name": "Necromancer", "d": "Commands the dead. Stronger minions, ghouls that feed you life, plague and death magic; drains life from its victims.", "closed": ["WraithSwarm", "Haunt"], "newSkills": [{"id": "BoneSpear", "n": "Bone Spear", "r": "Common", "d": "A spear of bone that rots the wound. Combo: adds a layer of Soul Rot.", "g": "🥢"}, {"id": "Plague", "n": "Plague", "r": "Rare", "d": "A plague poisons every enemy.", "g": "🦠"}, {"id": "CorpseExplosion", "n": "Corpse Explosion", "r": "Rare", "d": "Bursts the dead among the enemies.", "g": "🎃"}, {"id": "BoneWall", "n": "Bone Wall", "r": "Rare", "d": "Raises a wall of bone: a shield and more defense.", "g": "🏗"}, {"id": "DeathGrip", "n": "Death Grip", "r": "Rare", "d": "Cold hands drag at an enemy: damage and much slower attacks.", "g": "🤲"}, {"id": "RaiseDead", "n": "Raise Dead", "r": "Epic", "d": "Spend health to raise three ghouls that maul enemies and feed life back to you.", "g": "🧟"}, {"id": "DeathCoil", "n": "Death Coil", "r": "Epic", "d": "Spend some health to unleash a coil of death that hits hard and heals the necromancer more than it cost.", "g": "➿"}, {"id": "UnholyFrenzy", "n": "Unholy Frenzy", "r": "Epic", "d": "Dark power floods in: more attack, and hits drain life.", "g": "😈"}, {"id": "ArmyOfTheDead", "n": "Army of the Dead", "r": "Epic", "d": "Spend health to raise two skeletons at once (up to 3).", "g": "⚱"}], "closedP": [], "newP": [{"id": "GravePact", "n": "Grave Pact", "d": "Heal for a share of the damage you deal.", "g": "🥀"}, {"id": "DarkRitual", "n": "Dark Ritual", "d": "More attack.", "g": "🌒"}, {"id": "Ossify", "n": "Ossify", "d": "More defense.", "g": "🦕"}, {"id": "NecroticTouch", "n": "Necrotic Touch", "d": "More damage dealt.", "g": "☣"}], "mods": [{"s": "Attack", "m": "Mul", "v": 0.2}, {"s": "DamageDealt", "m": "Mul", "v": -0.6}, {"s": "MaxHealth", "m": "Mul", "v": -0.3}, {"s": "MinionPower", "m": "Add", "v": 0.15}, {"s": "Lifesteal", "m": "Add", "v": 0.05}, {"s": "Haste", "m": "Add", "v": 0.05}]}, "SpiritCaller": {"name": "Spirit Caller", "d": "Calls guardian spirits. Much stronger healing, more health, a spirit that mends allies, and party-wide shields.", "closed": ["RaiseSkeleton", "Devour", "CallTitan"], "newSkills": [{"id": "SpiritBolt", "n": "Spirit Bolt", "r": "Common", "d": "A bolt of spirit light; the spirits mend the most wounded ally a little.", "g": "🔅"}, {"id": "AncestralCall", "n": "Ancestral Call", "r": "Rare", "d": "Ancestors mend every ally and embolden them (more attack and speed).", "g": "🔔"}, {"id": "AncestralWard", "n": "Ancestral Ward", "r": "Rare", "d": "The ancestors shield every ally.", "g": "⛺"}, {"id": "TotemOfVigor", "n": "Totem of Vigor", "r": "Rare", "d": "Plants a totem: every ally fights harder and faster.", "g": "🎎"}, {"id": "Hex", "n": "Hex", "r": "Rare", "d": "A hex: the enemy hits weaker and takes more damage. Combo: adds a layer of Soul Rot.", "g": "🕷"}, {"id": "GuardianSpirit", "n": "Guardian Spirit", "r": "Epic", "d": "Calls a guardian spirit that keeps healing your allies, and shields and mends the whole party.", "g": "🧚"}, {"id": "SpiritStorm", "n": "Spirit Storm", "r": "Epic", "d": "A storm of spirits hits every enemy and mends the party.", "g": "⛈"}, {"id": "SpiritLink", "n": "Spirit Link", "r": "Epic", "d": "Links every ally's spirit: a big heal for the whole party.", "g": "🖇"}, {"id": "SpiritWalk", "n": "Spirit Walk", "r": "Epic", "d": "Walks half in the spirit world: hard to hit, and the party moves quicker.", "g": "🚶"}], "closedP": ["Vampirism"], "newP": [{"id": "AncestralWisdom", "n": "Ancestral Wisdom", "d": "Stronger healing.", "g": "🧓"}, {"id": "SpiritHaste", "n": "Spirit Haste", "d": "Skills recharge faster.", "g": "🛸"}, {"id": "Ethereal", "n": "Ethereal", "d": "Take less damage.", "g": "🌁"}, {"id": "GuidingSpirits", "n": "Guiding Spirits", "d": "More attack.", "g": "🪁"}], "mods": [{"s": "HealingDealt", "m": "Mul", "v": 0.8}, {"s": "MaxHealth", "m": "Mul", "v": -0.09}, {"s": "Defense", "m": "Mul", "v": 0.12}, {"s": "Attack", "m": "Mul", "v": 0.1}, {"s": "DamageDealt", "m": "Mul", "v": -0.5}, {"s": "Haste", "m": "Add", "v": 0.08}]}}}};
+// Tree designs. Class part: 3 starters, 3 follow-ups, 3 choices, 2 side talents (+ the shared Team choice).
+// Path part: 2 roots, 3 talents, 2 choices, a capstone. t = [glyph, name, per rank, unit, max ranks]; c = [label, A, B]
+const TREES = {
+  Warrior: {
+    color: "#e0644c",
+    cls: [
+      ["💓", "Toughness", 3, "% health", 10], ["🛡", "Plating", 3, "% defense", 10], ["💪", "Might", 2, "% attack", 10],
+      ["🪨", "Grit", -1, "% damage taken", 10], ["🧱", "Bulwark", 3, "% shield strength", 10], ["⚔", "Momentum", 2, "% attack speed", 10],
+      ["Stance", ["🗿", "Iron Will", "+10% health"], ["🌬", "Second Wind", "Once a fight, heal 20% when you drop under 30%"]],
+      ["Threat", ["😤", "Menace", "Your taunts last 2 s longer"], ["📣", "Warcry", "When you taunt, the party gets +5% defense for 6 s"]],
+      ["Edge", ["🪓", "Sunder", "Sundered layers last longer and stack once more"], ["🔨", "Heavy Hands", "+20% crit damage"]],
+      ["🩹", "Recovery", 2, "% healing received", 5], ["🧺", "Plunder", 4, "% gold", 5],
+    ],
+    paths: {
+      Berserker: { color: "#ff5a5a", nodes: [
+        ["🩸", "Bloodlust", 0.5, "% lifesteal", 10], ["🔥", "Fury", 2, "% attack speed", 10],
+        ["🗡", "Deep Wounds", 5, "% bleed damage", 5], ["😡", "Red Mist", 1.5, "% attack while under half health", 10], ["💀", "Executioner", 4, "% damage to foes under 35%", 5],
+        ["Rage", ["🐂", "Unstoppable", "Blood Frenzy also makes you immune to stuns"], ["🛁", "Bloodbath", "Cleave and Rampage bleeds last twice as long"]],
+        ["Survival", ["🧟", "Undying", "Once a fight, at 1 health you fight on for 4 s, healing 30% of damage dealt"], ["🍷", "Thirst", "Lifesteal doubled while under 30% health"]],
+        ["Capstone", ["👹", "Avatar of Rage", "Every 10% health missing: +4% attack and +2% attack speed"], ["⚰", "Warlord", "Executioner Strike resets when it kills"]],
+      ] },
+      Guardian: { color: "#5aa9ff", nodes: [
+        ["🛡", "Stalwart", 3, "% defense", 10], ["🤲", "Oathkeeper", 3, "% healing received", 10],
+        ["🧱", "Shieldwall", 5, "% shield strength", 10], ["👁", "Warden", -1, "% damage taken by allies", 5], ["🌵", "Retaliation", 2, "% of damage taken reflected", 10],
+        ["Aggro", ["📯", "Provoker", "Provoke and Bulwark slow enemy attacks 10% more"], ["⚡", "Lightning Rod", "Enemies that hit you take 5% more damage from the party"]],
+        ["Wall", ["🗿", "Immovable", "Can't be stunned or knocked down"], ["🕯", "Last Rites", "When an ally would fall, shield them for 15% of your health (once per ally a fight)"]],
+        ["Capstone", ["💎", "Unbreakable", "Unbreakable Vow and Last Bastion last 50% longer; under 30% health take 30% less damage"], ["🏰", "Aegis", "10% of the damage your allies take is moved to you"]],
+      ] },
+    },
+  },
+  Cleric: {
+    color: "#f2d16b",
+    cls: [
+      ["✨", "Grace", 3, "% healing done", 10], ["💓", "Devout", 3, "% health", 10], ["⏳", "Prayerful", 1.5, "% faster skills", 10],
+      ["🌊", "Overflow", 2, "% of overhealing becomes a shield", 10], ["🛡", "Warded", 3, "% defense", 10], ["🌞", "Smiting", 2, "% attack", 10],
+      ["Light", ["💡", "Bright Light", "+12% healing on allies under 30% health"], ["🕊", "Gentle Touch", "Heals over time last 30% longer"]],
+      ["Body", ["🧥", "Blessed Hide", "+12% health"], ["🍃", "Sanctified", "-8% damage taken"]],
+      ["Focus", ["⚔", "Zealous", "+10% damage"], ["🧘", "Meditation", "Skills recharge 10% faster"]],
+      ["🩹", "Lifeline", 4, "% healing on the most wounded ally", 5], ["🧺", "Tithe", 4, "% gold", 5],
+    ],
+    paths: {
+      Priest: { color: "#fff1a8", nodes: [
+        ["💗", "Devotion", 4, "% healing done", 10], ["🌙", "Serenity", 1.5, "% faster skills", 10],
+        ["🔰", "Atonement", 4, "% shield strength", 10], ["🔆", "Beacon", 3, "% healing received by the party", 5], ["🧼", "Purity", 5, "% heal when you cleanse", 5],
+        ["Grace", ["😇", "Watcher", "Guardian Angel recharges 20% faster"], ["🌟", "Miracle", "Once a fight, a heal that would overheal by half heals the whole party instead"]],
+        ["Sacrifice", ["👼", "Redemption", "When you fall, heal the party 20% and get up at 30% (once a fight)"], ["🕯", "Martyr", "Healing others also heals you for 20% of it"]],
+        ["Capstone", ["🎶", "Hymnist", "Divine Hymn and Prayer of Healing heal 30% more and leave a 10% shield"], ["⛪", "Eternal Sanctuary", "Sanctuary's shield lingers 4 s longer"]],
+      ] },
+      Templar: { color: "#ffb347", nodes: [
+        ["⚔", "Zeal", 2, "% attack", 10], ["🎯", "Conviction", 1, "% crit chance", 10],
+        ["🔨", "Judged", 5, "% damage per Judged layer", 5], ["☀", "Holy Vengeance", 1, "% of your damage heals the most hurt ally", 10], ["⚡", "Crusader", 2, "% attack speed", 10],
+        ["Faith", ["🔥", "Righteous", "Righteous Fury lasts 50% longer"], ["👁", "Inquisitor", "Hammer of Justice stuns 1 s longer"]],
+        ["Shield", ["🛡", "Shield of Faith", "-10% damage taken"], ["🕊", "Light's Mercy", "Heals from your damage are 25% stronger"]],
+        ["Capstone", ["😠", "Avenging Wrath", "Divine Storm and Holy Wrath crits hit twice as hard"], ["⚜", "Paladin's Oath", "Enemies attack you more and you take 20% less damage: a second tank"]],
+      ] },
+    },
+  },
+  Mage: {
+    color: "#9b7bff",
+    cls: [
+      ["🔮", "Arcane Power", 2, "% magic damage", 10], ["🧥", "Robes", 3, "% health", 10], ["⏳", "Focus", 1.5, "% faster skills", 10],
+      ["💥", "Spellcrit", 1, "% crit chance", 10], ["🔷", "Barrier", 3, "% shield strength", 10], ["🌀", "Charged", 3, "% damage per Arcane Charge", 10],
+      ["Power", ["🔥", "Glass Cannon", "+15% damage, -10% health"], ["🎯", "Precise Casting", "+25% crit damage"]],
+      ["Guard", ["🛡", "Mana Ward", "Mana Shield absorbs 30% more"], ["✨", "Blink", "Once a fight, dodge a killing blow"]],
+      ["Tempo", ["⚡", "Surging", "Arcane Surge lasts 2 s longer"], ["🌟", "Clearcasting", "10% chance a skill comes straight back"]],
+      ["🌈", "Elementalist", 3, "% area damage", 5], ["💎", "Gemcutter", 4, "% gold", 5],
+    ],
+    paths: {
+      Pyromancer: { color: "#ff7b3a", nodes: [
+        ["🔥", "Kindling", 5, "% burn damage", 10], ["🎇", "Ignition", 1, "% crit chance", 10],
+        ["🌋", "Wildfire", 4, "% chance a burn spreads", 5], ["♨", "Hot Streak", 2, "% damage to burning enemies", 10], ["🌡", "Heatwave", 3, "% damage to the back row", 5],
+        ["Blast", ["💣", "Chain Bomb", "Living Bomb bursts on every enemy when it ends"], ["☄", "Slow Burn", "Pyroblast's burn lasts twice as long"]],
+        ["Heat", ["🧯", "Fire Ward", "-8% damage taken while Combustion is up"], ["🔆", "Rebirth", "Once a fight, rise from the ashes at 30% health"]],
+        ["Capstone", ["👑", "Inferno Lord", "Burns can crit"], ["🌪", "Firestorm Caller", "Firestorm and Inferno hit 40% harder"]],
+      ] },
+      FrostWeaver: { color: "#7fdcff", nodes: [
+        ["❄", "Permafrost", 3, "% defense", 10], ["🧊", "Frostbite", 2, "% damage to chilled enemies", 10],
+        ["🏔", "Glacial", 5, "% longer chills", 10], ["⛄", "Winter Shield", 4, "% party shield strength", 10], ["💠", "Shatter Point", 5, "% Shatter damage per layer", 5],
+        ["Cold", ["🥶", "Deep Cold", "Deep Freeze lasts 1 s longer"], ["🧊", "Ice Prison", "Frozen enemies take 15% more damage"]],
+        ["Armor", ["💙", "Cold Heart", "-10% damage taken"], ["🛡", "Frost Armor+", "Frost Armor shields 25% more"]],
+        ["Capstone", ["🌨", "Absolute Zero", "Every 4th Frostbolt freezes its target"], ["❄", "Eternal Winter", "Cold Snap and Glacier recharge 30% faster"]],
+      ] },
+    },
+  },
+  Ranger: {
+    color: "#6ebe64",
+    cls: [
+      ["📐", "Precision", 1, "% crit chance", 10], ["💓", "Vitality", 3, "% health", 10], ["🐆", "Swiftness", 2, "% attack speed", 10],
+      ["🐯", "Ferocity", 5, "% crit damage", 10], ["🐢", "Hardy", 3, "% defense", 10], ["⏳", "Focus", 1.5, "% faster skills", 10],
+      ["Aim", ["🎯", "Called Shots", "+8% crit chance"], ["💥", "Deadly Aim", "+30% crit damage"]],
+      ["Hide", ["🧥", "Thick Hide", "+12% health"], ["🍃", "Evasive", "-8% damage taken"]],
+      ["Tempo", ["🏹", "Rapid Reload", "Skills recharge 10% faster"], ["🌬", "Second Wind", "Once a fight, heal 15% when you drop under 30%"]],
+      ["🌲", "Camouflage", -1.5, "% damage taken", 5], ["🧺", "Scavenger", 4, "% gold", 5],
+    ],
+    paths: {
+      Beastmaster: { color: "#e08a4c", nodes: [
+        ["🐩", "Pack Leader", 4, "% pet damage", 10], ["🌙", "Wild Instinct", 3, "% pet strike speed", 10],
+        ["🐶", "Bloodhound", 4, "% chance pet hits bleed", 5], ["♻", "Feral Spirit", 1, "% of pet damage heals you", 10], ["📯", "Alpha", 3, "% pet crit chance", 5],
+        ["Pack", ["🐺", "Twin Fangs", "Your second pet hits 25% harder"], ["🐅", "Lone Wolf", "No second pet, but your main pet hits 60% harder"]],
+        ["Bond", ["🐻", "Guardian Bond", "Under 40% health your pets shield you for 10% of your health (once a fight)"], ["🩸", "Blood Frenzy", "Each kill: pets strike 20% faster for 6 s"]],
+        ["Capstone", ["🦁", "Apex Predator", "Pets deal +40% damage and their crits hit twice as hard"], ["🌳", "Spirit of the Wild", "2% of your pets' damage heals the whole party"]],
+      ] },
+      Sharpshooter: { color: "#6cb6ff", nodes: [
+        ["🔭", "Steady Hands", 2, "% attack", 10], ["📏", "Long Shot", 3, "% damage to the back row", 10],
+        ["🎳", "Ricochet", 4, "% chance a shot hits a second enemy", 5], ["🥇", "Opening Shot", 8, "% damage on your first hit per enemy", 10], ["🤚", "Quick Hands", 2, "% faster skills", 5],
+        ["Shot", ["💯", "One Shot", "Your first skill each fight deals +50%"], ["🌧", "Volley Master", "Skills that hit every enemy deal +20%"]],
+        ["Stance", ["🗼", "Patience", "+4% damage per second you are not hit (up to 20%)"], ["🦘", "Kite", "-10% damage taken from the front row"]],
+        ["Capstone", ["👁", "Deadeye", "Every 5th hit is a crit that ignores defense"], ["☔", "Hail of Arrows", "Basic attacks hit 2 more enemies for 30%"]],
+      ] },
+    },
+  },
+  Rogue: {
+    color: "#b07cd6",
+    cls: [
+      ["🗡", "Lethality", 5, "% crit damage", 10], ["💨", "Nimble", -1, "% damage taken", 10], ["🐆", "Agility", 2, "% attack speed", 10],
+      ["🎯", "Keen Edge", 1, "% crit chance", 10], ["💓", "Toughened", 3, "% health", 10], ["🧪", "Toxins", 5, "% poison and bleed damage", 10],
+      ["Strike", ["🦊", "Opportunist", "+15% damage to stunned enemies"], ["🌑", "Ambusher", "Your first hit each fight deals +40%"]],
+      ["Escape", ["🌫", "Evasion", "8% chance to dodge a hit"], ["🃏", "Cheat Death", "Once a fight, survive a killing blow at 1 health"]],
+      ["Craft", ["☠", "Deadly Brew", "Poisons deal +20%"], ["🤚", "Quick Hands", "Skills recharge 10% faster"]],
+      ["🌒", "Shadows", 2, "% damage to the back row", 5], ["🧺", "Pickpocket", 4, "% gold", 5],
+    ],
+    paths: {
+      Duelist: { color: "#ff6fa1", nodes: [
+        ["🦶", "Footwork", -1, "% damage taken", 10], ["⏱", "Tempo", 2, "% attack speed", 10],
+        ["🔁", "Counterflow", 5, "% stronger Riposte heal", 5], ["🔓", "Opened Up", 4, "% damage per Opened layer", 10], ["🎯", "Finesse", 1, "% crit chance", 10],
+        ["Show", ["🎭", "Showman", "Parry draws enemies 2 s longer"], ["🗡", "Counter", "After you dodge or parry, your next hit deals +30%"]],
+        ["Guard", ["🤺", "En Garde+", "En Garde also gives 10% lifesteal"], ["🧱", "Unflinching", "Can't be stunned"]],
+        ["Capstone", ["⚔", "Blade Master", "Blade Dance hits twice"], ["🥇", "Duel to the Death", "+25% damage and -15% damage taken against the enemy you hit last"]],
+      ] },
+      Assassin: { color: "#8c6cff", nodes: [
+        ["💀", "Ruthless", 5, "% crit damage", 10], ["🩸", "First Blood", 8, "% damage on your first hit per enemy", 10],
+        ["🧪", "Toxicology", 5, "% poison damage", 10], ["☠", "Marked", 2, "% crit damage on Death Marked foes", 10], ["🌑", "Shadow Arts", 1, "% crit chance", 10],
+        ["Kill", ["🪓", "Finisher", "Execute and Assassinate +20% on foes under 35%"], ["🧵", "Garrote+", "Bleeds last 30% longer"]],
+        ["Fade", ["💨", "Vanishing Act", "After a kill, 2 s where enemies can't target you"], ["🧊", "Ice Veins", "Cold Blood lasts 1 s longer"]],
+        ["Capstone", ["🌘", "Shadow Dance", "Kills reset Ambush"], ["🐍", "Master Poisoner", "Every hit poisons"]],
+      ] },
+    },
+  },
+  Summoner: {
+    color: "#4fd1a5",
+    cls: [
+      ["👑", "Dominion", 3, "% minion power", 10], ["💓", "Vitality", 3, "% health", 10], ["🔮", "Occult", 2, "% attack", 10],
+      ["🐾", "Horde", 3, "% minion health", 10], ["🦴", "Bone Armor+", 3, "% defense", 10], ["🩸", "Soul Leech+", 0.5, "% lifesteal", 10],
+      ["Minions", ["🐘", "Big Pets", "Minions +15% power, one fewer at a time"], ["🐜", "Swarm", "One more minion at a time, -10% power"]],
+      ["Ward", ["🛡", "Soul Shield", "-8% damage taken"], ["⚱", "Phylactery", "Once a fight, survive a killing blow at 1 health"]],
+      ["Rite", ["⏳", "Channeler", "Skills recharge 10% faster"], ["🧿", "Hexer", "+10% damage"]],
+      ["🕯", "Medium", 2, "% healing done", 5], ["🧺", "Tribute", 4, "% gold", 5],
+    ],
+    paths: {
+      Necromancer: { color: "#7bd36b", nodes: [
+        ["🌑", "Dark Ritual", 2, "% attack", 10], ["🩸", "Grave Pact", 0.5, "% lifesteal", 10],
+        ["🦠", "Pestilence", 5, "% poison damage", 10], ["🧟", "Undead Horde", 4, "% minion power", 10], ["🦴", "Ossify", 3, "% defense", 10],
+        ["Death", ["💥", "Corpse Lord", "Corpse Explosion hits 30% harder"], ["🌀", "Dark Coil", "Death Coil heals 30% more"]],
+        ["Price", ["🩸", "Blood Price", "Summoning costs half as much health"], ["🧱", "Bone Fortress", "Bone Wall shields 30% more"]],
+        ["Capstone", ["⚰", "Army Eternal", "Army of the Dead raises 3 at once"], ["💀", "Lich Form", "Under 30% health: +30% attack and lifesteal"]],
+      ] },
+      SpiritCaller: { color: "#9ee7ff", nodes: [
+        ["🌿", "Ancestral Wisdom", 3, "% healing done", 10], ["🌙", "Spirit Haste", 1.5, "% faster skills", 10],
+        ["🗿", "Totemic", 3, "% stronger totems", 10], ["🕊", "Spirit Bond", 2, "% party attack while a totem stands", 5], ["👻", "Ethereal", -1, "% damage taken", 10],
+        ["Ancestors", ["🙏", "Ancestors' Grace", "Ancestral Call heals 25% more"], ["🧿", "Hex Master", "Hex lasts 50% longer"]],
+        ["Spirits", ["🚶", "Spirit Walker", "Spirit Walk lasts 2 s longer"], ["🛡", "Guardian Spirit+", "Guardian Spirit shields 30% more"]],
+        ["Capstone", ["🔗", "Soul Chain", "Spirit Link also spreads damage taken across the party"], ["🌩", "Storm Caller", "Spirit Storm strikes twice"]],
+      ] },
+    },
+  },
+};
+// The Team choice every class shares (no bonus for real players: owner 2026-11-30)
+const TEAM = ["Team",
+  ["🧩", "Fill the Gap", "+15% of what your party lacks most: health if no tank, healing if no healer, attack if under 2 damage heroes", true],
+  ["🎖", "Lead by Role", "+4% of your role's strength for the whole party: tank defense, healer healing received, damage attack"]];
+
+// Level 30 tutorial: designer ratings 1-5 (to be checked against sim role data before they ship)
+const AXES = ["Damage", "Survival", "Healing", "Support", "Control"];
+const RATINGS = {
+  Warrior: [2, 5, 1, 3, 3], Berserker: [4, 3, 1, 2, 2], Guardian: [2, 5, 1, 4, 4],
+  Cleric: [2, 3, 4, 4, 1], Priest: [1, 3, 5, 4, 1], Templar: [4, 3, 2, 3, 3],
+  Mage: [4, 2, 1, 2, 3], Pyromancer: [5, 2, 1, 1, 2], FrostWeaver: [3, 3, 1, 3, 5],
+  Ranger: [4, 2, 1, 2, 3], Sharpshooter: [5, 2, 1, 1, 3], Beastmaster: [4, 3, 2, 3, 3],
+  Rogue: [4, 2, 1, 1, 3], Duelist: [4, 4, 1, 1, 2], Assassin: [5, 2, 1, 2, 4],
+  Summoner: [4, 2, 1, 2, 2], Necromancer: [4, 3, 1, 1, 3], SpiritCaller: [2, 3, 4, 5, 2],
+};
+const STYLE = {
+  Berserker: "Front-line bruiser: hits hard, heals by hitting", Guardian: "The wall: holds every enemy, shields the party",
+  Priest: "Pure healer: big group heals and shields", Templar: "Battle cleric: holy damage that also mends",
+  Pyromancer: "Burns everything: the highest raw damage", FrostWeaver: "Control: freezes, chills and party shields",
+  Sharpshooter: "Big crits from range on one target", Beastmaster: "Your pets do the fighting, and get much stronger",
+  Duelist: "Tough skirmisher: parries, counters, outlasts", Assassin: "Burst killer: crits, poisons, executes",
+  Necromancer: "Undead army that drains life", SpiritCaller: "Spirit healer: totems, wards and party buffs",
+};
+
+const WISH = [
+  { n: "Meadow Wish", odds: { Common: 70, Rare: 26, Epic: 3.5, Legendary: 0.5 } },
+  { n: "Bright Wish", odds: { Common: 45, Rare: 40, Epic: 13, Legendary: 2 } },
+  { n: "Starlit Wish", odds: { Common: 20, Rare: 45, Epic: 30, Legendary: 5 } },
+];
+const RARC = { Common: "#b9c2d6", Rare: "#5aa9ff", Epic: "#c27bff", Legendary: "#ffb347" };
+const RANK = { Common: 0, Rare: 1, Epic: 2, Legendary: 3 };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let cls = "Ranger", path = "Beastmaster", tab = "tut", tutStep = 0, tutPick = null, chartMode = "radar", wishTier = 2;
+const pathIds = c => Object.keys(TREES[c].paths);
+const pc = p => (p ? TREES[cls].paths[p].color : TREES[cls].color);
+
+// ---------- pickers ----------
+function renderPickers() {
+  $("classes").innerHTML = `<span>Class</span>` + Object.keys(TREES).map(c =>
+    `<button class="btn" type="button" data-cls="${c}" aria-pressed="${c === cls}" style="--c:${TREES[c].color}">${c}</button>`).join("");
+  $("paths").innerHTML = `<span>Path</span><button class="btn" type="button" data-path="" aria-pressed="${!path}">No path</button>` + pathIds(cls).map(p =>
+    `<button class="btn" type="button" data-path="${p}" aria-pressed="${p === path}" style="--c:${TREES[cls].paths[p].color}">${DATA[cls].paths[p].name}</button>`).join("");
+  document.querySelectorAll("[data-cls]").forEach(b => b.onclick = () => { cls = b.dataset.cls; path = pathIds(cls)[0]; tutStep = 0; tutPick = null; buildNodes(); autoSpend(true); renderAll(); });
+  document.querySelectorAll("[data-path]").forEach(b => b.onclick = () => { setPath(b.dataset.path || null); renderAll(); });
+}
+function setPath(p) {
+  path = p;
+  NODES.forEach(n => { if (n.sec !== "class" && n.sec !== path) { delete ranks[n.id]; delete picks[n.id]; } });
+}
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; renderAll(); });
+
+// ---------- stat changes ----------
+const STAT = { Attack: "attack", MaxHealth: "health", Defense: "defense", AttackSpeed: "attack speed", CritChance: "crit chance",
+  CritMultiplier: "crit damage", DamageDealt: "damage dealt", DamageTaken: "damage taken", Lifesteal: "lifesteal", Haste: "skill speed",
+  HealingDealt: "healing done", PetDamage: "pet damage", MinionPower: "minion power" };
+function modText(m) {
+  if (!m.v) return null;
+  const pct = Math.round(m.v * 1000) / 10;
+  const good = m.s === "DamageTaken" ? pct < 0 : pct > 0;
+  return { t: `${pct > 0 ? "+" : ""}${pct}% ${STAT[m.s] || m.s}`, good };
+}
+
+// ---------- charts ----------
+function radar(base, now, color) {
+  const R = 92, cx = 150, cy = 128, n = AXES.length;
+  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * v / 5, cy + Math.sin(a) * R * v / 5]; };
+  const poly = vals => vals.map((v, i) => pt(i, v).join(",")).join(" ");
+  let s = `<svg viewBox="-50 -4 400 268" role="img" aria-label="${AXES.map((a, i) => `${a} ${now[i]} of 5`).join(", ")}">`;
+  for (let k = 1; k <= 5; k++) s += `<polygon points="${poly(Array(n).fill(k))}" fill="${k === 5 ? "#ffffff08" : "none"}" stroke="${k === 5 ? "#ffffff66" : "#ffffff1c"}" stroke-width="${k === 5 ? 2 : 1}"/>`;
+  for (let i = 0; i < n; i++) { const [x, y] = pt(i, 5); s += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#ffffff22"/>`; }
+  if (base) s += `<polygon points="${poly(base)}" fill="none" stroke="#9aa5c0" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s += `<polygon points="${poly(now)}" fill="${color}55" stroke="${color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  now.forEach((v, i) => { const [x, y] = pt(i, v); s += `<circle cx="${x}" cy="${y}" r="3.5" fill="${color}"/>`; });
+  AXES.forEach((a, i) => {
+    const [x, y] = pt(i, 6.15), anchor = Math.abs(x - cx) < 8 ? "middle" : x > cx ? "start" : "end";
+    s += `<text x="${x}" y="${y + 4}" text-anchor="${anchor}">${a} <tspan class="num">${now[i]}</tspan></text>`;
+  });
+  return s + `</svg>`;
+}
+function stars(base, now) {
+  return `<div class="stars">` + AXES.map((a, i) => {
+    const d = base ? now[i] - base[i] : 0;
+    return `<div><span>${a}</span><i>${"★".repeat(now[i])}<b>${"★".repeat(5 - now[i])}</b>${d ? `<em class="${d < 0 ? "dn" : ""}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}</em>` : ""}</i></div>`;
+  }).join("") + `</div>`;
+}
+function chart(base, now, color) { return chartMode === "radar" ? `<div class="chart">${radar(base, now, color)}</div>` : stars(base, now); }
+
+// ---------- tutorial ----------
+function renderTut() {
+  const d = DATA[cls], ids = pathIds(cls), base = RATINGS[cls];
+  const el = $("tut"); el.style.setProperty("--c", TREES[cls].color);
+  const steps = ["Level 30", "Compare", "What changes", "Talents"];
+  let html = `<div class="steps">${steps.map((s, i) => `<span class="dot ${i <= tutStep ? "on" : ""}"></span>`).join("")}<small>Step ${tutStep + 1} of 4 · ${steps[tutStep]}</small></div>`;
+  const toggle = `<div class="seg" role="group" aria-label="Chart style"><span>Show as</span><button class="btn" type="button" data-cm="radar" aria-pressed="${chartMode === "radar"}">Radar</button><button class="btn" type="button" data-cm="stars" aria-pressed="${chartMode === "stars"}">Stars</button></div>`;
+  if (tutStep === 0) {
+    html += `<div class="banner"><div class="lv">LEVEL 30!</div><h2>Your ${esc(d.name)} can choose a path</h2>
+      <p class="hint" style="max-width:60ch;margin:0 auto">A path makes your hero a specialist. It changes your stats, swaps some of your skills and passives for its own, and opens the second half of your talent tree.</p></div>
+      <div class="duo">${ids.map(p => `<div class="pcard" style="--pc:${TREES[cls].paths[p].color}"><h2>${esc(d.paths[p].name)}</h2><div class="style">${esc(STYLE[p])}</div></div>`).join("")}</div>
+      <div class="tnav"><span></span><button class="btn big go" type="button" data-next>Show me the paths</button></div>`;
+  } else if (tutStep === 1) {
+    html += `<div class="tnav"><h2>Which ${esc(d.name)} do you want to be?</h2>${toggle}</div>
+      ${chartMode === "radar" ? `<div class="legend"><span class="dash">${esc(d.name)} now</span><span style="--k:var(--gold)">With the path</span></div>` : `<p class="hint" style="text-align:center">Arrows show the change from your ${esc(d.name)} now.</p>`}
+      <div class="duo">${ids.map(p => {
+        const mods = d.paths[p].mods.map(modText).filter(Boolean);
+        return `<button class="pcard ${tutPick === p ? "sel" : ""}" type="button" data-pick="${p}" style="--pc:${TREES[cls].paths[p].color}">
+          <div><h2>${esc(d.paths[p].name)}</h2><div class="style">${esc(STYLE[p])}</div></div>
+          ${chart(base, RATINGS[p], TREES[cls].paths[p].color)}
+          <div class="lbl">Stat changes</div><div class="mods">${mods.map(m => `<span class="mod ${m.good ? "up" : "dn"}">${m.t}</span>`).join("")}</div>
+        </button>`; }).join("")}</div>
+      <p class="hint">Ratings are 1 to 5 against every other path in the game. Click a path to look closer.</p>
+      <div class="tnav"><button class="btn" type="button" data-back>Back</button><button class="btn big go" type="button" data-next ${tutPick ? "" : "disabled style=opacity:.4"}>${tutPick ? `See what ${esc(d.paths[tutPick].name)} changes` : "Pick a path first"}</button></div>`;
+  } else if (tutStep === 2) {
+    const p = tutPick, pd = d.paths[p], col = TREES[cls].paths[p].color;
+    const lost = pd.closed.map(id => d.skills.find(s => s.id === id)).filter(Boolean);
+    const lostP = pd.closedP.map(id => d.passives.find(s => s.id === id)).filter(Boolean);
+    html += `<div class="tnav" style="--pc:${col}"><h2 style="color:${col}">${esc(pd.name)}: what changes</h2></div>
+      <div class="changes" style="--pc:${col}">
+        <div><div class="lbl">You lose <b>${lost.length} skill${lost.length === 1 ? "" : "s"}</b> and <b>${lostP.length} passive${lostP.length === 1 ? "" : "s"}</b> (you keep them, they just don't work on this path)</div>
+          <div class="chips">${lost.concat(lostP).map(s => `<span class="chip lost"><span class="g">${s.g || "✖"}</span>${esc(s.n)}</span>`).join("") || `<span class="hint">Nothing</span>`}</div></div>
+        <div><div class="lbl">New skills: <b>${pd.newSkills.length}</b> (they come from the Wishing Tree, always at Legendary)</div>
+          <div class="chips">${pd.newSkills.map(s => `<span class="chip new" title="${esc(s.d)}"><span class="g">${s.g || "✦"}</span>${esc(s.n)}</span>`).join("")}</div></div>
+        <div><div class="lbl">New passives: <b>${pd.newP.length}</b></div>
+          <div class="chips">${pd.newP.map(s => `<span class="chip new" title="${esc(s.d)}"><span class="g">${s.g || "✦"}</span>${esc(s.n)}</span>`).join("")}</div></div>
+        <div><div class="lbl">Stats</div><div class="mods">${pd.mods.map(modText).filter(Boolean).map(m => `<span class="mod ${m.good ? "up" : "dn"}">${m.t}</span>`).join("")}</div></div>
+      </div>
+      <div class="tnav"><button class="btn" type="button" data-back>Back</button><button class="btn big go" type="button" data-next>Next: your talent tree</button></div>`;
+  } else {
+    const p = tutPick, col = TREES[cls].paths[p].color, nodes = TREES[cls].paths[p].nodes;
+    html += `<div class="banner" style="--pc:${col}"><h2>Your talent tree opens</h2>
+      <p class="hint" style="max-width:62ch;margin:0 auto">From now on every level gives <b>1 talent point</b>. Spend 20 in the ${esc(d.name)} part and the <b style="color:${col}">${esc(d.paths[p].name)}</b> part opens below it, ending in a capstone:</p></div>
+      <div class="duo">${nodes[7].slice(1).map(o => `<div class="pcard" style="--pc:${col}"><h2>${o[0]} ${esc(o[1])}</h2><div class="style">${esc(o[2])}</div></div>`).join("")}</div>
+      <div class="tnav"><button class="btn" type="button" data-back>Back</button><button class="btn big go" type="button" data-confirm>Become a ${esc(d.paths[p].name)}</button></div>
+      <p class="hint" style="text-align:center">Prototype: confirming picks the path and opens the talent tab.</p>`;
+  }
+  el.innerHTML = html;
+  el.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { chartMode = b.dataset.cm; renderTut(); });
+  el.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { tutPick = b.dataset.pick; renderTut(); });
+  const nx = el.querySelector("[data-next]"); if (nx) nx.onclick = () => { if (tutStep === 1 && !tutPick) return; tutStep++; renderTut(); };
+  const bk = el.querySelector("[data-back]"); if (bk) bk.onclick = () => { tutStep--; renderTut(); };
+  const cf = el.querySelector("[data-confirm]"); if (cf) cf.onclick = () => { setPath(tutPick); if (+$("level").value < 30) $("level").value = 30; autoSpend(true); tab = "tree"; renderAll(); };
+}
+
+// ---------- tree ----------
+let NODES = [], BY = {}, ranks = {}, picks = {}, sel = "c0";
+const GATE = 20, UNLOCK = 30;
+const CLASSPOS = [[1, 0], [3, 0], [5, 0], [1, 1], [3, 1], [5, 1], [1, 2], [3, 2], [5, 2], [0, 3], [6, 3]];
+const CLASSFROM = [[], [], [], ["c0"], ["c1"], ["c2"], ["c3"], ["c4"], ["c5"], ["c6"], ["c8"]];
+const PATHPOS = [[2, 5], [4, 5], [1, 6], [3, 6], [5, 6], [2, 7], [4, 7], [3, 8]];
+const PATHFROM = [[], [], ["p0"], ["p0", "p1"], ["p1"], ["p2", "p3"], ["p3", "p4"], ["p5", "p6"]];
+function mk(def, id, sec, pos, from, color, extra = {}) {
+  if (typeof def[0] === "string" && Array.isArray(def[1])) return { id, sec, t: false, cost: extra.cap ? 5 : 3, max: 1, x: pos[0], y: pos[1], c: color, n: def[0], opts: def.slice(1).map(o => ({ g: o[0], n: o[1], d: o[2], gap: o[3] })), from, ...extra };
+  return { id, sec, t: true, cost: 1, max: def[4], x: pos[0], y: pos[1], c: color, g: def[0], n: def[1], per: def[2], unit: def[3], from };
+}
+function buildNodes() {
+  const T = TREES[cls]; NODES = [];
+  T.cls.forEach((def, i) => NODES.push(mk(def, "c" + i, "class", CLASSPOS[i], CLASSFROM[i], T.color)));
+  NODES.push(mk(TEAM, "team", "class", [3, 3], ["c6", "c7", "c8"], "var(--team)"));
+  for (const p of pathIds(cls)) TREES[cls].paths[p].nodes.forEach((def, i) =>
+    NODES.push(mk(def, p + ":p" + i, p, PATHPOS[i], PATHFROM[i].map(f => p + ":" + f), TREES[cls].paths[p].color, { cap: i === 7 })));
+  BY = {}; NODES.forEach(n => BY[n.id] = n); ranks = {}; picks = {}; sel = "c0";
+}
+const r = id => ranks[id] || 0;
+const points = () => Math.max(0, +$("level").value - (UNLOCK - 1));
+const inPath = n => n.sec === "class" || n.sec === path;
+const spentIn = sec => NODES.filter(n => n.sec === sec).reduce((s, n) => s + r(n.id) * n.cost, 0);
+const spent = () => NODES.filter(inPath).reduce((s, n) => s + r(n.id) * n.cost, 0);
+const total = () => NODES.filter(inPath).reduce((s, n) => s + n.max * n.cost, 0);
+const fmt = v => (Math.round(v * 10) / 10).toString();
+const sign = v => (v > 0 ? "+" : "") + fmt(v);
+function isOpen(n) {
+  if (!inPath(n)) return false;
+  if (n.sec !== "class" && spentIn("class") < GATE) return false;
+  return n.from.length === 0 || n.from.some(p => r(p) > 0);
+}
+function whyNot(n) {
+  if (+$("level").value < UNLOCK) return `The tree opens at level ${UNLOCK}.`;
+  if (!inPath(n)) return "Pick this path first.";
+  if (n.sec !== "class" && spentIn("class") < GATE) return `Spend ${GATE} points in the ${cls} part first.`;
+  if (!isOpen(n)) return "Put a point in a node above it first.";
+  if (r(n.id) >= n.max) return "Maxed.";
+  if (points() - spent() < n.cost) return `Needs ${n.cost} point${n.cost > 1 ? "s" : ""}.`;
+  if (!n.t && picks[n.id] == null) return "Pick a side first.";
+  return null;
+}
+function whyNotRemove(n) {
+  if (!r(n.id)) return "Nothing to remove.";
+  ranks[n.id]--; const bad = NODES.find(k => r(k.id) > 0 && inPath(k) && !isOpen(k)); ranks[n.id]++;
+  return bad ? `${bad.t ? bad.n : "A node below"} needs it.` : null;
+}
+function say(m) { const t = document.querySelector(".toast"); if (t) t.textContent = m || ""; }
+function add(n) { const w = whyNot(n); if (w) { renderTree(); say(w); return; } ranks[n.id] = r(n.id) + 1; renderTree(); }
+function removeRank(n) { const w = whyNotRemove(n); if (w) { renderTree(); say(w); return; } ranks[n.id]--; if (!ranks[n.id] && !n.t) delete picks[n.id]; renderTree(); }
+const CW = 104, RH = 100, PADX = 60, PADY = 58, GAP = 34;
+const px = n => PADX + n.x * CW;
+const py = n => PADY + n.y * RH + (n.y >= 5 ? GAP - RH : 0);
+function renderTree() {
+  while (spent() > points()) { const low = NODES.filter(n => inPath(n) && r(n.id) > 0).sort((a, b) => b.y - a.y)[0]; ranks[low.id]--; if (!ranks[low.id] && !low.t) delete picks[low.id]; }
+  let changed = true;
+  while (changed) { changed = false; NODES.forEach(n => { if (r(n.id) && inPath(n) && !isOpen(n)) { ranks[n.id] = 0; delete picks[n.id]; changed = true; } }); }
+  const lv = +$("level").value;
+  $("levelOut").textContent = lv; $("spent").textContent = spent(); $("left").textContent = points() - spent();
+  const pname = path ? DATA[cls].paths[path].name : null;
+  $("budget").innerHTML = lv < UNLOCK ? `<b>The ${cls} tree opens at level ${UNLOCK}.</b> Until then it shows what is coming, greyed out.`
+    : `The ${pname || cls} tree costs <b>${total()} points</b>. You get 1 per level from level ${UNLOCK}: <b>${points()}</b> at level ${lv}, 91 at the cap.${path ? "" : " Pick a path to see its part of the tree."}`;
+  const tree = $("tree"); tree.style.opacity = lv < UNLOCK ? ".45" : "1";
+  const W = PADX * 2 + 6 * CW, H = PADY * 2 + (path ? 3 * RH + GAP + 3 * RH : 3 * RH);
+  tree.style.width = W + "px"; tree.style.height = (H + (path ? 20 : 0)) + "px";
+  tree.querySelectorAll(".node, .band").forEach(e => e.remove());
+  const svg = $("edges"); svg.setAttribute("width", W); svg.setAttribute("height", H + 20); svg.innerHTML = "";
+  const line = (a, b, cls2, color, dash) => { const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    l.setAttribute("x1", px(a)); l.setAttribute("y1", py(a)); l.setAttribute("x2", px(b)); l.setAttribute("y2", py(b));
+    l.setAttribute("class", cls2); l.style.setProperty("--lc", color); if (dash) l.style.strokeDasharray = "6 6"; svg.appendChild(l); };
+  if (path) {
+    const band = document.createElement("div"); band.className = "band"; band.style.top = (PADY + 3 * RH + GAP * 0.55 + 44) + "px";
+    band.style.setProperty("--bc", pc(path));
+    band.innerHTML = `<span><b>${pname}</b> part: ${spentIn("class") >= GATE ? "open" : `opens at ${GATE} points above (${spentIn("class")}/${GATE})`}</span>`;
+    tree.appendChild(band);
+  }
+  const shown = NODES.filter(inPath);
+  shown.forEach(n => n.from.forEach(p => { const a = BY[p]; line(a, n, r(a.id) && r(n.id) ? "lit" : r(a.id) ? "open" : "", n.c); }));
+  if (path) shown.filter(n => n.sec === path && n.from.length === 0).forEach(n => line(BY.team, n, spentIn("class") >= GATE ? (r(n.id) ? "lit" : "open") : "", n.c, true));
+  shown.forEach(n => {
+    const b = document.createElement("button"); b.type = "button"; const have = r(n.id);
+    b.className = "node" + (n.t ? "" : " choice") + (n.cap ? " cap" : "") + (isOpen(n) ? " open" : " locked") + (have ? " has" : "") + (have >= n.max ? " full" : "") + (sel === n.id ? " sel" : "");
+    b.style.left = px(n) + "px"; b.style.top = py(n) + "px"; b.style.setProperty("--nc", n.c);
+    const ring = n.t ? `<div class="ring"><span>${n.g}</span><em class="badge">${have}/${n.max}</em></div>`
+      : `<div class="ring">${n.opts.map((o, i) => `<span class="${have && picks[n.id] === i ? "on" : ""}">${o.g}</span>`).join("")}</div>`;
+    const label = n.t ? n.n : (have && picks[n.id] != null ? n.opts[picks[n.id]].n : `${n.opts[0].n} / ${n.opts[1].n}`);
+    b.innerHTML = ring + `<div class="label">${esc(label)}</div>`; b.setAttribute("aria-label", label);
+    b.onclick = () => { if (sel === n.id && n.t) add(n); else { sel = n.id; renderTree(); } };
+    b.oncontextmenu = e => { e.preventDefault(); sel = n.id; removeRank(n); };
+    tree.appendChild(b);
+  });
+  if (!BY[sel] || !inPath(BY[sel])) sel = "c0";
+  const n = BY[sel], have = r(n.id);
+  $("detail").style.setProperty("--nc", n.c);
+  const req = n.from.length ? `Opens with a point in ${n.from.map(p => BY[p].t ? BY[p].n : "the node above").join(" or ")}.` : (n.sec === "class" ? "A starting talent: always open." : `Opens at ${GATE} points in the ${cls} part.`);
+  let body;
+  if (n.t) body = `<p>${have ? `<b style="color:var(--gold)">${sign(n.per * have)}${esc(n.unit)}</b> now` : `${sign(n.per)}${esc(n.unit)} per rank`}. Max ${sign(n.per * n.max)}${esc(n.unit)}.</p>
+      <div class="ctrl"><button class="btn" id="minus" type="button">−</button><div class="rk">${have} / ${n.max}</div><button class="btn" id="plus" type="button">+</button></div>`;
+  else body = `<div class="opts">${n.opts.map((o, i) => `<button class="opt ${have && picks[n.id] === i ? "on" : ""}" data-opt="${i}" type="button"><span class="g">${o.g}</span><b>${esc(o.n)}</b><small>${esc(o.d)}</small></button>`).join("")}</div>
+      ${have ? `<button class="btn" id="minus" type="button">Take the points back</button>` : `<p class="hint">Click a side to take it (${n.cost} points). Swap sides any time for free.</p>`}`;
+  $("detail").innerHTML = `<div class="dtop"><div class="dicon">${n.t ? n.g : (have && picks[n.id] != null ? n.opts[picks[n.id]].g : "⚖")}</div>
+    <div><div class="kind">${n.t ? `Talent · ${n.max} ranks` : n.cap ? "Capstone · pick one · 5 points" : "Choice · pick one · 3 points"}</div><h2>${esc(n.t ? n.n : (have && picks[n.id] != null ? n.opts[picks[n.id]].n : "Choose a side"))}</h2></div></div>
+    ${body}<p class="req ${isOpen(n) ? "" : "bad"}">${req}</p><div class="toast" role="status"></div>`;
+  if ($("plus")) $("plus").onclick = () => add(n);
+  if ($("minus")) $("minus").onclick = () => removeRank(n);
+  document.querySelectorAll("[data-opt]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.opt;
+    if (have) { picks[n.id] = i; renderTree(); return; }
+    picks[n.id] = i; const w = whyNot(n); if (w) { delete picks[n.id]; renderTree(); say(w); return; }
+    ranks[n.id] = 1; renderTree();
+  });
+  const lines = NODES.filter(k => inPath(k) && r(k.id)).map(k => k.t
+    ? `<div style="--nc:${k.c}"><span class="g">${k.g}</span><b>${esc(k.n)} ${r(k.id)}/${k.max}</b><small>${sign(k.per * r(k.id))}${esc(k.unit)}</small></div>`
+    : (o => `<div style="--nc:${k.c}"><span class="g">${o.g}</span><b>${esc(o.n)}</b><small>${esc(o.d)}</small></div>`)(k.opts[picks[k.id]]));
+  $("build").innerHTML = lines.length ? lines.join("") : `<p class="hint">No points spent yet.</p>`;
+}
+function autoSpend(quiet) {
+  ranks = {}; picks = {};
+  const order = ["c0", "c3", "c6", "c2", "c5", "c8", "team", "p0", "p1", "p3", "p2", "p4", "p5", "p6", "p7", "c1", "c4", "c7", "c9", "c10"]
+    .map(id => id[0] === "p" ? (path ? path + ":" + id : null) : id).filter(Boolean);
+  let moved = true;
+  while (moved) { moved = false;
+    for (const id of order) { const n = BY[id]; if (!n) continue;
+      if (!n.t && picks[id] == null) picks[id] = 0;
+      while (!whyNot(n)) { ranks[id] = r(id) + 1; moved = true; }
+      if (!n.t && !r(id)) delete picks[id]; } }
+  if (!quiet) { renderTree(); say(`Spent ${spent()} points.`); }
+}
+$("level").addEventListener("input", renderTree);
+$("reset").onclick = () => { ranks = {}; picks = {}; renderTree(); say("All points returned."); };
+$("auto").onclick = () => autoSpend(false);
+
+// ---------- skills + wish pool ----------
+function renderSkills() {
+  const d = DATA[cls], pd = path ? d.paths[path] : null, col = pc(path);
+  const closed = new Set(pd ? pd.closed : []), closedP = new Set(pd ? pd.closedP : []);
+  const tile = (s, extra) => `<div class="sk ${extra}" style="--rc:${RARC[s.r] || "var(--line)"};--pc:${col}" title="${esc(s.d)}"><span class="ic">${s.g || "✦"}</span><b>${esc(s.n)}</b><small>${s.r ? s.r + " · " : ""}${esc(s.d).slice(0, 70)}${s.d.length > 70 ? "…" : ""}</small></div>`;
+  const kept = d.skills.filter(s => !closed.has(s.id)), lost = d.skills.filter(s => closed.has(s.id));
+  const keptP = d.passives.filter(s => !closedP.has(s.id)), lostP = d.passives.filter(s => closedP.has(s.id));
+  $("skillsCard").innerHTML = `<h3 style="color:${col}">${esc(pd ? pd.name : d.name)} skills</h3>
+    <p class="hint" style="margin-bottom:10px">${pd ? `This is the ${esc(pd.name)} kit in the game right now (since 2026-11-29): ${pd.newSkills.length} path skills and ${pd.newP.length} path passives, and ${lost.length} class skill${lost.length === 1 ? "" : "s"} + ${lostP.length} passive${lostP.length === 1 ? "" : "s"} closed.` : "Before level 30 a hero uses only the class's own skills and passives."}</p>
+    ${pd ? `<div class="lbl">Path skills</div><div class="sgrid">${pd.newSkills.map(s => tile(s, "new")).join("")}</div><br>` : ""}
+    <div class="lbl">Class skills you keep</div><div class="sgrid">${kept.map(s => tile(s, "")).join("")}</div><br>
+    ${lost.length ? `<div class="lbl">Closed by the path</div><div class="sgrid">${lost.map(s => tile(s, "lost")).join("")}</div><br>` : ""}
+    ${pd ? `<div class="lbl">Path passives</div><div class="sgrid">${pd.newP.map(s => tile(s, "new")).join("")}</div><br>` : ""}
+    <div class="lbl">Class passives you keep</div><div class="sgrid">${keptP.map(s => tile(s, "")).join("")}</div>
+    ${lostP.length ? `<br><div class="lbl">Passives closed by the path</div><div class="sgrid">${lostP.map(s => tile(s, "lost")).join("")}</div>` : ""}`;
+  // wish pool: as Wishing.luau + Screens wishPool: a pull at a rarity can be any pool skill whose base tier is at or below it; path skills can come up at any rarity
+  const pool = kept.map(s => ({ ...s, p: false })).concat(pd ? pd.newSkills.map(s => ({ ...s, p: true })) : []);
+  const t = WISH[wishTier];
+  $("wishCard").innerHTML = `<h3>Wishing Tree: skill pool</h3>
+    <div class="tiers">${WISH.map((w, i) => `<button class="btn" type="button" data-wt="${i}" aria-pressed="${i === wishTier}">${w.n}</button>`).join("")}</div>
+    ${["Legendary", "Epic", "Rare", "Common"].map(rar => {
+      const ids = pool.filter(s => s.p || RANK[s.r] <= RANK[rar]);
+      return `<div class="rar" style="--rc:${RARC[rar]};--pc:${col}"><h4>${rar} <span>${t.odds[rar]}%</span></h4><div class="icons">${ids.map(s => `<span class="${s.p ? "p" : ""}" title="${esc(s.n)}${s.p ? " (path skill: arrives at Legendary)" : ""}">${s.g || "✦"}</span>`).join("")}</div></div>`;
+    }).join("")}
+    <p class="oddsnote">This is how the pool works in the game today: only skills your class <b>and path</b> can use come up. Closed skills (${lost.length ? lost.map(s => esc(s.n)).join(", ") : "none"}) never do. ${pd ? `Ringed icons are the ${esc(pd.name)} skills: any rarity can give one, and it always arrives at Legendary.` : "Pick a path to see its skills join the pool."}</p>
+    <p class="oddsnote" style="margin-top:8px"><b>Open question:</b> should path skills be rarer (only from Epic and Legendary pulls)? Today a Meadow Wish can give one.</p>`;
+  document.querySelectorAll("[data-wt]").forEach(b => b.onclick = () => { wishTier = +b.dataset.wt; renderSkills(); });
+}
+
+function renderAll() {
+  renderPickers();
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  ["tut", "tree", "skills"].forEach(t => $("tab-" + t).hidden = t !== tab);
+  if (tab === "tut") renderTut();
+  if (tab === "tree") renderTree();
+  if (tab === "skills") renderSkills();
+}
+buildNodes(); autoSpend(true); renderAll();
+</script>
