@@ -61,22 +61,36 @@ local function weeksPool(week)
 	return drawPool(Config.Weekly.Pool, Config.Weekly.QuestsPerWeek, week, 101)
 end
 
+-- Daily and weekly quests belong to each character (owner 2026-12-01: a new character showed the other one's claimed
+-- dailies). They lived on the account (Permanent); the character played when this first runs takes them over.
+local function adopt(profile, key)
+	local perm = profile.Permanent
+	if perm and perm[key] ~= nil then
+		if profile.Season[key] == nil then
+			profile.Season[key] = perm[key]
+		end
+		perm[key] = nil
+	end
+end
+
 local function weekState(profile, now)
+	adopt(profile, "WeeklyQuests")
 	local week = weekNumber(now)
-	local w = profile.Permanent.WeeklyQuests
+	local w = profile.Season.WeeklyQuests
 	if w == nil or w.Week ~= week then
 		w = { Week = week, Progress = {}, Claimed = {}, BonusClaimed = false }
-		profile.Permanent.WeeklyQuests = w
+		profile.Season.WeeklyQuests = w
 	end
 	return w
 end
 
 local function state(profile, now)
+	adopt(profile, "Quests")
 	local day = dayNumber(now)
-	local q = profile.Permanent.Quests
+	local q = profile.Season.Quests
 	if q == nil or q.Day ~= day then
 		q = { Day = day, Progress = {}, Claimed = {}, BonusClaimed = false }
-		profile.Permanent.Quests = q
+		profile.Season.Quests = q
 	end
 	return q
 end

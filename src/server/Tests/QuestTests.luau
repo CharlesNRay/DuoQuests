@@ -196,5 +196,23 @@ return function(modulesOverride)
 	check("Claiming twice adds nothing more", Quests.ClaimAllPass(ps) == 0 and ps.Permanent.Premium.Sunstones == 125)
 	check("The weekly bonus lists Sunstones", QuestConfig.Weekly.BonusReward.Sunstones == 10)
 
+	-- quests belong to each character (owner 2026-12-01)
+	local acct = ProfileTemplate.New()
+	local t0 = 1795000000
+	for _ = 1, 50 do
+		Quests.Record(acct, "Clear", 1, t0)
+		Quests.Record(acct, "Wish", 1, t0)
+	end
+	local seasonA = acct.Season
+	acct.Season = ProfileTemplate.NewSeasonData(seasonA.SeasonId) -- another character
+	Quests.Record(acct, "Feed", 0, t0) -- touch the state
+	local otherProgress = 0
+	for _, n in pairs(acct.Season.Quests.Progress) do otherProgress += n end
+	check("A second character starts its own daily quests", acct.Season.Quests ~= seasonA.Quests and otherProgress == 0)
+	local legacy = ProfileTemplate.New()
+	legacy.Permanent.Quests = { Day = 1, Progress = { x = 1 }, Claimed = {}, BonusClaimed = false }
+	Quests.Record(legacy, "Clear", 0, 86400 * 1 + 10)
+	check("Old account-wide quests move onto the character playing", legacy.Permanent.Quests == nil and legacy.Season.Quests ~= nil)
+
 	print(("QuestTests done: %d passed, %d failed"):format(passed, failed))
 end
