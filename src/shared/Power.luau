@@ -113,8 +113,8 @@ function Power.Hero(profile)
 end
 
 -- A companion's IP from what it really fights with (Party followOwner): its level, the owner's gear copy, its starter
--- skills at its slot levels, its pet, the owner's collection and the talent points it auto-spends, its path. No
--- passives, titles or guild. (Before 2026-11-30 it kept the IP of the blank level-1 hero it was made from: 55-71.)
+-- skills at its slot levels, its passives, its pet, the owner's collection, the talent points it auto-spends, its path. No
+-- titles or guild. (Before 2026-11-30 it kept the IP of the blank level-1 hero it was made from: 55-71.)
 function Power.Companion(snapshot, ownerProfile)
 	local level = snapshot.Level or 1
 	local total = level * LEVEL_IP
@@ -128,6 +128,9 @@ function Power.Companion(snapshot, ownerProfile)
 	end
 	if snapshot.PetId then
 		total += Power.Pet(snapshot.PetId, snapshot.PetLevel, snapshot.PetRank)
+	end
+	for index in ipairs(snapshot.PassiveIds or {}) do
+		total += Power.Passive((snapshot.PassiveLevels or {})[index] or 1)
 	end
 	if ownerProfile then
 		total += Pets.Collection(ownerProfile).Points * COLLECTION_IP

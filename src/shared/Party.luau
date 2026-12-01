@@ -55,6 +55,8 @@ local Pets = require(script.Parent.Pets)
 local Power = require(script.Parent.Power)
 local ProfileTemplate = require(script.Parent.ProfileTemplate)
 local Subclasses = require(script.Parent.Subclasses)
+local Passives = require(script.Parent.Passives)
+local PassiveConfig = require(script.Parent.Config.Passives)
 local Talents = require(script.Parent.Talents)
 local Bestiary = require(script.Parent.Bestiary)
 local ClassMastery = require(script.Parent.ClassMastery)
@@ -379,6 +381,34 @@ local function followOwner(companion, ownerProfile)
 	if def and season.Level >= def.UnlockLevel and companion.SubclassId == nil then
 		companion.SubclassId = pathId
 		companion.Owned[def.Skills[1]] = true
+	end
+	-- passives (2026-11-30, owner: companions a little weaker than a real player but close): as many as the owner can
+	-- equip, its path's own first, then its class's combat ones, at the owner's average passive slot level. It had one
+	-- passive at level 1, so a real partner pulled ~20-35 stages ahead by level 80 (6 at level 40).
+	local frontier = season.HighestStage or 1
+	local slots = Passives.SlotsAt(frontier)
+	local pick = {}
+	for _, id in ipairs(if companion.SubclassId then Subclasses.PassiveIds(companion.SubclassId) else {}) do
+		if #pick < slots then
+			table.insert(pick, id)
+		end
+	end
+	for _, id in ipairs(Passives.Pool(companion.ClassId, companion.SubclassId)) do
+		local pdef = PassiveConfig.Defs[id]
+		if #pick < slots and not table.find(pick, id) and pdef and (pdef.Category == "Damage" or pdef.Category == "Defense" or pdef.Category == "Healing") and Passives.IsUnlocked(id, frontier) then
+			table.insert(pick, id)
+		end
+	end
+	local ownerLevels = (season.PassiveSlotLevels and season.PassiveSlotLevels[season.ClassId]) or {}
+	local sum, count = 0, 0
+	for _, value in pairs(ownerLevels) do
+		sum += value
+		count += 1
+	end
+	local passiveLevel = if count > 0 then math.floor(sum / count) else 1
+	companion.PassiveIds, companion.PassiveLevels = pick, {}
+	for index = 1, #pick do
+		companion.PassiveLevels[index] = passiveLevel
 	end
 	companion.IP = Power.Companion(companion, ownerProfile) -- the IP it fights with (it was the blank level-1 hero's)
 end
