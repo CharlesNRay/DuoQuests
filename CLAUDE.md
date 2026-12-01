@@ -161,6 +161,21 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Same run SEEN: party ultimate (Sanctified Charge) fires in a world boss fight; flying pet (Ember Drake) hovers at
   shoulder height; VIP second pet (Colossling) walks on the hero's other side. NOT seen: loss-hold auto retry after 12
   wins, pet jitter (stills only). All 309 image icons approved by moderation 2026-11-30 (owner: publish + restart).
+- **2026-11-30/12-01 batch** (tests green, 57 suites; NONE seen in Studio unless noted): StatCalc starts stats where
+  Simulation does (`StatCalc.STAT_DEFAULTS` = `Simulation.STAT_DEFAULTS`; Guardian's Oath zeroed a Guardian's
+  HealingTaken, Kindling a Pyromancer's MagicalDamageDealt since the path split; PassiveUltimateTests guards every
+  passive). Companions equip passives like a player and show a real IP (`Power.Companion`); owner rule: companions a
+  bit weaker than a real player but close, no real-player bonus (L80 gap ~20 stages). Sand Serpent neck spin fixed
+  (`Creatures.Build`: animated roots get a still Anchor). Wishing Tree: one skill wish "Arcane" (no Commons); pet
+  wishes are banners `Blaze` (Ember Drake + Moonlynx) and `Lights` (Aurora + Stormhorn), a Legendary pull is one of the
+  banner's two (`Config/Wishing` Featured), banner cards show the pets in 3D (`Screens` bannerPet), Wish panel 392 tall.
+  New Legendaries Moonlynx (shape Lynx) and Stormhorn (shape Stag), petrank +53% / +45%. Character slots up to 6:
+  `Passes.CharacterSlots2` (299 R$, GamePassId 0 = coming soon), main menu pages slot cards 3 at a time. Class picker
+  strengths radar (`Config/PathRatings`, no numbers; hover a path card to overlay it). Prototype
+  `branding/mockups/path_prototype.html` (all 12 paths: L30 tutorial with radar, talent trees, skills + wish pool, real
+  icons); `.claude/launch.json` "mockups" serves it on :8765 (big file: the browser pane will not open it from disk).
+  STUDIO CHECK QUEUE: serpent in Sunbaked Dunes, Wishing Tree banners (3D pets, scroll, pool shows only featured),
+  skill wish card, main menu slot pages + arrows, class picker radar + hover, new pets following (Lynx/Stag models).
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
