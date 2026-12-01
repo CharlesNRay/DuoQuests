@@ -12,6 +12,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(script.Parent.Kit)
 local ClassWeapons = require(ReplicatedStorage:WaitForChild("Shared").ClassWeapons)
+local PathRatings = require(ReplicatedStorage:WaitForChild("Shared").Config.PathRatings)
 local C = Kit.Colors
 
 local GOOD = Color3.fromRGB(130, 235, 150)
@@ -67,6 +68,64 @@ local function wield(classId)
 end
 
 -- A small 3D view of the weapon.
+-- The strengths chart (owner 2026-12-01): a radar of Config/PathRatings, drawn with thin frames (GUIs have no polygons).
+-- base = the class's shape (filled dots, class colour); over = a path's shape on top (white), when a path card is hovered.
+local function line(parent, a, b, color, thickness, transparency)
+	local d = b - a
+	local f = Instance.new("Frame")
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromOffset((a.X + b.X) / 2, (a.Y + b.Y) / 2)
+	f.Size = UDim2.fromOffset(d.Magnitude + thickness * 0.5, thickness)
+	f.Rotation = math.deg(math.atan2(d.Y, d.X))
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = transparency or 0
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function radarChart(parent, size, position, base, baseColor, over, overName)
+	local holder = Instance.new("Frame")
+	holder.Name = "Strengths"
+	holder.Size = UDim2.fromOffset(size, size)
+	holder.Position = position
+	holder.BackgroundTransparency = 1
+	holder.Parent = parent
+	local axes = PathRatings.Axes
+	local center = Vector2.new(size / 2, size / 2 + 4)
+	local radius = size * 0.3
+	local function point(i, value)
+		local angle = -math.pi / 2 + (i - 1) * 2 * math.pi / #axes
+		return center + Vector2.new(math.cos(angle), math.sin(angle)) * radius * value / 5
+	end
+	local function shape(values, color, thickness, transparency)
+		for i = 1, #axes do
+			line(holder, point(i, values[i]), point(i % #axes + 1, values[i % #axes + 1]), color, thickness, transparency)
+		end
+	end
+	for ring = 1, 5 do
+		shape({ ring, ring, ring, ring, ring }, Color3.new(1, 1, 1), if ring == 5 then 1.5 else 1, if ring == 5 then 0.55 else 0.85)
+	end
+	for i = 1, #axes do
+		line(holder, center, point(i, 5), Color3.new(1, 1, 1), 1, 0.85)
+		local tip = point(i, 6.4)
+		Kit.label({ Size = UDim2.fromOffset(56, 12), Position = UDim2.fromOffset(tip.X - 28, tip.Y - 6), Text = axes[i], TextSize = 9, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Text, Parent = holder })
+	end
+	if base then
+		shape(base, baseColor, 2.5, 0)
+		for i = 1, #axes do
+			local p = point(i, base[i])
+			local dot = Kit.frame({ Size = UDim2.fromOffset(6, 6), Position = UDim2.fromOffset(p.X - 3, p.Y - 3), BackgroundColor3 = baseColor, Parent = holder })
+			Kit.corner(3).Parent = dot
+		end
+	end
+	if over then
+		shape(over, Color3.new(1, 1, 1), 2, 0.1)
+	end
+	Kit.label({ Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 1, -6), Text = if overName then ("white: %s"):format(overName) else "hover a path to compare", TextSize = 9, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = holder })
+	return holder
+end
+
 local function weaponView(parent, classId, size, position)
 	local frame = Kit.new("ViewportFrame", {
 		Size = size, Position = position, BackgroundColor3 = C.Panel, BorderSizePixel = 0, Parent = parent,
@@ -164,9 +223,42 @@ function CharacterScreen.Character(container, state, call, extra)
 		Kit.frame({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = classColor, NoCorner = true, Parent = card })
 		Kit.label({ Size = UDim2.new(1, -10, 0, 18), Position = UDim2.fromOffset(6, 7), Text = path.Name, TextSize = 14, Font = Enum.Font.GothamBlack, TextColor3 = classColor, Parent = card })
 		Kit.label({ Size = UDim2.new(1, -10, 1, -26), Position = UDim2.fromOffset(6, 25), Text = path.Text or "", TextSize = 10, TextColor3 = C.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = card })
+		card.MouseEnter:Connect(function()
+			extra.HoverPath = path.Id
+			if extra.RedrawStrengths then
+				extra.RedrawStrengths()
+			end
+		end)
+		card.MouseLeave:Connect(function()
+			if extra.HoverPath == path.Id then
+				extra.HoverPath = nil
+				if extra.RedrawStrengths then
+					extra.RedrawStrengths()
+				end
+			end
+		end)
 	end
 	Kit.label({ Size = UDim2.new(1, -156, 0, 30), Position = UDim2.fromOffset(12, 176), Text = ("<b>Weapon: %s</b>  %s"):format(selected.WeaponName or "?", selected.WeaponText or ""), RichText = true, TextSize = 11, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = details })
 	weaponView(details, selected.Id, UDim2.fromOffset(130, 130), UDim2.new(1, -140, 0, 8))
+	-- strengths chart under the weapon: the class's shape, a hovered path's shape on top
+	local chart
+	local function drawStrengths()
+		if chart then
+			chart:Destroy()
+		end
+		local hovered
+		for _, path in ipairs(paths) do
+			if path.Id == extra.HoverPath then
+				hovered = path
+			end
+		end
+		chart = radarChart(details, 140, UDim2.new(1, -145, 0, 140), PathRatings.Ratings[selected.Id], classColor, hovered and PathRatings.Ratings[hovered.Id], hovered and hovered.Name)
+	end
+	extra.HoverPath = nil
+	extra.RedrawStrengths = if creating then drawStrengths else nil -- the "Your class" card has its Main menu button there
+	if creating then
+		drawStrengths()
+	end
 
 	if extra.CharMsg then
 		Kit.label({ Name = "CharMsg", Size = UDim2.new(1, -156, 0, 20), Position = UDim2.fromOffset(12, 206), Text = extra.CharMsg, TextSize = 12, TextColor3 = if extra.CharMsgBad then BAD else GOOD, Parent = details })
@@ -174,7 +266,7 @@ function CharacterScreen.Character(container, state, call, extra)
 
 	if creating then
 		Kit.button({
-			Name = "ChooseButton", Size = UDim2.new(1, -24, 0, 44), Position = UDim2.new(0, 12, 1, -54), Text = ("Choose %s"):format(selected.Name),
+			Name = "ChooseButton", Size = UDim2.new(1, -170, 0, 44), Position = UDim2.new(0, 12, 1, -54), Text = ("Choose %s"):format(selected.Name),
 			BackgroundColor3 = GOOD, TextColor3 = Color3.fromRGB(10, 40, 18), TextSize = 16, Parent = details,
 		}, function()
 			-- call() redraws the open screen from the new state when it succeeds
