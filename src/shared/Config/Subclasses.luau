@@ -110,12 +110,11 @@ local Subclasses = {
 			Class = "Mage",
 			Parent = "Mage",
 			UnlockLevel = 30,
-			Description = "Control. More health and defense, takes less damage; freezes and chills enemies and shields the party.",
+			Description = "Control from the back row. Freezes and chills enemies, shields the party, and stacks Frost Charges with fast skills: skill speed is its best stat.",
+			-- owner 2026-12-01: was a tank (Defense +25%, DamageTaken -8%); now the speed and Frost Charge mage
 			Mods = {
 				{ Stat = "MaxHealth", Mode = "Mul", Value = -0.096 },
-				{ Stat = "Defense", Mode = "Mul", Value = 0.25 },
-				{ Stat = "DamageTaken", Mode = "Mul", Value = -0.08 },
-				{ Stat = "Attack", Mode = "Mul", Value = 0.15 }, { Stat = "DamageDealt", Mode = "Mul", Value = -0.20 }, { Stat = "Haste", Mode = "Add", Value = 0.06 } },
+				{ Stat = "Attack", Mode = "Mul", Value = 0.15 }, { Stat = "DamageDealt", Mode = "Mul", Value = -0.10 }, { Stat = "Haste", Mode = "Add", Value = 0.12 } },
 			Skills = { "DeepFreeze", "FrostArmor", "Glacier" },
 		},
 		Sharpshooter = {

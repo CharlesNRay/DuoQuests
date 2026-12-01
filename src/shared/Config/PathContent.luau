@@ -250,18 +250,24 @@ add({
 	skill("Firestorm", "Firestorm", "Mage", "Pyromancer", "Epic", 18, 10, "Fire rains on every enemy. Combo finisher: +15% per layer of Arcane Charge.",
 		{ hit("AllEnemies", 2.1, 0.15, { Consume = { Status = "ArcaneCharge", PerStack = 0.15 } }), status("AllEnemies", "Burning", 7, { Stacks = 2 }) }, { Conditions = { MinEnemies = 2 }, DamageType = "Magical", Element = "Fire" }),
 
-	skill("Frostbolt", "Frostbolt", "Mage", "FrostWeaver", "Common", 4, 2, "A bolt of ice that chills. Combo: adds a layer of Arcane Charge.",
-		{ hit("Primary", 1.7, 0.12), status("Primary", "Chilled", 5), status("Primary", "ArcaneCharge", 10) }, { Reach = "Any", DamageType = "Magical", Element = "Frost" }),
-	skill("IceLance", "Ice Lance", "Mage", "FrostWeaver", "Rare", 8, 5, "A lance of ice for heavy single-target damage.",
-		{ hit("Primary", 2.4, 0.17) }, { Reach = "Any", DamageType = "Magical", Element = "Frost" }),
-	skill("FrostNova", "Frost Nova", "Mage", "FrostWeaver", "Rare", 13, 7, "A ring of frost hurts and chills every enemy.",
-		{ hit("AllEnemies", 1.0, 0.08), status("AllEnemies", "Chilled", 5) }, { Conditions = { MinEnemies = 2 }, DamageType = "Magical", Element = "Frost" }),
+	-- FrostWeaver (owner 2026-12-01): Frost Charges are its own combo. Fast, cheap builders stack them (so skill speed and
+	-- cast speed matter most to this path), Shatter and Avalanche spend them.
+	skill("Frostbolt", "Frostbolt", "Mage", "FrostWeaver", "Common", 4, 2, "A bolt of ice that chills. Combo: adds a Frost Charge.",
+		{ hit("Primary", 1.7, 0.12), status("Primary", "Chilled", 5), status("Primary", "FrostCharge", 10) }, { Reach = "Any", DamageType = "Magical", Element = "Frost" }),
+	skill("IceLance", "Ice Lance", "Mage", "FrostWeaver", "Rare", 7, 4, "A lance of ice for heavy single-target damage. Combo: adds a Frost Charge.",
+		{ hit("Primary", 2.4, 0.17), status("Primary", "FrostCharge", 10) }, { Reach = "Any", DamageType = "Magical", Element = "Frost" }),
+	skill("FrostNova", "Frost Nova", "Mage", "FrostWeaver", "Rare", 12, 6, "A ring of frost hurts and chills every enemy. Combo: adds a Frost Charge to each.",
+		{ hit("AllEnemies", 1.0, 0.08), status("AllEnemies", "Chilled", 5), status("AllEnemies", "FrostCharge", 10) }, { Conditions = { MinEnemies = 2 }, DamageType = "Magical", Element = "Frost" }),
+	skill("FrozenOrb", "Frozen Orb", "Mage", "FrostWeaver", "Rare", 6, 3, "An orb of ice rolls through every enemy. Combo: adds a Frost Charge to each.",
+		{ hit("AllEnemies", 0.8, 0.06), status("AllEnemies", "FrostCharge", 10) }, { DamageType = "Magical", Element = "Frost" }),
+	skill("Avalanche", "Avalanche", "Mage", "FrostWeaver", "Epic", 16, 9, "Ice crashes down on every enemy. Combo finisher: +20% per Frost Charge on each.",
+		{ hit("AllEnemies", 2.0, 0.14, { Consume = { Status = "FrostCharge", PerStack = 0.2 } }), status("AllEnemies", "Chilled", 5) }, { Conditions = { MinEnemies = 2 }, DamageType = "Magical", Element = "Frost" }),
 	skill("IceBarrier", "Ice Barrier", "Mage", "FrostWeaver", "Rare", 18, 10, "A barrier of ice shields the mage and hardens it.",
 		{ shield("Self", 0.22, 8), status("Self", "Fortified", 6) }, { Conditions = { SelfHealthBelow = 0.8 } }),
 	skill("ColdSnap", "Cold Snap", "Mage", "FrostWeaver", "Epic", 22, 12, "A snap of cold shields the party and chills every enemy.",
 		{ shield("AllAllies", 0.1, 6), status("AllEnemies", "Chilled", 6) }, { Conditions = { AllyHealthBelow = 0.75 }, Element = "Frost" }),
-	skill("Shatter", "Shatter", "Mage", "FrostWeaver", "Epic", 14, 8, "Shatters the ice in an enemy. Combo finisher: +25% per layer of Arcane Charge.",
-		{ hit("Primary", 2.8, 0.2, { Consume = { Status = "ArcaneCharge", PerStack = 0.25 } }) }, { Reach = "Any", DamageType = "Magical", Element = "Frost" }),
+	skill("Shatter", "Shatter", "Mage", "FrostWeaver", "Epic", 12, 7, "Shatters the ice in an enemy. Combo finisher: +30% per Frost Charge.",
+		{ hit("Primary", 2.8, 0.2, { Consume = { Status = "FrostCharge", PerStack = 0.3 } }) }, { Reach = "Any", DamageType = "Magical", Element = "Frost" }),
 })
 
 -- Rogue: Assassin (burst) / Duelist (dueling) --------------------------------------------------------------------------
@@ -354,6 +360,11 @@ local Statuses = {
 		Id = "RighteousFury", DisplayName = "Righteous Fury", Description = "+25% attack and 5% lifesteal.",
 		Mods = { { Stat = "Attack", Mode = "Mult", Value = 1.25 }, { Stat = "Lifesteal", Mode = "Add", Value = 0.05 } },
 	},
+	FrostCharge = {
+		Id = "FrostCharge", DisplayName = "Frost Charge",
+		Description = "Combo layers: Shatter and Avalanche hit harder per charge and use them up (up to 5).",
+		Stacks = { Max = 5 }, Combo = true,
+	},
 	Combusting = { Id = "Combusting", DisplayName = "Combustion", Description = "+40% magical damage.", Mods = { { Stat = "MagicalDamageDealt", Mode = "Mult", Value = 1.4 } } }, -- was 1.3: Pyromancer L100 107-121
 	ColdBlood = { Id = "ColdBlood", DisplayName = "Cold Blood", Description = "+60% crit chance.", Mods = { { Stat = "CritChance", Mode = "Add", Value = 0.6 } } },
 	EnGarde = {
@@ -409,7 +420,7 @@ local Passives = {
 	Ignition = passive("Ignition", "Ignition", "Mage", "Pyromancer", "Damage", "Higher crit chance.", "CritChance", "Add", 0.015, 0.0015),
 	Wildfire = passive("Wildfire", "Wildfire", "Mage", "Pyromancer", "Damage", "Cast faster.", "AttackSpeed", "Mult", 0.03, 0.003),
 	Heatwave = passive("Heatwave", "Heatwave", "Mage", "Pyromancer", "Damage", "More damage to enemies in the back row.", "BackRowDamage", "Add", 0.06, 0.006),
-	Permafrost = passive("Permafrost", "Permafrost", "Mage", "FrostWeaver", "Defense", "More defense.", "Defense", "Mult", 0.03, 0.003),
+	Permafrost = passive("Permafrost", "Permafrost", "Mage", "FrostWeaver", "Damage", "Cast faster.", "AttackSpeed", "Mult", 0.03, 0.003), -- was "More defense" (owner 2026-12-01: a back-row mage, not a tank)
 	Frostbite = passive("Frostbite", "Frostbite", "Mage", "FrostWeaver", "Damage", "More damage dealt.", "DamageDealt", "Mult", 0.025, 0.0025),
 	GlacialFocus = passive("GlacialFocus", "Glacial Focus", "Mage", "FrostWeaver", "Damage", "Skills recharge faster.", "Haste", "Add", 0.02, 0.002),
 	WintersGrasp = passive("WintersGrasp", "Winter's Grasp", "Mage", "FrostWeaver", "Defense", "Take less damage.", "DamageTaken", "Mult", -0.02, -0.002),
@@ -479,7 +490,7 @@ local Paths = {
 	FrostWeaver = {
 		Closes = { "Fireball", "Meteor" },
 		ClosesPassives = { "Focus" },
-		Skills = { "Frostbolt", "IceLance", "FrostNova", "IceBarrier", "ColdSnap", "Shatter" },
+		Skills = { "Frostbolt", "IceLance", "FrostNova", "IceBarrier", "ColdSnap", "Shatter", "FrozenOrb", "Avalanche" },
 		Passives = { "Permafrost", "Frostbite", "GlacialFocus", "WintersGrasp" },
 	},
 	Assassin = {

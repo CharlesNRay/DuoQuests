@@ -38,7 +38,7 @@ SKILL_IMAGES = {
     "Scorch": "fire-ray", "FlameWave": "fire-wave", "Combustion": "fire-ring", "Pyroblast": "fire-bomb",
     "LivingBomb": "time-bomb", "Firestorm": "flame-spin",
     "Frostbolt": "ice-bolt", "IceLance": "icicles-aura", "FrostNova": "frozen-arrow", "IceBarrier": "ice-cube",
-    "ColdSnap": "snowing", "Shatter": "shatter",
+    "ColdSnap": "snowing", "Shatter": "shatter", "FrozenOrb": "frozen-orb", "Avalanche": "avalanche",
     # Ranger
     "PowerShot": "bow-arrow", "Volley": "arrow-cluster", "PiercingArrow": "barbed-arrow", "Snare": "wolf-trap",
     "Evasion": "evasion", "HuntersMark": "targeted", "RapidFire": "striking-arrows", "ExplosiveArrow": "flaming-arrow",
@@ -109,7 +109,7 @@ PASSIVE_IMAGES = {
 
 # Statuses (2026-11-30): buffs, debuffs, damage over time, crowd control and combo layers
 STATUS_IMAGES = {
-    "Aegis": "layered-armor", "ArcaneCharge": "magic-palm", "ArcaneSurge": "crystal-shine", "Bleeding": "droplets",
+    "Aegis": "layered-armor", "ArcaneCharge": "magic-palm", "FrostCharge": "snowflake-2", "ArcaneSurge": "crystal-shine", "Bleeding": "droplets",
     "Blessed": "chalice-drops", "Burning": "flamer", "Chilled": "snow-bottle", "Consecrated": "sun-spear",
     "Condemned": "despair", "Cursed": "cursed-star", "DeadEye": "dead-eye", "Emboldened": "biceps",
     "Enraged": "evil-moon", "Evasive": "dodging", "Exposed": "cracked-shield", "Fortified": "checked-shield",
