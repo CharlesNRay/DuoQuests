@@ -110,7 +110,7 @@ function Shops.Merchant(container, state, call, extra)
 		end
 	end
 	for _, item in ipairs(gear.Inventory) do
-		if extra.SellRarities[item.Rarity] and not item.SetId and (item.Upgrade or 0) == 0 then
+		if extra.SellRarities[item.Rarity] and not item.SetId and (item.Upgrade or 0) == 0 and not item.Locked then
 			count += 1
 			goldTotal += item.SellValue or 0
 		end
@@ -139,15 +139,43 @@ function Shops.Merchant(container, state, call, extra)
 		Icons.Item(r, item, { Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 6) })
 		Kit.Hover(r, function() return Tips.Item(item, gear) end)
 		local mark = if cmp.Verdict == "Up" then "  ▲ better than worn" elseif cmp.Verdict == "Down" then "  ▼ worse than worn" else ""
-		Kit.label({ Size = UDim2.new(1, -150, 1, 0), Position = UDim2.fromOffset(60, 0), Text = ("%s%s\n%s  %s  (IP %s)"):format(nameOf(item), mark, item.Slot, item.StatText, Short(item.ItemPower or 0)), TextColor3 = if cmp.Verdict == "Up" then C.Good else C.Text, TextSize = 13, Parent = r })
-		Kit.button({ Size = UDim2.fromOffset(96, 40), Position = UDim2.new(1, -102, 0.5, -20), Text = "Sell " .. item.SellValue .. "g", BackgroundColor3 = C.Panel, Parent = r }, function()
-			call("SellGear", item.Id)
+		Kit.label({ Size = UDim2.new(1, -206, 1, 0), Position = UDim2.fromOffset(60, 0), Text = ("%s%s\n%s  %s  (IP %s)"):format(nameOf(item), mark, item.Slot, item.StatText, Short(item.ItemPower or 0)), TextColor3 = if cmp.Verdict == "Up" then C.Good else C.Text, TextSize = 13, Parent = r })
+		Kit.button({ Size = UDim2.fromOffset(34, 40), Position = UDim2.new(1, -142, 0.5, -20), Text = if item.Locked then "★" else "☆", TextSize = 18, BackgroundColor3 = if item.Locked then C.Accent else C.Panel, TextColor3 = if item.Locked then Color3.fromRGB(30, 24, 10) else C.Text, Parent = r }, function()
+			call("LockGear", item.Id, not item.Locked)
 		end)
+		local sellOne = Kit.button({ Size = UDim2.fromOffset(96, 40), Position = UDim2.new(1, -102, 0.5, -20), Text = if item.Locked then "Locked" else "Sell " .. item.SellValue .. "g", BackgroundColor3 = C.Panel, TextColor3 = if item.Locked then C.Dim else C.Text, Parent = r }, function()
+			if not item.Locked then
+				call("SellGear", item.Id)
+			end
+		end)
+		sellOne.Active = not item.Locked
 	end
 	if shown == 0 then
 		Kit.label({ Size = UDim2.new(1, 0, 0, 60), Text = "\"Nothing to sell? Come back with loot!\"\nWin fights to find gear. Worn gear is never sold here.", TextColor3 = C.Dim, Parent = scroll })
 	else
-		Kit.label({ Size = UDim2.new(1, 0, 0, 34), Text = "Bulk sales keep set pieces and upgraded items.", TextColor3 = C.Dim, TextSize = 12, Parent = scroll })
+		Kit.label({ Size = UDim2.new(1, 0, 0, 34), Text = "Ticked sales keep set pieces and upgraded items. ★ locked pieces are never sold, not even by Sell all.", TextColor3 = C.Dim, TextSize = 12, Parent = scroll })
+		-- Sell all: everything in the bag that is not locked (worn gear is never in the bag). Click twice.
+		local allCount, allGold = 0, 0
+		for _, it in ipairs(gear.Inventory) do
+			if not it.Locked then
+				allCount += 1
+				allGold += it.SellValue or 0
+			end
+		end
+		local armed = extra.SellAllArmed == true
+		local allButton = Kit.button({ Size = UDim2.new(1, -8, 0, 36), Text = if allCount == 0 then "Sell all (everything is locked)" elseif armed then ("Click again: sell %d items for %sg"):format(allCount, Short(allGold)) else ("Sell all unlocked (%d items, +%sg)"):format(allCount, Short(allGold)), TextSize = 13, BackgroundColor3 = if armed then C.Bad else C.PanelLight, Parent = scroll }, function()
+			if allCount == 0 then
+				return
+			end
+			if armed then
+				extra.SellAllArmed = nil
+				call("SellBulk", "All")
+			else
+				extra.SellAllArmed = true
+				Shops.Merchant(container, state, call, extra)
+			end
+		end)
+		allButton.LayoutOrder = shown + 2
 	end
 end
 

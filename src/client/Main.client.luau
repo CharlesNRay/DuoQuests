@@ -789,7 +789,7 @@ hud:AddButton("Plaza", "travel", "⛲", "Plaza", function()
 	end
 	goPlaza()
 end)
-hud:AddButton("Home", "travel", "🏠", "Home", function()
+hud:AddButton("Home", "travel", "🏟", "Arena", function() -- the button key stays "Home"; players see Arena (owner 2026-12-01)
 	goHome()
 	if extra.WatchMine then
 		extra.WatchMine()

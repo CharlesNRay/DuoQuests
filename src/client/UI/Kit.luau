@@ -253,4 +253,37 @@ function Kit.Hover(inst, getText)
 	end)
 end
 
+-- Redraws a panel without throwing the player back to the top of its lists (owner 2026-12-01: buying a guild upgrade
+-- scrolled to the top). Scroll positions come back when `key` (the open tab) is the same as last time.
+function Kit.KeepScroll(container, key, draw)
+	local saved = nil
+	if container:GetAttribute("ScrollKey") == key then
+		saved = {}
+		for _, d in ipairs(container:GetDescendants()) do
+			if d:IsA("ScrollingFrame") then
+				table.insert(saved, d.CanvasPosition)
+			end
+		end
+	end
+	draw()
+	container:SetAttribute("ScrollKey", key)
+	if saved and #saved > 0 then
+		local frames = {}
+		for _, d in ipairs(container:GetDescendants()) do
+			if d:IsA("ScrollingFrame") then
+				table.insert(frames, d)
+			end
+		end
+		local function restore()
+			for i, frame in ipairs(frames) do
+				if saved[i] and frame.Parent then
+					frame.CanvasPosition = saved[i]
+				end
+			end
+		end
+		restore()
+		task.defer(restore) -- AutomaticCanvasSize grows a frame later
+	end
+end
+
 return Kit

@@ -66,7 +66,9 @@ function GuildScreen.Guild(container, state, call, extra)
 	Kit.clear(container)
 	local data = extra.Guild
 	local function redraw()
-		GuildScreen.Guild(container, extra.State or state, call, extra)
+		Kit.KeepScroll(container, tostring(extra.GuildTab), function()
+			GuildScreen.Guild(container, extra.State or state, call, extra)
+		end)
 	end
 	local function act(action, ...)
 		local ok, reply = call(action, ...)

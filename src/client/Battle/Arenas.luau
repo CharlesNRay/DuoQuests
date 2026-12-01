@@ -207,7 +207,7 @@ local function ownerText(party)
 	for index = 2, #party.Members do
 		table.insert(others, party.Members[index].Name)
 	end
-	return ("%s's home"):format(first.Name), if #others > 0 then "with " .. table.concat(others, ", ") else ""
+	return ("%s's arena"):format(first.Name), if #others > 0 then "with " .. table.concat(others, ", ") else ""
 end
 
 -- A gold pad in front of the arena with a "Watch battle" prompt: step up to it and

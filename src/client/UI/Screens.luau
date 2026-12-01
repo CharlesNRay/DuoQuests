@@ -425,6 +425,9 @@ function Screens.Bag(container, state, call, extra)
 			local glyph = (RuneCfg.Stats[item.Rune.Stat] or {}).Glyph or "?"
 			Kit.label({ Size = UDim2.fromOffset(18, 16), Position = UDim2.new(1, -20, 0, 2), Text = glyph, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = card })
 		end
+		if item.Locked then
+			Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.new(1, -18, 0, 40), Text = "★", TextSize = 13, TextColor3 = C.Accent, ZIndex = 3, Parent = card })
+		end
 	end
 
 	-- detail pane on the right
@@ -435,14 +438,21 @@ function Screens.Bag(container, state, call, extra)
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = info })
 
 	Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, RichText = true, Text = Tips.Item(item, gear), TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = info })
+	-- the star: a locked piece is never sold (owner 2026-12-01)
+	local star = Kit.button({ Size = UDim2.fromOffset(44, 30), Position = UDim2.new(1, -54, 1, -38), Text = if item.Locked then "★" else "☆", TextSize = 18, BackgroundColor3 = if item.Locked then C.Accent else C.PanelLight, TextColor3 = if item.Locked then Color3.fromRGB(30, 24, 10) else C.Text, Parent = detail }, function()
+		call("LockGear", item.Id, not item.Locked)
+	end)
+	Kit.Hover(star, function()
+		return if item.Locked then "Locked: never sold. Click to unlock." else "Lock it: a locked piece is never sold, not even by Sell all."
+	end)
 	-- bottom row: Equip / Unequip (runes are carved at the Rune Carver)
 	if chosen.Worn then
-		Kit.button({ Size = UDim2.new(1, -20, 0, 30), Position = UDim2.new(0, 10, 1, -38), Text = "Unequip", TextSize = 13, BackgroundColor3 = C.PanelLight, Parent = detail }, function()
+		Kit.button({ Size = UDim2.new(1, -74, 0, 30), Position = UDim2.new(0, 10, 1, -38), Text = "Unequip", TextSize = 13, BackgroundColor3 = C.PanelLight, Parent = detail }, function()
 			call("UnequipGear", chosen.Worn)
 		end)
 	else
 		local better = Tips.Compare(item, gear).Verdict == "Up"
-		Kit.button({ Size = UDim2.new(1, -20, 0, 30), Position = UDim2.new(0, 10, 1, -38), Text = if better then "Equip  ▲" else "Equip", TextSize = 13, BackgroundColor3 = if better then C.Accent else C.PanelLight, TextColor3 = if better then Color3.fromRGB(30, 24, 10) else C.Text, Parent = detail }, function()
+		Kit.button({ Size = UDim2.new(1, -74, 0, 30), Position = UDim2.new(0, 10, 1, -38), Text = if better then "Equip  ▲" else "Equip", TextSize = 13, BackgroundColor3 = if better then C.Accent else C.PanelLight, TextColor3 = if better then Color3.fromRGB(30, 24, 10) else C.Text, Parent = detail }, function()
 			call("EquipGear", item.Id)
 		end)
 	end

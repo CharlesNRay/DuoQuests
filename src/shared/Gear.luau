@@ -656,11 +656,32 @@ function Gear.Unequip(profile, slotName)
 	return true
 end
 
+-- Locked items (the star in the Bag and at the Merchant, owner 2026-12-01) are never sold, one by one or in bulk.
+function Gear.SetLocked(profile, itemId, on)
+	local equipment = bag(profile)
+	local _, item = findInBag(equipment, itemId)
+	if item == nil then
+		for _, worn in pairs(equipment.Equipped or {}) do
+			if worn.Id == itemId then
+				item = worn
+			end
+		end
+	end
+	if item == nil then
+		return false, "NotFound"
+	end
+	item.Locked = if on then true else nil
+	return true, item.Locked == true
+end
+
 function Gear.Sell(profile, itemId)
 	local equipment = bag(profile)
 	local index, item = findInBag(equipment, itemId)
 	if not index then
 		return false, "NotFound"
+	end
+	if item.Locked then
+		return false, "Locked"
 	end
 	local gold = Gear.SellValue(item)
 	table.remove(equipment.Inventory, index)
@@ -686,7 +707,7 @@ local function row(item, classId, cap)
 	end
 	return {
 		Id = item.Id, Slot = item.Slot, Rarity = item.Rarity, Name = Gear.Name(item, classId), Power = item.Power, Stat = stat, Value = value,
-		ItemPower = Gear.ItemPower(item), StatText = Gear.FormatStat(stat, value), SellValue = Gear.SellValue(item), SetId = item.SetId, SetName = setName,
+		ItemPower = Gear.ItemPower(item), StatText = Gear.FormatStat(stat, value), SellValue = Gear.SellValue(item), SetId = item.SetId, SetName = setName, Locked = item.Locked == true,
 		BaseValue = select(2, Gear.BaseStat(item)),
 		Roll = item.Roll or 1, Upgrade = item.Upgrade or 0, MaxUpgrade = cap, UpgradeCost = cost, NextValue = nextValue,
 		Rune = if item.Rune then { Stat = item.Rune.Stat, Tier = item.Rune.Tier, Label = Runes.Label(item.Rune) } else nil,
@@ -771,6 +792,8 @@ end
 
 -- Sell many bagged items at once. "Common": every Common item. "Worse": every item that
 -- is no better than what is worn in its slot. Set pieces and upgraded items are never sold in bulk.
+-- "All" (the Merchant's Sell all, owner 2026-12-01): everything in the bag that is not locked, sets and upgrades too.
+-- Locked items are never sold by any mode.
 function Gear.SellBulk(profile, mode)
 	local rarities = { Common = true, Uncommon = true, Rare = true, Epic = true, Legendary = true }
 	-- mode: one rarity, "Worse", or a list of rarities (the Merchant's ticked boxes)
@@ -786,7 +809,7 @@ function Gear.SellBulk(profile, mode)
 			return false, "BadMode"
 		end
 		mode = "List"
-	elseif mode ~= "Worse" and not rarities[mode] then
+	elseif mode ~= "Worse" and mode ~= "All" and not rarities[mode] then
 		return false, "BadMode"
 	else
 		wanted[mode] = true
@@ -795,7 +818,11 @@ function Gear.SellBulk(profile, mode)
 	local kept, count, gold = {}, 0, 0
 	for _, item in ipairs(equipment.Inventory) do
 		local sell = false
-		if not item.SetId and (item.Upgrade or 0) == 0 then
+		if item.Locked then
+			sell = false
+		elseif mode == "All" then
+			sell = true
+		elseif not item.SetId and (item.Upgrade or 0) == 0 then
 			if mode ~= "Worse" then
 				sell = wanted[item.Rarity] == true
 			else

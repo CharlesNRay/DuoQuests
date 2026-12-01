@@ -498,7 +498,11 @@ function Hub.Build(handlers)
 	for index = 0, 7 do
 		local a = math.rad(index * 45 + 22.5)
 		lamp(centre + Vector3.new(math.sin(a) * (R - 3), 0.4, -math.cos(a) * (R - 3)))
-		tree(centre + Vector3.new(math.sin(a) * (R + 8), 0, -math.cos(a) * (R + 8)), 0.9 + (index % 3) * 0.15)
+		-- no tree where the homes street leaves the plaza: the one at 157.5 degrees grew through the PLAYER HOMES sign (owner 2026-12-01)
+		local offStreet = math.abs(((index * 45 + 22.5) - World.HOMES_STREET.Angle + 180) % 360 - 180)
+		if offStreet > 20 then
+			tree(centre + Vector3.new(math.sin(a) * (R + 8), 0, -math.cos(a) * (R + 8)), 0.9 + (index % 3) * 0.15)
+		end
 	end
 	for _, angle in ipairs({ 0, 72, 144, 216, 288 }) do
 		local a = math.rad(angle + 36)
@@ -584,7 +588,7 @@ function Hub.Build(handlers)
 	local sx, sz, dx, dz = World.HomesStreet()
 	local signAt = Vector3.new(sx + dx * 6 - dz * 10, 0, sz + dz * 6 + dx * 10)
 	local homes = part(folder, { Name = "HomesSign", Size = Vector3.new(14, 3, 0.4), CFrame = CFrame.lookAt(signAt + Vector3.new(0, 6, 0), centre + Vector3.new(0, 6, 0)), Color = Color3.fromRGB(80, 60, 40), Material = Enum.Material.Wood })
-	sign(homes, Enum.NormalId.Front, "PLAYER HOMES", Color3.fromRGB(255, 230, 170))
+	sign(homes, Enum.NormalId.Front, "PLAYER ARENAS", Color3.fromRGB(255, 230, 170)) -- was PLAYER HOMES (owner 2026-12-01)
 	part(folder, { Name = "HomesSignPost", Size = Vector3.new(0.6, 6, 0.6), Position = signAt + Vector3.new(0, 3, 0), Color = WOOD, Material = Enum.Material.Wood })
 end
 

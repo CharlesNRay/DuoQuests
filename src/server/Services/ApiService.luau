@@ -745,6 +745,14 @@ function handlers.SellGear(player, profile, itemId)
 	return Gear.Sell(profile, itemId)
 end
 
+-- the star on a gear piece: locked items are never sold (anywhere, any time)
+function handlers.LockGear(_, profile, itemId, on)
+	if type(itemId) ~= "string" then
+		return false, "BadArgs"
+	end
+	return Gear.SetLocked(profile, itemId, on == true)
+end
+
 function handlers.SellBulk(player, profile, mode)
 	if type(mode) ~= "string" and not isList(mode, 5) then
 		return false, "BadArgs"

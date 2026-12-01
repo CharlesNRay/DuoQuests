@@ -147,7 +147,7 @@ World.TOWN_WALL = {
 		{ Angle = 180, Width = 26, Name = "IDLE PARTY TOWN", Main = true },
 		{ Angle = 38, Width = 18, Name = "TO THE GIANT BOSSES" },
 		{ Angle = 112, Width = 44, Hill = true }, -- the Dungeon's hill
-		{ Angle = 145, Width = 22, Name = "PLAYER HOMES" }, -- the homes street goes on to lots 5-8 (World.HOMES_STREET)
+		{ Angle = 145, Width = 22, Name = "PLAYER ARENAS" }, -- the homes street goes on to lots 5-8 (World.HOMES_STREET)
 	},
 }
 
