@@ -16,7 +16,7 @@
 	Permanent.Character.Created is kept true while a character is active, so older checks keep working.
 
 	  Characters.MAX                        -> 2 (without the pass)
-	  Characters.Max(profile)               -> MAX + the pass's CharacterSlots (4 with it)
+	  Characters.Max(profile)               -> MAX + the slot passes' CharacterSlots (4 with one, 6 with both)
 	  Characters.Ensure(profile)            -- migrates an old single-class profile into slot 1 (safe to call any time)
 	  Characters.List(profile)              -> { { Slot, ClassId, Level, HighestStage, SubclassId?, Active } }
 	  Characters.Create(profile, classId)   -> true, slot | false, "Full" | "BadClass"   (does not start playing it)

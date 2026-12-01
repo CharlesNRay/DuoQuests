@@ -351,7 +351,16 @@ function characterOf(profile)
 	return {
 		Created = c.Created, Name = c.Name, Look = c.Look, UseAvatar = c.UseAvatar, Renames = c.Renames,
 		RenameCost = CharacterConfig.RenameCost, Classes = classes,
-		MaxCharacters = Characters.Max(profile), SlotPass = { Owned = Passes.Has(profile, "CharacterSlots"), Robux = require(Shared.Config.Premium).Passes.CharacterSlots.Robux, Extra = require(Shared.Config.Premium).Passes.CharacterSlots.Perks.CharacterSlots }, Characters = Characters.List(profile), Active = Characters.Active(profile), InGame = Characters.Entered(profile),
+		MaxCharacters = Characters.Max(profile), SlotPass = (function() -- the next slot pass this account lacks (Owned once it has them all)
+			local PremiumCfg = require(Shared.Config.Premium)
+			for _, id in ipairs({ "CharacterSlots", "CharacterSlots2" }) do
+				if not Passes.Has(profile, id) then
+					local def = PremiumCfg.Passes[id]
+					return { Id = id, Owned = false, Robux = def.Robux, Extra = def.Perks.CharacterSlots }
+				end
+			end
+			return { Owned = true }
+		end)(), Characters = Characters.List(profile), Active = Characters.Active(profile), InGame = Characters.Entered(profile),
 		NameMin = CharacterConfig.Name.Min, NameMax = CharacterConfig.Name.Max,
 		Skins = CharacterConfig.Skins, Hairs = CharacterConfig.HairColors, Outfits = CharacterConfig.Outfits,
 	}
@@ -1004,8 +1013,15 @@ end
 function DEV_ACTIONS.SlotPass(profile)
 	local owned = profile.Permanent.Passes or {}
 	profile.Permanent.Passes = owned
-	owned.CharacterSlots = if owned.CharacterSlots then nil else true
-	return if owned.CharacterSlots then "Extra Character Slots pass on (4 slots)" else "Extra Character Slots pass off (2 slots)"
+	-- cycles 2 -> 4 -> 6 -> 2 slots (both slot passes)
+	if not owned.CharacterSlots then
+		owned.CharacterSlots = true
+	elseif not owned.CharacterSlots2 then
+		owned.CharacterSlots2 = true
+	else
+		owned.CharacterSlots, owned.CharacterSlots2 = nil, nil
+	end
+	return ("Character slot passes: %d slots"):format(2 + (if owned.CharacterSlots then 2 else 0) + (if owned.CharacterSlots2 then 2 else 0))
 end
 function DEV_ACTIONS.Premium(profile)
 	local owned = not Quests.Pass(profile).Premium

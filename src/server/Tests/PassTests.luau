@@ -55,6 +55,9 @@ return function(modulesOverride)
 		local ok5, why5 = Characters.Create(p, "Rogue")
 		check("A 5th is refused", ok5 == false and why5 == "Full" and #Characters.List(p) == 4)
 		check("The pass gives no other perks", Passes.Perks(p).GoldGain == 0 and Passes.Perks(p).BagSlots == 0)
+		Passes.Grant(p, "CharacterSlots2")
+		check("6 character slots with both slot passes: one per class", Characters.Max(p) == 6)
+		check("5th and 6th can be made", Characters.Create(p, "Rogue") and Characters.Create(p, "Summoner") and #Characters.List(p) == 6)
 	else
 		check("Characters module given to PassTests", false)
 	end

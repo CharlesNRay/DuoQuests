@@ -390,20 +390,43 @@ function MainMenu:Render(state)
 	local slotPass = char and char.SlotPass
 	local locked = slotPass ~= nil and not slotPass.Owned -- one extra card that sells the "Extra Character Slots" pass
 	local count = max + (if locked then 1 else 0)
+	-- up to 6 slots + the buy card: show them 3 at a time with arrows (owner 2026-12-01: more slots)
+	local PER_PAGE = 3
+	local pages = math.max(1, math.ceil(count / PER_PAGE))
+	self.SlotPage = math.clamp(self.SlotPage or 0, 0, pages - 1)
+	local first = self.SlotPage * PER_PAGE + 1
+	local shown = math.min(PER_PAGE, count - first + 1)
 	local cardW, cardH, gap, top = 290, 236, 28, 108
 	if count > 2 then
 		cardW, gap = 230, 18
 	end
 	-- narrow screens (phones): the cards shrink to fit the width instead of running off both edges
 	local room = math.max(400, self.Body.Size.X.Offset - 24)
-	if count * cardW + (count - 1) * gap > room then
+	if shown * cardW + (shown - 1) * gap > room then
 		gap = math.min(gap, 12)
-		cardW = math.floor((room - (count - 1) * gap) / count)
+		cardW = math.floor((room - (shown - 1) * gap) / shown)
 	end
-	local total = count * cardW + (count - 1) * gap
+	local total = shown * cardW + (shown - 1) * gap
 	local inGame = char and char.InGame
-	for index = 1, count do
-		local x = (STAGE_W - total) / 2 + (index - 1) * (cardW + gap)
+	if pages > 1 then
+		for _, dir in ipairs({ -1, 1 }) do
+			local can = (dir < 0 and self.SlotPage > 0) or (dir > 0 and self.SlotPage < pages - 1)
+			local arrow = Kit.button({
+				Name = if dir < 0 then "SlotsPrev" else "SlotsNext", Size = UDim2.fromOffset(34, 60),
+				Position = UDim2.fromOffset(if dir < 0 then (STAGE_W - total) / 2 - 44 else (STAGE_W + total) / 2 + 10, top + cardH / 2 - 30),
+				Text = if dir < 0 then "<" else ">", TextSize = 24, BackgroundColor3 = if can then C.Accent else C.Panel, TextColor3 = if can then Color3.fromRGB(30, 24, 10) else C.Dim, ZIndex = 63, Parent = stage,
+			}, function()
+				if can then
+					self.SlotPage += dir
+					self:Render(self.Extra.State)
+				end
+			end)
+			arrow.Active = can
+		end
+		Kit.label({ Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, top - 16), Text = ("%d / %d"):format(self.SlotPage + 1, pages), TextSize = 11, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 62, Parent = stage })
+	end
+	for index = first, first + shown - 1 do
+		local x = (STAGE_W - total) / 2 + (index - first) * (cardW + gap)
 		local entry = list[index]
 		local card = Kit.frame({ Name = "Slot" .. index, Size = UDim2.fromOffset(cardW, cardH), Position = UDim2.fromOffset(x, top), BackgroundColor3 = C.Panel, BackgroundTransparency = 0.12, ZIndex = 62, Parent = stage })
 		if index > max then
@@ -412,12 +435,12 @@ function MainMenu:Render(state)
 			card.BackgroundTransparency = 0.3
 			Kit.label({ Size = UDim2.new(1, 0, 0, 56), Position = UDim2.fromOffset(0, 32), Text = "🔒", TextSize = 40, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 63, Parent = card })
 			Kit.label({ Size = UDim2.new(1, -28, 0, 18), Position = UDim2.fromOffset(14, 98), Text = ("+%d character slots"):format(slotPass.Extra or 2), TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 63, Parent = card })
-			Kit.label({ Size = UDim2.new(1, -28, 0, 48), Position = UDim2.fromOffset(14, 120), Text = "Play two more classes, each with its own level, gear and progress. Yours for good.", TextSize = 12, TextWrapped = true, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 63, Parent = card })
+			Kit.label({ Size = UDim2.new(1, -28, 0, 48), Position = UDim2.fromOffset(14, 120), Text = if max >= 4 then "Room for every class: two more slots, each with its own level, gear and progress." else "Play two more classes, each with its own level, gear and progress. Yours for good.", TextSize = 12, TextWrapped = true, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 63, Parent = card })
 			Kit.button({
 				Name = "BuySlots", Size = UDim2.new(1, -28, 0, 40), Position = UDim2.new(0, 14, 1, -54), Text = ("UNLOCK  R$ %d"):format(slotPass.Robux or 0),
 				BackgroundColor3 = C.Accent, TextColor3 = Color3.fromRGB(30, 24, 10), TextSize = 15, ZIndex = 63, Parent = card,
 			}, function()
-				local ok, reason = self.Call("BuyPass", "CharacterSlots")
+				local ok, reason = self.Call("BuyPass", slotPass.Id or "CharacterSlots")
 				self.Message = if ok then nil elseif reason == "NotAvailable" then "Extra character slots are coming soon." else ("Could not open the purchase: " .. tostring(reason))
 				self:Render(self.Extra.State)
 			end)
