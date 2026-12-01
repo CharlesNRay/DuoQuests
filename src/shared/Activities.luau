@@ -196,6 +196,63 @@ local function chestFor(frontier, floors, full)
 	return rewards
 end
 
+-- What an activity pays, shown BEFORE it is started (owner 2026-12-01). The real payouts use the same numbers.
+function Activities.DungeonRewards(dungeon)
+	return chestFor(dungeon.Stage, dungeon.Waves + 1, true)
+end
+
+function Activities.DailyBonusRewards(dungeon)
+	local bonus = Activities.DailyBonus
+	return { Gold = math.floor(clearGold(dungeon.Stage) * bonus.GoldClears), Items = table.clone(bonus.Items) }
+end
+
+function Activities.ExpeditionRewards(def, frontier)
+	local rewards = {
+		Gold = math.floor(clearGold(frontier) * 120 * def.Power),
+		Items = { PetFood = math.max(1, math.floor(def.Power * 2)), XPTonic = math.max(1, math.floor(def.Power)) },
+	}
+	if def.Power >= 3 then
+		rewards.Items.PetWish = 1
+	end
+	if def.Power >= 10 then
+		rewards.Items.SkillWish = 2
+		rewards.Gear = { Rarity = "Epic", Bonus = 6 }
+	end
+	return rewards
+end
+
+-- one line of text for a rewards table: "12.3K gold, 2 Pet Food, XP Tonic, Epic gear"
+function Activities.RewardText(rewards)
+	local Consumables = require(script.Parent.Config.Consumables)
+	local NumberFormat = require(script.Parent.Util.NumberFormat)
+	local parts = {}
+	if rewards.Gold and rewards.Gold > 0 then
+		table.insert(parts, NumberFormat.Short(rewards.Gold) .. " gold")
+	end
+	local order = Consumables.Order or {}
+	local seen = {}
+	local function add(id, count)
+		local def = Consumables.Defs and Consumables.Defs[id] or Consumables[id]
+		local name = (type(def) == "table" and def.DisplayName) or id
+		table.insert(parts, if count > 1 then ("%d %s"):format(count, name) else name)
+	end
+	for _, id in ipairs(order) do
+		if rewards.Items and rewards.Items[id] then
+			seen[id] = true
+			add(id, rewards.Items[id])
+		end
+	end
+	for id, count in pairs(rewards.Items or {}) do
+		if not seen[id] then
+			add(id, count)
+		end
+	end
+	if rewards.Gear then
+		table.insert(parts, rewards.Gear.Rarity .. " gear")
+	end
+	return table.concat(parts, ", ")
+end
+
 function Activities.RunDungeon(profile, members, id, seed, now, record)
 	local dungeon = dungeonOf(id)
 	if not dungeon then
@@ -269,18 +326,7 @@ function Activities.CollectExpedition(profile, now)
 	local def = expeditionOf(e.Id)
 	profile.Season.Expedition = nil
 	local frontier = profile.Season.HighestStage
-	local rewards = {
-		Gold = math.floor(clearGold(frontier) * 120 * def.Power),
-		Items = { PetFood = math.max(1, math.floor(def.Power * 2)), XPTonic = math.max(1, math.floor(def.Power)) },
-	}
-	if def.Power >= 3 then
-		rewards.Items.PetWish = 1
-	end
-	if def.Power >= 10 then
-		rewards.Items.SkillWish = 2
-		rewards.Gear = { Rarity = "Epic", Bonus = 6 }
-	end
-	return true, Bosses.GrantRewards(profile, rewards, frontier)
+	return true, Bosses.GrantRewards(profile, Activities.ExpeditionRewards(def, frontier), frontier)
 end
 
 return Activities

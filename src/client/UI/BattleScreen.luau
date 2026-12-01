@@ -43,11 +43,19 @@ local function dungeons(container, state, call, extra, redraw)
 	local act = state.Player.Activities or { Keys = 0, MaxKeys = 3 }
 	backButton(container, extra, redraw)
 	Kit.label({ Size = UDim2.new(1, -100, 0, 26), Position = UDim2.fromOffset(90, 0), Text = ("Dungeons    Keys %d / %d  (refill daily)"):format(act.Keys, act.MaxKeys), TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, Parent = container })
-	local list = Kit.frame({ Size = UDim2.new(1, 0, 1, -66), Position = UDim2.fromOffset(0, 34), BackgroundTransparency = 1, NoCorner = true, Parent = container })
+	local list = Kit.new("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -66), Position = UDim2.fromOffset(0, 34), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(0, 0, 0, #Activities.Dungeons * 82), ScrollBarThickness = 4, Parent = container })
 	local frontier = state.Player.HighestStage or state.Player.Frontier or 1
+	local dailyDone = (state.Player.Activities and state.Player.Activities.Daily) or {}
 	for i, d in ipairs(Activities.Dungeons) do
 		local open = frontier >= d.Unlock
-		local f = Kit.frame({ Size = UDim2.new(1, 0, 0, 58), Position = UDim2.fromOffset(0, (i - 1) * 62), BackgroundColor3 = C.PanelLight, Parent = list })
+		local f = Kit.frame({ Size = UDim2.new(1, -8, 0, 78), Position = UDim2.fromOffset(0, (i - 1) * 82), BackgroundColor3 = C.PanelLight, Parent = list })
+		-- rewards before you enter (owner 2026-12-01)
+		local rewardText = ("Full clear: %s, a rune"):format(Activities.RewardText(Activities.DungeonRewards(d)))
+		local bonusText = if dailyDone[d.Id] then "Daily bonus: taken today" else ("Daily bonus (first full clear): %s"):format(Activities.RewardText(Activities.DailyBonusRewards(d)))
+		Kit.label({ Size = UDim2.new(1, -160, 0, 18), Position = UDim2.fromOffset(12, 58), Text = rewardText .. "   ·   " .. bonusText, TextSize = 10, TextColor3 = C.Accent, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+		Kit.Hover(f, function()
+			return ("<b>%s rewards</b>\n%s\n%s\nPartial clears pay for the floors you beat."):format(d.Name, rewardText, bonusText)
+		end)
 		Kit.label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(12, 6), Text = d.Name, TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = if open then C.Text else C.Dim, Parent = f })
 		Kit.label({ Size = UDim2.new(1, -170, 0, 32), Position = UDim2.fromOffset(12, 26), Text = if open then ("Recommended level %d  ·  %d waves, then a boss. No healing between waves.\n%s %s"):format(d.Level, d.Waves, d.Blurb, if act.Daily and act.Daily[d.Id] then "Daily bonus taken - back tomorrow." else "Daily bonus ready: clear it today for 2 skill + 2 pet wishes.") else ("Recommended level %d  ·  reach stage %d to unlock."):format(d.Level, d.Unlock), TextSize = 11, TextColor3 = if open and (state.Player.Level or 1) < d.Level then C.Bad else C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = f })
 		local can = open and act.Keys > 0
@@ -82,7 +90,7 @@ local function expeditions(container, state, call, extra, redraw)
 		local f = Kit.frame({ Size = UDim2.new(1, 0, 0, 62), Position = UDim2.fromOffset(0, (i - 1) * 68), BackgroundColor3 = C.PanelLight, Parent = list })
 		Kit.label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(12, 6), Text = e.Name, TextSize = 15, Font = Enum.Font.GothamBold, Parent = f })
 		local mine = running ~= nil and running.Id == e.Id
-		local status = if mine then (if running.EndsAt <= now then "Returned! Collect your haul." else ("Away for %s more"):format(clock(running.EndsAt - now))) else ("Takes %s. Pays gold, tonics, pet food and more."):format(clock(e.Seconds))
+		local status = if mine then (if running.EndsAt <= now then "Returned! Collect your haul." else ("Away for %s more"):format(clock(running.EndsAt - now))) else ("Takes %s. Brings back: %s"):format(clock(e.Seconds), Activities.RewardText(Activities.ExpeditionRewards(e, state.Player.HighestStage or state.Player.Frontier or 1)))
 		Kit.label({ Size = UDim2.new(1, -170, 0, 32), Position = UDim2.fromOffset(12, 26), Text = status, TextSize = 11, TextColor3 = if mine and running.EndsAt <= now then C.Good else C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = f })
 		local text, enabled
 		if mine then

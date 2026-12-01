@@ -153,7 +153,7 @@ function BossArena.Play(info, onClose)
 		local look = ORIGIN + Vector3.new(0, 11, 0)
 		cam.CFrame = CFrame.lookAt(look + Vector3.new(math.sin(os.clock() * 0.2) * 3, 2, distance), look)
 	end)
-	-- Leave fight: the result is already decided on the server, so leaving just skips ahead to the results card
+	-- Skip fight: the result is already decided on the server, so skipping jumps ahead to the results card
 	leaving = false
 	pcall(function()
 		local gui = Instance.new("ScreenGui")
@@ -163,7 +163,9 @@ function BossArena.Play(info, onClose)
 		gui.DisplayOrder = 55
 		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 		leaveGui = gui
-		Kit.button({ Size = UDim2.fromOffset(150, 36), Position = UDim2.new(1, -16, 0, 70), AnchorPoint = Vector2.new(1, 0), Text = "Leave fight", TextSize = 14, BackgroundColor3 = Color3.fromRGB(150, 50, 50), Parent = gui }, function()
+		-- Skip fight (owner 2026-12-01): top middle, under Roblox's top bar and clear of the HUD corners (the old top-right
+		-- "Leave fight" sat on the stage card). Rewards were paid when the fight was decided; the results card follows.
+		Kit.button({ Name = "SkipFight", Size = UDim2.fromOffset(150, 34), Position = UDim2.new(0.5, 0, 0, 60), AnchorPoint = Vector2.new(0.5, 0), Text = "⏩ Skip fight", TextSize = 14, BackgroundColor3 = Color3.fromRGB(70, 76, 110), Parent = gui }, function()
 			leaving = true
 		end)
 		-- banners from the replay (dungeon waves, ultimates, big boss attacks), below the HUD's stage card (they sat on it)
