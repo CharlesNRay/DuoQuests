@@ -108,6 +108,13 @@ function GuildScreen.Guild(container, state, call, extra)
 			extra.GuildResults = if ok then result.Guilds else {}
 		end
 		local list = scroller(left, UDim2.new(1, 0, 1, -34), UDim2.fromOffset(0, 34))
+		-- invites from guilds (owner 2026-12-01): accepting joins at once
+		for _, inv in ipairs(data.Invites or {}) do
+			local card = Kit.frame({ Size = UDim2.new(1, -8, 0, 44), BackgroundColor3 = Color3.fromRGB(34, 62, 44), Parent = list })
+			Kit.label({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("📨 [%s] %s invited you (%s)"):format(tostring(inv.Tag), tostring(inv.Name), tostring(inv.By)), TextSize = 12, TextWrapped = true, Parent = card })
+			Kit.button({ Size = UDim2.fromOffset(70, 28), Position = UDim2.new(1, -150, 0.5, -14), Text = "Join", TextSize = 12, BackgroundColor3 = C.Up, Parent = card }, function() act("GuildInviteAnswer", inv.GuildId, true) end)
+			Kit.button({ Size = UDim2.fromOffset(70, 28), Position = UDim2.new(1, -76, 0.5, -14), Text = "No", TextSize = 12, Parent = card }, function() act("GuildInviteAnswer", inv.GuildId, false) end)
+		end
 		if #extra.GuildResults == 0 then
 			Kit.label({ Size = UDim2.new(1, -8, 0, 40), Text = "No guilds found. Start your own!", TextColor3 = C.Dim, Parent = list })
 		end
@@ -115,12 +122,15 @@ function GuildScreen.Guild(container, state, call, extra)
 			local card = Kit.frame({ Size = UDim2.new(1, -8, 0, 52), BackgroundColor3 = C.PanelLight, Parent = list })
 			Kit.label({ Size = UDim2.new(1, -110, 0, 20), Position = UDim2.fromOffset(8, 3), Text = ("[%s] %s"):format(row.Tag, row.Name), TextSize = 14, Font = Enum.Font.GothamBold, Parent = card })
 			Kit.label({ Size = UDim2.new(1, -110, 0, 26), Position = UDim2.fromOffset(8, 23), Text = ("%d/%d members  ·  %s%s"):format(row.Count, row.Capacity, if row.Open then "Open" else "Request", if row.MinLevel > 1 then ("  ·  Lv %d+"):format(row.MinLevel) else "") .. (if row.Desc ~= "" then "\n" .. row.Desc else ""), TextSize = 10, TextColor3 = C.Dim, Parent = card })
-			Kit.button({ Size = UDim2.fromOffset(84, 30), Position = UDim2.new(1, -92, 0.5, -15), Text = if row.Open then "Join" else "Request", TextSize = 12, BackgroundColor3 = C.Up, Parent = card }, function()
+			Kit.button({ Size = UDim2.fromOffset(84, 30), Position = UDim2.new(1, -92, 0.5, -15), Text = if row.Count == 0 then "Join & lead" elseif row.Open then "Join" else "Request", TextSize = 12, BackgroundColor3 = C.Up, Parent = card }, function()
 				local ok, reply = act("GuildJoin", row.Id)
 				if ok and reply.Joined == "Requested" then
-					extra.GuildMsg = "Request sent. A guild officer has to accept it."
+					extra.GuildMsg = "Request sent: you don't meet its auto-accept requirements (or it accepts by hand). An officer decides."
 					redraw()
 				end
+			end)
+			Kit.Hover(card, function()
+				return ("<b>[%s] %s</b>\n%s\nAuto-accept: %s\nRequirements: level %d%s"):format(row.Tag, row.Name, row.Desc or "", if row.Open then "on (meet the requirements and you are in)" else "off (an officer accepts)", row.MinLevel or 1, if (row.MinIP or 0) > 0 then (", IP " .. tostring(row.MinIP)) else "")
 			end)
 		end
 		-- create
@@ -136,11 +146,12 @@ function GuildScreen.Guild(container, state, call, extra)
 			extra.GuildNewTag = tagBox.Text
 		end)
 		local open = extra.GuildNewOpen ~= false
-		Kit.button({ Size = UDim2.new(0.5, -12, 0, 28), Position = UDim2.new(0.5, 4, 0, 68), Text = if open then "Open to all" else "Request only", TextSize = 12, Parent = right }, function()
+		Kit.button({ Size = UDim2.new(0.5, -12, 0, 28), Position = UDim2.new(0.5, 4, 0, 68), Text = if open then "Auto-accept" else "Accept by hand", TextSize = 12, Parent = right }, function()
 			extra.GuildNewName, extra.GuildNewTag, extra.GuildNewOpen = nameBox.Text, tagBox.Text, not open
 			redraw()
 		end)
 		Kit.label({ Size = UDim2.new(1, -16, 0, 60), Position = UDim2.fromOffset(8, 102), Text = ("Costs %s gold. You need level %d.\nMembers share missions and a weekly raid boss, and you choose the guild upgrades together."):format(Short(data.Create.Gold), data.Create.MinLevel), TextSize = 11, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
+		Kit.label({ Size = UDim2.new(1, -16, 0, 14), Position = UDim2.new(0, 8, 1, -58), Text = ("You can found %d more guild%s today."):format(math.max(0, data.CreatesLeft or 3), if data.CreatesLeft == 1 then "" else "s"), TextSize = 10, TextColor3 = C.Dim, Parent = right })
 		Kit.button({ Size = UDim2.new(1, -16, 0, 34), Position = UDim2.new(0, 8, 1, -42), Text = "Create guild", BackgroundColor3 = C.Accent, TextColor3 = DARK, Parent = right }, function()
 			-- keep what was typed until the guild exists (a failed create redraws the form)
 			extra.GuildNewName, extra.GuildNewTag = nameBox.Text, tagBox.Text
@@ -174,6 +185,11 @@ function GuildScreen.Guild(container, state, call, extra)
 	Kit.label({ Size = UDim2.new(1, -620, 0, 28), Position = UDim2.fromOffset(618, 0), Text = ("🏅 %d marks   ✨ %d pts"):format(data.Marks, g.Points), TextSize = 12, TextColor3 = C.Accent, TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = false, Parent = container })
 	local area = Kit.frame({ Size = UDim2.new(1, 0, 1, -52), Position = UDim2.fromOffset(0, 34), BackgroundTransparency = 1, NoCorner = true, Parent = container })
 
+	if g.LeaderNews then -- you lead the guild now (the old leader left)
+		local news = Kit.frame({ Size = UDim2.new(1, 0, 0, 34), Position = UDim2.new(0, 0, 1, -52), BackgroundColor3 = Color3.fromRGB(70, 58, 20), ZIndex = 8, Parent = container })
+		Kit.label({ Size = UDim2.new(1, -100, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("👑 %s left and made you the leader. The guild is yours now."):format(tostring(g.LeaderNews.From)), TextSize = 12, ZIndex = 9, Parent = news })
+		Kit.button({ Size = UDim2.fromOffset(80, 26), Position = UDim2.new(1, -86, 0.5, -13), Text = "OK", TextSize = 12, ZIndex = 9, Parent = news }, function() act("GuildNewsSeen") end)
+	end
 	if tab == "Overview" then
 		local left = Kit.frame({ Size = UDim2.new(0.5, -4, 1, 0), BackgroundColor3 = C.Panel, Parent = area })
 		Kit.label({ Size = UDim2.new(1, -16, 0, 24), Position = UDim2.fromOffset(8, 6), Text = ("[%s] %s"):format(g.Tag, g.Name), TextSize = 18, Font = Enum.Font.GothamBlack, Parent = left })
@@ -182,14 +198,26 @@ function GuildScreen.Guild(container, state, call, extra)
 		if canManage then
 			local desc = input(left, { Size = UDim2.new(1, -92, 0, 26), Position = UDim2.fromOffset(8, y), PlaceholderText = "Description", Text = g.Desc })
 			Kit.button({ Size = UDim2.fromOffset(72, 26), Position = UDim2.new(1, -80, 0, y), Text = "Save", TextSize = 12, Parent = left }, function() act("GuildInfo", { Desc = desc.Text }) end)
-			Kit.button({ Size = UDim2.new(0.5, -12, 0, 26), Position = UDim2.fromOffset(8, y + 32), Text = if g.Open then "Open to all" else "Request only", TextSize = 12, Parent = left }, function() act("GuildInfo", { Open = not g.Open }) end)
+			Kit.button({ Size = UDim2.new(0.5, -12, 0, 26), Position = UDim2.fromOffset(8, y + 32), Text = if g.Open then "Auto-accept: on" else "Auto-accept: off", TextSize = 12, Parent = left }, function() act("GuildInfo", { Open = not g.Open }) end)
 			Kit.button({ Size = UDim2.new(0.5, -12, 0, 26), Position = UDim2.new(0.5, 4, 0, y + 32), Text = ("Min level: %d (+5)"):format(g.MinLevel), TextSize = 12, Parent = left }, function() act("GuildInfo", { MinLevel = if g.MinLevel >= 50 then 1 else g.MinLevel + 5 }) end)
-			y += 64
+			-- the IP floor for auto-accept (owner 2026-12-01): players under it can still ask
+			local IP_STEPS = { 0, 500, 1000, 2000, 5000, 10000, 20000 }
+			local nextIP = IP_STEPS[1]
+			for index, v in ipairs(IP_STEPS) do
+				if v == (g.MinIP or 0) then
+					nextIP = IP_STEPS[index % #IP_STEPS + 1]
+				end
+			end
+			Kit.button({ Size = UDim2.new(1, -16, 0, 26), Position = UDim2.fromOffset(8, y + 64), Text = ("Min IP: %s (tap to change)"):format(if (g.MinIP or 0) > 0 then tostring(g.MinIP) else "none"), TextSize = 12, Parent = left }, function() act("GuildInfo", { MinIP = nextIP }) end)
+			Kit.label({ Size = UDim2.new(1, -16, 0, 28), Position = UDim2.fromOffset(8, y + 94), Text = "Players who meet the level and IP join at once while auto-accept is on. Everyone else can ask; you or an officer decide.", TextSize = 10, TextWrapped = true, TextColor3 = C.Dim, Parent = left })
+			y += 124
 		end
-		local leaving = g.Count > 1 and isLeader
-		Kit.button({ Size = UDim2.new(1, -16, 0, 28), Position = UDim2.new(0, 8, 1, -36), Text = if extra.GuildConfirm == "Leave" then "Tap again to confirm" elseif g.Count == 1 then "Disband guild" else "Leave guild", TextSize = 12, BackgroundColor3 = if extra.GuildConfirm == "Leave" then C.Down else C.Panel, Parent = left }, function()
-			if leaving then
-				extra.GuildMsg = "Hand leadership to someone (Members tab) before you leave."
+		-- leaving (owner 2026-12-01: no disband): a leader picks who leads next, or lets the game pick the most progressed
+		-- active member; the last member out leaves an empty guild that is deleted after a day
+		local handover = isLeader and g.Count > 1
+		Kit.button({ Size = UDim2.new(1, -16, 0, 28), Position = UDim2.new(0, 8, 1, -36), Text = if extra.GuildConfirm == "Leave" then "Tap again to confirm" elseif handover then "Leave guild (pick the next leader)" else "Leave guild", TextSize = 12, BackgroundColor3 = C.Down, Parent = left }, function()
+			if handover then
+				extra.GuildPickHeir = true
 				redraw()
 			elseif extra.GuildConfirm == "Leave" then
 				extra.GuildConfirm = nil
@@ -200,6 +228,30 @@ function GuildScreen.Guild(container, state, call, extra)
 				redraw()
 			end
 		end)
+		if extra.GuildPickHeir and handover then
+			local pick = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Panel, ZIndex = 10, Parent = area })
+			Kit.label({ Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 6), Text = "Who leads the guild after you?", TextSize = 15, Font = Enum.Font.GothamBold, ZIndex = 11, Parent = pick })
+			local heirs = scroller(pick, UDim2.new(1, -16, 1, -84), UDim2.fromOffset(8, 32))
+			for _, m in ipairs(g.Members) do
+				if m.Rank ~= "Leader" then
+					local b = Kit.button({ Size = UDim2.new(1, -8, 0, 30), Text = ("%s%s  Lv %d  ·  stage %d"):format(if m.Rank == "Officer" then "⭐ " else "", m.Name, m.Level or 1, m.Frontier or 1), TextSize = 12, ZIndex = 11, Parent = heirs }, function()
+						extra.GuildPickHeir = nil
+						extra.GuildTab = "Overview"
+						act("GuildLeave", m.UserId)
+					end)
+					b.ZIndex = 11
+				end
+			end
+			Kit.button({ Size = UDim2.new(0.5, -12, 0, 32), Position = UDim2.new(0, 8, 1, -42), Text = "Let the game choose (most progressed)", TextSize = 11, BackgroundColor3 = C.Down, ZIndex = 11, Parent = pick }, function()
+				extra.GuildPickHeir = nil
+				extra.GuildTab = "Overview"
+				act("GuildLeave")
+			end)
+			Kit.button({ Size = UDim2.new(0.5, -12, 0, 32), Position = UDim2.new(0.5, 4, 1, -42), Text = "Cancel", TextSize = 12, ZIndex = 11, Parent = pick }, function()
+				extra.GuildPickHeir = nil
+				redraw()
+			end)
+		end
 		local right = Kit.frame({ Size = UDim2.new(0.5, -4, 1, 0), Position = UDim2.new(0.5, 4, 0, 0), BackgroundColor3 = C.Panel, Parent = area })
 		Kit.label({ Size = UDim2.new(1, -16, 0, 20), Position = UDim2.fromOffset(8, 6), Text = "Guild perks (active for every member)", TextSize = 13, Font = Enum.Font.GothamBold, Parent = right })
 		local lines = {}
@@ -220,12 +272,30 @@ function GuildScreen.Guild(container, state, call, extra)
 		if #g.Requests > 0 then
 			for _, r in ipairs(g.Requests) do
 				local row = Kit.frame({ Size = UDim2.new(1, -8, 0, 34), BackgroundColor3 = Color3.fromRGB(34, 62, 44), Parent = list })
-				Kit.label({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("Request: %s (Lv %d)"):format(r.Name, r.Level), TextSize = 12, Parent = row })
+				Kit.label({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("Request: %s (Lv %d%s)"):format(r.Name, r.Level, if r.IP then ("  ·  IP " .. tostring(r.IP)) else ""), TextSize = 12, Parent = row })
 				Kit.button({ Size = UDim2.fromOffset(70, 26), Position = UDim2.new(1, -150, 0.5, -13), Text = "Accept", TextSize = 11, BackgroundColor3 = C.Up, Parent = row }, function() act("GuildApprove", r.UserId, true) end)
 				Kit.button({ Size = UDim2.fromOffset(70, 26), Position = UDim2.new(1, -76, 0.5, -13), Text = "Decline", TextSize = 11, Parent = row }, function() act("GuildApprove", r.UserId, false) end)
 			end
 		end
 		local me = game:GetService("Players").LocalPlayer.UserId
+		if canManage then -- invite players on this server (the server refuses anyone already in a guild)
+			local inGuild = {}
+			for _, m in ipairs(g.Members) do
+				inGuild[m.UserId] = true
+			end
+			for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+				if not inGuild[p.UserId] and p.UserId > 0 then
+					local row = Kit.frame({ Size = UDim2.new(1, -8, 0, 30), BackgroundColor3 = Color3.fromRGB(40, 48, 74), Parent = list })
+					Kit.label({ Size = UDim2.new(1, -100, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("On this server: %s"):format(p.DisplayName), TextSize = 12, Parent = row })
+					Kit.button({ Size = UDim2.fromOffset(80, 24), Position = UDim2.new(1, -86, 0.5, -12), Text = "Invite", TextSize = 11, BackgroundColor3 = C.Up, Parent = row }, function()
+						if act("GuildInvite", p.UserId) then
+							extra.GuildMsg = ("Invite sent to %s."):format(p.DisplayName)
+							redraw()
+						end
+					end)
+				end
+			end
+		end
 		for _, m in ipairs(g.Members) do
 			local row = Kit.frame({ Size = UDim2.new(1, -8, 0, 34), BackgroundColor3 = C.PanelLight, Parent = list })
 			local away = if m.SecondsAgo < 600 then "online" else span(m.SecondsAgo) .. " ago"
@@ -290,7 +360,7 @@ function GuildScreen.Guild(container, state, call, extra)
 	elseif tab == "Raid" then
 		local r = g.Raid
 		local left = Kit.frame({ Size = UDim2.new(0.55, -4, 1, 0), BackgroundColor3 = C.Panel, Parent = area })
-		Kit.label({ Size = UDim2.new(1, -16, 0, 24), Position = UDim2.fromOffset(8, 6), Text = "Raid: " .. r.Boss.Name, TextSize = 18, Font = Enum.Font.GothamBlack, Parent = left })
+		Kit.label({ Size = UDim2.new(1, -16, 0, 24), Position = UDim2.fromOffset(8, 6), Text = ("Raid: %s  ·  tier %d"):format(r.Boss.Name, r.Tier or 1), TextSize = 18, Font = Enum.Font.GothamBlack, Parent = left })
 		Kit.label({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 30), Text = ("%s  ·  changes in %s"):format(r.Boss.Blurb, span(r.SecondsLeft)), TextSize = 11, TextColor3 = C.Dim, Parent = left })
 		bar(left, r.Health / r.MaxHealth, UDim2.fromOffset(8, 56), UDim2.new(1, -16, 0, 18), if r.Defeated then C.Good else C.Bad)
 		Kit.label({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 56), Text = if r.Defeated then "DEFEATED" else ("%s / %s"):format(Short(r.Health), Short(r.MaxHealth)), TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = left })
@@ -302,7 +372,7 @@ function GuildScreen.Guild(container, state, call, extra)
 		end)
 		strike.Active = r.Attempts > 0 and not r.Defeated
 		local claim = r.CanClaim or r.PrevClaim
-		local claimButton = Kit.button({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 162), Text = if claim then "Claim raid rewards" else "Rewards: damage share, bigger when it falls", TextSize = 12, BackgroundColor3 = if claim then C.Up else C.PanelLight, Parent = left }, function()
+		local claimButton = Kit.button({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 162), Text = if claim then "Claim last week's raid rewards" else ("Rewards at the week's end by damage share: +%d%% per tier cleared (%d so far)"):format(math.floor((r.TierBonus or 0.5) * 100 + 0.5), r.Cleared or 0), TextSize = 12, BackgroundColor3 = if claim then C.Up else C.PanelLight, Parent = left }, function()
 			if claim then
 				local ok, reply = act("GuildRaidClaim", if r.CanClaim then "Current" else "Prev")
 				if ok and reply.Reward then

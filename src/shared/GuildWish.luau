@@ -22,7 +22,8 @@ local function pool()
 	local list = {}
 	for _, id in ipairs(PetConfig.Order) do
 		local def = PetConfig.Defs[id]
-		if def and def.Guild then
+		-- the only Legendary is the featured one (Config Wish.Featured)
+		if def and def.Guild and (def.Rarity ~= "Legendary" or Config.Featured == nil or id == Config.Featured) then
 			table.insert(list, id)
 		end
 	end

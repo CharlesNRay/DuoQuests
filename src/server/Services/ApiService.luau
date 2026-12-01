@@ -506,7 +506,10 @@ function handlers.GuildState(player, profile) return GuildService.State(player, 
 function handlers.GuildSearch(player, profile, query) return GuildService.Search(player, profile, query) end
 function handlers.GuildCreate(player, profile, name, tag, open) return guildCall(player, GuildService.Create, player, profile, name, tag, open) end
 function handlers.GuildJoin(player, profile, id) return guildCall(player, GuildService.Join, player, profile, id) end
-function handlers.GuildLeave(player, profile) return guildCall(player, GuildService.Leave, player, profile) end
+function handlers.GuildLeave(player, profile, successorId) return guildCall(player, GuildService.Leave, player, profile, successorId) end
+function handlers.GuildInvite(player, profile, userId) return GuildService.Invite(player, profile, userId) end
+function handlers.GuildInviteAnswer(player, profile, guildId, accept) return guildCall(player, GuildService.AnswerInvite, player, profile, guildId, accept == true) end
+function handlers.GuildNewsSeen(player, profile) return GuildService.NewsSeen(player, profile) end
 function handlers.GuildKick(player, profile, userId) return GuildService.Kick(player, profile, userId) end
 function handlers.GuildRank(player, profile, userId, rank) return GuildService.SetRank(player, profile, userId, rank) end
 function handlers.GuildTransfer(player, profile, userId) return GuildService.Transfer(player, profile, userId) end
@@ -1893,6 +1896,9 @@ function ApiService.Init()
 	WorldService.Init(push)
 	BossService.Init(push, DataService.GetProfile)
 	GuildService.Init(DataService.GetProfile, afterBuildChange)
+	GuildService.SetNotifier(function(target, text) -- guild invites and "you lead the guild now" (2026-12-01)
+		pushRemote:FireClient(target, "PartyNotice", { Text = text })
+	end)
 
 	api.OnServerInvoke = function(player, action, ...)
 		local now = os.clock()

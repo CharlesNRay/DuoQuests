@@ -163,6 +163,7 @@ function Errands.Interact(profile, spotId, now, rng)
 			s.Active = nil
 			s.Done[def.Id] = true
 			grant(profile, def.Reward)
+			require(script.Parent.Quests).Record(profile, "Errand", 1, now) -- guild daily missions count town tasks
 			return true, { Kind = "Done", Id = def.Id, Text = def.Name .. " done!", Reward = Errands.RewardLines(def.Reward) }
 		end
 	end

@@ -916,6 +916,11 @@ function Party.OnlineTick(party, online, seed, now)
 		outcome.Bestiary = outcome.Bestiary or {}
 		outcome.Bestiary[key(member.UserId)] = Bestiary.Record(member.Profile, kills, now)
 	end
+	-- every stage fight counts for "battle" missions, won or lost (guild daily missions, owner 2026-12-01)
+	local Quests = require(script.Parent.Quests)
+	for _, member in ipairs(online) do
+		Quests.Record(member.Profile, "Fight", 1, now)
+	end
 	if outcome.Won and stage >= party.Frontier then
 		party.Frontier = stage + 1
 	end

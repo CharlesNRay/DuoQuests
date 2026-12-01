@@ -35,6 +35,7 @@ local Bosses = require(Shared.Bosses)
 local Quests = require(Shared.Quests)
 local Progression = require(Shared.Progression)
 local TableUtil = require(Shared.Util.TableUtil)
+local Power = require(Shared.Power)
 
 local GuildService = {}
 
@@ -142,7 +143,19 @@ end
 
 ---------------------------------------------------------------- profile helpers
 local function info(player, profile)
-	return { Name = player.Name, Level = profile.Season.Level, Frontier = profile.Season.HighestStage }
+	return { Name = player.Name, Level = profile.Season.Level, Frontier = profile.Season.HighestStage, IP = Power.Hero(profile).Total }
+end
+
+-- a message to a player on this server (a toast), set by ApiService (GuildService.SetNotifier)
+local notify = nil
+function GuildService.SetNotifier(fn)
+	notify = fn
+end
+local function tell(userId, text)
+	local player = Players:GetPlayerByUserId(userId)
+	if player and notify then
+		notify(player, text)
+	end
 end
 
 local function sync(player, profile, g)
@@ -235,11 +248,15 @@ local function flushDirectory()
 	end)
 end
 
+local tidyEmpty -- (below) deletes a guild that has been empty a day
 function GuildService.Search(player, profile, query)
 	local dir = read("Directory") or { List = {} }
 	query = if type(query) == "string" then query:lower():sub(1, 24) else ""
 	local rows = {}
 	for _, row in pairs(dir.List) do
+		if row.Count == 0 then
+			task.spawn(tidyEmpty, row.Id) -- deleted once it has been empty a day
+		end
 		if query == "" or row.Name:lower():find(query, 1, true) or row.Tag:lower() == query then
 			table.insert(rows, row)
 		end
@@ -268,7 +285,15 @@ local function stateFor(player, profile, g)
 	}
 	if g then
 		data.Guild = Guilds.View(g, player.UserId, os.time())
+	else
+		local invites = read("I_" .. player.UserId)
+		data.Invites = if type(invites) == "table" then invites else {}
 	end
+	data.CreatesLeft = (function()
+		local made = profile.Season.GuildCreates
+		local today = math.floor(os.time() / Config.Day)
+		return Config.CreatesPerDay - (if type(made) == "table" and made.Day == today then made.N else 0)
+	end)()
 	return data
 end
 
@@ -353,6 +378,16 @@ function GuildService.Create(player, profile, name, tag, open)
 	if profile.Season.Currencies.Gold < Config.CreateGold then
 		return false, "NotEnoughGold"
 	end
+	-- at most CreatesPerDay new guilds a day for this character (owner 2026-12-01: no spam)
+	local today = math.floor(os.time() / Config.Day)
+	local made = profile.Season.GuildCreates
+	if type(made) ~= "table" or made.Day ~= today then
+		made = { Day = today, N = 0 }
+		profile.Season.GuildCreates = made
+	end
+	if made.N >= Config.CreatesPerDay then
+		return false, "TooManyGuilds"
+	end
 	local cleanName, why = Guilds.CleanName(name)
 	if not cleanName then
 		return false, why
@@ -381,6 +416,7 @@ function GuildService.Create(player, profile, name, tag, open)
 	mutate("G_" .. id, function() return g, { true } end)
 	mutate("U_" .. player.UserId, function() return id, { true } end)
 	profile.Season.Currencies.Gold -= Config.CreateGold
+	made.N += 1
 	dirty[id] = true
 	cache[id] = nil
 	sync(player, profile, fetch(id, true))
@@ -406,9 +442,99 @@ function GuildService.Join(player, profile, id)
 	end
 	if result == "Joined" then
 		mutate("U_" .. player.UserId, function() return id, { true } end)
+		remove("I_" .. player.UserId)
+		dirty[id] = true
 		sync(player, profile, fetch(id, true))
 	end
 	return reply(player, profile, true, { Joined = result })
+end
+
+-- Invites (owner 2026-12-01): a leader or officer invites a player in no guild; the invite waits with the player
+-- (I_<userId>, newest first) and joins them at once when accepted.
+function GuildService.Invite(player, profile, targetUserId)
+	local id = profile.Permanent.Guild and profile.Permanent.Guild.Id
+	if not id then
+		return false, "NotInGuild"
+	end
+	if type(targetUserId) ~= "number" or targetUserId == player.UserId then
+		return false, "BadArgs"
+	end
+	local g = fetch(id, true)
+	if not g or not Guilds.CanInvite(g, player.UserId) then
+		return false, "NotAllowed"
+	end
+	if read("U_" .. targetUserId) ~= nil then
+		return false, "AlreadyInGuild"
+	end
+	mutate("I_" .. targetUserId, function(old)
+		local list = { { GuildId = id, Name = g.Name, Tag = g.Tag, By = player.Name, At = os.time() } }
+		for _, inv in ipairs(type(old) == "table" and old or {}) do
+			if inv.GuildId ~= id and #list < Config.MaxInvites then
+				table.insert(list, inv)
+			end
+		end
+		return list, { true }
+	end)
+	tell(targetUserId, ("🛡 %s invited you to the guild %s [%s]. Answer in Guild."):format(player.Name, g.Name, g.Tag))
+	return reply(player, profile, true)
+end
+
+function GuildService.AnswerInvite(player, profile, guildId, accept)
+	if type(guildId) ~= "string" then
+		return false, "BadArgs"
+	end
+	local found = nil
+	mutate("I_" .. player.UserId, function(old)
+		local list = {}
+		for _, inv in ipairs(type(old) == "table" and old or {}) do
+			if inv.GuildId == guildId then
+				found = inv
+			else
+				table.insert(list, inv)
+			end
+		end
+		return list, { true }
+	end)
+	if not found then
+		return false, "NoInvite"
+	end
+	if not accept then
+		return reply(player, profile, true)
+	end
+	if profile.Permanent.Guild then
+		return false, "AlreadyInGuild"
+	end
+	local ok, result = change(guildId, function(g)
+		local good, why = Guilds.AddMember(g, player.UserId, info(player, profile), os.time()) -- an invite skips the requirements
+		if not good then
+			return nil, { false, why }
+		end
+		return g, { true }
+	end)
+	if not ok then
+		return false, result
+	end
+	mutate("U_" .. player.UserId, function() return guildId, { true } end)
+	remove("I_" .. player.UserId)
+	dirty[guildId] = true
+	sync(player, profile, fetch(guildId, true))
+	return reply(player, profile, true)
+end
+
+-- the new leader saw the "you lead the guild now" card
+function GuildService.NewsSeen(player, profile)
+	local id = profile.Permanent.Guild and profile.Permanent.Guild.Id
+	if not id then
+		return false, "NotInGuild"
+	end
+	change(id, function(g)
+		if g.LeaderNews and g.LeaderNews.UserId == player.UserId then
+			g.LeaderNews = nil
+			return g, { true }
+		end
+		return nil, { true }
+	end)
+	return reply(player, profile, true)
 end
 
 local function myId(profile)
@@ -432,31 +558,54 @@ function GuildService.MemberList(player, profile)
 	return list
 end
 
-function GuildService.Leave(player, profile)
+-- Leaving (owner 2026-12-01: there is no disband). A leader hands the guild to successorId or, if they skip the pick, to
+-- the most progressed active member, who is told. The last one out leaves an empty guild for Config.EmptyDays, then it
+-- is deleted (Search tidies it up).
+function GuildService.Leave(player, profile, successorId)
 	local id = myId(profile)
 	if not id then
 		return false, "NotInGuild"
 	end
+	if successorId ~= nil and type(successorId) ~= "number" then
+		return false, "BadArgs"
+	end
 	GuildService.Flush(player, profile, true)
 	local ok, result = change(id, function(g)
-		local good, why = Guilds.Leave(g, player.UserId, os.time())
+		local good, heir = Guilds.Leave(g, player.UserId, os.time(), successorId)
 		if not good then
-			return nil, { false, why }
+			return nil, { false, heir }
 		end
-		if Guilds.IsEmpty(g) then
-			g.Disbanded = true
-		end
-		return g, { true, g.Disbanded and g.Name or nil }
+		return g, { true, { Heir = heir, Name = g.Name } }
 	end)
 	if not ok then
 		return false, result
 	end
-	if result then -- the guild ended: free the name
-		remove("N_" .. result:lower():gsub(" ", "_"))
+	if result and result.Heir then
+		tell(result.Heir, ("👑 %s left %s and you are its leader now."):format(player.Name, tostring(result.Name)))
 	end
+	dirty[id] = true
+	cache[id] = nil
 	remove("U_" .. player.UserId)
 	sync(player, profile, nil)
 	return reply(player, profile, true)
+end
+
+-- an empty guild past Config.EmptyDays: delete it and free its name (called lazily from Search)
+function tidyEmpty(id)
+	local name = nil
+	change(id, function(g)
+		if Guilds.Expired(g, os.time()) and not g.Disbanded then
+			g.Disbanded = true
+			name = g.Name
+			return g, { true }
+		end
+		return nil, { true }
+	end)
+	if name then
+		remove("N_" .. name:lower():gsub(" ", "_"))
+		dirty[id] = true
+		cache[id] = nil
+	end
 end
 
 -- the party ultimate the player's party picked (PartyService is required late: the services load each other)
@@ -534,7 +683,7 @@ function GuildService.SetInfo(player, profile, fields)
 			return false, "Inappropriate"
 		end
 	end
-	return onMember(player, profile, "SetInfo", { Desc = desc, Open = fields.Open, MinLevel = fields.MinLevel })
+	return onMember(player, profile, "SetInfo", { Desc = desc, Open = fields.Open, MinLevel = fields.MinLevel, MinIP = fields.MinIP })
 end
 
 local lastChat = {} -- [userId] = os.clock() of the last message

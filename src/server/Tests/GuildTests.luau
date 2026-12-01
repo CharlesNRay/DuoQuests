@@ -42,15 +42,38 @@ return function(modulesOverride)
 	check("closed guild takes a request", ok and why == "Requested" and g.Requests["50"] ~= nil)
 	check("member cannot approve", select(2, Guilds.Approve(g, 2, 50, true, t0)) == "NotAllowed")
 	check("leader approves", Guilds.Approve(g, 1, 50, true, t0) and Guilds.Rank(g, 50) == "Member")
-	g.MinLevel = 30
-	check("min level enforced", select(2, Guilds.Join(g, 60, info("Low", 5), t0)) == "LevelTooLow")
-	g.MinLevel = 1
+	-- auto-accept only those who meet the requirements; anyone else asks (owner 2026-12-01)
+	g.Open, g.MinLevel = true, 30
+	check("below the level asks instead of joining", select(2, Guilds.Join(g, 60, info("Low", 5), t0)) == "Requested" and g.Members["60"] == nil)
+	g.MinIP = 500
+	local strong = info("Strong", 40)
+	strong.IP = 900
+	local weak = info("Weak", 40)
+	weak.IP = 100
+	check("meets level and IP: joins at once", select(2, Guilds.Join(g, 61, strong, t0)) == "Joined")
+	check("under the IP floor asks", select(2, Guilds.Join(g, 62, weak, t0)) == "Requested")
+	g.Members["61"], g.Requests["60"], g.Requests["62"] = nil, nil, nil
+	g.Open, g.MinLevel, g.MinIP = false, 1, 0
 
 	-- ranks, kick, leave
 	check("only leader promotes", not Guilds.SetRank(g, 2, 3, "Officer") and Guilds.SetRank(g, 1, 2, "Officer") and Guilds.SetRank(g, 1, 3, "Officer"))
 	check("officer kicks member", Guilds.Kick(g, 2, 50, t0) and g.Members["50"] == nil)
 	check("officer cannot kick officer", select(2, Guilds.Kick(g, 2, 3, t0)) == "NotAllowed")
-	check("leader cannot leave with others", select(2, Guilds.Leave(g, 1, t0)) == "LeaderCannotLeave")
+	-- a leader leaving hands over: their pick, or the most progressed active member (no disband, owner 2026-12-01)
+	local h = Guilds.New("gh", "Handover", "HO", 1, info("Boss", 50, 40), t0)
+	Guilds.AddMember(h, 2, info("Low", 10, 5), t0)
+	Guilds.AddMember(h, 3, info("Pro", 60, 90), t0)
+	Guilds.AddMember(h, 4, info("Mid", 30, 20), t0)
+	local okL, heir = Guilds.Leave(h, 1, t0)
+	check("leader leaving picks the most progressed member", okL and heir == 3 and h.Leader == 3 and Guilds.Rank(h, 3) == "Leader" and h.LeaderNews.UserId == 3)
+	local _, heir2 = Guilds.Leave(h, 3, t0, 2)
+	check("or the one they choose", heir2 == 2 and h.Leader == 2)
+	Guilds.Leave(h, 2, t0)
+	Guilds.Leave(h, 4, t0)
+	check("the last one out leaves it empty, not deleted yet", Guilds.Count(h) == 0 and not Guilds.Expired(h, t0 + 3600))
+	check("an empty guild expires after a day", Guilds.Expired(h, t0 + DAY + 1))
+	Guilds.Join(h, 9, info("New", 20, 10), t0 + 600)
+	check("whoever joins an empty guild leads it", h.Leader == 9 and Guilds.Rank(h, 9) == "Leader" and h.EmptySince == nil)
 
 	-- capacity
 	local small = Guilds.New("g2", "Small", "SM", 1, info("L"), t0)
@@ -86,7 +109,7 @@ return function(modulesOverride)
 	local now = t0 + DAY
 	Guilds.Roll(g, now)
 	local rows = Guilds.MissionRows(g, 2, "Daily", now)
-	check("three daily missions", #rows == 3)
+	check("the daily missions", #rows == Config.Missions.Daily.Count)
 	local row = rows[1]
 	check("goal scales", row.Goal >= 3)
 	local before = g.Points
@@ -100,9 +123,9 @@ return function(modulesOverride)
 	check("claim once", select(2, Guilds.ClaimMission(g, 2, "Daily", 1, now)) == "AlreadyClaimed")
 	check("second contributor claims", select(1, Guilds.ClaimMission(g, 3, "Daily", 1, now)) == true)
 	check("non contributor cannot", select(2, Guilds.ClaimMission(g, 4, "Daily", 1, now)) == "NoShare")
-	local earned = g.Earned
+	local awarded = g.Missions.Daily.Awarded[row.Id]
 	Guilds.Contribute(g, 2, row.Event, 99, now)
-	check("points not paid twice", g.Earned == earned)
+	check("a finished mission stops at its goal and pays once", g.Missions.Daily.Progress[row.Id] == row.Goal and awarded == true and g.Missions.Daily.Awarded[row.Id] == true) -- (a weekly mission on the same event may still fill)
 	-- next day resets
 	Guilds.Roll(g, now + DAY)
 	check("new day resets", Guilds.MissionRows(g, 2, "Daily", now + DAY)[1].Progress == 0)
@@ -150,33 +173,35 @@ return function(modulesOverride)
 	end
 	Guilds.Roll(r, day)
 	check("raid has health", r.Raid.Health > 0 and r.Raid.Health == r.Raid.MaxHealth)
-	check("three attempts", Guilds.RaidAttempts(r, 1, day) == 3)
-	for _ = 1, 3 do
+	local per = Config.Raid.AttemptsPerDay
+	check("attempts per day", Guilds.RaidAttempts(r, 1, day) == per)
+	for _ = 1, per do
 		check("hit", Guilds.RaidHit(r, 1, 1000, day))
 	end
 	check("no attempts left", select(2, Guilds.RaidHit(r, 1, 1000, day)) == "NoAttempts")
-	check("attempts reset next day", Guilds.RaidAttempts(r, 1, day + DAY) == 3)
-	check("damage recorded", r.Raid.Dealt["1"] == 3000 and r.Raid.Health == r.Raid.MaxHealth - 3000)
+	check("attempts reset next day", Guilds.RaidAttempts(r, 1, day + DAY) == per)
+	check("damage recorded", r.Raid.Dealt["1"] == 1000 * per and r.Raid.Health == r.Raid.MaxHealth - 1000 * per)
 	check("outsider cannot hit", select(2, Guilds.RaidHit(r, 77, 1, day)) == "NotMember")
-	check("cannot claim before it ends", select(2, Guilds.RaidClaim(r, 1, "Current", day)) == "NotOver")
-	local pointsBefore = r.Points
+	check("rewards wait for the week's end", select(2, Guilds.RaidClaim(r, 1, "Current", day)) == "NotOver")
+	-- tiers (owner 2026-12-01): when it falls, the next, tougher boss comes at once
+	local pointsBefore, firstMax = r.Points, r.Raid.MaxHealth
 	r.Raid.Health = 500
 	local okHit, res = Guilds.RaidHit(r, 2, 10 ^ 9, day)
-	check("kills the boss", okHit and res.Defeated and r.Raid.Health == 0 and res.Damage == 500 and r.Points == pointsBefore + Config.Raid.DefeatPoints)
-	check("cannot hit a dead boss", select(2, Guilds.RaidHit(r, 3, 1, day)) == "Defeated")
-	local okC, reward = Guilds.RaidClaim(r, 1, "Current", day)
-	check("claims by share", okC and reward.Marks > 0 and reward.Defeated)
-	check("claim once", select(2, Guilds.RaidClaim(r, 1, "Current", day)) == "AlreadyClaimed")
-	check("no share no reward", select(2, Guilds.RaidClaim(r, 3, "Current", day)) == "NoShare")
-	-- next week: new boss, old one claimable
+	check("felling it brings tier 2", okHit and res.Defeated and res.Damage == 500 and r.Raid.Tier == 2 and r.Raid.Cleared == 1 and r.Points == pointsBefore + Config.Raid.DefeatPoints)
+	check("tier 2 is tougher and full", r.Raid.Health == r.Raid.MaxHealth and r.Raid.MaxHealth > firstMax)
+	check("tier 2 can be hit", Guilds.RaidHit(r, 3, 100, day) == true)
+	-- next week: new boss; last week's pays by share, more for every tier cleared
 	local nextWeek = day + 7 * DAY
 	Guilds.Roll(r, nextWeek)
-	check("new raid next week", not r.Raid.Defeated and r.Prev ~= nil and r.Raid.Week == r.Prev.Week + 1)
-	check("previous raid claimable", select(1, Guilds.RaidClaim(r, 2, "Prev", nextWeek)) == true)
+	check("new raid next week", r.Raid.Tier == 1 and r.Prev ~= nil and r.Raid.Week == r.Prev.Week + 1)
+	local okP, prevReward = Guilds.RaidClaim(r, 2, "Prev", nextWeek)
+	check("previous raid claimable, with the tier bonus", okP and prevReward.Cleared == 1)
+	check("claim once", select(2, Guilds.RaidClaim(r, 2, "Prev", nextWeek)) == "AlreadyClaimed")
+	check("no share no reward", select(2, Guilds.RaidClaim(r, 4, "Prev", nextWeek)) == "NoShare")
 
 	-- view
 	local view = Guilds.View(g, 1, now)
-	check("view", view.Name == "Cool Guild" and #view.Members >= 6 and #view.Upgrades == #Config.UpgradeOrder and view.Raid.Attempts == 3)
+	check("view", view.Name == "Cool Guild" and #view.Members >= 6 and #view.Upgrades == #Config.UpgradeOrder and view.Raid.Attempts == Config.Raid.AttemptsPerDay and view.Raid.Tier == 1)
 	check("summary", Guilds.Summary(g, now).Count == Guilds.Count(g))
 
 	-- every raid boss can be fought

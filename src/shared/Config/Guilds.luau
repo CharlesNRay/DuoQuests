@@ -26,6 +26,9 @@ return {
 	ChatMax = 120, ChatKeep = 30, ChatGap = 3, -- guild chat: characters per message, messages kept, seconds between messages (2026-11-22)
 	BaseMembers = 20, MaxMembers = 50,
 	MaxRequests = 30,
+	CreatesPerDay = 3, -- guilds one character may found in a day (owner 2026-12-01: no spam)
+	EmptyDays = 1, -- an empty guild stays (anyone who joins leads it) for this long, then it is deleted
+	MaxInvites = 10, -- open invites a player can hold
 
 	-- the leader is replaced when they have not logged in for InactiveDays; the successor must have logged in within
 	-- SuccessorDays (the next in line is tried if not; if nobody qualifies the guild keeps its leader and is checked again)
@@ -56,21 +59,17 @@ return {
 	-- Gold (clears' worth), Wishstones and Marks; the guild earns Points when the bar fills, more for bigger guilds.
 	-- Events are the Quests events plus "Raid" (guild raid attempts) and "Dungeon" (expedition runs).
 	Missions = {
+		-- Daily (owner 2026-12-01: simple): the same four every day, everyday things everyone does
 		Daily = {
-			Count = 3,
+			Count = 4,
 			Points = 10,
-			BonusPoints = 15, -- all three done
+			BonusPoints = 15, -- all four done
 			Reward = { GoldClears = 6, Wishstones = 2, Marks = 2 },
 			Pool = {
-				{ Id = "dClear", Event = "Clear", PerMember = 20, MinGoal = 20, Text = "Win stage fights together" },
-				{ Id = "dFront", Event = "Frontier", PerMember = 1, MinGoal = 3, Text = "Clear new stages" },
-				{ Id = "dBoss", Event = "Boss", PerMember = 1, MinGoal = 3, Text = "Defeat boss stages" },
-				{ Id = "dStrike", Event = "Strike", PerMember = 1, MinGoal = 3, Text = "Challenge the world or season boss" },
-				{ Id = "dWish", Event = "Wish", PerMember = 3, MinGoal = 10, Text = "Make wishes at the Tree" },
-				{ Id = "dFeed", Event = "Feed", PerMember = 2, MinGoal = 5, Text = "Feed pets" },
-				{ Id = "dGear", Event = "Gear", PerMember = 4, MinGoal = 10, Text = "Find gear" },
-				{ Id = "dRaid", Event = "Raid", PerMember = 1, MinGoal = 3, Text = "Strike the guild raid boss" },
-				{ Id = "dDungeon", Event = "Dungeon", PerMember = 1, MinGoal = 3, Text = "Run expeditions" },
+				{ Id = "dWish", Event = "Wish", PerMember = 2, MinGoal = 5, Text = "Make wishes at the Tree" },
+				{ Id = "dErrand", Event = "Errand", PerMember = 1, MinGoal = 3, Text = "Do town tasks" },
+				{ Id = "dFight", Event = "Fight", PerMember = 30, MinGoal = 60, Text = "Battle (wins and losses count)" },
+				{ Id = "dRaid", Event = "Raid", PerMember = 2, MinGoal = 4, Text = "Use your guild boss battles" },
 			},
 		},
 		Weekly = {
@@ -95,8 +94,12 @@ return {
 	-- The raid boss changes every week (the list cycles). Health = HealthPerFrontier x the sum of every active member's
 	-- Bosses.DamageScale(frontier), so a guild of any size has a fair fight. Each member has AttemptsPerDay strikes a day.
 	Raid = {
-		AttemptsPerDay = 3,
-		HealthPerScale = 25,
+		AttemptsPerDay = 2, -- was 3 (owner 2026-12-01: 1-3 a day)
+		HealthPerScale = 60, -- was 25: the first boss fell far too easily (owner 2026-12-01)
+		-- Tiers (owner 2026-12-01): when the boss falls the next one comes at once, TierGrowth x tougher, through the
+		-- week. Rewards are paid at the week's end by damage share, TierBonus more for every tier the guild cleared.
+		TierGrowth = 1.8,
+		TierBonus = 0.5,
 		MinMembers = 5, -- health is never less than this many members' worth
 		DefeatPoints = 150,
 		Bosses = {
@@ -117,9 +120,11 @@ return {
 	-- Guild Wish: spend personal Marks for a guild-only pet.
 	Wish = {
 		Cost = 8,
-		Odds = { Rare = 0.60, Epic = 0.33, Legendary = 0.07 },
+		-- owner 2026-12-01: one featured Legendary (like the Wishing Tree banners), and rarer since it is the only one
+		Featured = "Hearthdrake",
+		Odds = { Rare = 0.64, Epic = 0.33, Legendary = 0.03 },
 		PityEpic = 12, -- an Epic or better is guaranteed within this many wishes
-		PityLegendary = 60,
+		PityLegendary = 80,
 	},
 
 	Day = DAY,

@@ -125,24 +125,31 @@ function Guilds.AddMember(g, userId, info, now)
 	if Guilds.Count(g) >= Guilds.Capacity(g) then
 		return false, "Full"
 	end
+	local first = Guilds.Count(g) == 0 -- an empty guild (its last member left): the first to join leads it
 	g.Members[key(userId)] = {
-		Name = info.Name, Rank = "Member", Joined = now, LastSeen = now,
+		Name = info.Name, Rank = if first then "Leader" else "Member", Joined = now, LastSeen = now,
 		Level = info.Level or 1, Frontier = info.Frontier or 1, Gave = 0,
 	}
+	if first then
+		g.Leader = userId
+		g.EmptySince = nil
+	end
 	g.Requests[key(userId)] = nil
 	Guilds.Log(g, now, info.Name .. " joined.")
 	return true
 end
 
--- A player asks to join, or joins at once when the guild is open. Returns true, "Joined" | "Requested".
+-- A player asks to join, or joins at once when the guild auto-accepts (Open) and they meet its requirements (level and
+-- IP). Anyone else can still ask; the leader or an officer decides (owner 2026-12-01). Returns true, "Joined" | "Requested".
+function Guilds.Meets(g, info)
+	return (info.Level or 1) >= (g.MinLevel or 1) and (info.IP or 0) >= (g.MinIP or 0)
+end
+
 function Guilds.Join(g, userId, info, now)
 	if g.Members[key(userId)] then
 		return false, "AlreadyMember"
 	end
-	if (info.Level or 1) < (g.MinLevel or 1) then
-		return false, "LevelTooLow"
-	end
-	if g.Open then
+	if g.Open and Guilds.Meets(g, info) or Guilds.Count(g) == 0 then
 		local ok, reason = Guilds.AddMember(g, userId, info, now)
 		return ok, if ok then "Joined" else reason
 	end
@@ -153,7 +160,7 @@ function Guilds.Join(g, userId, info, now)
 	if n >= Config.MaxRequests and not g.Requests[key(userId)] then
 		return false, "RequestsFull"
 	end
-	g.Requests[key(userId)] = { Name = info.Name, Level = info.Level or 1, At = now }
+	g.Requests[key(userId)] = { Name = info.Name, Level = info.Level or 1, IP = info.IP, At = now }
 	return true, "Requested"
 end
 
@@ -183,18 +190,68 @@ local function dropMember(g, userId)
 	end
 end
 
--- Leaving: the leader can only leave when alone (the guild then ends), see Guilds.IsEmpty.
-function Guilds.Leave(g, userId, now)
+-- The member best placed to lead: active within ActiveDays, then highest frontier, then level, then seen last.
+function Guilds.BestSuccessor(g, exceptId, now)
+	local best, bestKey = nil, nil
+	for k, m in pairs(g.Members) do
+		if tonumber(k) ~= exceptId then
+			local active = now - (m.LastSeen or 0) <= Config.ActiveDays * DAY
+			local score = { if active then 1 else 0, m.Frontier or 0, m.Level or 0, m.LastSeen or 0 }
+			local better = best == nil
+			if not better then
+				for i = 1, 4 do
+					if score[i] ~= best[i] then
+						better = score[i] > best[i]
+						break
+					end
+				end
+			end
+			if better then
+				best, bestKey = score, k
+			end
+		end
+	end
+	return bestKey and tonumber(bestKey) or nil
+end
+
+-- Leaving (owner 2026-12-01: no disband). A leader with members left hands the guild to `successorId` (their pick) or,
+-- if they skip it, to the most progressed active member; g.LeaderNews tells the new leader. The last member out leaves
+-- an empty guild: it stays EmptyDays (anyone who joins leads it), then it is deleted (Guilds.Expired).
+-- Returns true, newLeaderId | nil.
+function Guilds.Leave(g, userId, now, successorId)
 	local m = g.Members[key(userId)]
 	if m == nil then
 		return false, "NotMember"
 	end
+	local newLeader = nil
 	if m.Rank == "Leader" and Guilds.Count(g) > 1 then
-		return false, "LeaderCannotLeave"
+		if successorId == nil or successorId == userId or g.Members[key(successorId)] == nil then
+			successorId = Guilds.BestSuccessor(g, userId, now)
+		end
+		local heir = g.Members[key(successorId)]
+		heir.Rank = "Leader"
+		g.Leader = successorId
+		newLeader = successorId
+		g.LeaderNews = { UserId = successorId, From = m.Name, At = now }
+		Guilds.Log(g, now, ("%s left and handed the guild to %s."):format(m.Name, heir.Name))
 	end
 	dropMember(g, userId)
 	Guilds.Log(g, now, m.Name .. " left.")
-	return true
+	if Guilds.Count(g) == 0 then
+		g.EmptySince = now
+	end
+	return true, newLeader
+end
+
+-- an empty guild past EmptyDays: the server deletes it (and frees its name)
+function Guilds.Expired(g, now)
+	return Guilds.Count(g) == 0 and g.EmptySince ~= nil and now - g.EmptySince >= Config.EmptyDays * DAY
+end
+
+-- Invites (owner 2026-12-01): a leader or officer invites a player who is in no guild; accepting joins at once
+-- (requirements do not apply to an invite). The invite itself lives with the player (GuildService "I_<userId>").
+function Guilds.CanInvite(g, byId)
+	return canManage(g, byId) and Guilds.Count(g) < Guilds.Capacity(g)
 end
 
 function Guilds.IsEmpty(g)
@@ -256,6 +313,9 @@ function Guilds.SetInfo(g, byId, info)
 	end
 	if info.MinLevel ~= nil then
 		g.MinLevel = math.clamp(math.floor(tonumber(info.MinLevel) or 1), 1, 200)
+	end
+	if info.MinIP ~= nil then -- an IP floor for auto-accept (owner 2026-12-01)
+		g.MinIP = math.clamp(math.floor(tonumber(info.MinIP) or 0), 0, 10000000)
 	end
 	return true
 end
@@ -597,7 +657,13 @@ function Guilds.RollRaid(g, now)
 	end
 	local boss = Guilds.RaidBoss(week)
 	local health = raidHealth(g, now)
-	g.Raid = { Week = week, BossId = boss.Id, Health = health, MaxHealth = health, Dealt = {}, Used = {}, Claimed = {}, Defeated = false }
+	g.Raid = { Week = week, BossId = boss.Id, Health = health, MaxHealth = health, Dealt = {}, Used = {}, Claimed = {}, Defeated = false, Tier = 1, Cleared = 0 }
+end
+
+-- the boss of the raid's current tier (tier 1 is the week's boss, then the list goes on)
+function Guilds.RaidTierBoss(raid)
+	local list = Config.Raid.Bosses
+	return list[(raid.Week + (raid.Tier or 1) - 1) % #list + 1]
 end
 
 function Guilds.RaidAttempts(g, userId, now)
@@ -634,13 +700,19 @@ function Guilds.RaidHit(g, userId, damage, now)
 	raid.Dealt[key(userId)] = (raid.Dealt[key(userId)] or 0) + dealt
 	g.Members[key(userId)].LastSeen = now
 	local points = 0
+	local fell = false
 	if raid.Health <= 0 then
-		raid.Defeated = true
-		points = Config.Raid.DefeatPoints
+		-- the next tier comes at once, tougher; the guild keeps going all week (owner 2026-12-01)
+		fell = true
+		points = Config.Raid.DefeatPoints * (raid.Tier or 1)
 		addPoints(g, points)
-		Guilds.Log(g, now, Guilds.RaidBoss(raid.Week).Name .. " was defeated!")
+		Guilds.Log(g, now, ("%s (tier %d) was defeated!"):format(Guilds.RaidTierBoss(raid).Name, raid.Tier or 1))
+		raid.Cleared = (raid.Cleared or 0) + 1
+		raid.Tier = (raid.Tier or 1) + 1
+		local health = math.floor(raidHealth(g, now) * Config.Raid.TierGrowth ^ (raid.Tier - 1))
+		raid.Health, raid.MaxHealth = health, health
 	end
-	return true, { Damage = dealt, Defeated = raid.Defeated, Health = raid.Health, Points = points }
+	return true, { Damage = dealt, Defeated = fell, Health = raid.Health, Points = points, Tier = raid.Tier }
 end
 
 -- Rewards for a raid (the current one once it is defeated, or last week's). `which` = "Current" | "Prev".
@@ -652,7 +724,7 @@ function Guilds.RaidClaim(g, userId, which, now)
 		return false, "NoRaid"
 	end
 	if which ~= "Prev" and not raid.Defeated then
-		return false, "NotOver"
+		return false, "NotOver" -- rewards come when the week ends (tiers keep coming until then)
 	end
 	if raid.Claimed[key(userId)] then
 		return false, "AlreadyClaimed"
@@ -676,7 +748,9 @@ function Guilds.RaidClaim(g, userId, which, now)
 		end
 	end
 	raid.Claimed[key(userId)] = true
-	local reward = { Gold = tier.Gold, Marks = tier.Marks, Wishstones = tier.Wishstones, Tier = tier.Id, Share = share }
+	local cleared = raid.Cleared or 0
+	local bonus = 1 + (Config.Raid.TierBonus or 0) * cleared -- more for every tier the guild cleared
+	local reward = { Gold = math.floor(tier.Gold * bonus), Marks = math.floor(tier.Marks * bonus), Wishstones = math.floor(tier.Wishstones * bonus), Tier = tier.Id, Share = share, Cleared = cleared }
 	if raid.Defeated then
 		reward.Gold += Config.Raid.DefeatBonus.Gold
 		reward.Marks += Config.Raid.DefeatBonus.Marks
@@ -715,17 +789,18 @@ function Guilds.View(g, userId, now)
 	end
 	local dailyRows, dailyReward = Guilds.MissionRows(g, userId, "Daily", now)
 	local weeklyRows, weeklyReward = Guilds.MissionRows(g, userId, "Weekly", now)
-	local boss = Guilds.RaidBoss(g.Raid.Week)
+	local boss = Guilds.RaidTierBoss(g.Raid)
 	local requests = {}
 	if canManage(g, userId) then
 		for k, r in pairs(g.Requests) do
-			table.insert(requests, { UserId = tonumber(k), Name = r.Name, Level = r.Level })
+			table.insert(requests, { UserId = tonumber(k), Name = r.Name, Level = r.Level, IP = r.IP })
 		end
 		table.sort(requests, function(a, b) return a.UserId < b.UserId end)
 	end
 	return {
-		Id = g.Id, Name = g.Name, Tag = g.Tag, Desc = g.Desc, Open = g.Open, MinLevel = g.MinLevel,
+		Id = g.Id, Name = g.Name, Tag = g.Tag, Desc = g.Desc, Open = g.Open, MinLevel = g.MinLevel, MinIP = g.MinIP or 0,
 		Leader = g.Leader, Rank = Guilds.Rank(g, userId), Points = g.Points, Earned = g.Earned,
+		LeaderNews = if g.LeaderNews and g.LeaderNews.UserId == userId then g.LeaderNews else nil,
 		Count = Guilds.Count(g), Capacity = Guilds.Capacity(g), Members = members, Requests = requests,
 		Upgrades = upgrades, Log = g.Log,
 		Chat = (function()
@@ -739,6 +814,7 @@ function Guilds.View(g, userId, now)
 		Weekly = { Rows = weeklyRows, Reward = weeklyReward, Bonus = Config.Missions.Weekly.BonusPoints, SecondsLeft = ((weekOf(now) * 7 - 3) + 7) * DAY - now },
 		Raid = {
 			Boss = { Id = boss.Id, Name = boss.Name, Blurb = boss.Blurb }, Health = g.Raid.Health, MaxHealth = g.Raid.MaxHealth,
+			Tier = g.Raid.Tier or 1, Cleared = g.Raid.Cleared or 0, TierBonus = Config.Raid.TierBonus,
 			Defeated = g.Raid.Defeated, Attempts = Guilds.RaidAttempts(g, userId, now), PerDay = Config.Raid.AttemptsPerDay,
 			MyDamage = g.Raid.Dealt[key(userId)] or 0, Claimed = g.Raid.Claimed[key(userId)] == true,
 			CanClaim = g.Raid.Defeated and not g.Raid.Claimed[key(userId)] and (g.Raid.Dealt[key(userId)] or 0) > 0,
@@ -756,7 +832,7 @@ function Guilds.Summary(g, now)
 		levels += level
 	end
 	return {
-		Id = g.Id, Name = g.Name, Tag = g.Tag, Desc = g.Desc, Open = g.Open, MinLevel = g.MinLevel,
+		Id = g.Id, Name = g.Name, Tag = g.Tag, Desc = g.Desc, Open = g.Open, MinLevel = g.MinLevel, MinIP = g.MinIP or 0,
 		Count = Guilds.Count(g), Capacity = Guilds.Capacity(g), Power = levels, Active = Guilds.Active(g, now),
 		Boss = boss and boss.Name or nil,
 	}
