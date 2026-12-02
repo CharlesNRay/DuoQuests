@@ -117,12 +117,12 @@ local Gear = {
 	-- the weapon noun used for a zone SET weapon, per class ("Meadow Warden Longbow")
 	ClassWeaponNoun = { Warrior = "Blade", Ranger = "Longbow", Mage = "Staff", Cleric = "Mace", Rogue = "Daggers", Summoner = "Grimoire" },
 
-	RarityMult = { Common = 1, Uncommon = 1.25, Rare = 1.55, Epic = 2.2, Legendary = 3.2, Set = 2.6 },
+	RarityMult = { Common = 1, Uncommon = 1.25, Rare = 1.55, Epic = 2.2, Legendary = 3.2, Set = 3.2 }, -- Set: really Gear.SetMult(power) = the best rarity that drops at that power
 	SellValue = { Common = 50, Uncommon = 100, Rare = 200, Epic = 450, Legendary = 1100, Set = 700 }, -- gold per item (before stage scaling)
 	SellPerStage = 5, -- extra gold per stage of Power
 
 	-- SET GEAR (2026-12-02, docs/SETS_PLAN.md): every dungeon drops its own set (Activities.Dungeons SetId). A piece
-	-- fits Weapon/Helmet/Armor/Pants/Boots, its main stat sits between Epic and Legendary (RarityMult.Set) and it has a
+	-- fits Weapon/Helmet/Armor/Pants/Boots, its main stat matches the best rarity that drops at its power (Gear.SetMult) and it has a
 	-- second stat (Sets[i].Second, SecondShare); 2, 4 and 5 pieces of one set add bonuses ({ Stat, Mode, Value } mods).
 	-- "Equip best" counts a set piece's main stat x SetEquipEdge (for its second stat).
 	SetEquipEdge = 1.25,

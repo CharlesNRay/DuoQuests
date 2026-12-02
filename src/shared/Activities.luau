@@ -53,6 +53,57 @@ Activities.Dungeons = {
 	{ Id = "Citadel", Name = "Skyborn Citadel", Unlock = 95, Stage = 95, Level = 100, Waves = 3, SetId = 10, Blurb = "A fortress above the storm." },
 }
 
+-- Difficulty steps (2026-12-02): past stage 100 no dungeon kept up with the frontier, so every dungeon has harder
+-- tiers TierStep stages further on (tier II = stages 106-195, tier III = 206-295). A tier is its own dungeon entry
+-- (own id "Crypt2", own daily bonus) and drops the SAME set at its higher power, so pieces of all tiers count together.
+Activities.TierStep = 100
+Activities.MaxTier = 3
+local TIER_NAMES = { "", " II", " III", " IV", " V" }
+do
+	local base = table.clone(Activities.Dungeons)
+	for _, d in ipairs(base) do
+		d.Tier, d.Base = 1, d.Id
+	end
+	for tier = 2, Activities.MaxTier do
+		for _, d in ipairs(base) do
+			local add = Activities.TierStep * (tier - 1)
+			local stage = d.Stage + add
+			table.insert(Activities.Dungeons, {
+				Id = d.Id .. tier, Base = d.Id, Tier = tier, Name = d.Name .. TIER_NAMES[tier], Unlock = d.Unlock + add, Stage = stage,
+				-- hero level for a stage past 100 (sims 2026-12-02: L100 reaches stage ~160-190); levels stop at 120
+				Level = math.min(120, 70 + math.floor((stage - 100) * 0.5)),
+				Waves = d.Waves, SetId = d.SetId, Blurb = d.Blurb,
+			})
+		end
+	end
+end
+
+-- The dungeon list a player sees: one row per dungeon at its highest open tier (tier I while none is open), plus the
+-- next tier of that dungeon (or nil). Lower tiers can still be run by id.
+function Activities.ListFor(frontier)
+	local best, nextOf, order = {}, {}, {}
+	for _, d in ipairs(Activities.Dungeons) do
+		local key = d.Base or d.Id
+		if best[key] == nil then
+			table.insert(order, key)
+			best[key] = d
+		elseif frontier >= d.Unlock then
+			best[key] = d
+		end
+	end
+	for _, d in ipairs(Activities.Dungeons) do
+		local key = d.Base or d.Id
+		if (d.Tier or 1) == (best[key].Tier or 1) + 1 then
+			nextOf[key] = d
+		end
+	end
+	local rows = {}
+	for _, key in ipairs(order) do
+		table.insert(rows, { Dungeon = best[key], Next = nextOf[key] })
+	end
+	return rows
+end
+
 Activities.Expeditions = {
 	{ Id = "Scout", Name = "Short Scout", Seconds = 30 * 60, Power = 1 },
 	{ Id = "Patrol", Name = "Long Patrol", Seconds = 2 * 3600, Power = 3.4 },
@@ -195,8 +246,13 @@ end
 -- 30 minute Short Scout; owner: a dungeon must out-earn an expedition of similar time)
 Activities.GoldPerFloor = 40
 
+-- a set piece's item power = dungeon Stage + SetPowerBonus: about the frontier of a party that clears the dungeon
+-- (a pair wins a dungeon ~8 stages past its Stage), so pieces are "same IP as your gear, more stats"; with Stage + Waves
+-- they were ~10 stages behind and the sim bots never wore them (item stats grow ~linearly with power)
+Activities.SetPowerBonus = 10
+
 local function setPiece(dungeon)
-	return { Rarity = "Set", SetId = dungeon.SetId, Bonus = dungeon.Waves }
+	return { Rarity = "Set", SetId = dungeon.SetId, Bonus = Activities.SetPowerBonus }
 end
 
 local function chestFor(dungeon, floors, full)

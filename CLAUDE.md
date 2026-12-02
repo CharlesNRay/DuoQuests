@@ -195,7 +195,9 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   clears. 5 set slots (Weapon/Helmet/Armor/Pants/Boots), bonuses at 2/4/5 (Bonus2/Bonus4/Bonus5), second stat per set
   + slot (`Gear.SecondOf`, `SecondShare` 0.5), `RarityMult.Set` 2.6, Equip best edge x1.25; old set rings/amulets ->
   Epic. Sim bot now runs 3 dungeons a game day (`SETS` lines): L40 frontier ~44-57 -> 48-65, 6.7-9.3 h (was 8.6-11.1 h),
-  mostly from dungeon pet wishes + gold the old bot never took. L100 pacing NOT re-checked.
+  mostly from dungeon pet wishes + gold the old bot never took. Later: dungeon tiers II/III (+100/+200 stages,
+  `Activities.ListFor` shows the top open tier per dungeon), set main stat = best rarity at its power (`Gear.SetMult`),
+  bot picks the hardest dungeon ~8 stages under its frontier. L100 FrostWeaver: frontier 147 in 219 h -> 159 in 166 h.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

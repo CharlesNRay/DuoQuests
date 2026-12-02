@@ -131,12 +131,13 @@ local function spend(profile, classId)
 	wishAll(profile)
 end
 -- Dungeons (2026-12-02: the only source of set pieces): the 3 daily keys go to the hardest open dungeon whose
--- recommended level the hero has (else the hardest open one), then the bag is worn with "Equip best".
+-- Stage is ~8 under the frontier (else the first open one), then the bag is worn with "Equip best".
 local DUNGEON_RUNS = { Runs = 0, Full = 0, Pieces = 0 }
 local function runDungeons(profile, team, seed, clock)
 	local pick = nil
 	for _, d in ipairs(m.Activities.Dungeons) do
-		if m.Activities.Unlocked(profile, d) and (pick == nil or profile.Season.Level >= d.Level) then
+		-- the hardest open dungeon a few stages under the frontier (a pair wins a dungeon ~8 stages past its Stage)
+		if m.Activities.Unlocked(profile, d) and (pick == nil or (d.Stage <= profile.Season.HighestStage - 8 and d.Stage > pick.Stage)) then
 			pick = d
 		end
 	end

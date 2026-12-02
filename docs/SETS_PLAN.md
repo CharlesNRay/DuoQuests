@@ -43,4 +43,10 @@ but stronger (two base stats + set bonuses). Normal drops stop rolling sets.
   old zone-set pieces on body slots keep their set id (ids 1-10 are the same sets).
 - UI: item tooltip second stat + 2/4/5 bonuses + "Drops in <dungeon>", Hero screen set rows, Blacksmith/Merchant rows,
   dungeon list reward text names the set.
-- Open: past stage ~100 no dungeon keeps up (difficulty steps per dungeon would fix it); Robux cosmetic set looks.
+- Difficulty tiers (2026-12-02): every dungeon has tier II (+100 stages) and III (+200), own ids ("Spire2"), own daily
+  bonus, same set at the higher power (`Activities.TierStep/MaxTier`); the list shows one row per dungeon at its highest
+  open tier (`Activities.ListFor`), the tooltip names the next tier. Recommended level past stage 100 =
+  70 + (stage - 100) / 2, max 120.
+- Set main stat = the best rarity that drops at the piece's power (`Gear.SetMult`: Uncommon early, Epic from ~20,
+  Legendary from ~45), so a set piece is "same IP, more stats" (with 2.6 the bots never wore one past L60).
+- Open: Robux cosmetic set looks.

@@ -31,6 +31,21 @@ return function(modulesOverride)
 	local crypt = Activities.Dungeons[1]
 	check("The first dungeon is open at stage 12, the third is not", Activities.Unlocked(p, crypt) and not Activities.Unlocked(p, Activities.Dungeons[3]))
 	check("A locked dungeon is refused and costs no key", select(2, Activities.RunDungeon(p, members, "Abyss", 5, now, false)) == "Locked" and Activities.Of(p, now).Keys == Activities.MaxKeys)
+	-- difficulty tiers past stage 100 (2026-12-02)
+	local spire2, citadel3
+	for _, d in ipairs(Activities.Dungeons) do
+		if d.Id == "Spire2" then spire2 = d end
+		if d.Id == "Citadel3" then citadel3 = d end
+	end
+	check("Every dungeon has tier II and III, 100 stages apart, same set", spire2 ~= nil and spire2.Stage == 135 and spire2.Unlock == 135 and spire2.SetId == 6 and citadel3 ~= nil and citadel3.Stage == 295 and citadel3.Level == 120 and spire2.Level < 100)
+	local rows12, rows140 = Activities.ListFor(12), Activities.ListFor(140)
+	local spireRow
+	for _, r in ipairs(rows140) do
+		if r.Dungeon.Base == "Spire" then spireRow = r end
+	end
+	check("The list shows one row per dungeon at its highest open tier", #rows12 == 10 and rows12[1].Dungeon.Id == "Crypt" and spireRow and spireRow.Dungeon.Id == "Spire2" and spireRow.Next.Id == "Spire3")
+	local power2 = Activities.DungeonRewards(spire2).Gear
+	check("A tier II clear drops the same set at its higher stage", power2 and power2.SetId == 6)
 	check("Unknown dungeons are refused", select(2, Activities.RunDungeon(p, members, "Nope", 5, now, false)) == "BadArgs")
 	local gold, level, stage = p.Season.Currencies.Gold, p.Season.Level, p.Season.HighestStage
 	local ok, result = Activities.RunDungeon(p, members, "Crypt", 5, now, true)

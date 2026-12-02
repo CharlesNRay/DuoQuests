@@ -140,12 +140,25 @@ function Gear.BaseStat(item)
 	return stat, value / Gear.UpgradeMult(item.Upgrade)
 end
 
+-- A set piece's main stat is as strong as the best rarity normal drops can have at its power (owner: "same item
+-- power as normal gear of that level"); its extra strength is the second stat and the set bonuses.
+function Gear.SetMult(power)
+	local weights = Gear.RarityWeights(math.max(1, math.floor(power or 1)))
+	local best = Config.RarityMult.Common
+	for _, rarity in ipairs(Config.Drop.Order) do
+		if (weights[rarity] or 0) > 0 and (Config.RarityMult[rarity] or 0) > best then
+			best = Config.RarityMult[rarity]
+		end
+	end
+	return best
+end
+
 function Gear.StatOf(item)
 	local slot = Config.Slots[item.Slot]
 	if slot == nil then
 		return nil, 0
 	end
-	local mult = Config.RarityMult[item.Rarity] or 1
+	local mult = if item.Rarity == "Set" then Gear.SetMult(item.Power) else Config.RarityMult[item.Rarity] or 1
 	local upgrade = Gear.UpgradeMult(item.Upgrade)
 	local power = item.Power or 1
 	local soft = Config.PercentSoft
