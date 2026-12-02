@@ -86,9 +86,12 @@ function Tips.Compare(item, gear)
 		elseif worn and worn.SetId == set.Id then
 			after -= 1
 		end
-		if after > before and (after == (set.Need1 or 2) or after == (set.Need2 or 4)) then
+		local function step(n)
+			return n == (set.Need1 or 2) or n == (set.Need2 or 4) or n == (set.Need3 or 5)
+		end
+		if after > before and step(after) then
 			setGain = { Set = set, Count = after }
-		elseif after < before and (before == (set.Need1 or 2) or before == (set.Need2 or 4)) then
+		elseif after < before and step(before) then
 			setLoss = { Set = set, Count = before }
 		end
 	end
@@ -110,6 +113,9 @@ function Tips.Item(item, gear)
 	local rarity = if item.SetId then "Set" else item.Rarity
 	local lines = { ("<b>%s</b>"):format(Kit.tint(item.Name, Kit.rarityColor(rarity))), dim(("%s  -  %s  -  from stage %d"):format(item.Slot, if item.SetId then "Set piece" else item.Rarity, item.Power)), Kit.tint(("IP %s"):format(Short(item.ItemPower or 0)), C.Accent) .. dim(("   Roll %d%%"):format(math.floor((item.Roll or 1) * 100 + 0.5))) }
 	table.insert(lines, item.StatText or Gear.FormatStat(item.Stat, item.Value))
+	if item.SecondText and item.SecondText ~= "" then
+		table.insert(lines, item.SecondText .. dim("  (set piece second stat)"))
+	end
 	if item.Rune then
 		table.insert(lines, Kit.tint("Rune: " .. item.Rune.Label, Kit.rarityColor(item.Rune.Tier)))
 	end
@@ -136,7 +142,13 @@ function Tips.Item(item, gear)
 			if set.Id == item.SetId then
 				table.insert(lines, Kit.tint(("%s  (%d worn)"):format(set.Name, set.Worn), C.Set))
 				table.insert(lines, dim(("%d pieces: "):format(set.Need1 or 2)) .. set.Bonus2)
-				table.insert(lines, dim(("%d pieces: "):format(set.Need2 or 4)) .. set.Bonus3)
+				table.insert(lines, dim(("%d pieces: "):format(set.Need2 or 4)) .. set.Bonus4)
+				if set.Bonus5 and set.Bonus5 ~= "" then
+					table.insert(lines, dim(("%d pieces: "):format(set.Need3 or 5)) .. set.Bonus5)
+				end
+				if set.Dungeon then
+					table.insert(lines, dim("Drops in " .. set.Dungeon))
+				end
 			end
 		end
 	end

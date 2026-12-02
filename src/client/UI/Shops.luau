@@ -140,7 +140,7 @@ function Shops.Merchant(container, state, call, extra)
 		Icons.Item(r, item, { Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 6) })
 		Kit.Hover(r, function() return Tips.Item(item, gear) end)
 		local mark = if cmp.Verdict == "Up" then "  ▲ better than worn" elseif cmp.Verdict == "Down" then "  ▼ worse than worn" else ""
-		Kit.label({ Size = UDim2.new(1, -206, 1, 0), Position = UDim2.fromOffset(60, 0), Text = ("%s%s\n%s  %s  (IP %s)"):format(nameOf(item), mark, item.Slot, item.StatText, Short(item.ItemPower or 0)), TextColor3 = if cmp.Verdict == "Up" then C.Good else C.Text, TextSize = 13, Parent = r })
+		Kit.label({ Size = UDim2.new(1, -206, 1, 0), Position = UDim2.fromOffset(60, 0), Text = ("%s%s\n%s  %s%s  (IP %s)"):format(nameOf(item), mark, item.Slot, item.StatText, if item.SecondText then ", " .. item.SecondText else "", Short(item.ItemPower or 0)), TextColor3 = if cmp.Verdict == "Up" then C.Good else C.Text, TextSize = 13, Parent = r })
 		Kit.button({ Size = UDim2.fromOffset(34, 40), Position = UDim2.new(1, -142, 0.5, -20), Text = if item.Locked then "★" else "☆", TextSize = 18, BackgroundColor3 = if item.Locked then C.Accent else C.Panel, TextColor3 = if item.Locked then Color3.fromRGB(30, 24, 10) else C.Text, Parent = r }, function()
 			call("LockGear", item.Id, not item.Locked)
 		end)

@@ -50,37 +50,54 @@ return function(modulesOverride)
 
 	-- drops
 	check("A high roll means no drop", Gear.RollDrop(3, true, 0, fixed(0.99)) == nil)
-	local drop = Gear.RollDrop(3, true, 0, fixed(0.0, 0.99, 0.0, 0.0))
+	local drop = Gear.RollDrop(3, true, 0, fixed(0.0, 0.0, 0.0))
 	check("A low roll drops a common weapon", drop ~= nil and drop.Rarity == "Common" and drop.Slot == "Weapon")
-	check("Early stages never drop Rare or better", Gear.RollDrop(3, true, 0, fixed(0.0, 0.99, 0.999, 0.9)).Rarity == "Uncommon")
-	check("Stage 50 drops Epics at the top of the roll", Gear.RollDrop(50, true, 0, fixed(0.0, 0.99, 0.9, 0.9)).Rarity == "Epic")
-	check("Stage 80 can drop Legendary", Gear.RollDrop(80, true, 0, fixed(0.0, 0.99, 0.999, 0.9)).Rarity == "Legendary")
+	check("Early stages never drop Rare or better", Gear.RollDrop(3, true, 0, fixed(0.0, 0.999, 0.9)).Rarity == "Uncommon")
+	check("Stage 50 drops Epics at the top of the roll", Gear.RollDrop(50, true, 0, fixed(0.0, 0.9, 0.9)).Rarity == "Epic")
+	check("Stage 80 can drop Legendary", Gear.RollDrop(80, true, 0, fixed(0.0, 0.999, 0.9)).Rarity == "Legendary")
 	local w25, w50, w80 = Gear.RarityWeights(25), Gear.RarityWeights(50), Gear.RarityWeights(80)
 	check("Stages 1-20 are Common and Uncommon only", Gear.RarityWeights(5).Rare == 0 and Gear.RarityWeights(5).Uncommon > 0 and Gear.RarityWeights(18).Epic < 4)
 	check("Stages 20-40 give Uncommon and Rare with little Epic", w25.Uncommon > 0 and w25.Rare > 20 and w25.Epic > 0 and w25.Epic < 10 and w25.Legendary == 0)
 	check("Stage 50 is Rare/Epic with a hint of Legendary", w50.Epic > w50.Rare and w50.Legendary > 0 and w50.Common == 0)
 	check("Past stage 60 it is Epic and Legendary", w80.Epic + w80.Legendary > 95 and w80.Legendary > 25)
-	check("Bosses always drop", Gear.RollDrop(10, false, 0, fixed(0.0, 0.99, 0.0)) ~= nil)
-	check("Replays drop less often than the frontier", Gear.RollDrop(3, false, 0, fixed(0.15, 0.99, 0.0, 0.0)) == nil and Gear.RollDrop(3, true, 0, fixed(0.15, 0.99, 0.0, 0.0)) ~= nil)
+	check("Bosses always drop", Gear.RollDrop(10, false, 0, fixed(0.0, 0.0)) ~= nil)
+	check("Replays drop less often than the frontier", Gear.RollDrop(3, false, 0, fixed(0.15, 0.0, 0.0)) == nil and Gear.RollDrop(3, true, 0, fixed(0.15, 0.0, 0.0)) ~= nil)
 	local lucky = 0
 	local plainCount = 0
 	for i = 1, 200 do
 		local r = (i % 100) / 100
-		local with = Gear.RollDrop(15, true, 0.3, fixed(0.0, 0.99, r, 0.0))
-		local without = Gear.RollDrop(15, true, 0, fixed(0.0, 0.99, r, 0.0))
+		local with = Gear.RollDrop(15, true, 0.3, fixed(0.0, r, 0.0))
+		local without = Gear.RollDrop(15, true, 0, fixed(0.0, r, 0.0))
 		if with and with.Rarity ~= "Common" and with.Rarity ~= "Uncommon" then lucky += 1 end
 		if without and without.Rarity ~= "Common" and without.Rarity ~= "Uncommon" then plainCount += 1 end
 	end
 	check("The ItemRarity bonus gives better drops", lucky > plainCount)
 
-	-- set pieces
-	local setDrop = Gear.RollDrop(25, true, 0, fixed(0.0, 0.0))
-	check("A low set roll drops a set piece from the zone", setDrop ~= nil and setDrop.Rarity == "Set" and setDrop.SetId == 3)
-	local setBoss = Gear.RollDrop(30, false, 0, fixed(0.0, 0.0))
-	check("Boss set roll drops the zone set", setBoss ~= nil and setBoss.Rarity == "Set" and setBoss.SetId == 3)
-	local sets = Gear.Sets and Gear.SetFor(1)
-	check("Set definitions exist for zone 1", sets ~= nil and sets.Pieces ~= nil and sets.Bonus2 ~= nil and sets.Bonus3 ~= nil)
-	check("Set pieces only appear as part of a normal drop (no drop, no set)", Gear.RollDrop(25, true, 0, fixed(0.99, 0.0)) == nil)
+	-- set pieces (2026-12-02: only dungeons drop them)
+	local noSet = true
+	for i = 1, 300 do
+		local d = Gear.RollDrop(25 + i % 60, i % 3 == 0, 0, math.random)
+		if d and d.SetId then
+			noSet = false
+		end
+	end
+	check("Stage drops never roll a set piece", noSet)
+	local sets = Gear.SetFor(1)
+	check("Set definitions have 2, 4 and 5 piece bonuses", sets ~= nil and sets.Pieces ~= nil and sets.Bonus2 ~= nil and sets.Bonus4 ~= nil and sets.Bonus5 ~= nil)
+	local piece = Gear.SetDrop(3, fixed(0.99, 0.5))
+	check("A set drop is a set piece in one of the five set slots", piece.Rarity == "Set" and piece.SetId == 3 and piece.Slot == "Boots" and piece.Keep == true)
+	for _, slotName in ipairs(GearConfig.SetSlots) do
+		check("Set slot " .. slotName .. " has a second stat", Gear.SetFor(3).Second[slotName] ~= nil)
+	end
+	local plainHelm = { Slot = "Helmet", Rarity = "Epic", Power = 40, Roll = 1 }
+	local setHelm = { Slot = "Helmet", Rarity = "Set", Power = 40, Roll = 1, SetId = 3 }
+	local second, secondValue = Gear.SecondOf(setHelm)
+	check("A set piece has a second stat worth part of a normal item", second == "MaxHealth" and secondValue > 0 and secondValue < select(2, Gear.StatOf({ Slot = "Armor", Rarity = "Set", Power = 40, Roll = 1 })))
+	check("Normal gear has no second stat", Gear.SecondOf(plainHelm) == nil)
+	local migrated = ProfileTemplate.New()
+	migrated.Season.Equipment.Inventory = { { Id = "x1", Slot = "Ring", Rarity = "Set", SetId = 2, Power = 30 }, { Id = "x2", Slot = "Pants", Rarity = "Set", SetId = 2, Power = 30 } }
+	Gear.Migrate(migrated)
+	check("Old set rings become Epic, set pants stay a set piece", migrated.Season.Equipment.Inventory[1].SetId == nil and migrated.Season.Equipment.Inventory[1].Rarity == "Epic" and migrated.Season.Equipment.Inventory[2].SetId == 2)
 
 	-- item power, starter weapon, bag order
 	local ipW = Gear.ItemPower({ Slot = "Weapon", Rarity = "Common", Power = 1 })
@@ -292,7 +309,7 @@ return function(modulesOverride)
 	table.insert(old.Season.Equipment.Inventory, { Id = "g2", Slot = "Trinket", Rarity = "Common", Power = 3 })
 	Gear.Migrate(old)
 	check("Old Trinkets become Amulets", old.Season.Equipment.Equipped.Amulet ~= nil and old.Season.Equipment.Equipped.Trinket == nil and old.Season.Equipment.Inventory[1].Slot == "Amulet")
-	check("Set bonuses need 2 and 4 pieces", GearConfig.SetThresholds[1] == 2 and GearConfig.SetThresholds[2] == 4)
+	check("Set bonuses need 2, 4 and 5 pieces", GearConfig.SetThresholds[1] == 2 and GearConfig.SetThresholds[2] == 4 and GearConfig.SetThresholds[3] == 5)
 
 	-- the Stash and timed boosts ---------------------------------------------------------
 	local C = m.Consumables

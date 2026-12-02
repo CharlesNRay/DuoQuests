@@ -144,8 +144,9 @@ function Bosses.GrantRewards(profile, rewards, stage)
 		end
 	end
 	if rewards.Gear then
-		local item = Gear.Grant(profile, (stage or 1) + (rewards.Gear.Bonus or 0), { Slot = Gear.Types[(((stage or 1) + 2) % #Gear.Types) + 1], Rarity = rewards.Gear.Rarity })
-		table.insert(lines, Gear.Name(item, profile.Season.ClassId))
+		local drop = if rewards.Gear.SetId then Gear.SetDrop(rewards.Gear.SetId) else { Slot = Gear.Types[(((stage or 1) + 2) % #Gear.Types) + 1], Rarity = rewards.Gear.Rarity }
+		local item = Gear.Grant(profile, (stage or 1) + (rewards.Gear.Bonus or 0), drop)
+		table.insert(lines, Gear.Name(item, profile.Season.ClassId) .. (if item.SetId then " (set piece)" else ""))
 	end
 	return lines
 end
@@ -163,7 +164,7 @@ function Bosses.Describe(rewards)
 		end
 	end
 	if rewards.Gear then
-		table.insert(lines, rewards.Gear.Rarity .. " gear")
+		table.insert(lines, if rewards.Gear.SetId then "Set piece" else rewards.Gear.Rarity .. " gear")
 	end
 	if rewards.Egg then
 		table.insert(lines, "Season Boss Egg")

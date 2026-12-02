@@ -189,6 +189,13 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   125-133, was 111), companion passives, `StatCalc.STAT_DEFAULTS` fix (Guardian's Oath, Kindling), Sand Serpent anchor.
   Studio guilds live in memory (GuildService skips the DataStore in Studio). Client command bar: Window > Script >
   Command Bar in a client window (Run button; Enter only adds a line); the Wishing Tree prompt is at (117, 9, -77).
+- **Dungeon sets 2026-12-02** (tests green, 57 suites; NOT seen in Studio: Studio access was not granted): sets only
+  drop from dungeons (docs/SETS_PLAN.md "As built"). 10 dungeons (6 new, stages 45-95), each with its own set
+  (`Activities.Dungeons` SetId); full clear = 1 set piece, daily first full clear = 1 more; gold per floor 18 -> 40
+  clears. 5 set slots (Weapon/Helmet/Armor/Pants/Boots), bonuses at 2/4/5 (Bonus2/Bonus4/Bonus5), second stat per set
+  + slot (`Gear.SecondOf`, `SecondShare` 0.5), `RarityMult.Set` 2.6, Equip best edge x1.25; old set rings/amulets ->
+  Epic. Sim bot now runs 3 dungeons a game day (`SETS` lines): L40 frontier ~44-57 -> 48-65, 6.7-9.3 h (was 8.6-11.1 h),
+  mostly from dungeon pet wishes + gold the old bot never took. L100 pacing NOT re-checked.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

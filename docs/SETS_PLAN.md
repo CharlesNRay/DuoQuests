@@ -1,4 +1,4 @@
-# Set pieces rework (plan, owner-approved direction 2026-12-01, NOT built)
+# Set pieces rework (plan, owner-approved direction 2026-12-01; BUILT 2026-12-02, see "As built")
 
 ## Goal
 Set pieces become the dungeons' reward and an active, online milestone: same item power as normal gear of that level,
@@ -28,3 +28,19 @@ but stronger (two base stats + set bonuses). Normal drops stop rolling sets.
 - UI: Bag gear cards + Tips.Item (second stat, set progress 2/4/5), Blacksmith, dungeon list (which set it drops).
 - Tests: GearDailyTests / new SetTests (drops only from dungeons, two stats, bonuses, migration); sim bot runs dungeons
   and equips sets (`tools/sim/runners/balance90.luau`), then check L40/L100 pacing (`abl.sh`).
+
+## As built (2026-12-02, tests green, NOT seen in Studio)
+- 10 dungeons, one set each (`Activities.Dungeons` SetId): Crypt 6 Meadow Warden, Foundry 17 Emberforged, Abyss 25
+  Tidebound Relics, Spire 35 Frostguard, and new Stalker's Thicket 45 (Forest Stalker), Stonebreak Quarry 55, Glimmering
+  Vault 65, Buried Oasis 75, Drowned Mire 85, Skyborn Citadel 95 (Skyborn). Unlock = Stage, recommended level = Stage + 5.
+- A full clear drops one set piece (power = dungeon Stage + Waves, random set slot, never auto-sold); the daily first
+  full clear drops a second one. Partial clears drop none (kept simple).
+- Gold per floor 18 -> 40 clears (`Activities.GoldPerFloor`): a full Spire clear now pays ~160 clears vs 120 for a Short Scout.
+- `Config/Gear`: `SetSlots`, `SetThresholds` {2, 4, 5} (Bonus2 / Bonus4 = the old 3-piece bonus / new Bonus5),
+  `Sets[i].Second` (second stat per slot, by theme), `SecondShare` 0.5, `RarityMult.Set` 1.8 -> 2.6 (between Epic 2.2
+  and Legendary 3.2), `SetEquipEdge` 1.25 ("Equip best" counts a set piece's main stat x1.25).
+- `Gear.SecondOf(item)`; Item Power still from the main stat only. Old set rings/amulets become Epic (`Gear.Migrate`);
+  old zone-set pieces on body slots keep their set id (ids 1-10 are the same sets).
+- UI: item tooltip second stat + 2/4/5 bonuses + "Drops in <dungeon>", Hero screen set rows, Blacksmith/Merchant rows,
+  dungeon list reward text names the set.
+- Open: past stage ~100 no dungeon keeps up (difficulty steps per dungeon would fix it); Robux cosmetic set looks.

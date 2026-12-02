@@ -37,12 +37,20 @@ local Activities = {}
 Activities.MaxKeys = 3
 
 -- Stage = how hard its monsters are (as that map stage), Level = the recommended hero level, Waves = monster waves before
--- the boss, Unlock = highest stage needed to enter
+-- the boss, Unlock = highest stage needed to enter, SetId = the gear set (Config/Gear Sets) a full clear drops
+-- (2026-12-02: sets only come from dungeons; a full clear drops one set piece at about the dungeon's stage, the
+-- first full clear of the day a second one)
 Activities.Dungeons = {
-	{ Id = "Crypt", Name = "Forgotten Crypt", Unlock = 5, Stage = 6, Level = 8, Waves = 2, Blurb = "Bones and old curses. A good first dungeon." },
-	{ Id = "Foundry", Name = "Ember Foundry", Unlock = 15, Stage = 17, Level = 20, Waves = 3, Blurb = "Molten halls guarded by constructs." },
-	{ Id = "Abyss", Name = "Sunken Abyss", Unlock = 25, Stage = 25, Level = 31, Waves = 3, Blurb = "Deep water and deeper things." },
-	{ Id = "Spire", Name = "Frostbound Spire", Unlock = 35, Stage = 35, Level = 40, Waves = 3, Blurb = "A frozen tower that never stops climbing." },
+	{ Id = "Crypt", Name = "Forgotten Crypt", Unlock = 5, Stage = 6, Level = 8, Waves = 2, SetId = 1, Blurb = "Bones and old curses. A good first dungeon." },
+	{ Id = "Foundry", Name = "Ember Foundry", Unlock = 15, Stage = 17, Level = 20, Waves = 3, SetId = 7, Blurb = "Molten halls guarded by constructs." },
+	{ Id = "Abyss", Name = "Sunken Abyss", Unlock = 25, Stage = 25, Level = 31, Waves = 3, SetId = 9, Blurb = "Deep water and deeper things." },
+	{ Id = "Spire", Name = "Frostbound Spire", Unlock = 35, Stage = 35, Level = 40, Waves = 3, SetId = 6, Blurb = "A frozen tower that never stops climbing." },
+	{ Id = "Thicket", Name = "Stalker's Thicket", Unlock = 45, Stage = 45, Level = 50, Waves = 3, SetId = 2, Blurb = "Something in the brambles hunts the hunters." },
+	{ Id = "Quarry", Name = "Stonebreak Quarry", Unlock = 55, Stage = 55, Level = 60, Waves = 3, SetId = 3, Blurb = "Living rock does not like being mined." },
+	{ Id = "Vault", Name = "Glimmering Vault", Unlock = 65, Stage = 65, Level = 70, Waves = 3, SetId = 4, Blurb = "A sealed treasury, still guarded." },
+	{ Id = "Oasis", Name = "Buried Oasis", Unlock = 75, Stage = 75, Level = 80, Waves = 3, SetId = 5, Blurb = "Under the dunes, the water remembers." },
+	{ Id = "Mire", Name = "Drowned Mire", Unlock = 85, Stage = 85, Level = 90, Waves = 3, SetId = 8, Blurb = "Fog, rot and eyes in the reeds." },
+	{ Id = "Citadel", Name = "Skyborn Citadel", Unlock = 95, Stage = 95, Level = 100, Waves = 3, SetId = 10, Blurb = "A fortress above the storm." },
 }
 
 Activities.Expeditions = {
@@ -183,27 +191,35 @@ local function clearGold(frontier)
 	return Progression.ClearRewards(math.max(1, frontier), true, nil).Gold
 end
 
-local function chestFor(frontier, floors, full)
-	local rewards = { Gold = math.floor(clearGold(frontier) * 18 * floors), Items = { PetFood = floors } }
+-- gold per floor beaten, in stage clears (was 18 until 2026-12-02: a full Frostbound Spire clear paid less than a
+-- 30 minute Short Scout; owner: a dungeon must out-earn an expedition of similar time)
+Activities.GoldPerFloor = 40
+
+local function setPiece(dungeon)
+	return { Rarity = "Set", SetId = dungeon.SetId, Bonus = dungeon.Waves }
+end
+
+local function chestFor(dungeon, floors, full)
+	local rewards = { Gold = math.floor(clearGold(dungeon.Stage) * Activities.GoldPerFloor * floors), Items = { PetFood = floors } }
 	if floors >= 2 then
 		rewards.Items.XPTonic = 1
 	end
 	if full then
 		rewards.Items.SkillWish = 1
 		rewards.Items.PetWish = 1
-		rewards.Gear = { Rarity = "Epic", Bonus = 4 }
+		rewards.Gear = if dungeon.SetId then setPiece(dungeon) else { Rarity = "Epic", Bonus = 4 }
 	end
 	return rewards
 end
 
 -- What an activity pays, shown BEFORE it is started (owner 2026-12-01). The real payouts use the same numbers.
 function Activities.DungeonRewards(dungeon)
-	return chestFor(dungeon.Stage, dungeon.Waves + 1, true)
+	return chestFor(dungeon, dungeon.Waves + 1, true)
 end
 
 function Activities.DailyBonusRewards(dungeon)
 	local bonus = Activities.DailyBonus
-	return { Gold = math.floor(clearGold(dungeon.Stage) * bonus.GoldClears), Items = table.clone(bonus.Items) }
+	return { Gold = math.floor(clearGold(dungeon.Stage) * bonus.GoldClears), Items = table.clone(bonus.Items), Gear = if dungeon.SetId then setPiece(dungeon) else nil }
 end
 
 function Activities.ExpeditionRewards(def, frontier)
@@ -248,7 +264,12 @@ function Activities.RewardText(rewards)
 		end
 	end
 	if rewards.Gear then
-		table.insert(parts, rewards.Gear.Rarity .. " gear")
+		if rewards.Gear.SetId then
+			local sets = require(script.Parent.Config.Gear).Sets
+			table.insert(parts, "a " .. sets[(rewards.Gear.SetId - 1) % #sets + 1].Name .. " set piece")
+		else
+			table.insert(parts, rewards.Gear.Rarity .. " gear")
+		end
 	end
 	return table.concat(parts, ", ")
 end
@@ -277,7 +298,7 @@ function Activities.RunDungeon(profile, members, id, seed, now, record)
 	local full = cleared == floors
 	local lines = {}
 	if cleared > 0 then
-		lines = Bosses.GrantRewards(profile, chestFor(dungeon.Stage, cleared, full), dungeon.Stage)
+		lines = Bosses.GrantRewards(profile, chestFor(dungeon, cleared, full), dungeon.Stage)
 		Quests.Record(profile, "Strike", 1, now)
 	end
 	-- (a full clear dropped a rune stone until 2026-12-01; runes are gold rolls at the Rune Carver now)
@@ -288,9 +309,8 @@ function Activities.RunDungeon(profile, members, id, seed, now, record)
 	if full and not row(profile).Daily[dungeon.Id] then
 		row(profile).Daily[dungeon.Id] = true
 		daily = true
-		local bonus = Activities.DailyBonus
 		ClassMastery.Add(profile, profile.Season.ClassId, require(script.Parent.Config.ClassMastery).XP.Dungeon)
-		local extra = Bosses.GrantRewards(profile, { Gold = math.floor(clearGold(dungeon.Stage) * bonus.GoldClears), Items = table.clone(bonus.Items) }, dungeon.Stage)
+		local extra = Bosses.GrantRewards(profile, Activities.DailyBonusRewards(dungeon), dungeon.Stage)
 		table.insert(lines, "Daily bonus:")
 		for _, line in ipairs(extra) do
 			table.insert(lines, line)

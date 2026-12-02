@@ -192,7 +192,7 @@ function Screens.Gear(container, state, call)
 		if item then
 			Icons.Item(r, item, { Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(8, 8) })
 			Kit.Hover(r, function() return Tips.Item(item, gear) end)
-			Kit.label({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(58, 0), Text = ("%s%s   [%s]\n%s   -   IP %s"):format(item.Name, (item.Upgrade or 0) > 0 and ("  +" .. item.Upgrade) or "", slotName, item.StatText, Short(item.ItemPower or 0)), TextColor3 = Kit.rarityColor(if item.SetId then "Set" else item.Rarity), Parent = r })
+			Kit.label({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(58, 0), Text = ("%s%s   [%s]\n%s%s   -   IP %s"):format(item.Name, (item.Upgrade or 0) > 0 and ("  +" .. item.Upgrade) or "", slotName, item.StatText, if item.SecondText then ", " .. item.SecondText else "", Short(item.ItemPower or 0)), TextColor3 = Kit.rarityColor(if item.SetId then "Set" else item.Rarity), Parent = r })
 			Kit.button({ Size = UDim2.fromOffset(92, 40), Position = UDim2.new(1, -100, 0.5, -20), Text = "Unequip", Parent = r }, function()
 				call("UnequipGear", slotName)
 			end)
@@ -200,17 +200,17 @@ function Screens.Gear(container, state, call)
 			Kit.label({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = slotName .. ": empty  (open the Bag to equip something)", TextColor3 = C.Dim, Parent = r })
 		end
 	end
-	-- set bonuses come from the set pieces you are WEARING (they are ordinary gear)
+	-- set bonuses come from the set pieces you are WEARING; every dungeon drops its own set (2026-12-02)
 	local any = false
 	for _, set in ipairs(gear.Sets or {}) do
 		if set.Worn >= 1 then
 			any = true
-			local r = row(scroll, 62)
-			Kit.label({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%s  (%d worn)\n%d pieces: %s\n%d pieces: %s"):format(set.Name, set.Worn, set.Need1, set.Bonus2, set.Need2, set.Bonus3), TextColor3 = if set.Worn >= set.Need1 then C.Set else C.Dim, TextSize = 12, Parent = r })
+			local r = row(scroll, 76)
+			Kit.label({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%s  (%d worn)%s\n%d: %s\n%d: %s\n%d: %s"):format(set.Name, set.Worn, if set.Dungeon then "  -  " .. set.Dungeon else "", set.Need1, set.Bonus2, set.Need2, set.Bonus4, set.Need3 or 5, set.Bonus5 or ""), TextColor3 = if set.Worn >= set.Need1 then C.Set else C.Dim, TextSize = 12, TextWrapped = true, Parent = r })
 		end
 	end
 	if not any then
-		Kit.label({ Size = UDim2.new(1, 0, 0, 36), Text = "Set pieces are normal gear that drops in their own zone. Wear 2 or 4 pieces of one set for bonuses.", TextColor3 = C.Dim, TextSize = 12, Parent = scroll })
+		Kit.label({ Size = UDim2.new(1, 0, 0, 36), Text = "Set pieces drop from dungeons: each dungeon has its own set. Wear 2, 4 or 5 pieces of one set for bonuses.", TextColor3 = C.Dim, TextSize = 12, TextWrapped = true, Parent = scroll })
 	end
 end
 

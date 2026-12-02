@@ -130,6 +130,40 @@ local function spend(profile, classId)
 	end
 	wishAll(profile)
 end
+-- Dungeons (2026-12-02: the only source of set pieces): the 3 daily keys go to the hardest open dungeon whose
+-- recommended level the hero has (else the hardest open one), then the bag is worn with "Equip best".
+local DUNGEON_RUNS = { Runs = 0, Full = 0, Pieces = 0 }
+local function runDungeons(profile, team, seed, clock)
+	local pick = nil
+	for _, d in ipairs(m.Activities.Dungeons) do
+		if m.Activities.Unlocked(profile, d) and (pick == nil or profile.Season.Level >= d.Level) then
+			pick = d
+		end
+	end
+	if not pick then
+		return
+	end
+	local now = 1700000000 + math.floor(clock)
+	for k = 1, 3 do
+		local before = 0
+		for _, item in ipairs(profile.Season.Equipment.Inventory) do
+			if item.SetId then before += 1 end
+		end
+		local ok, result = m.Activities.RunDungeon(profile, team, pick.Id, seed * 7 + k, now, false)
+		if not ok then
+			break
+		end
+		DUNGEON_RUNS.Runs += 1
+		if result.Full then DUNGEON_RUNS.Full += 1 end
+		local after = 0
+		for _, item in ipairs(profile.Season.Equipment.Inventory) do
+			if item.SetId then after += 1 end
+		end
+		DUNGEON_RUNS.Pieces += math.max(0, after - before)
+	end
+	m.Gear.EquipBest(profile)
+end
+
 local function equipBest(profile, classId)
 	-- like a player: wear the owned skills with the highest level first (rank + tier), pool order breaks ties
 	local owned = {}
@@ -392,6 +426,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local levelAt, first = {}, {}
 	local lvAtStage = {}
 	local dungeonTried = {}
+	local nextDungeonDay = 6 * 3600 -- first dungeon run 6 game hours in, then once a game day
 	local bossTried = {}
 	local stonesEarned, stonesAt30 = 0, nil
 	local losses = {}
@@ -525,6 +560,10 @@ local function run(classId, pathId, seedBase, goalLevel)
 		if doGold then goldSpend(profile, classId, clock) end
 		g0 = profile.Season.Currencies.Gold
 		if doGear then runeCare(profile) end
+		if doGear and clock >= nextDungeonDay then
+			nextDungeonDay = clock + 86400
+			runDungeons(profile, team, seed, clock)
+		end
 		spendTickets(profile)
 		spend(profile, classId)
 		if doTalent then m.Talents.AutoSpend(profile) end
@@ -604,6 +643,17 @@ local function run(classId, pathId, seedBase, goalLevel)
 		for kind, piece in pairs((profile.Permanent.PetGear or {}).Equipped or {}) do table.insert(worn, kind .. "=" .. piece.Rarity) end
 		table.sort(worn)
 		print(("PET %s %s pet=%s lv%s gear[%s] stash food=%d"):format(classId, pathId, tostring(petId), tostring(petLevel), table.concat(worn, " "), m.Consumables.Count(profile, "PetFood")))
+	end
+	-- SETS: dungeon runs, full clears, set pieces found, set pieces worn at the end (by set id)
+	do
+		local worn = {}
+		for _, item in pairs(profile.Season.Equipment.Equipped) do
+			if item.SetId then worn[item.SetId] = (worn[item.SetId] or 0) + 1 end
+		end
+		local parts = {}
+		for id, n in pairs(worn) do table.insert(parts, ("%d:%d"):format(id, n)) end
+		table.sort(parts)
+		print(("SETS %s runs %d full %d pieces %d worn[%s]"):format(classId, DUNGEON_RUNS.Runs, DUNGEON_RUNS.Full, DUNGEON_RUNS.Pieces, table.concat(parts, " ")))
 	end
 	-- final build summary
 	local pet = m.Pets.Active(profile)

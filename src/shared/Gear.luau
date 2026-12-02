@@ -184,6 +184,19 @@ function Gear.Migrate(profile)
 			item.Slot = "Amulet"
 		end
 	end
+	-- (2026-12-02) set pieces only fit the five set slots: an old set ring or amulet becomes a normal Epic piece
+	local function unset(item)
+		if item and item.SetId and (item.Slot == "Ring" or item.Slot == "Amulet") then
+			item.SetId = nil
+			item.Rarity = "Epic"
+		end
+	end
+	for _, item in pairs(equipment.Equipped) do
+		unset(item)
+	end
+	for _, item in ipairs(equipment.Inventory) do
+		unset(item)
+	end
 end
 
 -- Everybody starts with a weapon. Safe to call every login: it only acts when you own no weapon.
@@ -203,7 +216,35 @@ function Gear.EnsureStarter(profile)
 	return true
 end
 
--- A set belongs to a zone (10 stages). Past the authored sets the list repeats.
+-- A set piece of `setId` for one of the five set slots, at item power `power` (a dungeon's reward, Activities)
+function Gear.SetDrop(setId, rand)
+	rand = rand or math.random
+	local slots = Config.SetSlots
+	return { Slot = slots[math.clamp(math.floor(rand() * #slots) + 1, 1, #slots)], Rarity = "Set", SetId = setId, Roll = Config.Roll.Min + rand() * (Config.Roll.Max - Config.Roll.Min), Keep = true }
+end
+
+local STAT_SLOT = {} -- stat -> the item type that carries it (a set piece's second stat is sized like that item)
+for slotName, def in pairs(Config.Slots) do
+	STAT_SLOT[def.Stat] = slotName
+end
+
+-- A set piece's second stat (owner 2026-12-02): fixed per set and slot, worth Config.SecondShare of a normal item of
+-- that stat at the same power, rarity, roll and upgrades. -> stat, value | nil
+function Gear.SecondOf(item)
+	if not item.SetId then
+		return nil
+	end
+	local def = Gear.SetFor(item.SetId)
+	local stat = def and def.Second and def.Second[item.Slot]
+	local carrier = stat and STAT_SLOT[stat]
+	if not carrier then
+		return nil
+	end
+	local _, value = Gear.StatOf({ Slot = carrier, Rarity = item.Rarity, Power = item.Power, Upgrade = item.Upgrade, Roll = item.Roll })
+	return stat, value * Config.SecondShare
+end
+
+-- A set belongs to a dungeon (Activities.Dungeons SetId). Past the authored sets the list repeats.
 function Gear.SetFor(setId)
 	local sets = Config.Sets
 	local def = sets[(setId - 1) % #sets + 1]
@@ -246,7 +287,7 @@ function Gear.SetCounts(equipped)
 	return counts
 end
 
-local STAT_NAMES = { Haste = "Haste", MaxHealth = "Health", AttackSpeed = "Attack speed", CritChance = "Crit chance", DamageDealt = "Damage dealt", HealingDealt = "Healing", DamageTaken = "Damage taken" }
+local STAT_NAMES = { Haste = "Haste", MaxHealth = "Health", AttackSpeed = "Attack speed", CritChance = "Crit chance", DamageDealt = "Damage dealt", HealingDealt = "Healing", DamageTaken = "Damage taken", CritMultiplier = "Crit damage", Lifesteal = "Lifesteal" }
 
 function Gear.DescribeMods(mods)
 	local parts = {}
@@ -282,23 +323,24 @@ function Gear.Mods(equipped)
 			if stat then
 				table.insert(mods, { Stat = stat, Mode = "Add", Value = value })
 			end
+			local second, secondValue = Gear.SecondOf(item)
+			if second then
+				table.insert(mods, { Stat = second, Mode = "Add", Value = secondValue })
+			end
 			local runeMod = Runes.Mod(item.Rune)
 			if runeMod then
 				table.insert(mods, runeMod)
 			end
 		end
 	end
-	-- set bonuses: 2 pieces of one set, then 3
+	-- set bonuses: 2, 4 and 5 pieces of one set
 	for setId, count in pairs(Gear.SetCounts(equipped)) do
 		local def = Gear.SetFor(setId)
-		if count >= Config.SetThresholds[1] then
-			for _, mod in ipairs(def.Bonus2) do
-				table.insert(mods, table.clone(mod))
-			end
-		end
-		if count >= Config.SetThresholds[2] then
-			for _, mod in ipairs(def.Bonus3) do
-				table.insert(mods, table.clone(mod))
+		for index, key in ipairs({ "Bonus2", "Bonus4", "Bonus5" }) do
+			if count >= Config.SetThresholds[index] then
+				for _, mod in ipairs(def[key] or {}) do
+					table.insert(mods, table.clone(mod))
+				end
 			end
 		end
 	end
@@ -343,11 +385,7 @@ function Gear.RollDrop(stage, isFrontier, itemRarityBonus, rand)
 	local slotFor = function()
 		return Config.Types[math.min(#Config.Types, math.floor(rand() * #Config.Types) + 1)]
 	end
-	-- Set pieces are ordinary gear: some drops simply turn out to be a piece of the zone's set.
-	-- (They only come from the zone itself, on frontier fights and replays alike.)
-	if rand() < (if isBoss then Config.SetBossChance else Config.SetDropChance) then
-		return { Slot = slotFor(), Rarity = "Set", SetId = Zones.IndexForStage(stage), Roll = Config.Roll.Min + rand() * (Config.Roll.Max - Config.Roll.Min) }
-	end
+	-- (until 2026-12-02 some drops turned out to be a piece of the zone's set; sets only come from dungeons now)
 	-- rarity roll: weights come from the stage (blended between the anchors in Config.Drop); the
 	-- ItemRarity bonus shifts weight from the lowest tier you can find towards the tiers above it
 	local weights = Gear.RarityWeights(stage)
@@ -581,6 +619,9 @@ function Gear.EquipBest(profile)
 		table.sort(candidates, function(a, b)
 			-- compared without upgrade levels: the upgrades of the piece taken off move to the new one
 			local pa, pb = select(2, Gear.BaseStat(a)), select(2, Gear.BaseStat(b))
+			-- a set piece's second stat is worth something too (Config.SetEquipEdge)
+			pa *= if a.SetId then Config.SetEquipEdge or 1 else 1
+			pb *= if b.SetId then Config.SetEquipEdge or 1 else 1
 			if pa ~= pb then
 				return pa > pb
 			end
@@ -707,7 +748,7 @@ local function row(item, classId, cap)
 	end
 	return {
 		Id = item.Id, Slot = item.Slot, Rarity = item.Rarity, Name = Gear.Name(item, classId), Power = item.Power, Stat = stat, Value = value,
-		ItemPower = Gear.ItemPower(item), StatText = Gear.FormatStat(stat, value), SellValue = Gear.SellValue(item), SetId = item.SetId, SetName = setName, Locked = item.Locked == true,
+		ItemPower = Gear.ItemPower(item), StatText = Gear.FormatStat(stat, value), SecondText = if item.SetId then Gear.FormatStat(Gear.SecondOf(item)) else nil, SellValue = Gear.SellValue(item), SetId = item.SetId, SetName = setName, Locked = item.Locked == true,
 		BaseValue = select(2, Gear.BaseStat(item)),
 		Roll = item.Roll or 1, Upgrade = item.Upgrade or 0, MaxUpgrade = cap, UpgradeCost = cost, NextValue = nextValue,
 		Rune = if item.Rune then { Stat = item.Rune.Stat, Tier = item.Rune.Tier, Value = item.Rune.Value, Label = Runes.Label(item.Rune) } else nil,
@@ -717,27 +758,47 @@ end
 
 Gear.Row = row
 
--- Every set up to the furthest zone reached, with how many of its pieces are worn.
+-- Every dungeon's set (in dungeon order), with how many of its pieces are worn; sets of dungeons not open yet are
+-- listed too (so players see what is ahead), plus any old set the player still wears.
 function Gear.Sets(profile)
 	local equipment = bag(profile)
 	local counts = Gear.SetCounts(equipment.Equipped)
-	local last = Zones.IndexForStage(profile.Season.HighestStage)
-	local list = {}
-	for setId = 1, last do
+	local list, listed = {}, {}
+	local function add(setId, dungeon)
 		local def, loop = Gear.SetFor(setId)
-		local zone = Zones.ForStage((setId - 1) * StageConfig.BossEvery + 1)
+		local second = {}
+		for _, slotName in ipairs(Config.SetSlots) do
+			local stat = def.Second and def.Second[slotName]
+			if stat then
+				table.insert(second, slotName .. ": " .. Gear.StatLabel(stat))
+			end
+		end
+		listed[setId] = true
 		table.insert(list, {
 			Id = setId,
 			Name = if loop > 1 then def.Name .. " " .. loop else def.Name,
-			ZoneName = zone.Name,
-			FirstStage = zone.FirstStage,
-			LastStage = zone.LastStage,
+			Dungeon = dungeon and dungeon.Name,
+			DungeonStage = dungeon and dungeon.Stage,
+			Open = dungeon == nil or (profile.Season.HighestStage or 0) >= dungeon.Unlock,
 			Worn = counts[setId] or 0,
 			Need1 = Config.SetThresholds[1],
 			Need2 = Config.SetThresholds[2],
+			Need3 = Config.SetThresholds[3],
 			Bonus2 = Gear.DescribeMods(def.Bonus2),
-			Bonus3 = Gear.DescribeMods(def.Bonus3),
+			Bonus4 = Gear.DescribeMods(def.Bonus4),
+			Bonus5 = Gear.DescribeMods(def.Bonus5 or {}),
+			Second = table.concat(second, ", "),
 		})
+	end
+	for _, dungeon in ipairs(require(script.Parent.Activities).Dungeons) do
+		if dungeon.SetId and not listed[dungeon.SetId] then
+			add(dungeon.SetId, dungeon)
+		end
+	end
+	for setId in pairs(counts) do
+		if not listed[setId] then
+			add(setId, nil)
+		end
 	end
 	return list
 end

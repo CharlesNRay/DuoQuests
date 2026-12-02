@@ -51,8 +51,13 @@ local Gear = {
 	-- Where things are WORN. Two rings, so a type can have more than one worn slot.
 	SlotOrder = { "Helmet", "Amulet", "Armor", "Weapon", "Pants", "Ring1", "Ring2", "Boots" },
 	WornType = { Helmet = "Helmet", Amulet = "Amulet", Armor = "Armor", Weapon = "Weapon", Pants = "Pants", Ring1 = "Ring", Ring2 = "Ring", Boots = "Boots" },
-	-- pieces of one set worn together that switch a bonus on
-	SetThresholds = { 2, 4 },
+	-- pieces of one set worn together that switch a bonus on (Bonus2, Bonus4, Bonus5; owner 2026-12-02: 5 set slots)
+	SetThresholds = { 2, 4, 5 },
+	-- Set pieces fit these five slots only; rings and amulets are always normal gear
+	SetSlots = { "Weapon", "Helmet", "Armor", "Pants", "Boots" },
+	-- a set piece's SECOND stat (fixed per set and slot, Sets[i].Second) is worth this share of a normal item of
+	-- that stat at the same power: same Item Power as normal gear, but more stats (docs/SETS_PLAN.md)
+	SecondShare = 0.5,
 
 	Names = {
 		Weapon = { Common = "Iron Sword", Uncommon = "Hunter's Blade", Rare = "Steel Blade", Epic = "Dragonfang", Legendary = "Moonsteel Saber" },
@@ -112,37 +117,39 @@ local Gear = {
 	-- the weapon noun used for a zone SET weapon, per class ("Meadow Warden Longbow")
 	ClassWeaponNoun = { Warrior = "Blade", Ranger = "Longbow", Mage = "Staff", Cleric = "Mace", Rogue = "Daggers", Summoner = "Grimoire" },
 
-	RarityMult = { Common = 1, Uncommon = 1.25, Rare = 1.55, Epic = 2.2, Legendary = 3.2, Set = 1.8 },
-	SellValue = { Common = 50, Uncommon = 100, Rare = 200, Epic = 450, Legendary = 1100 }, -- gold per item (before stage scaling)
+	RarityMult = { Common = 1, Uncommon = 1.25, Rare = 1.55, Epic = 2.2, Legendary = 3.2, Set = 2.6 },
+	SellValue = { Common = 50, Uncommon = 100, Rare = 200, Epic = 450, Legendary = 1100, Set = 700 }, -- gold per item (before stage scaling)
 	SellPerStage = 5, -- extra gold per stage of Power
 
-	-- SET GEAR (ordinary wearable gear, not a separate loot roll). Every zone (10 stages) has its own 3-piece set. Pieces only drop while you
-	-- fight a stage in that zone (frontier or replay), so a player stuck in a zone can farm
-	-- it. A piece is a bit stronger than a normal item (RarityMult.Set) and wearing 2 or 3
-	-- pieces of one set adds a bonus. Bonus mods use the usual { Stat, Mode, Value }.
-	SetDropChance = 0.22, -- of the drops that happen, how many turn out to be a piece of the zone's set
-	SetBossChance = 0.6, -- boss stage: chance the (guaranteed) drop is a set piece
+	-- SET GEAR (2026-12-02, docs/SETS_PLAN.md): every dungeon drops its own set (Activities.Dungeons SetId). A piece
+	-- fits Weapon/Helmet/Armor/Pants/Boots, its main stat sits between Epic and Legendary (RarityMult.Set) and it has a
+	-- second stat (Sets[i].Second, SecondShare); 2, 4 and 5 pieces of one set add bonuses ({ Stat, Mode, Value } mods).
+	-- "Equip best" counts a set piece's main stat x SetEquipEdge (for its second stat).
+	SetEquipEdge = 1.25,
+	-- (2026-12-02) sets only come from dungeons now (Activities.Dungeons SetId); stage drops never roll them
+	SetDropChance = 0, -- was 0.22
+	SetBossChance = 0, -- was 0.6
 	Sets = {
 		{ Name = "Meadow Warden", Pieces = { Weapon = "Warden's Blade", Armor = "Warden's Vest", Trinket = "Warden's Charm" },
-			Bonus2 = { { Stat = "MaxHealth", Mode = "Mul", Value = 0.04 } }, Bonus3 = { { Stat = "Attack", Mode = "Mul", Value = 0.05 }, { Stat = "Defense", Mode = "Mul", Value = 0.05 } } },
+			Bonus2 = { { Stat = "MaxHealth", Mode = "Mul", Value = 0.04 } }, Bonus4 = { { Stat = "Attack", Mode = "Mul", Value = 0.05 }, { Stat = "Defense", Mode = "Mul", Value = 0.05 } } },
 		{ Name = "Forest Stalker", Pieces = { Weapon = "Stalker's Bow", Armor = "Stalker's Cloak", Trinket = "Stalker's Fang" },
-			Bonus2 = { { Stat = "CritChance", Mode = "Add", Value = 0.02 } }, Bonus3 = { { Stat = "Attack", Mode = "Mul", Value = 0.06 }, { Stat = "AttackSpeed", Mode = "Mul", Value = 0.04 } } },
+			Bonus2 = { { Stat = "CritChance", Mode = "Add", Value = 0.02 } }, Bonus4 = { { Stat = "Attack", Mode = "Mul", Value = 0.06 }, { Stat = "AttackSpeed", Mode = "Mul", Value = 0.04 } } },
 		{ Name = "Stonebreak Plate", Pieces = { Weapon = "Stonebreaker", Armor = "Stonebreak Plate", Trinket = "Granite Sigil" },
-			Bonus2 = { { Stat = "Defense", Mode = "Mul", Value = 0.06 } }, Bonus3 = { { Stat = "MaxHealth", Mode = "Mul", Value = 0.08 }, { Stat = "DamageTaken", Mode = "Mul", Value = -0.03 } } },
+			Bonus2 = { { Stat = "Defense", Mode = "Mul", Value = 0.06 } }, Bonus4 = { { Stat = "MaxHealth", Mode = "Mul", Value = 0.08 }, { Stat = "DamageTaken", Mode = "Mul", Value = -0.03 } } },
 		{ Name = "Glimmer Regalia", Pieces = { Weapon = "Glimmer Staff", Armor = "Glimmer Robe", Trinket = "Geode Pendant" },
-			Bonus2 = { { Stat = "HealingDealt", Mode = "Mul", Value = 0.05 } }, Bonus3 = { { Stat = "Attack", Mode = "Mul", Value = 0.06 }, { Stat = "CritChance", Mode = "Add", Value = 0.03 } } },
+			Bonus2 = { { Stat = "HealingDealt", Mode = "Mul", Value = 0.05 } }, Bonus4 = { { Stat = "Attack", Mode = "Mul", Value = 0.06 }, { Stat = "CritChance", Mode = "Add", Value = 0.03 } } },
 		{ Name = "Dune Wanderer", Pieces = { Weapon = "Scimitar of Dunes", Armor = "Wanderer's Wraps", Trinket = "Sun Amulet" },
-			Bonus2 = { { Stat = "AttackSpeed", Mode = "Mul", Value = 0.04 } }, Bonus3 = { { Stat = "DamageDealt", Mode = "Mul", Value = 0.06 }, { Stat = "MaxHealth", Mode = "Mul", Value = 0.05 } } },
+			Bonus2 = { { Stat = "AttackSpeed", Mode = "Mul", Value = 0.04 } }, Bonus4 = { { Stat = "DamageDealt", Mode = "Mul", Value = 0.06 }, { Stat = "MaxHealth", Mode = "Mul", Value = 0.05 } } },
 		{ Name = "Frostguard", Pieces = { Weapon = "Rimeblade", Armor = "Frostguard Mail", Trinket = "Icicle Charm" },
-			Bonus2 = { { Stat = "MaxHealth", Mode = "Mul", Value = 0.06 } }, Bonus3 = { { Stat = "Defense", Mode = "Mul", Value = 0.08 }, { Stat = "DamageTaken", Mode = "Mul", Value = -0.04 } } },
+			Bonus2 = { { Stat = "MaxHealth", Mode = "Mul", Value = 0.06 } }, Bonus4 = { { Stat = "Defense", Mode = "Mul", Value = 0.08 }, { Stat = "DamageTaken", Mode = "Mul", Value = -0.04 } } },
 		{ Name = "Emberforged", Pieces = { Weapon = "Cinder Axe", Armor = "Emberforged Plate", Trinket = "Magma Core" },
-			Bonus2 = { { Stat = "Attack", Mode = "Mul", Value = 0.05 } }, Bonus3 = { { Stat = "DamageDealt", Mode = "Mul", Value = 0.08 }, { Stat = "CritChance", Mode = "Add", Value = 0.03 } } },
+			Bonus2 = { { Stat = "Attack", Mode = "Mul", Value = 0.05 } }, Bonus4 = { { Stat = "DamageDealt", Mode = "Mul", Value = 0.08 }, { Stat = "CritChance", Mode = "Add", Value = 0.03 } } },
 		{ Name = "Mire Hunter", Pieces = { Weapon = "Bog Spear", Armor = "Mire Hide", Trinket = "Swamp Totem" },
-			Bonus2 = { { Stat = "CritChance", Mode = "Add", Value = 0.03 } }, Bonus3 = { { Stat = "HealingDealt", Mode = "Mul", Value = 0.06 }, { Stat = "MaxHealth", Mode = "Mul", Value = 0.06 } } },
+			Bonus2 = { { Stat = "CritChance", Mode = "Add", Value = 0.03 } }, Bonus4 = { { Stat = "HealingDealt", Mode = "Mul", Value = 0.06 }, { Stat = "MaxHealth", Mode = "Mul", Value = 0.06 } } },
 		{ Name = "Tidebound Relics", Pieces = { Weapon = "Tidal Trident", Armor = "Coral Armor", Trinket = "Sunken Coin" },
-			Bonus2 = { { Stat = "Defense", Mode = "Mul", Value = 0.07 } }, Bonus3 = { { Stat = "Attack", Mode = "Mul", Value = 0.07 }, { Stat = "MaxHealth", Mode = "Mul", Value = 0.07 } } },
+			Bonus2 = { { Stat = "Defense", Mode = "Mul", Value = 0.07 } }, Bonus4 = { { Stat = "Attack", Mode = "Mul", Value = 0.07 }, { Stat = "MaxHealth", Mode = "Mul", Value = 0.07 } } },
 		{ Name = "Skyborn", Pieces = { Weapon = "Cloudpiercer", Armor = "Skyborn Raiment", Trinket = "Wind Feather" },
-			Bonus2 = { { Stat = "AttackSpeed", Mode = "Mul", Value = 0.05 } }, Bonus3 = { { Stat = "DamageDealt", Mode = "Mul", Value = 0.08 }, { Stat = "Attack", Mode = "Mul", Value = 0.06 } } },
+			Bonus2 = { { Stat = "AttackSpeed", Mode = "Mul", Value = 0.05 } }, Bonus4 = { { Stat = "DamageDealt", Mode = "Mul", Value = 0.08 }, { Stat = "Attack", Mode = "Mul", Value = 0.06 } } },
 	},
 
 	Drop = {
@@ -174,6 +181,41 @@ local Gear = {
 	-- curve (stage ^ 1.6) past stage ~80 and runs went from stage 80 to 266 in two hours (BALANCE.md "Late game runaway").
 	PercentSoft = { From = 60, Exp = 0.3 },
 }
+
+-- Dungeon sets (2026-12-02): each set's second stat per slot and its 5-piece bonus, by the set's theme
+local SECOND = {
+	{ Weapon = "MaxHealth", Helmet = "MaxHealth", Armor = "Defense", Pants = "Haste", Boots = "AttackSpeed" }, -- Meadow Warden
+	{ Weapon = "CritChance", Helmet = "AttackSpeed", Armor = "Attack", Pants = "CritChance", Boots = "Haste" }, -- Forest Stalker
+	{ Weapon = "Defense", Helmet = "MaxHealth", Armor = "Defense", Pants = "MaxHealth", Boots = "Defense" }, -- Stonebreak Plate
+	{ Weapon = "Haste", Helmet = "DamageDealt", Armor = "Haste", Pants = "CritChance", Boots = "Haste" }, -- Glimmer Regalia
+	{ Weapon = "AttackSpeed", Helmet = "CritChance", Armor = "MaxHealth", Pants = "AttackSpeed", Boots = "DamageDealt" }, -- Dune Wanderer
+	{ Weapon = "MaxHealth", Helmet = "Defense", Armor = "MaxHealth", Pants = "Defense", Boots = "Haste" }, -- Frostguard
+	{ Weapon = "DamageDealt", Helmet = "Attack", Armor = "CritChance", Pants = "DamageDealt", Boots = "AttackSpeed" }, -- Emberforged
+	{ Weapon = "CritChance", Helmet = "Haste", Armor = "MaxHealth", Pants = "Haste", Boots = "CritChance" }, -- Mire Hunter
+	{ Weapon = "Attack", Helmet = "MaxHealth", Armor = "Attack", Pants = "Defense", Boots = "MaxHealth" }, -- Tidebound Relics
+	{ Weapon = "DamageDealt", Helmet = "AttackSpeed", Armor = "DamageDealt", Pants = "AttackSpeed", Boots = "DamageDealt" }, -- Skyborn
+}
+local FIVE = {
+	{ { Stat = "MaxHealth", Mode = "Mul", Value = 0.08 }, { Stat = "DamageTaken", Mode = "Mul", Value = -0.05 } },
+	{ { Stat = "CritMultiplier", Mode = "Add", Value = 0.25 }, { Stat = "AttackSpeed", Mode = "Mul", Value = 0.05 } },
+	{ { Stat = "DamageTaken", Mode = "Mul", Value = -0.08 }, { Stat = "Defense", Mode = "Mul", Value = 0.1 } },
+	{ { Stat = "Haste", Mode = "Add", Value = 0.06 }, { Stat = "HealingDealt", Mode = "Mul", Value = 0.1 } },
+	{ { Stat = "DamageDealt", Mode = "Mul", Value = 0.08 }, { Stat = "AttackSpeed", Mode = "Mul", Value = 0.05 } },
+	{ { Stat = "MaxHealth", Mode = "Mul", Value = 0.1 }, { Stat = "Defense", Mode = "Mul", Value = 0.1 } },
+	{ { Stat = "DamageDealt", Mode = "Mul", Value = 0.1 }, { Stat = "CritChance", Mode = "Add", Value = 0.04 } },
+	{ { Stat = "Lifesteal", Mode = "Add", Value = 0.04 }, { Stat = "CritChance", Mode = "Add", Value = 0.04 } },
+	{ { Stat = "Attack", Mode = "Mul", Value = 0.1 }, { Stat = "MaxHealth", Mode = "Mul", Value = 0.1 } },
+	{ { Stat = "DamageDealt", Mode = "Mul", Value = 0.12 }, { Stat = "Haste", Mode = "Add", Value = 0.05 } },
+}
+local NOUNS = { Helmet = "Helm", Armor = "Mail", Pants = "Greaves", Boots = "Boots" }
+for index, set in ipairs(Gear.Sets) do
+	set.Second = SECOND[index]
+	set.Bonus5 = FIVE[index]
+	for slot, noun in pairs(NOUNS) do
+		set.Pieces[slot] = set.Pieces[slot] or (set.Name .. " " .. noun)
+	end
+	set.Pieces.Trinket = nil
+end
 
 -- flat health / attack / defense on items is NumberScale times bigger, like the heroes it is worn by (Config/Economy)
 for _, stat in pairs(Gear.Slots) do
