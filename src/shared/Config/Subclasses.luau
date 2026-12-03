@@ -101,7 +101,7 @@ local Subclasses = {
 				{ Stat = "Attack", Mode = "Mul", Value = 0.24 },
 				{ Stat = "DamageDealt", Mode = "Mul", Value = 0 }, -- was -0.504, then -0.36, -0.30, -0.24, -0.16, -0.08 (3-run partner check L100 127) (2026-11-25: AoE damage path trailed every damage dealer)
 				{ Stat = "CritChance", Mode = "Add", Value = 0.04 },
-				{ Stat = "MaxHealth", Mode = "Mul", Value = -0.10 }, { Stat = "Haste", Mode = "Add", Value = 0.06 } }, -- health was -0.24, then -0.15 (2026-11-26 long fights)
+				{ Stat = "MaxHealth", Mode = "Mul", Value = 0.20 }, { Stat = "Haste", Mode = "Add", Value = 0.06 } }, -- health was -0.24, then -0.15 (2026-11-26 long fights), -0.10 until 2026-12-03 (talent trees: party wiped at stage 101-106 on every seed; +0.15 -> 101-145, +0.30 -> 104-123)
 			Skills = { "Ignite", "Inferno", "PhoenixFire" },
 		},
 		FrostWeaver = {
@@ -142,7 +142,7 @@ local Subclasses = {
 				{ Stat = "MaxHealth", Mode = "Mul", Value = -0.15 }, -- was -0.236 (2026-11-26 long fights)
 				{ Stat = "Defense", Mode = "Mul", Value = 0.2 },
 				{ Stat = "Attack", Mode = "Mul", Value = 0.15 },
-				{ Stat = "PetDamage", Mode = "Mul", Value = 1.7 }, -- the pet is the main damage dealer (was 1.2; owner 2026-11-26: 2.0; 2026-11-29: 1.7 with two pets and pet skills, L100 frontier 179/141 in 78-109 h)
+				{ Stat = "PetDamage", Mode = "Mul", Value = 1.2 }, -- 2026-12-03 talent trees: 1.7 put L80 at 183-240 (median ~130); 1.3 -> 183-221, 1.1 -> 121-183; owner picked 1.2. The pet is the main damage dealer (was 1.2; owner 2026-11-26: 2.0; 2026-11-29: 1.7 with two pets and pet skills, L100 frontier 179/141 in 78-109 h)
 				{ Stat = "DamageDealt", Mode = "Mul", Value = -0.35 }, -- was -0.500, then -0.42 (2026-11-26: lowest at L100)
 			},
 			PetBoost = { Stats = 1.25, SkillLevels = 8 }, -- was 0.75 / 4 (owner 2026-11-26)

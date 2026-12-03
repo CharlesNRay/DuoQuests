@@ -126,9 +126,9 @@ OPTIONS = {
     'One Shot': [S('OpeningStrike', 'Add', 0.25)], 'Volley Master': [K('Barrage', 'Power', 0.25)],
     'Patience': [S('DamageDealt', 'Mul', 0.06)], 'Kite': [S('DamageTaken', 'Mul', -0.08)],
     'Deadeye': [S('CritChance', 'Add', 0.05), S('CritMultiplier', 'Add', 0.2)], 'Hail of Arrows': [S('PhysicalDamageDealt', 'Mul', 0.1)],
-    'Twin Fangs': [S('PetDamage', 'Mul', 0.25)], 'Lone Wolf': [S('PetDamage', 'Mul', 0.15), S('PetHaste', 'Add', 0.15)],
+    'Twin Fangs': [S('PetDamage', 'Mul', 0.12)], 'Lone Wolf': [S('PetDamage', 'Mul', 0.06), S('PetHaste', 'Add', 0.08)],
     'Guardian Bond': [S('MaxHealth', 'Mul', 0.08), S('DamageTaken', 'Mul', -0.04)], 'Blood Frenzy': [S('PetHaste', 'Add', 0.2)],
-    'Apex Predator': [S('PetDamage', 'Mul', 0.4)], 'Spirit of the Wild': [S('PetLifesteal', 'Add', 0.05), S('HealingDealt', 'Mul', 0.1)],
+    'Apex Predator': [S('PetDamage', 'Mul', 0.2)], 'Spirit of the Wild': [S('PetLifesteal', 'Add', 0.05), S('HealingDealt', 'Mul', 0.1)],
     'Iron Will': [S('MaxHealth', 'Mul', 0.10)],
     'Warcry': [K('RallyingCry', 'Strength', 0.25)], 'Bloodied': [S('Attack', 'Mul', 0.05)],
     'Juggernaut': [S('MaxHealth', 'Mul', 0.10), S('DamageTaken', 'Mul', -0.05)], 'Battle Master': [S('DamageDealt', 'Mul', 0.10), S('AttackSpeed', 'Mul', 0.05)],
@@ -240,6 +240,7 @@ def main():
              '\tGateEvery = 5,',
              '\tPathAt = 20,',
              '\tScale = 1.6, -- every Stat effect (balance knob; skill boosts are not scaled). 2026-12-03: 1.6 -> L80 median ~133 like the old shared talents (~130); 1 gave ~108',
+             '\tSkillPowerScale = 2.0, -- skill upgrade Power boosts (2026-12-03: skill-heavy path trees sat ~25 stages under the rest at L80)',
              '\tPowerPerPoint = 4, -- item power (IP) per point spent',
              '\tClasses = {']
     for cls, t in trees.items():

@@ -298,7 +298,7 @@ function Talents.Boosts(profile)
 		if e.Skill then
 			local b = boosts[e.Skill] or {}
 			boosts[e.Skill] = b
-			b[e.Boost] = (b[e.Boost] or 0) + e.PerRank * entry.Rank
+			b[e.Boost] = (b[e.Boost] or 0) + e.PerRank * entry.Rank * (if e.Boost == "Power" then (Config.SkillPowerScale or 1) else 1)
 		end
 	end
 	return boosts
@@ -371,7 +371,7 @@ end
 function Talents.Describe(effect, rank)
 	rank = math.max(rank or 1, 1)
 	if effect.Skill then
-		return skillText(effect.Skill, effect.Boost, effect.PerRank * rank)
+		return skillText(effect.Skill, effect.Boost, effect.PerRank * rank * (if effect.Boost == "Power" then (Config.SkillPowerScale or 1) else 1))
 	end
 	local value = effect.PerRank * rank * (Config.Scale or 1)
 	local label = LABELS[effect.Stat] or effect.Stat

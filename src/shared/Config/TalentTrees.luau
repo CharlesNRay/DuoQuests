@@ -15,6 +15,7 @@ return {
 	GateEvery = 5,
 	PathAt = 20,
 	Scale = 1.6, -- every Stat effect (balance knob; skill boosts are not scaled). 2026-12-03: 1.6 -> L80 median ~133 like the old shared talents (~130); 1 gave ~108
+	SkillPowerScale = 2.0, -- skill upgrade Power boosts (2026-12-03: skill-heavy path trees sat ~25 stages under the rest at L80)
 	PowerPerPoint = 4, -- item power (IP) per point spent
 	Classes = {
 		Ranger = {
@@ -174,14 +175,14 @@ return {
 				{ Id = "Beastmaster.rend", Row = 2, Col = 1, Parent = "Beastmaster.coord", Name = "Deep Rend", Kind = "Skill", Icon = "Rend", Max = 2, Effects = { { Skill = "Rend", Boost = "Duration", PerRank = 1 } } },
 				{ Id = "Beastmaster.spirit", Row = 2, Col = 2, Parent = "Beastmaster.inst", Name = "Shared Spirit", Kind = "Stat", Icon = "SharedSpirit", Max = 5, Effects = { { Stat = "PetLifesteal", Mode = "Add", PerRank = 0.01 } } },
 				{ Id = "Beastmaster.alpha", Row = 3, Col = 0, Parent = "Beastmaster.hound", Name = "Alpha", Kind = "Stat", Icon = "BeastLore", Max = 5, Effects = { { Stat = "PetDamage", Mode = "Mul", PerRank = 0.03 } } },
-				{ Id = "Beastmaster.packc", Row = 3, Col = 1, Parent = "Beastmaster.rend", Name = "The Pack", Kind = "Choice", Max = 1, Options = { { Name = "Twin Fangs", Icon = "Savaged", Effects = { { Stat = "PetDamage", Mode = "Mul", PerRank = 0.25 } } }, { Name = "Lone Wolf", Icon = "Hunted", Effects = { { Stat = "PetDamage", Mode = "Mul", PerRank = 0.15 }, { Stat = "PetHaste", Mode = "Add", PerRank = 0.15 } } } } },
+				{ Id = "Beastmaster.packc", Row = 3, Col = 1, Parent = "Beastmaster.rend", Name = "The Pack", Kind = "Choice", Max = 1, Options = { { Name = "Twin Fangs", Icon = "Savaged", Effects = { { Stat = "PetDamage", Mode = "Mul", PerRank = 0.12 } } }, { Name = "Lone Wolf", Icon = "Hunted", Effects = { { Stat = "PetDamage", Mode = "Mul", PerRank = 0.06 }, { Stat = "PetHaste", Mode = "Add", PerRank = 0.08 } } } } },
 				{ Id = "Beastmaster.call", Row = 3, Col = 2, Parent = "Beastmaster.spirit", Name = "Rallying Call", Kind = "Skill", Icon = "AlphaCall", Max = 2, Effects = { { Skill = "AlphaCall", Boost = "Duration", PerRank = 1 } } },
 				{ Id = "Beastmaster.stamp", Row = 4, Col = 0, Parent = "Beastmaster.alpha", Name = "Trample", Kind = "Skill", Icon = "Stampede", Max = 2, Effects = { { Skill = "Stampede", Boost = "Duration", PerRank = 0.5 } } },
 				{ Id = "Beastmaster.guard", Row = 4, Col = 1, Parent = "Beastmaster.packc", Name = "Loyal Guard", Kind = "Skill", Icon = "GuardianBeast", Max = 3, Effects = { { Skill = "GuardianBeast", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Beastmaster.howl", Row = 4, Col = 2, Parent = "Beastmaster.call", Name = "Rousing Howl", Kind = "Skill", Icon = "PackHowl", Max = 3, Effects = { { Skill = "PackHowl", Boost = "Strength", PerRank = 0.02 } } },
 				{ Id = "Beastmaster.bond", Row = 5, Col = 0, Parent = "Beastmaster.stamp", Name = "Bond", Kind = "Choice", Max = 1, Options = { { Name = "Guardian Bond", Icon = "Aegis", Effects = { { Stat = "MaxHealth", Mode = "Mul", PerRank = 0.08 }, { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.04 } } }, { Name = "Blood Frenzy", Icon = "Frenzied", Effects = { { Stat = "PetHaste", Mode = "Add", PerRank = 0.2 } } } } },
 				{ Id = "Beastmaster.fur", Row = 5, Col = 2, Parent = "Beastmaster.howl", Name = "Thick Fur", Kind = "Stat", Icon = "Stalwart", Max = 5, Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.02 } } },
-				{ Id = "Beastmaster.capB", Row = 6, Col = 1, Parent = "Beastmaster.guard", Name = "Call of the Wild", Kind = "Capstone", Max = 1, Options = { { Name = "Apex Predator", Icon = "PackTakedown", Effects = { { Stat = "PetDamage", Mode = "Mul", PerRank = 0.4 } } }, { Name = "Spirit of the Wild", Icon = "NaturesBond", Effects = { { Stat = "PetLifesteal", Mode = "Add", PerRank = 0.05 }, { Stat = "HealingDealt", Mode = "Mul", PerRank = 0.1 } } } } },
+				{ Id = "Beastmaster.capB", Row = 6, Col = 1, Parent = "Beastmaster.guard", Name = "Call of the Wild", Kind = "Capstone", Max = 1, Options = { { Name = "Apex Predator", Icon = "PackTakedown", Effects = { { Stat = "PetDamage", Mode = "Mul", PerRank = 0.2 } } }, { Name = "Spirit of the Wild", Icon = "NaturesBond", Effects = { { Stat = "PetLifesteal", Mode = "Add", PerRank = 0.05 }, { Stat = "HealingDealt", Mode = "Mul", PerRank = 0.1 } } } } },
 			},
 		},
 		Berserker = {

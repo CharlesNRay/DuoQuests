@@ -728,3 +728,22 @@ Replaced the shared talents (79 points at L80 from level 2; trees: 51 points at 
 (companion, per path): old talents median ~130 (101-178); trees at Scale 1 ~108 (FrostWeaver, Sharpshooter, Duelist,
 SpiritCaller -20 to -44); Scale 1.6 (taken) median ~133 (105-191), Scale 2.0 ~126 (single seeds: noisy, pet luck moves
 paths 30+ stages). Scale multiplies only stat talents; skill upgrades and option skill boosts are unscaled.
+
+## Roster pass after the talent trees (2026-12-03)
+L80, companion, 4 seeds per path (`SEEDS=2 SEEDOFF=0/2`). Before: median ~128; Beastmaster 183/183/183/206 (pets ~80% of
+its damage: two fighting pets + PetDamage 1.7 + tree pet damage), Pyromancer 101-106 on every seed (its party wiped at
+stage 101-106: survival, like Sharpshooter on 2026-12-02), Sharpshooter 103-112, Duelist 108-119.
+- `TalentTrees.SkillPowerScale` 2.0: skill upgrade "Power" boosts x2 (stat talents had x1.6, skill nodes nothing, so
+  skill-heavy path trees trailed). Duelist 108 -> 132, FrostWeaver 118 -> 135, Assassin 118 -> 128 (medians).
+- Beastmaster tree pet-damage options halved (Twin Fangs 0.12, Lone Wolf 0.06 + 0.08 haste, Apex Predator 0.2): barely
+  moved it. Path `PetDamage` 1.7 -> 1.3: 183-221; 1.1: 121-183; owner picked 1.2.
+- Pyromancer MaxHealth -0.10 -> +0.20 (+0.15: 101-145, +0.30: 104-123).
+- Check after all of it (4 seeds, stage at L80): Beastmaster 168/171/189/237 (sits on a boss wall: 1.1 gave 121-183 on the
+  same seeds), Guardian 126-168, Priest 126-158, SpiritCaller 123-156, Necromancer 123-143, Berserker 130-136, Duelist
+  108-153, Sharpshooter 112-135, Templar 108-130, Pyromancer 101/101/141/141, FrostWeaver 102-155, Assassin 110-122.
+- 11 of 48 runs stopped at 100-106 (zone 11 base health is +17% over zone 10's Bat-light pool). Trimming zone 11 to +8%
+  (StormHound 70 hp / def 3, ThunderHawk 65, VoltWisp 60) did not help the mages (Pyromancer 98-124, FrostWeaver
+  101-118): not taken.
+- Owner question "two fighting pets for everyone" (sim: Subclasses.SecondPetFights true for all, hero only, companions
+  keep one pet): pets' share of the hero's damage 20-25% -> 38-45%; medians Duelist +30, Assassin +22, Templar +16, mages
+  and Berserker ~0, overall ~128 -> ~134. Not built (Beastmaster loses its identity, weak paths not fixed).
