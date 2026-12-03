@@ -719,3 +719,6 @@ losses (frontier 153), Duelist's stage 90 wall (68) gone; a Necromancer seed sti
   full-rate hour late game; an empty 30-slot bag would fill after ~4-5 h away) and consumables; the best upgrade per
   item type is always kept (even past the bag size), other pieces fill free space up to 10 per return, the rest is
   sold. Not in the sim bot (it never goes away); a "casual" bot mode (30 min online a day) would measure it.
+- Away rates halved (owner): Config/Offline Tiers 25% (first 12 h) / 12% (to 24 h) / 6% (to 72 h) / 5% after. Sim mode
+  "casual" (30 min online a day, L80): at 50/30/15% 6-8 days (frontier 101-152, 60-74 levels from away XP); at the new
+  rates 12-19 days (frontier 157-193). Level 30 still comes on day 1 (the first night covers the cheap early levels).

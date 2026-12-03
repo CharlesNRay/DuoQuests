@@ -60,7 +60,7 @@ to the AFK estimate.
 
 - **AFK window:** 12 hours at the full offline rate (people sleep or work that
   long). Adjust with data.
-- **Reduced rate:** offline farming pays a fraction of live play (start at 50%).
+- **Reduced rate:** offline farming pays a fraction of live play: 25% for the first 12 h away, 12% to 24 h, 6% to 72 h, 5% after (halved 2026-12-03; Config/Offline Tiers).
 - **No hard cap on XP.** Past the 12 hour window, offline gains keep accruing at
   lower and lower rates (tiers), so a partner who is away does not fall far
   behind the one who keeps playing. Starting tiers (proposal, applies to AFK

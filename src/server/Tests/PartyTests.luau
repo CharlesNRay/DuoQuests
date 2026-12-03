@@ -63,9 +63,9 @@ return function(modulesOverride)
 		return math.abs(a - b) < 0.01
 	end
 	check("Under the minimum there is nothing to estimate", Offline.EffectiveSeconds(0) == 0)
-	check("First 12 hours pay 50%", near(Offline.EffectiveSeconds(6 * H), 3 * H) and near(Offline.EffectiveSeconds(12 * H), 6 * H))
-	check("12-24 hours pay 30%", near(Offline.EffectiveSeconds(24 * H), 6 * H + 0.3 * 12 * H))
-	check("24-72 hours pay 15%", near(Offline.EffectiveSeconds(72 * H), 6 * H + 0.3 * 12 * H + 0.15 * 48 * H))
+	check("First 12 hours pay 25%", near(Offline.EffectiveSeconds(6 * H), 1.5 * H) and near(Offline.EffectiveSeconds(12 * H), 3 * H))
+	check("12-24 hours pay 12%", near(Offline.EffectiveSeconds(24 * H), 3 * H + 0.12 * 12 * H))
+	check("24-72 hours pay 6%", near(Offline.EffectiveSeconds(72 * H), 3 * H + 0.12 * 12 * H + 0.06 * 48 * H))
 	check("After 72 hours it still earns (no hard cap)", Offline.EffectiveSeconds(200 * H) > Offline.EffectiveSeconds(72 * H))
 	check("Every extra hour earns less than the one before", (Offline.EffectiveSeconds(13 * H) - Offline.EffectiveSeconds(12 * H)) < (Offline.EffectiveSeconds(12 * H) - Offline.EffectiveSeconds(11 * H)) and (Offline.EffectiveSeconds(100 * H) - Offline.EffectiveSeconds(99 * H)) < (Offline.EffectiveSeconds(30 * H) - Offline.EffectiveSeconds(29 * H)))
 
@@ -176,7 +176,7 @@ return function(modulesOverride)
 	local liveFights = (12 * H) / (est12.FightSeconds + OfflineConfig.Intermission)
 	local livePerClear = Progression.ClearRewards(est12.Stage, true).Gold
 	local ratio = est12.Rewards["1001"].Gold / (liveFights * livePerClear)
-	check("12 hours offline pays about 50% of playing live", ratio > 0.47 and ratio < 0.53)
+	check("12 hours offline pays about 25% of playing live", ratio > 0.23 and ratio < 0.27)
 	local est200 = Offline.Estimate(members, 5, 200 * H)
 	check("Longer gaps always pay more, with no cap", est200.Rewards["1001"].XP > est12.Rewards["1001"].XP)
 	check("But much less than live play would", est200.Rewards["1001"].Gold < 200 * H / (est12.FightSeconds + OfflineConfig.Intermission) * livePerClear * 0.2)

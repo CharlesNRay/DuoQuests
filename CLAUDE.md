@@ -209,6 +209,8 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   up to 10 per return if the bag has room, rest auto-sold; welcome back card rows (gear found / extra sold / items).
   Drops lean to item types without a recent upgrade (`Config/Gear.SlotLean`, `Season.SlotDry`). XP from level 30 x1.8
   (`Config/Economy.LevelPace`). Sim bot holds 12 wins after a loss. BALANCE.md "Loss hold in the bot...".
+  Away rates halved (`Config/Offline.Tiers` 25% / 12% / 6% / 5%): sim mode `casual` (30 min a day) L80 in 12-19 days
+  (was 6-8 days, 60-74 of 80 levels from away XP).
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

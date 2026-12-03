@@ -12,9 +12,11 @@ return {
 	-- Rate tiers by time away. `Until` is seconds since the party was last
 	-- active; the last tier covers everything after it.
 	Tiers = {
-		{ Until = 12 * 3600, Rate = 0.5 }, -- the first 12 hours pay 50%
-		{ Until = 24 * 3600, Rate = 0.3 },
-		{ Until = 72 * 3600, Rate = 0.15 },
+		-- halved 2026-12-03 (owner): at 50/30/15% a player online 30 min a day reached L80 in 6-8 days (60-74 of the 80
+		-- levels from away XP), as fast as ~8 h a day of play; at 25/12/6% it takes 12-19 days (sim mode "casual")
+		{ Until = 12 * 3600, Rate = 0.25 }, -- the first 12 hours pay 25%
+		{ Until = 24 * 3600, Rate = 0.12 },
+		{ Until = 72 * 3600, Rate = 0.06 },
 		{ Until = math.huge, Rate = 0.05 },
 	},
 
