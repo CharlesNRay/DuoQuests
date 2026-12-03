@@ -239,7 +239,7 @@ def main():
              '\tOpenLevel = 30,',
              '\tGateEvery = 5,',
              '\tPathAt = 20,',
-             '\tScale = 1, -- every Stat effect (balance knob; skill boosts are not scaled)',
+             '\tScale = 1.6, -- every Stat effect (balance knob; skill boosts are not scaled). 2026-12-03: 1.6 -> L80 median ~133 like the old shared talents (~130); 1 gave ~108',
              '\tPowerPerPoint = 4, -- item power (IP) per point spent',
              '\tClasses = {']
     for cls, t in trees.items():

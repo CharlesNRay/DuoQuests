@@ -722,3 +722,9 @@ losses (frontier 153), Duelist's stage 90 wall (68) gone; a Necromancer seed sti
 - Away rates halved (owner): Config/Offline Tiers 25% (first 12 h) / 12% (to 24 h) / 6% (to 72 h) / 5% after. Sim mode
   "casual" (30 min online a day, L80): at 50/30/15% 6-8 days (frontier 101-152, 60-74 levels from away XP); at the new
   rates 12-19 days (frontier 157-193). Level 30 still comes on day 1 (the first night covers the cheap early levels).
+
+## Class talent trees (2026-12-03)
+Replaced the shared talents (79 points at L80 from level 2; trees: 51 points at L80 from level 30). L80 roster
+(companion, per path): old talents median ~130 (101-178); trees at Scale 1 ~108 (FrostWeaver, Sharpshooter, Duelist,
+SpiritCaller -20 to -44); Scale 1.6 (taken) median ~133 (105-191), Scale 2.0 ~126 (single seeds: noisy, pet luck moves
+paths 30+ stages). Scale multiplies only stat talents; skill upgrades and option skill boosts are unscaled.

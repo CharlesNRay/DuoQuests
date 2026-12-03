@@ -14,7 +14,7 @@ return {
 	OpenLevel = 30,
 	GateEvery = 5,
 	PathAt = 20,
-	Scale = 1, -- every Stat effect (balance knob; skill boosts are not scaled)
+	Scale = 1.6, -- every Stat effect (balance knob; skill boosts are not scaled). 2026-12-03: 1.6 -> L80 median ~133 like the old shared talents (~130); 1 gave ~108
 	PowerPerPoint = 4, -- item power (IP) per point spent
 	Classes = {
 		Ranger = {
