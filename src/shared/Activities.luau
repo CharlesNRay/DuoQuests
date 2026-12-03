@@ -244,12 +244,13 @@ end
 
 -- gold per floor beaten, in stage clears (was 18 until 2026-12-02: a full Frostbound Spire clear paid less than a
 -- 30 minute Short Scout; owner: a dungeon must out-earn an expedition of similar time)
-Activities.GoldPerFloor = 40
+Activities.GoldPerFloor = 25 -- 40 sped L100 up ~+25 stages with the new sets (sims 2026-12-02); 25 keeps a full
+-- clear plus its daily bonus above a 30 minute Short Scout
 
 -- a set piece's item power = dungeon Stage + SetPowerBonus: about the frontier of a party that clears the dungeon
 -- (a pair wins a dungeon ~8 stages past its Stage), so pieces are "same IP as your gear, more stats"; with Stage + Waves
 -- they were ~10 stages behind and the sim bots never wore them (item stats grow ~linearly with power)
-Activities.SetPowerBonus = 10
+Activities.SetPowerBonus = 5 -- 10 made sets too strong (L100 frontier ~193 vs ~143 before); 5 -> ~152
 
 local function setPiece(dungeon)
 	return { Rarity = "Set", SetId = dungeon.SetId, Bonus = Activities.SetPowerBonus }

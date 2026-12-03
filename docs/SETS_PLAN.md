@@ -35,7 +35,7 @@ but stronger (two base stats + set bonuses). Normal drops stop rolling sets.
   Vault 65, Buried Oasis 75, Drowned Mire 85, Skyborn Citadel 95 (Skyborn). Unlock = Stage, recommended level = Stage + 5.
 - A full clear drops one set piece (power = dungeon Stage + Waves, random set slot, never auto-sold); the daily first
   full clear drops a second one. Partial clears drop none (kept simple).
-- Gold per floor 18 -> 40 clears (`Activities.GoldPerFloor`): a full Spire clear now pays ~160 clears vs 120 for a Short Scout.
+- Gold per floor 18 -> 25 clears (`Activities.GoldPerFloor`; 40 at first): a full clear (100) plus its daily bonus (40) beats a 30 min Short Scout (120).
 - `Config/Gear`: `SetSlots`, `SetThresholds` {2, 4, 5} (Bonus2 / Bonus4 = the old 3-piece bonus / new Bonus5),
   `Sets[i].Second` (second stat per slot, by theme), `SecondShare` 0.5, `RarityMult.Set` 1.8 -> 2.6 (between Epic 2.2
   and Legendary 3.2), `SetEquipEdge` 1.25 ("Equip best" counts a set piece's main stat x1.25).
@@ -50,3 +50,6 @@ but stronger (two base stats + set bonuses). Normal drops stop rolling sets.
 - Set main stat = the best rarity that drops at the piece's power (`Gear.SetMult`: Uncommon early, Epic from ~20,
   Legendary from ~45), so a set piece is "same IP, more stats" (with 2.6 the bots never wore one past L60).
 - Open: Robux cosmetic set looks.
+- Pacing (2026-12-02, FrostWeaver + companion, L100 frontier, 3 seeds): old code with dungeon runs 126-168 (mean 143);
+  first build (gold 40, pieces at Stage + 10) 165-215 (193); gold 25 + pieces at Stage + 5 (`SetPowerBonus`) 141-161 (152).
+  L40 Warrior: 7.7-9.6 h, frontier 46-58. Pet luck (Stormhorn/Aurora) moves single seeds by 30+ stages.

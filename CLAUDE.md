@@ -197,12 +197,19 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Epic. Sim bot now runs 3 dungeons a game day (`SETS` lines): L40 frontier ~44-57 -> 48-65, 6.7-9.3 h (was 8.6-11.1 h),
   mostly from dungeon pet wishes + gold the old bot never took. Later: dungeon tiers II/III (+100/+200 stages,
   `Activities.ListFor` shows the top open tier per dungeon), set main stat = best rarity at its power (`Gear.SetMult`),
-  bot picks the hardest dungeon ~8 stages under its frontier. L100 FrostWeaver: frontier 147 in 219 h -> 159 in 166 h.
+  bot picks the hardest dungeon ~8 stages under its frontier. Pacing fix: dungeon gold 25 clears/floor, set pieces at
+  dungeon Stage + 5 (`Activities.SetPowerBonus`): L100 frontier ~152 (old code with dungeons ~143). `abl.sh` PATCH env
+  edits one run's copy (`PATCH='Activities.luau:s/A/B/'`) to try config values without touching src.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
   nodes, a team-gap choice, a capstone choice. Prototype (Ranger only so far): `branding/mockups/talent_tree.html`.
   NOT built in game yet; the owner keeps refining the Ranger prototype first.
+  2026-12-02 v2 prototype (owner: v1 look/layout/nodes "weird"; v2 "looks good"): `branding/mockups/talent_tree_v2.html`
+  (source + builder `branding/mockups/src/tt2_*`, run `py -3 tt2_build.py`), all 6 classes / 12 paths: class tree left,
+  path tree right, 6 rows x 3 columns, rows open at 5-point steps, 3-5 rank stat talents, skill upgrades on real skills
+  (class tree only touches skills both paths keep), one-octagon choices, one capstone; no gold / team-gap nodes. Owner
+  asked: hard-to-read descriptions -> hover tooltip under each node; in game it must be a compact panel (RefH 400).
 - **Seen in Studio 2026-11-29 night**: path pick tooltip (new skills/passives, "Closes" in red), Berserker pick in the
   test season (Taunt/Shield Bash leave the bar, "Closed by your path" section, new path icons), Party > Find & invite
   (code, friend code box, listing, filters, Roblox friends with Invite), battle card Hide + Settings toggle, watching

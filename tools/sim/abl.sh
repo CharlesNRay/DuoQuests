@@ -8,6 +8,8 @@
 #            TIDEWEEK=h mode "tides": game hours of fighting per tide week (default 35, ~4-5 weeks to L100)
 #            TIDEATTUNE=best|none|any mode "tides": how the bot attunes skills (best = the safe counter to each zone)
 #            NOSYNC=1 skips copying src (sync once yourself first when starting many jobs at the same time)
+#            PATCH="File.luau:sed-expr" edits this run's copy only, e.g. PATCH='Activities.luau:s/GoldPerFloor = 40/GoldPerFloor = 18/'
+#            (several: separate with ";;")
 # Run several at once; each takes ~3-5 minutes per seed for goal 40 (a partner roughly doubles it).
 H="$(cd "$(dirname "$0")" && pwd)"; LUAU="${LUAU:-luau}"
 tag=$1; goal=$2; mode=$3; c=$4; partner=${5:-solo}; partnerPath=$6; seeds=${SEEDS:-1}
@@ -20,6 +22,15 @@ fi
 PYTHON="${PYTHON:-python3}"
 [ "$NOSYNC" = "1" ] || $PYTHON "$H/sync.py" >/dev/null
 rm -rf "$H/.build/hl_$tag"; cp -r "$H/.build/hl6" "$H/.build/hl_$tag"; cp "$H/runners/balance90.luau" "$H/.build/hl_$tag/"
+if [ -n "$PATCH" ]; then
+  IFS=';;' read -ra parts <<< "$PATCH"
+  for part in "${parts[@]}"; do
+    [ -z "$part" ] && continue
+    f="${part%%:*}"; e="${part#*:}"
+    grep -q . "$H/.build/hl_$tag/$f" || { echo "PATCH: no file $f"; exit 1; }
+    sed -i "$e" "$H/.build/hl_$tag/$f"
+  done
+fi
 pp="nil"; [ -n "$partnerPath" ] && pp="\"$partnerPath\""
 cd "$H/.build/hl_$tag"; echo "return { $goal, $seeds, \"$c\", \"$mode\", \"$partner\", $pp, SeedOffset = ${SEEDOFF:-0}, TideWeekHours = ${TIDEWEEK:-35}, TideAttune = \"${TIDEATTUNE:-best}\" }" > cfg.luau
 $LUAU balance90.luau > "$H/.build/res_$tag.txt" 2>&1
