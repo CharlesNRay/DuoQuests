@@ -818,6 +818,100 @@ function Party.SwitchCharacter(party, userId, held, slot, profile)
 	return true
 end
 
+-- Away loot (Config/Offline Loot): gear and consumables for `fights` away fights on `stage`. Changes the profile.
+-- -> { Gear = { item names kept }, Sold = n, SoldGold = gold, Items = { [consumableId] = count } } or nil
+function Party.AwayLoot(profile, stage, fights, rand)
+	rand = rand or math.random
+	local OfflineConfig = require(script.Parent.Config.Offline)
+	local GearConfig = require(script.Parent.Config.Gear)
+	local Gear = require(script.Parent.Gear)
+	local Consumables = require(script.Parent.Consumables)
+	local ConsumablesConfig = require(script.Parent.Config.Consumables)
+	local cfg = OfflineConfig.Loot
+	if not cfg or not stage or (fights or 0) <= 0 then
+		return nil
+	end
+	local season = profile.Season
+	local classId = season.ClassId
+	local bonuses = Passives.Rewards(classId, season.PassiveLoadouts and season.PassiveLoadouts[classId], season.PassiveSlotLevels and season.PassiveSlotLevels[classId])
+	local equipped = (season.Equipment and season.Equipment.Equipped) or {}
+	-- gear: how many drops the away fights made (replay chance), each rolled like a live drop that surely happened
+	local count = math.min(cfg.MaxGearRolls, math.floor(fights * GearConfig.Drop.ReplayChance + rand()))
+	local found = {}
+	for _ = 1, count do
+		local first = true
+		local roll = function()
+			if first then
+				first = false
+				return 0 -- the drop chance already passed
+			end
+			return rand()
+		end
+		local drop = Gear.RollDrop(stage, false, bonuses.ItemRarity, roll, Gear.SlotWeights(season.SlotDry))
+		if drop then
+			local probe = { Slot = drop.Slot, Rarity = drop.Rarity, Power = stage, Roll = drop.Roll }
+			local upgrade = Gear.IsUpgrade(equipped, probe)
+			Gear.NoteSlotDrop(season, drop.Slot, upgrade)
+			table.insert(found, { Drop = drop, Upgrade = upgrade, Value = Gear.ItemPower(probe) })
+		end
+	end
+	table.sort(found, function(a, b)
+		if a.Upgrade ~= b.Upgrade then
+			return a.Upgrade
+		end
+		return a.Value > b.Value
+	end)
+	-- the best upgrade for each item type is always kept, even past the bag size (owner 2026-12-03: a returning
+	-- player gets their upgrades); other pieces fill free bag space up to KeepGear, the rest is sold
+	local bestOfType = {}
+	for _, entry in ipairs(found) do
+		if entry.Upgrade and not bestOfType[entry.Drop.Slot] then
+			bestOfType[entry.Drop.Slot] = entry
+			entry.Drop.Keep = true
+		end
+	end
+	local loot = { Gear = {}, Sold = 0, SoldGold = 0, Items = {} }
+	local kept = 0
+	for _, entry in ipairs(found) do
+		if entry.Drop.Keep or kept < cfg.KeepGear then
+			kept += 1
+			local item, soldFor = Gear.Grant(profile, stage, entry.Drop)
+			if soldFor then -- the bag was full
+				loot.Sold += 1
+				loot.SoldGold += soldFor
+			else
+				Gear.WearIfEmpty(profile, item)
+				table.insert(loot.Gear, Gear.Name(item, classId))
+			end
+		else
+			local gold = Gear.SellValue({ Rarity = entry.Drop.Rarity, Power = stage })
+			season.Currencies.Gold += gold
+			loot.Sold += 1
+			loot.SoldGold += gold
+		end
+	end
+	-- consumables: the expected number of drops, at most MaxConsumables
+	local items = math.min(cfg.MaxConsumables, math.floor(fights * ConsumablesConfig.DropChance + rand()))
+	for _ = 1, items do
+		local first = true
+		local id = Consumables.RollDrop(false, function()
+			if first then
+				first = false
+				return 0
+			end
+			return rand()
+		end)
+		if id then
+			Consumables.Grant(profile, id, 1)
+			loot.Items[id] = (loot.Items[id] or 0) + 1
+		end
+	end
+	if #loot.Gear == 0 and loot.Sold == 0 and next(loot.Items) == nil then
+		return nil
+	end
+	return loot
+end
+
 -- Pays the member: first the stages the party cleared while they were away
 -- (full frontier rewards, once each, because their own frontier moves up as
 -- each is paid), then the queued AFK gains. Run it at login, before ticking.
@@ -859,6 +953,10 @@ function Party.Claim(party, userId, profile)
 		end
 		afk.LevelsGained = Progression.AddXP(season, afk.XP)
 		afk.Level = season.Level
+		-- away loot (owner 2026-12-03): gear and consumables from the away fights, paid with the rest
+		if (afk.Fights or 0) > 0 and afk.Stage then
+			afk.Loot = Party.AwayLoot(profile, afk.Stage, afk.Fights)
+		end
 	end
 
 	return { CatchUp = catchUp, Afk = afk }

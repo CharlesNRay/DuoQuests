@@ -22,7 +22,9 @@ return {
 	XPPower = 1.8,
 	-- Pace per level band (2026-11-25, owner: L20 ~4 h, L40 ~10 h, L60 ~30-34 h, then much slower so a season lasts):
 	-- the XP a level costs is multiplied by Mult, read off these points (straight lines between them, flat past the ends).
-	LevelPace = { { Level = 10, Mult = 1.7 }, { Level = 30, Mult = 0.75 }, { Level = 50, Mult = 2.9 }, { Level = 70, Mult = 4.4 }, { Level = 90, Mult = 5.8 }, { Level = 110, Mult = 7 } },
+	-- (2026-12-03, owner: slow XP from level 30 on) the points from 35 up are 1.8x the old ones (old: 50 2.9, 70 4.4, 90 5.8,
+	-- 110 7); levels up to 30 are untouched. Sims with the 12-win loss hold: L40 5-6.9 h -> 6.9-8.3 h.
+	LevelPace = { { Level = 10, Mult = 1.7 }, { Level = 30, Mult = 0.75 }, { Level = 35, Mult = 2.32 }, { Level = 50, Mult = 5.22 }, { Level = 70, Mult = 7.92 }, { Level = 90, Mult = 10.44 }, { Level = 110, Mult = 12.6 } },
 	-- Low-level heroes are weaker: Health, Attack and Defense from the class are multiplied by Start at level 1, rising in a straight
 	-- line to full strength at FullLevel. So the first stages cannot be skipped at a low level; you have to grow into them.
 	-- Gear carries progression: each level adds only LevelGrowth of a class's per-level stats, and flat gear stats (attack, health, defense)

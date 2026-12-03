@@ -3,7 +3,8 @@
 
 	The server pays everything at login (Party.Claim) and keeps the result as state.LastClaim:
 	  CatchUp = { Stages, Gold, XP, Shards, SkillPicks, LevelsGained }   stages your party cleared while you were gone
-	  Afk     = { Gold, XP, Shards, Fights, Seconds, Stage, LevelsGained } the AFK farming while everyone was offline
+	  Afk     = { Gold, XP, Shards, Fights, Seconds, Stage, LevelsGained, Loot } the AFK farming while everyone was offline
+	            (Loot = Party.AwayLoot: { Gear = { names }, Sold, SoldGold, Items = { [id] = n } })
 	  At      = os.time() of the claim (so the same claim is only shown once)
 
 	  waiting = { { glyph, text, onClick? } }   things ready for you now (an expedition back, the daily chest), listed under
@@ -41,7 +42,7 @@ function WelcomeBack.Worth(claim, waiting)
 		return false
 	end
 	local afk, catch = claim.Afk, claim.CatchUp
-	return (afk ~= nil and ((afk.Gold or 0) > 0 or (afk.XP or 0) > 0)) or (catch ~= nil and (catch.Stages or 0) > 0)
+	return (afk ~= nil and ((afk.Gold or 0) > 0 or (afk.XP or 0) > 0 or afk.Loot ~= nil)) or (catch ~= nil and (catch.Stages or 0) > 0)
 end
 
 function WelcomeBack.Show(root, claim, waiting)
@@ -87,6 +88,23 @@ function WelcomeBack.Show(root, claim, waiting)
 	end
 	if catch and (catch.Stages or 0) > 0 then
 		table.insert(rows, { "🏁", "New stages cleared by your party", tostring(catch.Stages) })
+	end
+	-- away loot (Party.AwayLoot): the gear kept, what was sold, the consumables
+	local loot = afk and afk.Loot
+	if loot then
+		if #(loot.Gear or {}) > 0 then
+			table.insert(rows, { "🎒", "Gear found (in your bag)", tostring(#loot.Gear) })
+		end
+		if (loot.Sold or 0) > 0 then
+			table.insert(rows, { "💰", ("Extra gear sold (%d)"):format(loot.Sold), "+" .. Short(loot.SoldGold or 0) })
+		end
+		local itemCount = 0
+		for _, n in pairs(loot.Items or {}) do
+			itemCount += n
+		end
+		if itemCount > 0 then
+			table.insert(rows, { "🎁", "Items found", tostring(itemCount) })
+		end
 	end
 	local list = Kit.frame({ Size = UDim2.new(1, -40, 0, #rows * 24), Position = UDim2.fromOffset(20, 82), BackgroundTransparency = 1, NoCorner = true, ZIndex = 61, Parent = card })
 	for i, row in ipairs(rows) do

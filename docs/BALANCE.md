@@ -708,3 +708,14 @@ Each loss to the party's frontier boss takes 1% off its health and attack, up to
 normal stages never wear). The fight toast says how worn it is. Same seeds at L80: Beastmaster stage 90 boss 275 -> 15
 losses (frontier 153), Duelist's stage 90 wall (68) gone; a Necromancer seed still lost 178 times at the stage 100 boss
 (34% left, 34 h wait): a Necromancer gap, not a boss one. L100 FrostWeaver 152/177/168 (mean ~166, was ~152).
+
+## Loss hold in the bot, slower XP from 30, away loot (2026-12-03)
+- The sim bot now holds 12 wins after a loss like Party.OnlineTick (it used to retry a boss after every single farm win,
+  wasting hours on unwinnable fights). With the hold L40 took 5.0-6.9 h (target 9-12 h): real players were faster than
+  the old sims said. Drop slot leaning (Config/Gear SlotLean) changes nothing measurable.
+- XP from level 30 slowed (Config/Economy LevelPace: points from 35 up x1.8, levels <= 30 unchanged; owner):
+  L40 6.9-8.3 h (frontier 48-84), L60 32-38 h (was 16-22), L100 158/319 h (frontier 163/195). x1.5 gave L40 6.3-7.5 h.
+- Away loot (Party.AwayLoot, Config/Offline Loot): away fights roll gear at the replay drop chance (~13 rolls per
+  full-rate hour late game; an empty 30-slot bag would fill after ~4-5 h away) and consumables; the best upgrade per
+  item type is always kept (even past the bag size), other pieces fill free space up to 10 per return, the rest is
+  sold. Not in the sim bot (it never goes away); a "casual" bot mode (30 min online a day) would measure it.

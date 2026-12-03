@@ -20,5 +20,10 @@ return {
 
 	Intermission = 2, -- seconds between fights, the same pause the live loop uses
 	MinAwaySeconds = 60, -- shorter gaps are ignored
+	-- Away loot (owner 2026-12-03: players should log back in to loot to upgrade with). Away fights roll gear at the
+	-- replay drop chance (leaning toward stale item types like live drops) and consumables at their drop chance. At
+	-- the best upgrade for each item type is always kept (even past the bag size); other pieces fill free bag space up
+	-- to KeepGear per return, strongest first; the rest is sold for gold. ~13 gear rolls per full-rate hour late game, so one night is ~50 rolls.
+	Loot = { MaxGearRolls = 60, KeepGear = 10, MaxConsumables = 6 },
 	ProbeSeed = 7919, -- fixed seed for the "can the party clear this stage?" fight
 }
