@@ -698,3 +698,6 @@ L80 (1-3 seeds): median ~123; Sharpshooter 102/101/103 every seed, Templar 106/1
 Beastmaster 139/126/123 (pet luck). Sharpshooter's party dealt the most damage (2x the Mage companion) yet wiped in
 ~10 s at its frontier and stalled at the stage 100 boss (6-21% left): a survival problem, not damage. Tried at L80:
 damage +0.25 -> 104/112/105; damage +0.10 and health +0.2 -> 126/109/103 (taken). L40 with damage +0.10: 54/51/48.
+Boss walls at L80 (BOSSWHY, same runs): differ by build and seed, not one fixed stage. Worst: a Beastmaster seed lost 275
+times at the stage 90 boss (34% left), a Duelist 68 at 90, a Necromancer 41 at 100, Sharpshooter (before the change) up
+to 375 at 100; most paths < 30 at any boss. Not changed (owner wants the slow loop); flagged for the owner.
