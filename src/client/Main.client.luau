@@ -46,6 +46,7 @@ local Hub = require(script.Parent.Battle.Hub)
 local Town = require(script.Parent.Battle.Town)
 local Sound = require(script.Parent.Sound)
 local Celebrate = require(script.Parent.UI.Celebrate)
+local Tips = require(script.Parent.UI.Tips)
 local WelcomeBack = require(script.Parent.UI.WelcomeBack)
 local ActivitiesShared = require(Shared:WaitForChild("Activities"))
 local FishingGame = require(script.Parent.UI.FishingGame)
@@ -306,6 +307,19 @@ local function redraw()
 	extra.LastLevel = level
 	local talents = state.Player.Talents
 	hud:SetBadge("Talents", talents ~= nil and talents.Free > 0)
+	-- red dot on the Bag only while it holds a piece that beats what you wear (the bag's green ▲)
+	local bagUp = false
+	local gear = state.Player.Gear
+	if gear and gear.Inventory and gear.Equipped then
+		for _, item in ipairs(gear.Inventory) do
+			local okCmp, cmp = pcall(Tips.Compare, item, gear)
+			if okCmp and cmp and cmp.Verdict == "Up" then
+				bagUp = true
+				break
+			end
+		end
+	end
+	hud:SetBadge("Bag", bagUp)
 	if extra.RenderErrandTracker then
 		extra.RenderErrandTracker(state.Player.Errands)
 	end
