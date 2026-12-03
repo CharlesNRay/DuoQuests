@@ -222,6 +222,10 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   ghosts carry `TalentBoosts`, companions auto-spend their own class + path tree, handler `RemoveTalent`, new
   `UI/TalentScreen` (class + path tree + info pane, right click = -1). Prototype special mechanics (every 5th hit...)
   became honest stat/skill effects (`OPTIONS` in the generator). Old shared talents (Config/Talents) unused.
+  SEEN in Studio 2026-12-03 (owner's L54 Warrior, reset after): screen fits, spend / Auto-spend (20 class then path) /
+  choice pick / right-click refusal text / Reset; fixed a crash on locked glyph tiles. Same run SEEN: away loot row on
+  the welcome card ("Gear found (in your bag) 1"), dungeon list with set pieces, locked rows and the next-tier tooltip.
+  NOT seen: tier II/III rows (frontier 49), worn-boss toast. Studio is in Dark theme now (owner asked).
   2026-12-02 v2 prototype (owner: v1 look/layout/nodes "weird"; v2 "looks good"): `branding/mockups/talent_tree_v2.html`
   (source + builder `branding/mockups/src/tt2_*`, run `py -3 tt2_build.py`), all 6 classes / 12 paths: class tree left,
   path tree right, 6 rows x 3 columns, rows open at 5-point steps, 3-5 rank stat talents, skill upgrades on real skills
