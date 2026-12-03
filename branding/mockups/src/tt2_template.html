@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talent Tree Prototype</title>
+<style>
+:root {
+  --bg: #0f1218; --panel: #171c25; --panel2: #1e2430; --line: #2b3342; --text: #e8ecf3; --dim: #8a94a6; --faint: #5b6476;
+  --gold: #f2c14e; --bad: #ff6b6b; --good: #7bd88f; --cls: #6ebe64; --path: #6cb6ff;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; }
+.wrap { max-width: 1060px; margin: 0 auto; padding: 16px 16px 32px; }
+h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .3px; }
+.sub { color: var(--dim); font-size: 13px; margin: 0 0 16px; max-width: 760px; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; }
+.seg { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 9px; }
+.seg button { background: none; border: 0; color: var(--dim); padding: 6px 12px; border-radius: 7px; font: inherit; font-weight: 600; cursor: pointer; }
+.seg button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.seg button:disabled { opacity: .35; cursor: default; }
+.lbl { color: var(--faint); font-size: 11px; text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+.lvl { display: flex; align-items: center; gap: 10px; }
+.lvl input { width: 160px; accent-color: var(--gold); }
+.pts { display: flex; gap: 16px; margin-left: auto; align-items: center; }
+.pts b { font-size: 20px; display: block; line-height: 1; }
+.pts small { color: var(--dim); font-size: 11px; }
+.btn { background: var(--panel2); border: 1px solid var(--line); color: var(--text); padding: 7px 12px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn:hover { border-color: #46506a; }
+.main { display: grid; grid-template-columns: auto auto minmax(240px, 1fr); gap: 12px; align-items: start; }
+.tree { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; position: relative; }
+.tree header { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px 10px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 14%, transparent), transparent); }
+.tree header h2 { margin: 0; font-size: 15px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--tc); }
+.tree header span { color: var(--dim); font-size: 12px; }
+.grid { position: relative; padding: 10px 10px 10px 40px; }
+.grid svg { position: absolute; inset: 0; pointer-events: none; }
+.gate { position: absolute; left: 0; width: 34px; text-align: center; font-size: 11px; color: var(--faint); font-weight: 700; }
+.gate.ok { color: var(--dim); }
+.gate i { display: block; font-style: normal; font-size: 9px; letter-spacing: .5px; }
+.rowline { position: absolute; left: 34px; right: 10px; border-top: 1px dashed #232a36; }
+.node { position: absolute; width: 86px; text-align: center; cursor: pointer; user-select: none; }
+.tile { width: 46px; height: 46px; margin: 0 auto; position: relative; display: grid; place-items: center; background: #11151c; border: 2px solid #343c4b; transition: border-color .15s, box-shadow .15s, filter .15s; }
+.tile img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.tile .emo { font-size: 26px; }
+.stat .tile { border-radius: 50%; }
+.stat .tile img { border-radius: 50%; }
+.skill .tile { border-radius: 10px; }
+.skill .tile img { border-radius: 8px; }
+.choice .tile, .cap .tile { border: 0; padding: 2px; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); background: #343c4b; }
+.choice .tile > div, .cap .tile > div { width: 100%; height: 100%; clip-path: inherit; background: #11151c; display: grid; place-items: center; overflow: hidden; }
+.cap .tile { width: 54px; height: 54px; }
+.node.locked .tile { filter: grayscale(1) brightness(.45); }
+.node.open .tile { border-color: var(--tc); }
+.node.open.choice .tile, .node.open.cap .tile { background: var(--tc); }
+.node.some .tile { border-color: var(--good); }
+.node.max .tile { border-color: var(--gold); box-shadow: 0 0 12px rgba(242, 193, 78, .35); }
+.node.some.choice .tile, .node.some.cap .tile { background: var(--good); }
+.node.max.choice .tile, .node.max.cap .tile { background: var(--gold); box-shadow: none; filter: drop-shadow(0 0 6px rgba(242,193,78,.45)); }
+.rank { position: absolute; right: -10px; bottom: -6px; background: #0b0e13; border: 1px solid #343c4b; border-radius: 8px; font-size: 10px; font-weight: 700; padding: 0 5px; color: var(--dim); }
+.node.max .rank { color: var(--gold); border-color: #6b5622; }
+.node.some .rank { color: var(--good); }
+.name { font-size: 11px; color: var(--dim); margin-top: 5px; line-height: 1.1; }
+.node.locked .name { color: var(--faint); }
+.node:hover .tile { filter: none; box-shadow: 0 0 0 3px rgba(255,255,255,.08); }
+.swap { position: absolute; left: -8px; top: -6px; background: #0b0e13; border: 1px solid #343c4b; border-radius: 50%; width: 18px; height: 18px; font-size: 10px; display: grid; place-items: center; color: var(--dim); }
+.cover { position: absolute; inset: 46px 0 0 0; background: rgba(15,18,24,.72); display: grid; place-items: center; text-align: center; padding: 30px; color: var(--dim); font-size: 13px; backdrop-filter: blur(1px); }
+.cover b { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
+.info { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-width: 240px; position: sticky; top: 12px; }
+.info .hd { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.info .ic { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; flex: none; background: #11151c; display: grid; place-items: center; font-size: 22px; }
+.info .ic img { width: 100%; height: 100%; }
+.info h3 { margin: 0; font-size: 15px; }
+.info .kind { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
+.info p { margin: 8px 0; font-size: 15px; line-height: 1.35; }
+.info .now { color: var(--good); }
+.info .next { color: var(--text); }
+.info .req { color: var(--bad); font-size: 12px; }
+.info .hint { color: var(--faint); font-size: 12px; margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.opt { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 9px; margin: 6px 0; cursor: pointer; background: var(--panel2); }
+.opt.on { border-color: var(--gold); }
+.opt .ic { width: 34px; height: 34px; }
+.opt b { font-size: 14px; }
+.opt div div { font-size: 13px; color: #c3cad6; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--dim); font-size: 12px; margin-top: 14px; }
+.legend span { display: flex; align-items: center; gap: 6px; }
+.lg { width: 16px; height: 16px; background: #343c4b; display: inline-block; }
+.lg.c { border-radius: 50%; } .lg.s { border-radius: 4px; }
+.lg.o { clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.notes { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; color: var(--dim); font-size: 13px; }
+.notes b { color: var(--text); }
+.notes ul { margin: 6px 0 0; padding-left: 18px; }
+@media (max-width: 1000px) { .main { grid-template-columns: 1fr; } .info { position: static; } .tree { overflow-x: auto; } }
+.tip { position: fixed; z-index: 10; pointer-events: none; width: 280px; background: #0b0e13; border: 1px solid #3a4456; border-radius: 10px; padding: 9px 11px; box-shadow: 0 8px 24px rgba(0,0,0,.5); display: none; }
+.tip b { font-size: 14px; display: block; }
+.tip .k { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .6px; }
+.tip p { margin: 5px 0 0; font-size: 14px; line-height: 1.3; }
+.tip .r { color: var(--bad); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Talent tree prototype (v2)</h1>
+  <p class="sub">All 6 classes and 12 paths. Talents open at level 30 with the path, 1 point per level (91 at 120); the path tree opens after 20 points in the class tree. Hover a talent for what it does. Numbers are placeholders. In the game this becomes a compact Roblox panel (same trees, smaller).</p>
+  <div class="bar">
+    <div><div class="lbl">Class</div><div class="seg" id="cls"></div></div>
+    <div><div class="lbl">Path</div><div class="seg" id="path"></div></div>
+    <div class="lvl"><div><div class="lbl">Hero level</div><input type="range" id="lv" min="30" max="120" value="80"></div><b id="lvv" style="font-size:20px;color:var(--gold)">80</b></div>
+    <div class="pts">
+      <div><b id="spent">0</b><small>spent</small></div>
+      <div><b id="left" style="color:var(--gold)">0</b><small>points left</small></div>
+      <button class="btn" id="auto">Auto-spend</button>
+      <button class="btn" id="reset">Reset (free)</button>
+    </div>
+  </div>
+  <div class="main">
+    <section class="tree" id="tclass"></section>
+    <section class="tree" id="tpath"></section>
+    <aside class="info" id="info"></aside>
+  </div>
+  <div class="legend">
+    <span><i class="lg c"></i>Stat talent (3-5 ranks)</span>
+    <span><i class="lg s"></i>Skill upgrade (changes one of your skills)</span>
+    <span><i class="lg o"></i>Choice (pick one of two, swap any time)</span>
+    <span>Rows open at 0 / 5 / 10 / 15 / 20 / 25 points spent in that tree</span>
+    <span>Left click: add · Right click: remove</span>
+  </div>
+  <div class="notes"><b>What changed from v1</b>
+    <ul>
+      <li>Two trees side by side (class left, path right) on a plain grid; lines only go straight down or one column across.</li>
+      <li>Every class has the same shape: 3 stat talents on top, skill upgrades down the middle, a choice in rows 3-5, a capstone at the bottom.</li>
+      <li>Stat talents have 3-5 ranks (were 10), so every row has something new instead of long stat ladders.</li>
+      <li>Skill upgrades name a real skill (Snare, Evasion, Aimed Shot, Sic 'Em...). Class-tree upgrades only touch skills both paths keep.</li>
+      <li>A choice is one octagon showing the picked option; the card on the right lists both.</li>
+      <li>Gone: gold talents (Scavenger), the team-gap node (Fill the Gap) and the side talents hanging off the tree.</li>
+      <li>One capstone per tree, at the bottom. Both trees hold more points than you ever get, so choices matter.</li>
+    </ul>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+<script>
+const ICONS = /*ICONS*/;
+// node: id, r (row 1-6), c (column 0-2), k (stat|skill|choice|cap), n name, ic icon id, max, per, d (text, {v} = per * rank), p parent id,
+// sk (skill name for upgrades), o (options for choice/cap: [{n, ic, d}])
+const TREES = {
+  Ranger: {
+    color: "#6ebe64",
+    cls: [
+      { id: "prec", r: 1, c: 0, k: "stat", n: "Precision", ic: "KeenEye", max: 5, per: 1, d: "+{v}% crit chance" },
+      { id: "vit", r: 1, c: 1, k: "stat", n: "Vitality", ic: "Vitality", max: 5, per: 2, d: "+{v}% health" },
+      { id: "swift", r: 1, c: 2, k: "stat", n: "Swiftness", ic: "Fleetfoot", max: 5, per: 1.5, d: "+{v}% attack speed" },
+      { id: "fero", r: 2, c: 0, k: "stat", n: "Ferocity", ic: "Savagery", max: 5, per: 5, d: "+{v}% crit damage", p: "prec" },
+      { id: "nets", r: 2, c: 1, k: "skill", sk: "Snare", n: "Tight Nets", ic: "Snare", max: 3, per: 5, d: "Snare slows enemy attacks {v}% more", p: "vit" },
+      { id: "focus", r: 2, c: 2, k: "stat", n: "Focus", ic: "Focus", max: 5, per: 1.5, d: "Skills recharge {v}% faster", p: "swift" },
+      { id: "aim", r: 3, c: 0, k: "choice", n: "Aim", p: "fero", o: [
+        { n: "Called Shots", ic: "CalledShot", d: "+6% crit chance" },
+        { n: "Deadly Aim", ic: "DeadEye", d: "+25% crit damage" } ] },
+      { id: "feet", r: 3, c: 1, k: "skill", sk: "Evasion", n: "Light Feet", ic: "Evasion", max: 2, per: 1, d: "Evasion lasts {v} s longer", p: "nets" },
+      { id: "hardy", r: 3, c: 2, k: "stat", n: "Hardy", ic: "IronHide", max: 5, per: 2, d: "+{v}% defense" },
+      { id: "trail", r: 4, c: 0, k: "stat", n: "Trailblazer", ic: "Tracker", max: 5, per: 2, d: "+{v}% damage", p: "aim" },
+      { id: "surv", r: 4, c: 1, k: "choice", n: "Survival", p: "feet", o: [
+        { n: "Thick Hide", ic: "Fortified", d: "+10% health" },
+        { n: "Second Wind", ic: "Rallied", d: "Once a fight, heal 15% of your health when you drop under 30%" } ] },
+      { id: "camo", r: 4, c: 2, k: "stat", n: "Camouflage", ic: "Camouflage", max: 3, per: 1.5, d: "-{v}% damage taken", p: "hardy" },
+      { id: "fletch", r: 5, c: 0, k: "stat", n: "Fletching", ic: "Fletching", max: 5, per: 3, d: "Basic attacks deal +{v}% damage", p: "trail" },
+      { id: "barbs", r: 5, c: 1, k: "skill", sk: "Snare", n: "Barbed Net", ic: "Snared", max: 1, per: 8, d: "Snared enemies take +{v}% damage from the party", p: "surv" },
+      { id: "tough", r: 5, c: 2, k: "stat", n: "Survivalist", ic: "Unshakable", max: 5, per: 2, d: "+{v}% healing received", p: "camo" },
+      { id: "way", r: 6, c: 1, k: "cap", n: "Hunter's Way", p: "barbs", o: [
+        { n: "Steady Breathing", ic: "Poise", d: "+10% damage while above 70% health" },
+        { n: "Rapid Reload", ic: "Hasted", d: "Skills recharge 10% faster" } ] },
+    ],
+    paths: {
+      Sharpshooter: { color: "#6cb6ff", nodes: [
+        { id: "steady", r: 1, c: 0, k: "stat", n: "Steady Hands", ic: "SteadyAim", max: 5, per: 2, d: "+{v}% attack" },
+        { id: "draw", r: 1, c: 1, k: "skill", sk: "Aimed Shot", n: "Heavy Draw", ic: "AimedShot", max: 3, per: 8, d: "Aimed Shot deals +{v}% damage" },
+        { id: "long", r: 1, c: 2, k: "stat", n: "Long Shot", ic: "LongRange", max: 5, per: 3, d: "+{v}% damage to the back row" },
+        { id: "eagle", r: 2, c: 0, k: "stat", n: "Eagle Eye", ic: "EagleEye", max: 5, per: 1, d: "+{v}% crit chance", p: "steady" },
+        { id: "called", r: 2, c: 1, k: "skill", sk: "Called Shot", n: "Hold Steady", ic: "CalledShot", max: 2, per: 1, d: "Called Shot lasts {v} s longer", p: "draw" },
+        { id: "rico", r: 2, c: 2, k: "skill", sk: "Trick Shot", n: "Ricochet", ic: "TrickShot", max: 3, per: 10, d: "Trick Shot's glancing hits deal +{v}%", p: "long" },
+        { id: "quick", r: 3, c: 0, k: "stat", n: "Quick Hands", ic: "QuickHands", max: 3, per: 2, d: "Skills recharge {v}% faster", p: "eagle" },
+        { id: "shot", r: 3, c: 1, k: "choice", n: "Shot Style", p: "called", o: [
+          { n: "One Shot", ic: "Marked", d: "Your first skill each fight deals +50%" },
+          { n: "Volley Master", ic: "Barrage", d: "Skills that hit every enemy deal +20%" } ] },
+        { id: "knee", r: 3, c: 2, k: "skill", sk: "Kneecap", n: "Hamstring", ic: "Kneecap", max: 3, per: 10, d: "Kneecap's bleed deals +{v}%", p: "rico" },
+        { id: "open", r: 4, c: 0, k: "stat", n: "Opening Shot", ic: "OpeningShot", max: 5, per: 8, d: "+{v}% damage on your first hit on each enemy", p: "quick" },
+        { id: "head", r: 4, c: 1, k: "skill", sk: "Headshot", n: "Concussive", ic: "Headshot", max: 2, per: 0.5, d: "Headshot stuns {v} s longer", p: "shot" },
+        { id: "nest", r: 4, c: 2, k: "skill", sk: "Sniper's Nest", n: "Dug In", ic: "SnipersNest", max: 2, per: 2, d: "Sniper's Nest lasts {v} s longer", p: "knee" },
+        { id: "stance", r: 5, c: 0, k: "choice", n: "Stance", p: "open", o: [
+          { n: "Patience", ic: "Nested", d: "+4% damage for each second you are not hit (up to +20%)" },
+          { n: "Kite", ic: "Evasive", d: "-10% damage taken from the front row" } ] },
+        { id: "marks", r: 5, c: 2, k: "stat", n: "Marksman", ic: "Lethality", max: 5, per: 4, d: "+{v}% crit damage", p: "nest" },
+        { id: "capS", r: 6, c: 1, k: "cap", n: "Sharpshooter's Mark", p: "head", o: [
+          { n: "Deadeye", ic: "DeadEye", d: "Every 5th hit is a crit that ignores defense" },
+          { n: "Hail of Arrows", ic: "Volley", d: "Basic attacks also hit 2 more enemies for 30%" } ] },
+      ] },
+      Beastmaster: { color: "#e08a4c", nodes: [
+        { id: "pack", r: 1, c: 0, k: "stat", n: "Pack Leader", ic: "PackLeader", max: 5, per: 4, d: "+{v}% pet damage" },
+        { id: "coord", r: 1, c: 1, k: "skill", sk: "Sic 'Em", n: "Coordinated", ic: "SicEm", max: 3, per: 10, d: "Sic 'Em deals +{v}% damage" },
+        { id: "inst", r: 1, c: 2, k: "stat", n: "Wild Instinct", ic: "WildInstinct", max: 5, per: 3, d: "Pets strike {v}% faster" },
+        { id: "hound", r: 2, c: 0, k: "stat", n: "Bloodhound", ic: "Bloodhound", max: 5, per: 4, d: "Pet hits have a {v}% chance to cause a bleed", p: "pack" },
+        { id: "rend", r: 2, c: 1, k: "skill", sk: "Rend", n: "Deep Rend", ic: "Rend", max: 2, per: 1, d: "Rend's bleed lasts {v} s longer", p: "coord" },
+        { id: "spirit", r: 2, c: 2, k: "stat", n: "Shared Spirit", ic: "SharedSpirit", max: 5, per: 1, d: "{v}% of your pets' damage heals you", p: "inst" },
+        { id: "alpha", r: 3, c: 0, k: "stat", n: "Alpha", ic: "BeastLore", max: 5, per: 3, d: "+{v}% pet crit chance", p: "hound" },
+        { id: "packc", r: 3, c: 1, k: "choice", n: "The Pack", p: "rend", o: [
+          { n: "Twin Fangs", ic: "Savaged", d: "Your second pet hits 25% harder" },
+          { n: "Lone Wolf", ic: "Hunted", d: "No second pet, but your main pet hits 60% harder" } ] },
+        { id: "call", r: 3, c: 2, k: "skill", sk: "Alpha Call", n: "Rallying Call", ic: "AlphaCall", max: 2, per: 1, d: "Alpha Call lasts {v} s longer", p: "spirit" },
+        { id: "stamp", r: 4, c: 0, k: "skill", sk: "Stampede", n: "Trample", ic: "Stampede", max: 2, per: 0.5, d: "Stampede knocks down {v} s longer", p: "alpha" },
+        { id: "guard", r: 4, c: 1, k: "skill", sk: "Guardian Beast", n: "Loyal Guard", ic: "GuardianBeast", max: 3, per: 10, d: "Guardian Beast's shield is {v}% stronger", p: "packc" },
+        { id: "howl", r: 4, c: 2, k: "skill", sk: "Pack Howl", n: "Rousing Howl", ic: "PackHowl", max: 3, per: 2, d: "Pack Howl gives the party +{v}% more attack", p: "call" },
+        { id: "bond", r: 5, c: 0, k: "choice", n: "Bond", p: "stamp", o: [
+          { n: "Guardian Bond", ic: "Aegis", d: "Under 40% health your pets shield you for 10% of your health (once a fight)" },
+          { n: "Blood Frenzy", ic: "Frenzied", d: "Each kill: pets strike 20% faster for 6 s" } ] },
+        { id: "fur", r: 5, c: 2, k: "stat", n: "Thick Fur", ic: "Stalwart", max: 5, per: 4, d: "Pets take {v}% less damage", p: "howl" },
+        { id: "capB", r: 6, c: 1, k: "cap", n: "Call of the Wild", p: "guard", o: [
+          { n: "Apex Predator", ic: "PackTakedown", d: "Pets deal +40% damage and their crits hit twice as hard" },
+          { n: "Spirit of the Wild", ic: "NaturesBond", d: "2% of your pets' damage heals the whole party" } ] },
+      ] },
+    },
+  },
+};
+/*CLASSES*/
+const CLASSES = ["Warrior", "Cleric", "Mage", "Ranger", "Rogue", "Summoner"];
+const GATE = 5, PATH_AT = 20, ROW_H = 80, COL_W = 86;
+const S = { cls: "Ranger", path: "Sharpshooter", level: 80, ranks: {}, pick: {}, hover: null };
+
+function fmt(x) { return (Math.round(x * 10) / 10).toString(); }
+function maxOf(n) { return n.o ? 1 : n.max; }
+function text(n, rank) {
+  if (n.o) { const o = n.o[S.pick[n.id] ?? 0]; return o.d; }
+  return n.d.replace("{v}", fmt(n.per * Math.max(rank, 1)));
+}
+function iconHtml(id, emo) { return ICONS[id] ? `<img src="${ICONS[id]}" alt="">` : `<span class="emo">${emo || "✦"}</span>`; }
+function tree() { return TREES[S.cls]; }
+function lists() { const t = tree(); return { cls: t.cls, path: t.paths[S.path].nodes }; }
+function rank(n) { return S.ranks[n.id] || 0; }
+function sum(nodes, below) { return nodes.reduce((a, n) => a + (below === undefined || n.r < below ? rank(n) : 0), 0); }
+function available() { return Math.max(0, S.level - 29); }
+function spentAll() { const l = lists(); return sum(l.cls) + sum(l.path); }
+function byId(nodes, id) { return nodes.find(n => n.id === id); }
+function treeOf(n) { const l = lists(); return l.cls.includes(n) ? l.cls : l.path; }
+
+// why a node cannot take a point (null = it can)
+function blocked(n) {
+  const nodes = treeOf(n), l = lists();
+  if (nodes === l.path && sum(l.cls) < PATH_AT) return `Spend ${PATH_AT} points in the ${S.cls} tree first (${sum(l.cls)} / ${PATH_AT})`;
+  const need = (n.r - 1) * GATE;
+  if (sum(nodes, n.r) < need) return `Needs ${need} points in the rows above (${sum(nodes, n.r)} / ${need})`;
+  if (n.p) { const p = byId(nodes, n.p); if (rank(p) < 1) return `Needs a point in ${p.n}`; }
+  return null;
+}
+// is the whole build still legal (used before taking a point away)
+function legal() {
+  const l = lists();
+  if (sum(l.path) > 0 && sum(l.cls) < PATH_AT) return false;
+  for (const nodes of [l.cls, l.path]) for (const n of nodes) {
+    if (!rank(n)) continue;
+    if (sum(nodes, n.r) < (n.r - 1) * GATE) return false;
+    if (n.p && rank(byId(nodes, n.p)) < 1) return false;
+  }
+  return true;
+}
+function add(n, opt) {
+  if (opt !== undefined && rank(n) > 0) { S.pick[n.id] = opt; return true; }
+  if (rank(n) >= maxOf(n) || spentAll() >= available() || blocked(n)) return false;
+  S.ranks[n.id] = rank(n) + 1;
+  if (opt !== undefined) S.pick[n.id] = opt;
+  return true;
+}
+function remove(n) {
+  if (!rank(n)) return false;
+  S.ranks[n.id] = rank(n) - 1;
+  if (!legal()) { S.ranks[n.id] = rank(n) + 1; return false; }
+  return true;
+}
+function autoSpend() {
+  let moved = true;
+  while (moved && spentAll() < available()) {
+    moved = false;
+    const l = lists();
+    for (const nodes of [l.cls, l.path]) for (const n of nodes) {
+      if (spentAll() >= available()) break;
+      if (rank(n) < maxOf(n) && !blocked(n)) { add(n); moved = true; break; }
+    }
+  }
+}
+
+function drawTree(el, title, color, nodes, isPath) {
+  el.style.setProperty("--tc", color);
+  const rows = Math.max(...nodes.map(n => n.r));
+  const W = 40 + 3 * COL_W + 10, H = 10 + rows * ROW_H;
+  const pts = sum(nodes), cap = nodes.reduce((a, n) => a + maxOf(n), 0);
+  let html = `<header><h2>${title}</h2><span>${pts} / ${cap} points</span></header><div class="grid" style="width:${W}px;height:${H}px">`;
+  const pos = n => ({ x: 40 + n.c * COL_W + COL_W / 2, y: 10 + (n.r - 1) * ROW_H });
+  let svg = `<svg width="${W}" height="${H}">`;
+  for (const n of nodes) if (n.p) {
+    const p = byId(nodes, n.p), a = pos(p), b = pos(n);
+    const nm = (p.o && rank(p) ? p.o[S.pick[p.id] ?? 0].n : p.n), ah = (p.k === "cap" ? 54 : 46), y1 = a.y + ah + (nm.length > 13 ? 32 : 21), y2 = b.y - 4;
+    const lit = rank(p) > 0;
+    const col = lit ? (rank(n) > 0 ? "#f2c14e" : color) : "#323a48";
+    const mid = (y1 + y2) / 2;
+    const d = a.x === b.x ? `M${a.x},${y1} V${y2}` : `M${a.x},${y1} V${mid} H${b.x} V${y2}`;
+    svg += `<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round" opacity="${lit ? 1 : .8}"/>`;
+  }
+  svg += `</svg>`;
+  html += svg;
+  for (let r = 1; r <= rows; r++) {
+    const need = (r - 1) * GATE, ok = sum(nodes, r) >= need;
+    const y = 10 + (r - 1) * ROW_H;
+    if (r > 1) html += `<div class="rowline" style="top:${y - 6}px"></div>`;
+    html += `<div class="gate ${ok ? "ok" : ""}" style="top:${y + 12}px">${ok ? "" : "🔒"}${need}<i>PTS</i></div>`;
+  }
+  for (const n of nodes) {
+    const rk = rank(n), mx = maxOf(n), why = blocked(n);
+    const state = rk >= mx ? "max" : rk > 0 ? "some" : why ? "locked" : "open";
+    const p = pos(n), w = n.k === "cap" ? 54 : 46;
+    const ic = n.o ? n.o[S.pick[n.id] ?? 0].ic : n.ic;
+    const inner = n.o ? `<div>${iconHtml(ic)}</div>` : iconHtml(ic);
+    html += `<div class="node ${n.k} ${state}" data-id="${n.id}" data-path="${isPath ? 1 : 0}" style="left:${p.x - COL_W / 2}px;top:${p.y}px">
+      <div class="tile" style="width:${w}px;height:${w}px">${inner}${n.o && rk ? '<span class="swap">⇄</span>' : ""}<span class="rank">${rk}/${mx}</span></div>
+      <div class="name">${n.o && rk ? n.o[S.pick[n.id] ?? 0].n : n.n}</div></div>`;
+  }
+  html += `</div>`;
+  if (isPath && sum(lists().cls) < PATH_AT) {
+    html += `<div class="cover"><div><b>${title} tree locked</b>Spend ${PATH_AT} points in the ${S.cls} tree to open it.<br>(${sum(lists().cls)} / ${PATH_AT})</div></div>`;
+  }
+  el.innerHTML = html;
+}
+
+function drawInfo() {
+  const el = document.getElementById("info");
+  const l = lists();
+  const n = S.hover && (byId(l.cls, S.hover) || byId(l.path, S.hover));
+  if (!n) {
+    el.innerHTML = `<div class="kind">Talents</div><h3 style="margin:4px 0 8px">${S.cls} · ${S.path}</h3>
+      <p>Hover a talent to see what it does. Points come from levels: 1 per level from 30.</p>
+      <p class="hint">${available()} points at level ${S.level} · class tree ${sum(l.cls)} · path tree ${sum(l.path)}</p>`;
+    return;
+  }
+  const rk = rank(n), mx = maxOf(n), why = blocked(n);
+  const kind = { stat: `Talent · ${mx} rank${mx > 1 ? "s" : ""}`, skill: `Skill upgrade · ${n.sk}`, choice: "Choice · pick one", cap: "Capstone · pick one" }[n.k];
+  const ic = n.o ? n.o[S.pick[n.id] ?? 0].ic : n.ic;
+  let body = "";
+  if (n.o) {
+    body = n.o.map((o, i) => `<div class="opt ${rk && (S.pick[n.id] ?? 0) === i ? "on" : ""}" data-opt="${i}" data-id="${n.id}">
+      <div class="ic">${iconHtml(o.ic)}</div><div><b>${o.n}</b><div>${o.d}</div></div></div>`).join("");
+    body += `<p class="hint">${rk ? "Click the other option to swap (free)." : "Click an option to take it."}</p>`;
+  } else {
+    if (rk) body += `<p class="now">Now: ${text(n, rk)}</p>`;
+    if (rk < mx) body += `<p class="next">${rk ? "Next rank" : "Rank 1"}: ${n.d.replace("{v}", fmt(n.per * (rk + 1)))}</p>`;
+    if (rk >= mx) body += `<p class="hint">Maxed.</p>`;
+  }
+  if (why && rk < mx) body += `<p class="req">${why}</p>`;
+  el.innerHTML = `<div class="hd"><div class="ic">${iconHtml(ic)}</div><div><div class="kind">${kind}</div><h3>${n.n}</h3></div></div>
+    <div style="font-size:12px;color:var(--dim)">Rank ${rk} / ${mx}</div>${body}`;
+}
+
+function draw() {
+  const tip = document.getElementById("tip"); if (tip && S.hover) { const l = lists(); const n = byId(l.cls, S.hover) || byId(l.path, S.hover); if (n && tip.style.display === "block") tip.innerHTML = tipHtml(n); }
+  const t = tree();
+  document.getElementById("cls").innerHTML = CLASSES.map(c => `<button ${TREES[c] ? "" : "disabled title='Not redone yet'"} class="${c === S.cls ? "on" : ""}" data-cls="${c}">${c}</button>`).join("");
+  document.getElementById("path").innerHTML = Object.keys(t.paths).map(p => `<button class="${p === S.path ? "on" : ""}" data-path="${p}">${p}</button>`).join("");
+  drawTree(document.getElementById("tclass"), S.cls, t.color, t.cls, false);
+  drawTree(document.getElementById("tpath"), S.path, t.paths[S.path].color, t.paths[S.path].nodes, true);
+  document.getElementById("spent").textContent = spentAll();
+  document.getElementById("left").textContent = available() - spentAll();
+  document.getElementById("lvv").textContent = S.level;
+  drawInfo();
+}
+
+document.addEventListener("click", e => {
+  const opt = e.target.closest(".opt");
+  if (opt) { const l = lists(); const n = byId(l.cls, opt.dataset.id) || byId(l.path, opt.dataset.id); add(n, +opt.dataset.opt); S.hover = n.id; draw(); return; }
+  const nd = e.target.closest(".node");
+  if (nd) { const l = lists(); const n = byId(l.cls, nd.dataset.id) || byId(l.path, nd.dataset.id); if (!n.o) add(n); else if (!rank(n)) add(n, 0); S.hover = n.id; draw(); return; }
+  const c = e.target.closest("[data-cls]"); if (c && !c.disabled) { S.cls = c.dataset.cls; S.path = Object.keys(TREES[S.cls].paths)[0]; draw(); return; }
+  const p = e.target.closest("button[data-path]"); if (p) { S.path = p.dataset.path; const l = lists(); for (const n of l.path) {} draw(); }
+});
+document.addEventListener("contextmenu", e => {
+  const nd = e.target.closest(".node"); if (!nd) return;
+  e.preventDefault();
+  const l = lists(); const n = byId(l.cls, nd.dataset.id) || byId(l.path, nd.dataset.id);
+  remove(n); S.hover = n.id; draw();
+});
+function tipHtml(n) {
+  const rk = rank(n), mx = maxOf(n), why = blocked(n);
+  const kind = { stat: "Talent", skill: "Skill upgrade · " + n.sk, choice: "Choice", cap: "Capstone" }[n.k];
+  let body;
+  if (n.o) body = n.o.map((o, i) => `<p>${rk && (S.pick[n.id] ?? 0) === i ? "✓ " : ""}<b style="display:inline;font-size:13px">${o.n}:</b> ${o.d}</p>`).join("");
+  else body = `<p>${rk ? text(n, rk) : n.d.replace("{v}", fmt(n.per))}</p>` + (rk && rk < mx ? `<p style="color:var(--dim);font-size:12px">Next: ${n.d.replace("{v}", fmt(n.per * (rk + 1)))}</p>` : "");
+  return `<div class="k">${kind} · ${rk}/${mx}</div><b>${n.n}</b>${body}${why && rk < mx ? `<p class="r">${why}</p>` : ""}`;
+}
+document.addEventListener("mouseover", e => {
+  const nd = e.target.closest(".node");
+  const tip = document.getElementById("tip");
+  if (!nd) { tip.style.display = "none"; return; }
+  const l = lists(); const n = byId(l.cls, nd.dataset.id) || byId(l.path, nd.dataset.id);
+  tip.innerHTML = tipHtml(n); tip.style.display = "block";
+  const r = nd.getBoundingClientRect();
+  // under the node (above it near the bottom of the screen), so it never covers the side card
+  const x = Math.max(8, Math.min(window.innerWidth - 292, r.left + r.width / 2 - 140));
+  let y = r.bottom + 4;
+  if (y + tip.offsetHeight > window.innerHeight - 8) y = r.top - tip.offsetHeight - 4;
+  tip.style.left = x + "px"; tip.style.top = Math.max(8, y) + "px";
+  if (nd.dataset.id !== S.hover) { S.hover = nd.dataset.id; drawInfo(); }
+});
+document.getElementById("lv").addEventListener("input", e => {
+  S.level = +e.target.value;
+  // over budget after lowering the level: take points back from the bottom rows
+  const l = lists();
+  const all = [...l.path].reverse().concat([...l.cls].reverse());
+  while (spentAll() > available()) { const n = all.find(x => rank(x) > 0); S.ranks[n.id]--; }
+  draw();
+});
+document.getElementById("reset").onclick = () => { S.ranks = {}; S.pick = {}; draw(); };
+document.getElementById("auto").onclick = () => { autoSpend(); draw(); };
+draw();
+</script>
+</body>
+</html>
