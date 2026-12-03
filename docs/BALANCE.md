@@ -691,3 +691,10 @@ Before (2026-11-28 confirmation): 109-168. Changes after this run: Berserker's R
 Recklessness attack 1.35 -> 1.25; Combustion 1.3 -> 1.4, Pyroblast 3.2 -> 3.6; Shield Slam 1.6 -> 2.0, Shield Charge
 1.4 -> 1.8. Beastmaster PetDamage 2.0 -> 1.7 before this run (first run with two fighting pets: 179 / 141 in 78-109 h).
 Fight probe (`tools/sim/runners/petprobe.luau`): a second fighting pet ~doubles the Beastmaster's own damage.
+
+## Roster check after dungeon sets (2026-12-02)
+L40 (2 seeds, companion): every path 45-69 (Sharpshooter 45-48, Templar 45-52 lowest; Guardian 57-69, Priest 64-65 highest).
+L80 (1-3 seeds): median ~123; Sharpshooter 102/101/103 every seed, Templar 106/116/116, FrostWeaver 101/146/129 and
+Beastmaster 139/126/123 (pet luck). Sharpshooter's party dealt the most damage (2x the Mage companion) yet wiped in
+~10 s at its frontier and stalled at the stage 100 boss (6-21% left): a survival problem, not damage. Tried at L80:
+damage +0.25 -> 104/112/105; damage +0.10 and health +0.2 -> 126/109/103 (taken). L40 with damage +0.10: 54/51/48.

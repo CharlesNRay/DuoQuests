@@ -128,7 +128,7 @@ local Subclasses = {
 				{ Stat = "Attack", Mode = "Mul", Value = 0.25 },
 				{ Stat = "CritChance", Mode = "Add", Value = 0.1 },
 				{ Stat = "CritMultiplier", Mode = "Add", Value = 0.3 },
-				{ Stat = "DamageDealt", Mode = "Mul", Value = -0.03 }, --[[ was -0.500, then -0.40, -0.35, -0.30, -0.22, -0.10 (2026-11-26 lowest two after the skill pass): lowest two 3-run checks in a row (118, 114) ]] { Stat = "MaxHealth", Mode = "Mul", Value = 0 } }, -- health was -0.30, -0.15, -0.05; health was -0.30, then -0.20 (2026-11-26: long fights punish fragile damage dealers)
+				{ Stat = "DamageDealt", Mode = "Mul", Value = 0.10 }, --[[ was -0.03 until 2026-12-02 (lowest at L80: 102/101/103 vs median ~123; its party wiped at the stage 100 boss), before that -0.500, then -0.40, -0.35, -0.30, -0.22, -0.10 (2026-11-26 lowest two after the skill pass): lowest two 3-run checks in a row (118, 114) ]] { Stat = "MaxHealth", Mode = "Mul", Value = 0.2 } }, -- 2026-12-02: +0.2 with DamageDealt +0.10 -> L80 126/109/103 (damage +0.25 alone: 104/112/105); health was 0, -0.30, -0.15, -0.05; health was -0.30, then -0.20 (2026-11-26: long fights punish fragile damage dealers)
 			Skills = { "DeadEye", "Headshot", "Barrage" },
 		},
 		Beastmaster = {
