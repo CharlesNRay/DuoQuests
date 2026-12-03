@@ -67,4 +67,8 @@ return {
 	-- 20-40% (its enraged half), shorter than a normal fight, and 1 run in 36 sat at boss 90/100 for 50-60 h (mostly healer
 	-- pairs). More health, less attack: about the same damage race, but heals and shields get time to work.
 	BossFightLength = { Health = 1.3, Attack = 0.8 },
+	-- Worn-down bosses (owner 2026-12-02: soften the worst boss walls; sims at L80 had parties lose 68-375 times to one
+	-- boss): every loss to the party's frontier boss takes PerLoss off its health and attack, up to Max; beating it resets
+	-- the wear (Party.BossWearMult / Party.NoteBossResult, party record BossWear).
+	BossWear = { PerLoss = 0.01, Max = 0.15 }, -- Max was 0.3 (owner: "up to 30% is a lot")
 }

@@ -200,6 +200,10 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   bot picks the hardest dungeon ~8 stages under its frontier. Pacing fix: dungeon gold 25 clears/floor, set pieces at
   dungeon Stage + 5 (`Activities.SetPowerBonus`): L100 frontier ~152 (old code with dungeons ~143). `abl.sh` PATCH env
   edits one run's copy (`PATCH='Activities.luau:s/A/B/'`) to try config values without touching src.
+- **Worn-down bosses + Sharpshooter 2026-12-02** (tests green, NOT seen in Studio): each loss to the frontier boss takes
+  1% off its health and attack, up to 15% (owner cut it from 30%), reset when beaten (`Config/Stages.BossWear`, party
+  record `BossWear` saved in PartyCore, fight toast line). Sharpshooter damage +10% / health +20% (lowest at L80).
+  BALANCE.md "Worn-down bosses" / "Roster check after dungeon sets".
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

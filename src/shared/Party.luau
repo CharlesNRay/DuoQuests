@@ -71,6 +71,31 @@ local Classes = require(script.Parent.Config.Classes)
 local Party = {}
 Party.AUTO_RETRY_WINS = 12 -- wins on a stage held after a loss before the party tries the frontier again
 
+-- Worn-down bosses (Config/Stages BossWear): health and attack factor for the party's frontier boss at `stage`
+function Party.BossWearMult(party, stage)
+	local cfg = require(script.Parent.Config.Stages).BossWear
+	local wear = party.BossWear
+	if not cfg or not wear or wear.Stage ~= stage or not Stages.IsBoss(stage) then
+		return 1
+	end
+	return 1 - math.min(cfg.Max, cfg.PerLoss * (wear.Losses or 0))
+end
+
+-- After a fight: a loss to the frontier boss wears it down one step, beating it (or moving on) clears the wear.
+-- Call before the frontier moves.
+function Party.NoteBossResult(party, stage, won)
+	if not Stages.IsBoss(stage) or stage < (party.Frontier or 1) then
+		return
+	end
+	if won then
+		party.BossWear = nil
+	elseif party.BossWear and party.BossWear.Stage == stage then
+		party.BossWear.Losses = (party.BossWear.Losses or 0) + 1
+	else
+		party.BossWear = { Stage = stage, Losses = 1 }
+	end
+end
+
 Party.VERSION = 1
 Party.HISTORY_LIMIT = 5
 Party.COMPANION_ID = -1001 -- the first starter ghost's id; the others are -1002, -1003 (real user ids are positive; Studio's
@@ -891,12 +916,20 @@ function Party.OnlineTick(party, online, seed, now)
 	end
 
 	local stage = party.Stage
+	-- a frontier boss the party keeps losing to is worn down (Config/Stages BossWear)
+	local wear = Party.BossWearMult(party, stage)
 	-- season mechanic Tides: every zone's monsters carry its element, a rising zone's are tougher too
 	local setup = nil
 	if Tides.On() then
-		setup = { Enemies = Tides.StageEnemies(stage, now) }
+		setup = { Enemies = Tides.StageEnemies(stage, now, wear) }
+	elseif wear < 1 then
+		setup = { Enemies = Stages.NewEnemies(stage, wear) }
 	end
 	local outcome = StageRunner.Run(members, stage, seed, StageRunner.UltimateFor(members, party.Frontier, party.UltimateId), true, setup)
+	Party.NoteBossResult(party, stage, outcome.Won)
+	-- how worn the boss is now (shown after the fight): percent taken off, or nil
+	local after = Party.BossWearMult(party, stage)
+	outcome.BossWear = if after < 1 then math.floor((1 - after) * 100 + 0.5) else nil
 	outcome.Tide = if Tides.Rising(stage, now) then true else nil
 	if bondsOn and outcome.Won then
 		for _, member in ipairs(online) do

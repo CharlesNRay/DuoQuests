@@ -356,5 +356,27 @@ return function(modulesOverride)
 		check("A stage picked on the map is farmed until the player moves on", held.Stage == 15 and held.Farm == true)
 	end
 
+	-- worn-down bosses (Config/Stages BossWear, owner 2026-12-02)
+	do
+		local rec = { Frontier = 20 }
+		check("A fresh boss is not worn", Party.BossWearMult(rec, 20) == 1)
+		Party.NoteBossResult(rec, 20, false)
+		Party.NoteBossResult(rec, 20, false)
+		check("Each loss to the frontier boss wears it down", math.abs(Party.BossWearMult(rec, 20) - 0.98) < 1e-9)
+		check("Only that boss is worn (normal stages and other bosses are not)", Party.BossWearMult(rec, 19) == 1 and Party.BossWearMult(rec, 30) == 1)
+		for _ = 1, 100 do
+			Party.NoteBossResult(rec, 20, false)
+		end
+		check("The wear stops at its cap", math.abs(Party.BossWearMult(rec, 20) - 0.85) < 1e-9)
+		Party.NoteBossResult(rec, 10, false)
+		check("A replayed boss below the frontier does not count", rec.BossWear.Stage == 20)
+		Party.NoteBossResult(rec, 20, true)
+		check("Beating the boss clears the wear", rec.BossWear == nil and Party.BossWearMult(rec, 20) == 1)
+		Party.NoteBossResult(rec, 20, false)
+		rec.Frontier = 30
+		Party.NoteBossResult(rec, 30, false)
+		check("A new frontier boss starts its own wear", rec.BossWear.Stage == 30 and rec.BossWear.Losses == 1)
+	end
+
 	print(("PartyTests done: %d passed, %d failed"):format(passed, failed))
 end

@@ -183,6 +183,7 @@ function PartyCore.SaveProgress(deps, mine, managed)
 		old.UltimateId = mine.UltimateId
 		old.Farm = mine.Farm
 		old.HoldWins = mine.HoldWins
+		old.BossWear = mine.BossWear -- worn-down frontier boss (Party.NoteBossResult)
 		-- characters (Party.SwitchCharacter): which character each member plays, and the others' parked progress
 		old.Chars = mine.Chars
 		old.CharStash = mine.CharStash

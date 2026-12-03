@@ -93,8 +93,8 @@ function Tides.StageElement(stage)
 	return Tides.ZoneElement(Zones.IndexForStage(stage))
 end
 
-function Tides.StageEnemies(stage, now)
-	local enemies = Stages.NewEnemies(stage, Tides.EnemyMult(stage, now))
+function Tides.StageEnemies(stage, now, extra)
+	local enemies = Stages.NewEnemies(stage, Tides.EnemyMult(stage, now) * (extra or 1))
 	local element = Tides.StageElement(stage)
 	local rising = Tides.Rising(stage, now) ~= nil
 	for _, enemy in ipairs(enemies) do

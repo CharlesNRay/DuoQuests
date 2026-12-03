@@ -1988,6 +1988,7 @@ function ApiService.Init()
 					Stage = outcome.Stage,
 					Won = outcome.Won,
 					TimedOut = outcome.TimedOut,
+					BossWear = outcome.BossWear, -- percent the frontier boss is worn down after this loss (Party.BossWearMult)
 					Duration = outcome.Duration,
 					NextStage = outcome.NextStage,
 					Wait = waitSeconds,

@@ -427,6 +427,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local levelAt, first = {}, {}
 	local lvAtStage = {}
 	local dungeonTried = {}
+	local bossWear = {} -- worn-down bosses: { Frontier, BossWear } shaped like a party record
 	local nextDungeonDay = 6 * 3600 -- first dungeon run 6 game hours in, then once a game day
 	local bossTried = {}
 	local stonesEarned, stonesAt30 = 0, nil
@@ -514,7 +515,15 @@ local function run(classId, pathId, seedBase, goalLevel)
 			setup = setup or {}
 			setup.Enemies = m.Tides.StageEnemies(stage, clock)
 		end
+		-- worn-down bosses (as Party.OnlineTick): the bot's own wear record, same rules
+		bossWear.Frontier = profile.Season.HighestStage + 1 -- before the fight (a win moves HighestStage)
+		local wear = m.Party.BossWearMult(bossWear, stage)
+		if wear < 1 then
+			setup = setup or {}
+			setup.Enemies = if TIDES then m.Tides.StageEnemies(stage, clock, wear) else m.Stages.NewEnemies(stage, wear)
+		end
 		local outcome = m.StageRunner.Run(team, stage, seed, ultimate, false, setup)
+		m.Party.NoteBossResult(bossWear, stage, outcome.Won)
 		gnote(profile, "Earn", profile.Season.Currencies.Gold - goldBefore)
 		do
 			local row = if rising then tideStat.Rising else tideStat.Calm

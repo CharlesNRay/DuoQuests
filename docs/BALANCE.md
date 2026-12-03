@@ -701,3 +701,10 @@ damage +0.25 -> 104/112/105; damage +0.10 and health +0.2 -> 126/109/103 (taken)
 Boss walls at L80 (BOSSWHY, same runs): differ by build and seed, not one fixed stage. Worst: a Beastmaster seed lost 275
 times at the stage 90 boss (34% left), a Duelist 68 at 90, a Necromancer 41 at 100, Sharpshooter (before the change) up
 to 375 at 100; most paths < 30 at any boss. Not changed (owner wants the slow loop); flagged for the owner.
+
+## Worn-down bosses (2026-12-02, owner: soften the worst boss walls; cap lowered 30% -> 15% by the owner)
+Each loss to the party's frontier boss takes 1% off its health and attack, up to 15% (`Config/Stages.BossWear`,
+`Party.BossWearMult/NoteBossResult`, party record `BossWear`, saved by PartyCore; reset when it is beaten; replays and
+normal stages never wear). The fight toast says how worn it is. Same seeds at L80: Beastmaster stage 90 boss 275 -> 15
+losses (frontier 153), Duelist's stage 90 wall (68) gone; a Necromancer seed still lost 178 times at the stage 100 boss
+(34% left, 34 h wait): a Necromancer gap, not a boss one. L100 FrostWeaver 152/177/168 (mean ~166, was ~152).
