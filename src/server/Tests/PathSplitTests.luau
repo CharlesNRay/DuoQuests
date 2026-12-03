@@ -12,7 +12,7 @@ return function(modulesOverride)
 			Skills = require(Shared.Skills), Passives = require(Shared.Passives), Subclasses = require(Shared.Subclasses),
 			ProfileTemplate = require(Shared.ProfileTemplate), Economy = require(Shared.Economy),
 			Abilities = require(Shared.Config.Abilities), PassiveConfig = require(Shared.Config.Passives),
-			PathContent = require(Shared.Config.PathContent), Statuses = require(Shared.Config.Statuses),
+			PathContent = require(Shared.Config.PathContent), Statuses = require(Shared.Config.Statuses), Characters = require(Shared.Characters),
 		}
 	end
 	local Skills, Passives, Subclasses, ProfileTemplate, Economy = m.Skills, m.Passives, m.Subclasses, m.ProfileTemplate, m.Economy
@@ -79,6 +79,20 @@ return function(modulesOverride)
 		m.Characters.Ensure(p)
 		check("Old saves lose closed skills and passives on load", not has(p.Season.Loadouts.Ranger, "PowerShot")
 			and has(p.Season.Loadouts.Ranger, "Snare") and not has(p.Season.PassiveLoadouts.Ranger, "Fletching"))
+	end
+
+	-- an old save: path picked before the split, closed skills still equipped -> Characters.Ensure cleans it
+	local Characters = m.Characters
+	if Characters then
+		local old = ProfileTemplate.New()
+		old.Permanent.UnlockedClasses.Warrior = true
+		old.Season.ClassId = "Warrior"
+		ProfileTemplate.GrantClassStarters(old.Season, "Warrior")
+		old.Season.Subclasses = { Warrior = "Berserker" }
+		old.Season.Loadouts.Warrior = { "Taunt", "ShieldBash", "Whirlwind", "IronSkin" }
+		old.Season.PassiveLoadouts.Warrior = { "IronHide" }
+		Characters.Ensure(old)
+		check("Old saves lose closed skills and passives on load", not has(old.Season.Loadouts.Warrior, "Taunt") and not has(old.Season.Loadouts.Warrior, "ShieldBash") and has(old.Season.Loadouts.Warrior, "Whirlwind") and not has(old.Season.PassiveLoadouts.Warrior, "IronHide"))
 	end
 
 	-- data
