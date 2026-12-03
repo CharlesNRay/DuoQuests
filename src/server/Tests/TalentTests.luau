@@ -1,14 +1,19 @@
 --[[
-	TalentTests (ModuleScript): level-up talent points (Shared/Talents, Config/Talents).
+	TalentTests (ModuleScript): class talent trees (Shared/Talents, Config/TalentTrees, Combat/SkillBoost).
 	Headless: tools/sim/runners/extra.luau. In Studio: require(game.ServerScriptService.Server.Tests.TalentTests)()
 ]]
 return function(modulesOverride)
 	local m = modulesOverride
 	if not m then
 		local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-		m = { Talents = require(Shared.Talents), TalentConfig = require(Shared.Config.Talents), ProfileTemplate = require(Shared.ProfileTemplate), Power = require(Shared.Power), StageRunner = require(Shared.StageRunner), Party = require(Shared.Party) }
+		m = {
+			Talents = require(Shared.Talents), TalentTrees = require(Shared.Config.TalentTrees), SkillBoost = require(Shared.Combat.SkillBoost),
+			IconLooks = require(Shared.Config.IconLooks), Subclasses = require(Shared.Subclasses), Skills = require(Shared.Skills),
+			Abilities = require(Shared.Config.Abilities), ProfileTemplate = require(Shared.ProfileTemplate), Power = require(Shared.Power),
+			StageRunner = require(Shared.StageRunner), Party = require(Shared.Party),
+		}
 	end
-	local Talents, Config, PT = m.Talents, m.TalentConfig, m.ProfileTemplate
+	local Talents, Trees, PT = m.Talents, m.TalentTrees, m.ProfileTemplate
 	local warnFn = warn or print
 	local passed, failed = 0, 0
 	local function check(name, condition)
@@ -22,97 +27,161 @@ return function(modulesOverride)
 	end
 	print("Running TalentTests...")
 
-	local profile = PT.New()
-	profile.Season.Level = 1
-	local total, spent, free = Talents.Points(profile)
-	check("A level 1 hero has no talent points", total == 0 and spent == 0 and free == 0)
-	check("Spending with no points is refused", select(2, Talents.Spend(profile, "Might")) == "NoPoints")
-	profile.Season.Level = 11
-	total, spent, free = Talents.Points(profile)
-	check("Level 11 gives 10 points", total == 10 and free == 10)
-	check("An unknown talent is refused", select(2, Talents.Spend(profile, "Nope")) == "BadTalent")
-	check("Spending a point raises the rank", Talents.Spend(profile, "Might") == true and profile.Season.Talents.Might == 1)
-	check("Spending several at once stops at the points you have", Talents.Spend(profile, "Vitality", 50) == true and profile.Season.Talents.Vitality == 9)
-	check("No points left after that", select(3, Talents.Points(profile)) == 0)
-	local mods = Talents.Mods(profile)
-	local attack, health = 0, 0
-	for _, mod in ipairs(mods) do
-		if mod.Stat == "Attack" then attack = mod.Value end
-		if mod.Stat == "MaxHealth" then health = mod.Value end
+	local function hero(classId, path, level)
+		local p = PT.New()
+		p.Season.ClassId = classId
+		p.Season.Level = level
+		p.Season.Subclasses = { [classId] = path }
+		return p
 	end
-	check("Mods carry the per-rank values", math.abs(attack - Config.Defs.Might.PerRank) < 1e-9 and math.abs(health - Config.Defs.Vitality.PerRank * 9) < 1e-9)
-	check("Reset gives every point back", Talents.Reset(profile) == true and select(3, Talents.Points(profile)) == 10)
-	profile.Season.Level = 40
-	for _ = 1, 20 do
-		Talents.Spend(profile, "Precision")
-	end
-	check("A talent stops at its max rank", profile.Season.Talents.Precision == Config.Defs.Precision.MaxRank and select(2, Talents.Spend(profile, "Precision")) == "MaxRank")
-	Talents.Reset(profile)
-	local n = Talents.AutoSpend(profile)
-	check("Auto-spend uses every point (39 at level 40)", n == 39 and select(3, Talents.Points(profile)) == 0)
-	local status = Talents.Status(profile)
-	check("Status lists every talent with its text", #status.List == #Config.Order and status.MasteryLevel == 81 and status.Free == 0 and status.List[1].Now ~= nil)
-	check("Describe reads like a stat line", Talents.Describe("Might", 3) == "+9% Attack" and Talents.Describe("Ferocity", 2) == "+10% Crit damage")
-	local maxRanks = 0
-	for _, def in pairs(Config.Defs) do
-		maxRanks += def.MaxRank
-	end
-	check("There are more ranks than points at level 40 (choices matter)", maxRanks > 39)
 
-	-- talents change the hero in a fight, and count towards item power
-	local plain = PT.New()
-	plain.Season.Level = 40
-	local strong = PT.New()
-	strong.Season.Level = 40
-	for _ = 1, 10 do
-		Talents.Spend(strong, "Might")
+	-- points
+	local p = hero("Ranger", "Sharpshooter", 29)
+	check("Before level 30 there are no talent points", select(1, Talents.Points(p)) == 0)
+	p.Season.Level = 30
+	check("Level 30 gives the first point", select(1, Talents.Points(p)) == 1)
+	p.Season.Level = 120
+	check("Level 120 gives 91 points", select(1, Talents.Points(p)) == 91)
+
+	-- spending rules
+	p.Season.Level = 60
+	check("An unknown node is refused", select(2, Talents.Spend(p, "Nope")) == "BadTalent")
+	check("A row-1 node takes a point", Talents.Spend(p, "Ranger.prec") == true and Talents.Rank(p, "Ranger.prec") == 1)
+	check("A row-2 node needs 5 points above it first", select(2, Talents.Spend(p, "Ranger.fero")) == "Locked")
+	for _ = 1, 4 do Talents.Spend(p, "Ranger.prec") end
+	check("... then it opens", Talents.Spend(p, "Ranger.fero") == true)
+	check("A rank cap holds", select(2, Talents.Spend(p, "Ranger.prec")) == "MaxRank")
+	check("The path tree waits for 20 points in the class tree", select(2, Talents.Spend(p, "Sharpshooter.steady")) == "Locked")
+	check("A point needed by the row below cannot come back", select(2, Talents.Remove(p, "Ranger.prec")) == "Needed")
+	check("A point at the edge comes back", Talents.Remove(p, "Ranger.fero") == true and Talents.Rank(p, "Ranger.fero") == 0)
+	Talents.Reset(p)
+	check("Reset gives every point back", select(2, Talents.Points(p)) == 0)
+
+	-- choices: one point, pick one of two, swap for free
+	local c = hero("Ranger", "Sharpshooter", 60)
+	for _, id in ipairs({ "Ranger.prec", "Ranger.prec", "Ranger.prec", "Ranger.prec", "Ranger.prec", "Ranger.fero", "Ranger.fero", "Ranger.fero", "Ranger.fero", "Ranger.fero" }) do
+		Talents.Spend(c, id)
 	end
-	check("Spent points add item power", m.Power.Hero(strong).Total > m.Power.Hero(plain).Total)
-	local snap = m.Party.MakeSnapshot(strong, 1, "S", nil, 0)
-	local found = false
-	for _, mod in ipairs(snap.CollectionMods or {}) do
-		if mod.Stat == "Attack" and math.abs(mod.Value - 0.3) < 1e-9 then
-			found = true
+	check("A choice takes one point and the picked option", Talents.Spend(c, "Ranger.aim", 2) == true and c.Season.TalentTree.Picks["Ranger.aim"] == 2)
+	local spentBefore = select(2, Talents.Points(c))
+	check("Swapping a choice is free", Talents.Spend(c, "Ranger.aim", 1) == true and select(2, Talents.Points(c)) == spentBefore and c.Season.TalentTree.Picks["Ranger.aim"] == 1)
+	local crit = 0
+	for _, mod in ipairs(Talents.Mods(c)) do
+		if mod.Stat == "CritChance" then crit += mod.Value end
+	end
+	check("Mods follow the ranks and the picked option", math.abs(crit - (0.05 + 0.06) * (Trees.Scale or 1)) < 1e-6)
+
+	-- every tree: nodes are well formed, every effect is real, every icon exists, auto-spend fills 91 points
+	local looks = m.IconLooks
+	local function iconOk(id)
+		return looks.Skills[id] ~= nil or looks.Passives[id] ~= nil or looks.Statuses[id] ~= nil
+	end
+	local bad = {}
+	local function checkEffects(where, effects, classId, paths)
+		for _, e in ipairs(effects or {}) do
+			if e.Skill then
+				local def = m.Abilities[e.Skill]
+				local inPool = false
+				for _, path in ipairs(paths) do
+					if table.find(m.Skills.Pool(classId, path), e.Skill) then
+						inPool = true
+					end
+				end
+				if def == nil or not inPool then
+					table.insert(bad, where .. ": skill " .. tostring(e.Skill) .. " not in the pool")
+				elseif not m.SkillBoost.Changes(def, { [e.Boost] = e.PerRank }) then
+					table.insert(bad, where .. ": " .. e.Boost .. " changes nothing on " .. e.Skill)
+				end
+			elseif not (e.Stat and e.Mode and type(e.PerRank) == "number") then
+				table.insert(bad, where .. ": bad stat effect")
+			end
 		end
 	end
-	check("A ghost snapshot carries the talents", found)
+	local nodeCount = 0
+	for classId, cls in pairs(Trees.Classes) do
+		local paths = {}
+		for pathId, def in pairs(Trees.Paths) do
+			if def.Class == classId then table.insert(paths, pathId) end
+		end
+		check(classId .. " has two path trees", #paths == 2)
+		local function walk(nodes, pathList)
+			local ids = {}
+			for _, n in ipairs(nodes) do
+				ids[n.Id] = true
+			end
+			for _, n in ipairs(nodes) do
+				nodeCount += 1
+				if n.Parent and not ids[n.Parent] then table.insert(bad, n.Id .. ": parent missing") end
+				if n.Options then
+					if #n.Options ~= 2 then table.insert(bad, n.Id .. ": needs two options") end
+					for _, o in ipairs(n.Options) do
+						if not iconOk(o.Icon) then table.insert(bad, n.Id .. ": icon " .. tostring(o.Icon)) end
+						checkEffects(n.Id .. "/" .. o.Name, o.Effects, classId, pathList)
+					end
+				else
+					if not iconOk(n.Icon) then table.insert(bad, n.Id .. ": icon " .. tostring(n.Icon)) end
+					checkEffects(n.Id, n.Effects, classId, pathList)
+				end
+			end
+		end
+		walk(cls.Nodes, paths) -- the class tree only upgrades skills BOTH paths keep
+		for _, path in ipairs(paths) do
+			walk(Trees.Paths[path].Nodes, { path })
+			local h = hero(classId, path, 120)
+			local n = Talents.AutoSpend(h)
+			check(("%s %s: auto-spend fills all 91 points"):format(classId, path), n == 91 and select(3, Talents.Points(h)) == 0)
+			local boosts = 0
+			for _ in pairs(Talents.Boosts(h)) do boosts += 1 end
+			check(("%s %s: a full tree gives stats and skill upgrades"):format(classId, path), #Talents.Mods(h) > 5 and boosts > 0)
+		end
+	end
+	for _, b in ipairs(bad) do
+		warnFn("    " .. b)
+	end
+	check(("Every node of every tree has real effects and icons (%d nodes)"):format(nodeCount), #bad == 0)
 
-	-- Mastery (level 81+): four more talents for levels 82-120
-	local low = PT.New()
-	low.Season.Level = 80
-	local okLow, whyLow = Talents.Spend(low, "Onslaught")
-	check("Mastery is locked below level 81", okLow == false and whyLow == "Locked")
-	local mas = PT.New()
-	mas.Season.Level = 120
-	Talents.AutoSpend(mas)
-	local _, spentAll, freeAll = Talents.Points(mas)
-	check("At level 120 auto-spend uses every point, Mastery included", spentAll == 119 and freeAll == 0 and Talents.Rank(mas, "Onslaught") > 0 and Talents.Rank(mas, "PartySpirit") > 0)
-	check("Fortitude reads as less damage taken", Talents.Describe("Fortitude", 5) == "-10% Damage taken")
-	local fortune = PT.New()
-	fortune.Season.Level = 100
-	Talents.Spend(fortune, "Fortune", 10)
-	check("Fortune: +20% gold and XP at 10 ranks", math.abs(Talents.Rewards(fortune).GoldGain - 0.2) < 1e-9)
-	local onlyStats = true
-	for _, mod in ipairs(Talents.Mods(fortune)) do
-		onlyStats = onlyStats and mod.Stat ~= "Fortune" and mod.Stat ~= "PartySpirit"
+	-- class trees only upgrade skills both paths keep
+	bad = {}
+	for classId, cls in pairs(Trees.Classes) do
+		for pathId, def in pairs(Trees.Paths) do
+			if def.Class == classId then
+				for _, n in ipairs(cls.Nodes) do
+					for _, e in ipairs(n.Effects or {}) do
+						if e.Skill and not table.find(m.Skills.Pool(classId, pathId), e.Skill) then
+							table.insert(bad, n.Id .. " upgrades " .. e.Skill .. ", closed for " .. pathId)
+						end
+					end
+				end
+			end
+		end
 	end
-	check("Fortune and Party Spirit are not combat stats on the hero", onlyStats)
-	-- Party Spirit: everyone in the fight gets the summed bonus
-	if m.StageRunner then
-		local giver = PT.New()
-		giver.Season.Level = 100
-		giver.Season.ClassId = "Cleric"
-		PT.GrantClassStarters(giver.Season, "Cleric")
-		Talents.Spend(giver, "PartySpirit", 10)
-		local friend = PT.New()
-		friend.Season.Level = 100
-		local alone = m.StageRunner.NewParty({ { Id = "1", Name = "F", Profile = friend } })
-		local together = m.StageRunner.NewParty({ { Id = "1", Name = "F", Profile = friend }, { Id = "2", Name = "G", Profile = giver } })
-		check("Party Spirit raises a teammate's Attack and Health", together[1].Stats.Attack > alone[1].Stats.Attack * 1.04 and together[1].Stats.MaxHealth > alone[1].Stats.MaxHealth * 1.04)
-		local snapG = m.Party.MakeSnapshot(giver, 2, "G", nil, 0)
-		local viaGhost = m.StageRunner.NewParty({ { Id = "1", Name = "F", Profile = friend }, { Id = "2", Name = "G", Snapshot = snapG } })
-		check("A ghost's Party Spirit counts too", snapG.PartySpirit == 10 and viaGhost[1].Stats.Attack > alone[1].Stats.Attack * 1.04)
-	end
+	check("Class tree skill upgrades work for both paths", #bad == 0)
+
+	-- a boosted skill fights with its boosted numbers
+	local SB = m.SkillBoost
+	local snare = m.Abilities.Snare
+	local boosted = SB.Apply(snare, { Power = 0.5, Duration = 2, Strength = 0.2 })
+	check("SkillBoost leaves the real definition alone", snare.Effects[1].Multiplier == 0.9 and boosted ~= snare)
+	check("Power, duration and strength all land", math.abs(boosted.Effects[1].Multiplier - 1.35) < 1e-9 and boosted.Effects[2].Duration == 8 and math.abs(boosted.Effects[2].Strength - 1.2) < 1e-9)
+	local r = hero("Ranger", "Sharpshooter", 120)
+	r.Season.Loadouts = r.Season.Loadouts or {}
+	r.Season.Loadouts.Ranger = { "Snare" }
+	r.Season.OwnedAbilities = r.Season.OwnedAbilities or {}
+	r.Season.OwnedAbilities.Snare = true
+	Talents.AutoSpend(r)
+	local party = m.StageRunner.NewParty({ { Id = "1", Name = "R", Profile = r } })
+	local slot = party[1].Abilities[1]
+	check("A talented hero's skill slot carries the boosted copy", slot and slot.Id == "Snare" and slot.Def ~= nil and (slot.Def.Effects[2].Strength or 1) > 1)
+	local ok = pcall(function()
+		m.StageRunner.Run({ { Id = "1", Name = "R", Profile = r } }, 5, 7, nil, false, { NoRewards = true })
+	end)
+	check("A fight with boosted skills runs", ok)
+
+	-- item power counts spent points
+	local ip0 = m.Power.Hero(hero("Mage", "Pyromancer", 80)).Talents
+	local spender = hero("Mage", "Pyromancer", 80)
+	Talents.AutoSpend(spender)
+	check("Spent points add item power", m.Power.Hero(spender).Talents == ip0 + 51 * Trees.PowerPerPoint)
 
 	print(("TalentTests done: %d passed, %d failed"):format(passed, failed))
 end

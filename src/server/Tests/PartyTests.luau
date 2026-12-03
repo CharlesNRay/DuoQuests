@@ -230,7 +230,8 @@ return function(modulesOverride)
 		if c.ClassId == "Cleric" then healer = c end
 		if c.ClassId == "Mage" then mage = c end
 	end
-	check("Companions get their owner's talent points", healer ~= nil and modOf(healer, "Attack") > 0 and mage ~= nil and modOf(mage, "Attack") > 0)
+	-- (2026-12-03 class talent trees: 12 points at level 41, spent in each companion's own class tree)
+	check("Companions get their owner's talent points", healer ~= nil and modOf(healer, "HealingDealt") > 0 and mage ~= nil and modOf(mage, "MagicalDamageDealt") > 0)
 
 	-- Season reset
 	local sp = newParty(newPlayers())

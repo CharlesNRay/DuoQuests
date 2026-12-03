@@ -297,8 +297,11 @@ local function redraw()
 	if extra.LastLevel and level and level > extra.LastLevel then
 		Sound.Play("LevelUp")
 		Celebrate.Sparkle()
-		local gained = level - extra.LastLevel
-		Celebrate.Show(root, ("LEVEL %d!"):format(level), ("+%d talent point%s to spend - open ✨ Talents"):format(gained, if gained == 1 then "" else "s"), Color3.fromRGB(255, 214, 90))
+		-- talent points come from level 30 (class talent trees, Config/TalentTrees OpenLevel)
+		local openAt = (state.Player.Talents and state.Player.Talents.OpenLevel) or 30
+		local gained = math.max(0, level - math.max(extra.LastLevel, openAt - 1))
+		local sub = if gained > 0 then ("+%d talent point%s to spend - open ✨ Talents"):format(gained, if gained == 1 then "" else "s") elseif level < openAt then ("Talent trees open at level %d"):format(openAt) else "Stronger!"
+		Celebrate.Show(root, ("LEVEL %d!"):format(level), sub, Color3.fromRGB(255, 214, 90))
 	end
 	extra.LastLevel = level
 	local talents = state.Player.Talents

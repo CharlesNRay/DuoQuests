@@ -1131,7 +1131,7 @@ end
 
 -- Casts one ability from a slot: spends the cooldown, then runs its effects.
 function Simulation:Cast(caster, slot)
-	local def = self.AbilityDefs[slot.Id] or Ultimates.Defs[slot.Id]
+	local def = slot.Def or self.AbilityDefs[slot.Id] or Ultimates.Defs[slot.Id] -- slot.Def: a talent-boosted copy (Combat/SkillBoost)
 	assert(def ~= nil, "Unknown ability: " .. tostring(slot.Id))
 
 	local needsPrimary = false
@@ -1296,7 +1296,7 @@ function Simulation:_tryCast(caster)
 	end
 	for _, slot in ipairs(caster.Abilities) do
 		if slot.Timer <= EPSILON then
-			local def = self.AbilityDefs[slot.Id]
+			local def = slot.Def or self.AbilityDefs[slot.Id]
 			local mark = def and finisherMark(def)
 			if mark and self:_mostLayers(caster, mark) >= Simulation.FINISHER_MIN_LAYERS and self:_conditionsMet(caster, def) and self:Cast(caster, slot) then
 				return true
@@ -1305,7 +1305,7 @@ function Simulation:_tryCast(caster)
 	end
 	for _, slot in ipairs(caster.Abilities) do
 		if slot.Timer <= EPSILON then
-			local def = self.AbilityDefs[slot.Id]
+			local def = slot.Def or self.AbilityDefs[slot.Id]
 			assert(def ~= nil, "Unknown ability: " .. tostring(slot.Id))
 			local spent = def.UsesPerCombat ~= nil and (slot.Uses or 0) >= def.UsesPerCombat
 			if def.Pet and def.NoCharge and tostring(def.Id):sub(1, 10) == "Pet_Strike" then
@@ -1323,7 +1323,7 @@ end
 function Simulation:_tryPetStrike(caster)
 	for _, slot in ipairs(caster.Abilities) do
 		if slot.Timer <= EPSILON then
-			local def = self.AbilityDefs[slot.Id]
+			local def = slot.Def or self.AbilityDefs[slot.Id]
 			if def and def.Pet and def.NoCharge and tostring(def.Id):sub(1, 10) == "Pet_Strike" then
 				self:Cast(caster, slot) -- every ready strike (a Beastmaster has two pets)
 			end
@@ -1347,7 +1347,7 @@ function Simulation:_tickTimers(entity)
 	for _, slot in ipairs(entity.Abilities) do
 		local before = slot.Timer
 		slot.Timer = math.max(0, slot.Timer - Simulation.TICK)
-		local def = self.AbilityDefs[slot.Id]
+		local def = slot.Def or self.AbilityDefs[slot.Id]
 		-- warn the players shortly before a big enemy attack lands
 		if def and def.Telegraph and entity.Team == "Enemy" and before > def.Telegraph + EPSILON and slot.Timer <= def.Telegraph + EPSILON then
 			self:_record({ Type = "Telegraph", Source = entity.Id, Ability = def.Id, In = slot.Timer })

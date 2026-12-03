@@ -1,163 +1,444 @@
 --[[
-	Talents (ModuleScript): spend level-up points on small stat boosts (Config/Talents). Pure.
+	Talents (ModuleScript): class talent trees (Config/TalentTrees; owner 2026-11-29, built 2026-12-03). Pure.
 
-	Season.Talents = { [talentId] = rank }   (made on first spend; a new season starts empty, like the level)
+	They replace the old shared talents (Might, Vitality ... and the Mastery four). Every class has a class tree, every
+	path its own tree. Points: 1 per level from Config.OpenLevel (91 at 120). Rows open at GateEvery points spent in
+	the rows above (same tree); a node with a Parent needs a point in it; the path tree needs PathAt points in the class
+	tree and the path chosen. Choice and Capstone nodes take one point and one of two options (swap free).
 
-	  Talents.Points(profile)            -> total, spent, free
-	  Talents.Spend(profile, id, n?)     -> true | false, "BadTalent" | "NoPoints" | "MaxRank" | "Locked"   (n ranks, default 1)
-	  Talents.Rank(profile, id)          -> rank (0 when none)
-	  Talents.Rewards(profile)           -> { GoldGain, XPGain } from Fortune (Mastery)
-	  Talents.PartyMods(spiritRanks)     -> mods for every party member from the party's summed Party Spirit ranks
-	  Talents.Reset(profile)             -> true   (free: every point comes back)
-	  Talents.AutoSpend(profile)         -> ranks spent, following Config.Builds for the hero's class role
-	  Talents.Mods(profile)              -> { { Stat, Mode, Value } } for StatCalc (ExtraMods)
-	  Talents.Status(profile)            -> { Total, Spent, Free, MasteryLevel, List = { { Id, Name, Glyph, Rank, MaxRank, Now, Next, Label, Mastery, Locked, Unlock } } }
-	  Talents.Describe(id, rank)         -> "+4.5% Attack" (what that many ranks give)
+	Season.TalentTree = { Ranks = { [nodeId] = rank }, Picks = { [nodeId] = 1 | 2 } }   (string keys: DataStore safe)
+	(the old Season.Talents of the shared talents is no longer read: those points come back as tree points)
+
+	  Talents.Points(profile)              -> total, spent, free
+	  Talents.Spend(profile, nodeId, opt?) -> true | false, reason   (opt picks or swaps a choice: 1 or 2)
+	  Talents.Remove(profile, nodeId)      -> true | false, reason   (one rank back, if the rest stays legal)
+	  Talents.Reset(profile)               -> true
+	  Talents.AutoSpend(profile)           -> points spent (class tree to PathAt, then the path tree, then the rest)
+	  Talents.Mods(profile)                -> { { Stat, Mode, Value } } for StatCalc (ExtraMods)
+	  Talents.Boosts(profile)              -> { [abilityId] = { Power, Duration, Strength, Cooldown, Count } } (StatCalc SkillBoosts)
+	  Talents.Status(profile)              -> what the Talents screen draws
+	  Talents.Describe(effect, rank)       -> "+4% health", "Snare slows enemy attacks 10% more" ...
+	  Talents.Rank(profile, id)            -> rank of a node (0 for the old talent ids)
+	  Talents.Rewards / Talents.PartyMods  -> kept for old callers (the Fortune and Party Spirit talents are gone)
 ]]
-local Config = require(script.Parent.Config.Talents)
+local Config = require(script.Parent.Config.TalentTrees)
 local Classes = require(script.Parent.Config.Classes)
+local Abilities = require(script.Parent.Config.Abilities)
 
 local Talents = {}
 
-local function ranks(profile)
-	return profile.Season.Talents or {}
+local function tree(profile)
+	local t = profile.Season.TalentTree
+	if type(t) ~= "table" then
+		t = { Ranks = {}, Picks = {} }
+		profile.Season.TalentTree = t
+	end
+	t.Ranks = t.Ranks or {}
+	t.Picks = t.Picks or {}
+	return t
+end
+
+local function rankOf(profile, id)
+	local t = profile.Season.TalentTree
+	return t and t.Ranks and t.Ranks[id] or 0
+end
+
+-- the class and path trees this character uses: classNodes, pathNodes (nil before a path), pathId
+function Talents.Trees(profile)
+	local season = profile.Season
+	local classId = season.ClassId
+	local cls = Config.Classes[classId]
+	local pathId = season.Subclasses and season.Subclasses[classId] or nil
+	local path = pathId and Config.Paths[pathId]
+	if path and path.Class ~= classId then
+		path = nil
+	end
+	return cls and cls.Nodes or {}, path and path.Nodes or nil, if path then pathId else nil
+end
+
+local function maxOf(node)
+	return node.Max or 1
+end
+
+local function find(profile, id)
+	local classNodes, pathNodes = Talents.Trees(profile)
+	for _, n in ipairs(classNodes) do
+		if n.Id == id then
+			return n, classNodes, false
+		end
+	end
+	for _, n in ipairs(pathNodes or {}) do
+		if n.Id == id then
+			return n, pathNodes, true
+		end
+	end
+	return nil
+end
+
+local function sum(profile, nodes, belowRow)
+	local total = 0
+	for _, n in ipairs(nodes or {}) do
+		if belowRow == nil or n.Row < belowRow then
+			total += rankOf(profile, n.Id)
+		end
+	end
+	return total
 end
 
 function Talents.Points(profile)
-	local total = math.max(0, (profile.Season.Level or 1) - 1) * Config.PointsPerLevel
-	local spent = 0
-	for _, r in pairs(ranks(profile)) do
-		spent += r
-	end
+	local level = profile.Season.Level or 1
+	local total = math.max(0, level - Config.OpenLevel + 1)
+	local classNodes, pathNodes = Talents.Trees(profile)
+	local spent = sum(profile, classNodes) + sum(profile, pathNodes)
 	return total, spent, math.max(0, total - spent)
 end
 
 function Talents.Rank(profile, id)
-	return ranks(profile)[id] or 0
+	return rankOf(profile, id)
 end
 
-function Talents.Describe(id, rank)
-	local def = Config.Defs[id]
-	if not def then
-		return ""
+-- why `node` cannot take a point now (nil = it can)
+local function blocked(profile, node, nodes, isPath)
+	local classNodes = Talents.Trees(profile)
+	if (profile.Season.Level or 1) < Config.OpenLevel then
+		return ("Talents open at level %d"):format(Config.OpenLevel)
 	end
-	local value = def.PerRank * rank
-	if value < 0 then -- Fortitude: "-6% Damage taken"
-		local pct = -value * 100
-		local text = if pct == math.floor(pct) then ("%d"):format(pct) else ("%.1f"):format(pct)
-		return ("-%s%% %s"):format(text, def.Label)
+	if isPath and sum(profile, classNodes) < Config.PathAt then
+		return ("Spend %d points in the class tree first (%d / %d)"):format(Config.PathAt, sum(profile, classNodes), Config.PathAt)
 	end
-	if def.Stat == "CritMultiplier" then
-		return ("+%d%% %s"):format(math.floor(value * 100 + 0.5), def.Label)
+	local need = (node.Row - 1) * Config.GateEvery
+	local have = sum(profile, nodes, node.Row)
+	if have < need then
+		return ("Needs %d points in the rows above (%d / %d)"):format(need, have, need)
 	end
-	local pct = value * 100
-	local text = if pct == math.floor(pct) then ("%d"):format(pct) else ("%.1f"):format(pct)
-	return ("+%s%% %s"):format(text, def.Label)
+	if node.Parent and rankOf(profile, node.Parent) < 1 then
+		local parent = find(profile, node.Parent)
+		return ("Needs a point in %s"):format(parent and parent.Name or node.Parent)
+	end
+	return nil
 end
 
-function Talents.Spend(profile, id, n)
-	local def = Config.Defs[id]
-	if not def then
+-- the whole build is legal (used before taking a point back)
+local function legal(profile)
+	local classNodes, pathNodes = Talents.Trees(profile)
+	if sum(profile, pathNodes) > 0 and sum(profile, classNodes) < Config.PathAt then
+		return false
+	end
+	for _, nodes in ipairs({ classNodes, pathNodes or {} }) do
+		for _, n in ipairs(nodes) do
+			if rankOf(profile, n.Id) > 0 then
+				if sum(profile, nodes, n.Row) < (n.Row - 1) * Config.GateEvery then
+					return false
+				end
+				if n.Parent and rankOf(profile, n.Parent) < 1 then
+					return false
+				end
+			end
+		end
+	end
+	return true
+end
+
+function Talents.Spend(profile, id, option)
+	local node, nodes, isPath = find(profile, type(id) == "string" and id or "")
+	if not node then
 		return false, "BadTalent"
 	end
-	n = math.max(1, math.floor(tonumber(n) or 1))
+	local t = tree(profile)
+	local rank = t.Ranks[id] or 0
+	if node.Options then
+		option = tonumber(option)
+		if option ~= 1 and option ~= 2 then
+			option = if rank > 0 then nil else 1
+		end
+		if rank > 0 then -- a taken choice: swap (free)
+			if option then
+				t.Picks[id] = option
+				return true
+			end
+			return false, "MaxRank"
+		end
+	end
+	if rank >= maxOf(node) then
+		return false, "MaxRank"
+	end
 	local _, _, free = Talents.Points(profile)
 	if free < 1 then
 		return false, "NoPoints"
 	end
-	if def.Unlock and (profile.Season.Level or 1) < def.Unlock then
-		return false, "Locked"
+	local why = blocked(profile, node, nodes, isPath)
+	if why then
+		return false, "Locked", why
 	end
-	local t = profile.Season.Talents or {}
-	profile.Season.Talents = t
-	local have = t[id] or 0
-	if have >= def.MaxRank then
-		return false, "MaxRank"
+	t.Ranks[id] = rank + 1
+	if node.Options then
+		t.Picks[id] = option or 1
 	end
-	t[id] = have + math.min(n, free, def.MaxRank - have)
+	return true
+end
+
+function Talents.Remove(profile, id)
+	local node = find(profile, type(id) == "string" and id or "")
+	if not node then
+		return false, "BadTalent"
+	end
+	local t = tree(profile)
+	local rank = t.Ranks[id] or 0
+	if rank < 1 then
+		return false, "NoRank"
+	end
+	t.Ranks[id] = if rank > 1 then rank - 1 else nil
+	if not legal(profile) then
+		t.Ranks[id] = rank
+		return false, "Needed"
+	end
+	if t.Ranks[id] == nil then
+		t.Picks[id] = nil
+	end
 	return true
 end
 
 function Talents.Reset(profile)
-	profile.Season.Talents = {}
+	profile.Season.TalentTree = { Ranks = {}, Picks = {} }
 	return true
+end
+
+-- the option a hero of this role would take: tanks and healers lean to health, defense and healing
+local TOUGH = { MaxHealth = true, Defense = true, DamageTaken = true, HealingTaken = true, HealingDealt = true }
+local function preferredOption(node, role)
+	if not node.Options then
+		return nil
+	end
+	local wantTough = role == "Tank" or role == "Healer"
+	for index, option in ipairs(node.Options) do
+		local tough = false
+		for _, e in ipairs(option.Effects) do
+			if e.Stat and TOUGH[e.Stat] then
+				tough = true
+			end
+		end
+		if tough == wantTough then
+			return index
+		end
+	end
+	return 1
 end
 
 function Talents.AutoSpend(profile)
 	local class = Classes[profile.Season.ClassId]
-	local build = Config.Builds[class and class.Role or "Damage"] or Config.Builds.Damage
+	local role = class and class.Role or "Damage"
+	local classNodes, pathNodes = Talents.Trees(profile)
 	local spent = 0
-	local guard = 0
-	while guard < 400 do
-		guard += 1
-		local _, _, free = Talents.Points(profile)
-		if free < 1 then
-			break
-		end
-		local any = false
-		for _, id in ipairs(build) do
+	local function fill(nodes, stopAt)
+		local moved = true
+		while moved do
+			moved = false
 			if select(3, Talents.Points(profile)) < 1 then
-				break
+				return
 			end
-			if Talents.Spend(profile, id) then
-				spent += 1
-				any = true
+			if stopAt and sum(profile, nodes) >= stopAt then
+				return
 			end
-		end
-		if not any then -- the build is full: anything left goes in table order
-			for _, id in ipairs(Config.Order) do
-				if Talents.Spend(profile, id) then
+			for _, n in ipairs(nodes) do
+				if rankOf(profile, n.Id) < maxOf(n) and Talents.Spend(profile, n.Id, preferredOption(n, role)) then
 					spent += 1
-					any = true
+					moved = true
 					break
 				end
 			end
-			if not any then
-				break
+		end
+	end
+	fill(classNodes, Config.PathAt)
+	if pathNodes then
+		fill(pathNodes)
+	end
+	fill(classNodes)
+	return spent
+end
+
+-- every effect a character's spent points give: list of { Effect, Rank }
+local function activeEffects(profile)
+	local out = {}
+	local classNodes, pathNodes = Talents.Trees(profile)
+	local t = profile.Season.TalentTree
+	for _, nodes in ipairs({ classNodes, pathNodes or {} }) do
+		for _, n in ipairs(nodes) do
+			local rank = rankOf(profile, n.Id)
+			if rank > 0 then
+				local effects = n.Effects
+				if n.Options then
+					local pick = (t and t.Picks and t.Picks[n.Id]) or 1
+					local option = n.Options[pick] or n.Options[1]
+					effects = option.Effects
+				end
+				for _, e in ipairs(effects or {}) do
+					table.insert(out, { Effect = e, Rank = rank })
+				end
 			end
 		end
 	end
-	return spent
+	return out
 end
 
 function Talents.Mods(profile)
 	local mods = {}
-	for id, rank in pairs(ranks(profile)) do
-		local def = Config.Defs[id]
-		if def and rank > 0 and (def.Mode == "Mul" or def.Mode == "Add") then -- Party and Reward talents work elsewhere
-			table.insert(mods, { Stat = def.Stat, Mode = def.Mode, Value = def.PerRank * rank })
+	for _, entry in ipairs(activeEffects(profile)) do
+		local e = entry.Effect
+		if e.Stat then
+			table.insert(mods, { Stat = e.Stat, Mode = e.Mode, Value = e.PerRank * entry.Rank * (Config.Scale or 1) })
 		end
 	end
 	return mods
 end
 
-function Talents.Rewards(profile)
-	local value = Config.Defs.Fortune.PerRank * Talents.Rank(profile, "Fortune")
-	return { GoldGain = value, XPGain = value }
+function Talents.Boosts(profile)
+	local boosts = {}
+	for _, entry in ipairs(activeEffects(profile)) do
+		local e = entry.Effect
+		if e.Skill then
+			local b = boosts[e.Skill] or {}
+			boosts[e.Skill] = b
+			b[e.Boost] = (b[e.Boost] or 0) + e.PerRank * entry.Rank
+		end
+	end
+	return boosts
 end
 
--- Party Spirit: the ranks of everyone in the fight add up and every member gets the bonus
-function Talents.PartyMods(spiritRanks)
-	if not spiritRanks or spiritRanks <= 0 then
-		return {}
+-- old callers: the Fortune (Reward) and Party Spirit (Party) talents are gone with the shared talents
+function Talents.Rewards(_profile)
+	return { GoldGain = 0, XPGain = 0 }
+end
+
+function Talents.PartyMods(_spiritRanks)
+	return {}
+end
+
+local LABELS = {
+	MaxHealth = "health", Attack = "attack", Defense = "defense", AttackSpeed = "attack speed", CritChance = "crit chance",
+	CritMultiplier = "crit damage", DamageDealt = "damage", DamageTaken = "damage taken", Haste = "faster skills",
+	HealingDealt = "healing done", HealingTaken = "healing received", Lifesteal = "lifesteal", MagicalDamageDealt = "magic damage",
+	PhysicalDamageDealt = "physical damage", PetDamage = "pet damage", PetHaste = "faster pet strikes", PetBleed = "chance pet hits bleed",
+	PetLifesteal = "of pet damage heals you", MinionPower = "minion power", OpeningStrike = "damage on your first hit on each enemy",
+	BackRowDamage = "damage to the back row",
+}
+
+local function pct(v)
+	local p = v * 100
+	local r = math.floor(p * 10 + 0.5) / 10
+	return if r == math.floor(r) then tostring(math.floor(r)) else tostring(r)
+end
+
+local function num(v)
+	local r = math.floor(v * 10 + 0.5) / 10
+	return if r == math.floor(r) then tostring(math.floor(r)) else tostring(r)
+end
+
+local function skillText(abilityId, boost, value)
+	local def = Abilities[abilityId]
+	local name = def and def.DisplayName or abilityId
+	if boost == "Duration" then
+		return ("%s lasts %s s longer"):format(name, num(value))
+	elseif boost == "Cooldown" then
+		return ("%s recharges %s%% faster"):format(name, pct(value))
+	elseif boost == "Count" then
+		return ("%s raises %d more"):format(name, value)
+	elseif boost == "Strength" then
+		return ("%s's effects are %s%% stronger"):format(name, pct(value))
 	end
-	local value = Config.Defs.PartySpirit.PerRank * spiritRanks
-	return { { Stat = "Attack", Mode = "Mul", Value = value }, { Stat = "MaxHealth", Mode = "Mul", Value = value } }
+	local damage, heal, shield, raise = false, false, false, false
+	for _, e in ipairs(def and def.Effects or {}) do
+		damage = damage or e.Type == "Damage"
+		heal = heal or e.Type == "Heal" or e.Type == "Revive" or e.Type == "Devour"
+		shield = shield or e.Type == "Shield"
+		raise = raise or e.Type == "Raise"
+	end
+	if raise and not damage then
+		return ("%s's minions are %s%% stronger"):format(name, pct(value))
+	elseif damage and heal then
+		return ("%s deals and heals %s%% more"):format(name, pct(value))
+	elseif damage then
+		return ("%s deals +%s%% damage"):format(name, pct(value))
+	elseif heal and shield then
+		return ("%s heals and shields %s%% more"):format(name, pct(value))
+	elseif heal then
+		return ("%s heals %s%% more"):format(name, pct(value))
+	elseif shield then
+		return ("%s shields %s%% more"):format(name, pct(value))
+	end
+	return ("%s is %s%% stronger"):format(name, pct(value))
+end
+
+function Talents.Describe(effect, rank)
+	rank = math.max(rank or 1, 1)
+	if effect.Skill then
+		return skillText(effect.Skill, effect.Boost, effect.PerRank * rank)
+	end
+	local value = effect.PerRank * rank * (Config.Scale or 1)
+	local label = LABELS[effect.Stat] or effect.Stat
+	if effect.Stat == "DamageTaken" then
+		return ("-%s%% damage taken"):format(pct(-value))
+	elseif effect.Stat == "Haste" then
+		return ("Skills recharge %s%% faster"):format(pct(value))
+	elseif effect.Stat == "PetLifesteal" then
+		return ("%s%% of your pets' damage heals you"):format(pct(value))
+	end
+	return ("+%s%% %s"):format(pct(value), label)
+end
+
+local function describeAll(effects, rank)
+	local parts = {}
+	for _, e in ipairs(effects or {}) do
+		table.insert(parts, Talents.Describe(e, rank))
+	end
+	return table.concat(parts, ", ")
+end
+
+local function nodeView(profile, node, nodes, isPath)
+	local rank = rankOf(profile, node.Id)
+	local max = maxOf(node)
+	local why = if rank < max then blocked(profile, node, nodes, isPath) else nil
+	local t = profile.Season.TalentTree
+	local view = {
+		Id = node.Id, Row = node.Row, Col = node.Col, Kind = node.Kind, Name = node.Name, Icon = node.Icon, Parent = node.Parent,
+		Rank = rank, Max = max, Why = why,
+		State = if rank >= max then "max" elseif rank > 0 then "some" elseif why then "locked" else "open",
+	}
+	if node.Options then
+		view.Pick = if rank > 0 then ((t and t.Picks and t.Picks[node.Id]) or 1) else nil
+		view.Options = {}
+		for index, option in ipairs(node.Options) do
+			view.Options[index] = { Name = option.Name, Icon = option.Icon, Text = describeAll(option.Effects, 1) }
+		end
+		if view.Pick then
+			view.Name = node.Options[view.Pick].Name
+			view.Icon = node.Options[view.Pick].Icon
+		end
+	else
+		view.Skill = node.Effects[1] and node.Effects[1].Skill
+		view.Now = if rank > 0 then describeAll(node.Effects, rank) else nil
+		view.Next = if rank < max then describeAll(node.Effects, rank + 1) else nil
+	end
+	return view
 end
 
 function Talents.Status(profile)
 	local total, spent, free = Talents.Points(profile)
-	local out = { Total = total, Spent = spent, Free = free, MasteryLevel = Config.MasteryLevel, List = {} }
-	local level = profile.Season.Level or 1
-	local r = ranks(profile)
-	for _, id in ipairs(Config.Order) do
-		local def = Config.Defs[id]
-		local rank = r[id] or 0
-		table.insert(out.List, {
-			Id = id, Name = def.Name, Glyph = def.Glyph, Rank = rank, MaxRank = def.MaxRank, Label = def.Label,
-			Now = Talents.Describe(id, rank), Next = if rank < def.MaxRank then Talents.Describe(id, 1) else nil,
-			Mastery = def.Mastery == true, Unlock = def.Unlock, Locked = def.Unlock ~= nil and level < def.Unlock,
-		})
+	local classNodes, pathNodes, pathId = Talents.Trees(profile)
+	local classId = profile.Season.ClassId
+	local out = {
+		Total = total, Spent = spent, Free = free, OpenLevel = Config.OpenLevel, PathAt = Config.PathAt, GateEvery = Config.GateEvery,
+		Open = (profile.Season.Level or 1) >= Config.OpenLevel,
+		ClassTree = { Id = classId, Name = classId, Color = Config.Classes[classId] and Config.Classes[classId].Color, Spent = sum(profile, classNodes), Nodes = {} },
+	}
+	for _, n in ipairs(classNodes) do
+		table.insert(out.ClassTree.Nodes, nodeView(profile, n, classNodes, false))
+	end
+	if pathNodes then
+		local def = Config.Paths[pathId]
+		out.PathTree = { Id = pathId, Name = pathId, Color = def.Color, Spent = sum(profile, pathNodes), Locked = sum(profile, classNodes) < Config.PathAt, Nodes = {} }
+		for _, n in ipairs(pathNodes) do
+			table.insert(out.PathTree.Nodes, nodeView(profile, n, pathNodes, true))
+		end
 	end
 	return out
 end

@@ -1815,12 +1815,25 @@ function handlers.TrainDummy(player, profile)
 	return true, result
 end
 
--- Talents: level-up points (Shared/Talents). Spending changes the hero's stats, so the party's fights pick it up.
-function handlers.SpendTalent(player, profile, id, n)
-	if type(id) ~= "string" then
+-- Talents: class talent trees (Shared/Talents, Config/TalentTrees). Spending changes the hero's stats and skills, so
+-- the party's fights pick it up. option (1 or 2) picks or swaps a choice node.
+function handlers.SpendTalent(player, profile, id, option)
+	if type(id) ~= "string" or #id > 60 then
 		return false, "BadArgs"
 	end
-	local ok, err = Talents.Spend(profile, id, if type(n) == "number" then math.clamp(n, 1, 10) else 1)
+	local ok, err, why = Talents.Spend(profile, id, if option == 1 or option == 2 then option else nil)
+	if ok then
+		afterBuildChange(player)
+	end
+	return ok, why or err
+end
+
+-- one rank back (only when the rest of the tree stays legal)
+function handlers.RemoveTalent(player, profile, id)
+	if type(id) ~= "string" or #id > 60 then
+		return false, "BadArgs"
+	end
+	local ok, err = Talents.Remove(profile, id)
 	if ok then
 		afterBuildChange(player)
 	end

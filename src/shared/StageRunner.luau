@@ -73,7 +73,9 @@ function StageRunner.NewParty(members)
 	for _, member in ipairs(members) do
 		local classId, level, loadout, slotLevels, passiveIds, passiveLevels, petId, petLevel, petRank, equipped, subclassId, extraMods
 		local pet2Id, pet2Rank
+		local skillBoosts -- talent skill upgrades (Talents.Boosts)
 		if member.Profile then
+			skillBoosts = Talents.Boosts(member.Profile)
 			local season = member.Profile.Season
 			classId, level = season.ClassId, season.Level
 			loadout = season.Loadouts[classId]
@@ -108,6 +110,7 @@ function StageRunner.NewParty(members)
 			petId, petLevel, petRank = snapshot.PetId, snapshot.PetLevel, snapshot.PetRank
 			pet2Id, pet2Rank = snapshot.Pet2Id, snapshot.Pet2Rank
 			subclassId = snapshot.SubclassId
+			skillBoosts = snapshot.TalentBoosts
 			equipped = snapshot.Gear
 			extraMods = snapshot.CollectionMods
 		end
@@ -135,6 +138,7 @@ function StageRunner.NewParty(members)
 				Equipped = equipped,
 				SubclassId = subclassId,
 				ExtraMods = extraMods,
+				SkillBoosts = skillBoosts,
 				Attune = Tides.AttuneOf(member), -- season mechanic Tides: skills attuned to an element
 			})
 		)

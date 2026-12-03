@@ -1,4 +1,7 @@
 --[[
+	NOT USED since 2026-12-03: the class talent trees (Config/TalentTrees, Shared/Talents) replaced these shared talents.
+	Kept only for the icon duplicate check (IconStatusTests) until those glyphs are dropped from tools/icons.
+
 	Config/Talents: level-up points (owner 2026-11-23: "when a player levels up i want the player to be able to do
 	something, spend points for each level up"). Every level past 1 gives PointsPerLevel talent points; each rank of a
 	talent costs one point. There are more ranks than points (8 talents x 10 ranks vs 39 points at level 40), so every

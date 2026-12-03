@@ -17,6 +17,8 @@ local Subclasses = require(script.Parent.Parent.Subclasses)
 local SubclassConfig = require(script.Parent.Parent.Config.Subclasses)
 local Minions = require(script.Parent.Parent.Config.Minions)
 local Entity = require(script.Parent.Entity)
+local SkillBoost = require(script.Parent.SkillBoost)
+local AbilityDefs = require(script.Parent.Parent.Config.Abilities)
 local EconomyConfig = require(script.Parent.Parent.Config.Economy)
 
 local StatCalc = {}
@@ -117,7 +119,7 @@ local function applyPassives(stats, classId, passiveIds, passiveLevels)
 	applyMods(stats, Passives.Resolve(classId, passiveIds, passiveLevels).Combat)
 end
 
--- options (all optional): AbilityIds, SlotLevels, PassiveIds, PassiveLevels, PetId, PetLevel, Pet2Id, Pet2Rank (Beastmaster),
+-- options (all optional): AbilityIds, SlotLevels, PassiveIds, PassiveLevels, PetId, PetLevel, Pet2Id, Pet2Rank (Beastmaster), SkillBoosts (talents),
 -- Equipped (gear: { [slot] = item }), SubclassId, ExtraMods (list of { Stat, Mode, Value })
 function StatCalc.NewPartyMember(id, name, classId, level, options)
 	local class = Classes[classId]
@@ -162,6 +164,15 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 		pet2Id = if #abilities > before then options.Pet2Id else nil
 	end
 
+	-- talent skill upgrades (Talents.Boosts): the slot fights with a boosted copy of its ability (Combat/SkillBoost)
+	if options.SkillBoosts then
+		for _, slot in ipairs(abilities) do
+			local boost = options.SkillBoosts[slot.Id]
+			if boost and not slot.Pet2 then
+				slot.Def = SkillBoost.Apply(AbilityDefs[slot.Id], boost)
+			end
+		end
+	end
 	local entity = Entity.new({
 		Id = id,
 		Name = name,

@@ -307,7 +307,7 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 			return mods
 		end)(),
 		Level = season.Level,
-		PartySpirit = Talents.Rank(profile, "PartySpirit"), -- the Mastery talent that boosts the whole party
+		TalentBoosts = Talents.Boosts(profile), -- talent tree skill upgrades travel with the ghost too
 		Bonds = if season.Bonds then table.clone(season.Bonds) else nil, -- season mechanic Bonds: a ghost keeps its bonds
 		Frontier = season.HighestStage,
 		SlotLevels = SkillProgress.SlotLevelsFor(season, season.Loadouts[classId], classId),
@@ -388,11 +388,18 @@ local function followOwner(companion, ownerProfile)
 	-- (2026-11-28: companions had no talents, so a Warrior player's talented tank far outlasted every other class's
 	-- companion tank and Warriors ran ~45 stages ahead at level 100)
 	local mods = table.clone(Pets.Collection(ownerProfile).Mods)
-	local talentProfile = { Season = { Level = season.Level, ClassId = companion.ClassId, Talents = {} } }
+	-- (2026-12-03) class talent trees: the companion fills its own class and path trees with the owner's points
+	local companionPath = companion.SubclassId
+	if companionPath == nil then
+		local pdef = Subclasses.Defs[COMPANION_PATHS[companion.ClassId]]
+		companionPath = if pdef and season.Level >= pdef.UnlockLevel then pdef.Id else nil
+	end
+	local talentProfile = { Season = { Level = season.Level, ClassId = companion.ClassId, Subclasses = { [companion.ClassId] = companionPath } } }
 	Talents.AutoSpend(talentProfile)
 	for _, mod in ipairs(Talents.Mods(talentProfile)) do
 		table.insert(mods, mod)
 	end
+	companion.TalentBoosts = Talents.Boosts(talentProfile)
 	for _, mod in ipairs(Bestiary.Mods(ownerProfile)) do
 		table.insert(mods, mod)
 	end
