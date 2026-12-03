@@ -378,6 +378,14 @@ local FX_LOOKS = {
 	upgrade = { Sounds = { "Upgrade", "Reward" }, Color = Color3.fromRGB(255, 150, 70), Count = 16 },
 	power = { Sounds = { "PowerUp" }, Color = Color3.fromRGB(130, 190, 255), Count = 14 },
 }
+-- plain words for common refusal codes (anything else shows the code)
+local FRIENDLY = {
+	NoPoints = "No talent points left.",
+	Needed = "Talents further down need this point.",
+	NoRank = "No points in that talent.",
+	MaxRank = "Already at max rank.",
+	Locked = "Not open yet.",
+}
 function call(action, ...)
 	local ok, data = api:InvokeServer(action, ...)
 	if action == "CreateCode" and ok then
@@ -388,7 +396,7 @@ function call(action, ...)
 		if QUIET_ACTIONS[action] then
 			return ok, data -- the screen shows its own message
 		end
-		Kit.label({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -20), Text = "Could not do that: " .. tostring(data), TextColor3 = Kit.Colors.Bad, Parent = body })
+		Kit.label({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -20), Text = FRIENDLY[tostring(data)] or ("Could not do that: " .. tostring(data)), TextColor3 = Kit.Colors.Bad, Parent = body })
 	else
 		-- something claimed, bought or upgraded: a sound and a burst of stars where you clicked
 		local fx = CLAIM_FX[action]

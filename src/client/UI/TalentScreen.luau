@@ -36,7 +36,7 @@ local function icon(parent, id, props)
 		end
 		return img
 	end
-	return Kit.label({ Text = look and look.Glyph or "✦", TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), Parent = parent })
+	return Kit.label({ Text = look and look.Glyph or "★", TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), Parent = parent })
 end
 
 local function findNode(info, id)
@@ -73,7 +73,7 @@ local function drawTree(parent, tree, info, call, extra, redraw, rows)
 		cap += n.Max
 	end
 	Kit.label({ Size = UDim2.new(0, 70, 0, 18), Position = UDim2.new(1, -76, 0, 2), Text = ("%d / %d"):format(tree.Spent, cap), TextSize = 11, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Right, Parent = box })
-	local area = Kit.frame({ Size = UDim2.new(1, -4, 1, -22), Position = UDim2.fromOffset(2, 20), BackgroundTransparency = 1, NoCorner = true, Parent = box })
+	local area = Kit.frame({ Size = UDim2.new(1, -4, 1, -32), Position = UDim2.fromOffset(2, 20), BackgroundTransparency = 1, NoCorner = true, Parent = box })
 	local GUTTER = 22
 	local function cx(col)
 		return UDim.new((col + 0.5) / 3, GUTTER * (1 - (col + 0.5) / 3))
@@ -143,8 +143,9 @@ local function drawTree(parent, tree, info, call, extra, redraw, rows)
 		pic.ZIndex = 3
 		Kit.new("UICorner", { CornerRadius = if n.Kind == "Stat" then UDim.new(0.5, 0) else UDim.new(0, 5), Parent = pic })
 		if n.State == "locked" then
-			pic.ImageTransparency = if pic:IsA("ImageLabel") then 0.65 else nil
-			if pic:IsA("TextLabel") then
+			if pic:IsA("ImageLabel") then
+				pic.ImageTransparency = 0.65
+			elseif pic:IsA("TextLabel") then
 				pic.TextTransparency = 0.6
 			end
 		end
@@ -205,7 +206,7 @@ local function drawInfo(pane, info, call, extra)
 	Kit.label({ Size = UDim2.new(1, -56, 0, 14), Position = UDim2.fromOffset(48, 24), Text = kindText(n) .. ("  ·  %d/%d"):format(n.Rank, n.Max), TextSize = 10, TextColor3 = C.Dim, Parent = pane })
 	local y = 48
 	local function line(text, color, h)
-		Kit.label({ Size = UDim2.new(1, -16, 0, h or 30), Position = UDim2.fromOffset(8, y), Text = text, TextSize = 12, TextColor3 = color or C.Text, TextYAlignment = Enum.TextYAlignment.Top, Parent = pane })
+		Kit.label({ Size = UDim2.new(1, -16, 0, h or 30), Position = UDim2.fromOffset(8, y), Text = text, TextSize = 12, TextColor3 = color or C.Text, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = pane })
 		y += (h or 30) + 2
 	end
 	if n.Options then
@@ -220,10 +221,10 @@ local function drawInfo(pane, info, call, extra)
 			local ic = Kit.frame({ Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(6, 6), BackgroundColor3 = SAMPLE, Parent = b })
 			icon(ic, o.Icon)
 			Kit.label({ Size = UDim2.new(1, -40, 0, 14), Position = UDim2.fromOffset(36, 4), Text = (if picked then "✓ " else "") .. o.Name, TextSize = 12, Font = Enum.Font.GothamBold, Parent = b })
-			Kit.label({ Size = UDim2.new(1, -40, 0, 34), Position = UDim2.fromOffset(36, 20), Text = o.Text, TextSize = 11, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = b })
+			Kit.label({ Size = UDim2.new(1, -40, 0, 34), Position = UDim2.fromOffset(36, 20), Text = o.Text, TextSize = 11, TextColor3 = C.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = b })
 			y += 62
 		end
-		line(if n.Rank > 0 then "Click the other option to swap (free)." else "Click an option to take it (1 point).", C.Dim, 16)
+		line(if n.Rank > 0 then "Click the other option to swap (free)." else "Click an option to take it (1 point).", C.Dim, 30)
 	else
 		if n.Now then line("Now: " .. n.Now, C.Good) end
 		if n.Next then line((if n.Rank > 0 then "Next: " else "Rank 1: ") .. n.Next) end

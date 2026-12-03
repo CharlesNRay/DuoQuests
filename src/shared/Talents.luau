@@ -412,6 +412,8 @@ local function nodeView(profile, node, nodes, isPath)
 		if view.Pick then
 			view.Name = node.Options[view.Pick].Name
 			view.Icon = node.Options[view.Pick].Icon
+		elseif view.Icon == nil and node.Options[1] then
+			view.Icon = node.Options[1].Icon -- unpicked: show the first option's picture
 		end
 	else
 		view.Skill = node.Effects[1] and node.Effects[1].Skill
