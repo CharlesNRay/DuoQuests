@@ -736,7 +736,7 @@ stage 101-106: survival, like Sharpshooter on 2026-12-02), Sharpshooter 103-112,
 - `TalentTrees.SkillPowerScale` 2.0: skill upgrade "Power" boosts x2 (stat talents had x1.6, skill nodes nothing, so
   skill-heavy path trees trailed). Duelist 108 -> 132, FrostWeaver 118 -> 135, Assassin 118 -> 128 (medians).
 - Beastmaster tree pet-damage options halved (Twin Fangs 0.12, Lone Wolf 0.06 + 0.08 haste, Apex Predator 0.2): barely
-  moved it. Path `PetDamage` 1.7 -> 1.3: 183-221; 1.1: 121-183; owner picked 1.2.
+  moved it. Path `PetDamage` 1.7 -> 1.3: 183-221; 1.1: 121-183; owner picked 1.2 (168-237, still on top), then 1.1.
 - Pyromancer MaxHealth -0.10 -> +0.20 (+0.15: 101-145, +0.30: 104-123).
 - Check after all of it (4 seeds, stage at L80): Beastmaster 168/171/189/237 (sits on a boss wall: 1.1 gave 121-183 on the
   same seeds), Guardian 126-168, Priest 126-158, SpiritCaller 123-156, Necromancer 123-143, Berserker 130-136, Duelist
