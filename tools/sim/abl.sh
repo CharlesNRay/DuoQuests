@@ -2,6 +2,7 @@
 # Balance simulation: an auto-player for one class or path, fights played out headless.
 # usage: abl.sh <tag> <goalLevel> <mode> <ClassOrPath> [partner] [partnerPath]      results in .build/res_<tag>.txt
 #   modes:   full | nogear | noskill | nopet | nogold | notalent | lazy (lazy = upgrades nothing; only levels grow)
+#            | casual (30 min online a day, the rest paid as away fights + away loot; H = calendar hours)
 #   partner: solo (default) | companion (the starter ghost a lone player gets) | <Class> (a second auto-played hero, always "full")
 #   env:     SEEDS=n runs n seeds per path (default 1; single runs are noisy, use 3+ to compare builds)
 #            SEEDOFF=n starts at seed n+1 (run more seeds of one path as parallel jobs: SEEDOFF=0, 2, 4 with SEEDS=2)

@@ -3,7 +3,7 @@ local m = {
 	ProfileTemplate = require("./ProfileTemplate"), StageRunner = require("./StageRunner"), Skills = require("./Skills"), Economy = require("./Economy"),
 	Classes = require("./Config/Classes"), Wishing = require("./Wishing"), SkillProgress = require("./SkillProgress"), Subclasses = require("./Subclasses"),
 	Gear = require("./Gear"), Pets = require("./Pets"), PetConfig = require("./Config/Pets"), SubclassConfig = require("./Config/Subclasses"),
-	Party = require("./Party"), Abilities = require("./Config/Abilities"), Passives = require("./Passives"), PassiveConfig = require("./Config/Passives"),
+	Party = require("./Party"), Offline = require("./Offline"), Progression = require("./Progression"), Abilities = require("./Config/Abilities"), Passives = require("./Passives"), PassiveConfig = require("./Config/Passives"),
 	PetGear = require("./PetGear"), PetGearConfig = require("./Config/PetGear"), Consumables = require("./Consumables"),
 	Runes = require("./Runes"), RunesConfig = require("./Config/Runes"),
 	Activities = require("./Activities"), Bosses = require("./Bosses"), BossCfg = require("./Config/Bosses"), TableUtil = require("./Util/TableUtil"),
@@ -28,6 +28,10 @@ local doTalent = not (MODE == "lazy" or MODE == "notalent") -- level-up talent p
 -- mode "tides" = full, with the season 2 mechanic Elemental Tides on (Tides.SimClock: week 1 starts at game hour 0);
 -- env TIDEATTUNE (ARGS.TideAttune) = best | none | void: how the bot attunes skills
 local TIDES = MODE == "tides"
+-- mode "casual" = full, but the player is online CASUAL_ONLINE seconds a day and away the rest: each day ends with the
+-- real away pay (Offline.Estimate: gold, XP, shards) and away loot (Party.AwayLoot). H in RESULT is then calendar hours.
+local CASUAL = MODE == "casual"
+local CASUAL_ONLINE = 30 * 60
 local lcg = 12345
 local function rand() lcg = (lcg * 1103515245 + 12345) % 2147483648 return lcg / 2147483648 end
 
@@ -439,9 +443,41 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local lastFrontier, lastProgress = 1, 0
 	local stuck = nil
 	local nextSample = 10
-	while profile.Season.Level < goalLevel and clock < 600 * 3600 do
+	local dayOnline, awayLoot = 0, { Days = 0, Gear = 0, Sold = 0, Items = 0, Levels = 0 }
+	while profile.Season.Level < goalLevel and clock < (if CASUAL then 120 * 24 else 600) * 3600 do
 		if profile.Season.HighestStage > lastFrontier then lastFrontier, lastProgress = profile.Season.HighestStage, clock end
-		if clock - lastProgress > 120 * 3600 then stuck = lastFrontier break end -- 120 game hours with no new stage (leveling is slow since 2026-11-25): this build is walled
+		if clock - lastProgress > (if CASUAL then 30 * 24 else 120) * 3600 then stuck = lastFrontier break end
+		if CASUAL and dayOnline >= CASUAL_ONLINE then
+			-- the rest of the day away: the server's away pay and away loot, then back online
+			local away = 86400 - dayOnline
+			local members = {}
+			for _, member in ipairs(team) do
+				if member.Profile then
+					table.insert(members, { Id = member.Id, Name = member.Name, Snapshot = m.Party.MakeSnapshot(member.Profile, 1, member.Name, nil, 0) })
+				else
+					table.insert(members, member)
+				end
+			end
+			local ult = if #team >= 2 then m.StageRunner.UltimateFor(team, profile.Season.HighestStage, nil) else nil
+			local est = m.Offline.Estimate(members, stage, away, ult)
+			local mine = est and est.Rewards[team[1].Id]
+			if mine then
+				profile.Season.Currencies.Gold += mine.Gold
+				profile.Season.Currencies.Shards += mine.Shards
+				awayLoot.Levels += m.Progression.AddXP(profile.Season, mine.XP)
+				local loot = m.Party.AwayLoot(profile, est.Stage, est.Fights, rand)
+				if loot then
+					awayLoot.Gear += #loot.Gear
+					awayLoot.Sold += loot.Sold
+					for _, n in pairs(loot.Items) do awayLoot.Items += n end
+				end
+			end
+			awayLoot.Days += 1
+			clock += away
+			dayOnline = 0
+			if doGear then equipGear(profile) end
+			if doGold then goldSpend(profile, classId, clock) end
+		end -- 120 game hours with no new stage (leveling is slow since 2026-11-25): this build is walled
 		seed += 1
 		fights += 1
 		if fights % 100 == 0 then print(("progress %s %s fights %d stage %d lv %d game %.1fh cpu %.0fs"):format(classId, pathId, fights, stage, profile.Season.Level, clock / 3600, os.clock())) end
@@ -554,6 +590,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 		stonesEarned += (profile.Season.Currencies.Wishstones or 0) - stonesBefore
 		if profile.Season.Level >= 30 and stonesAt30 == nil then stonesAt30 = { stonesEarned, profile.Season.HighestStage, clock / 3600, fights } end
 		clock += outcome.Duration + 2
+		dayOnline += outcome.Duration + 2
 		if outcome.Stage % 10 ~= 0 then local band = (outcome.Stage - 1) // 10 durs[band] = durs[band] or { 0, 0 } durs[band][1] += outcome.Duration durs[band][2] += 1 end
 		if outcome.Won then
 			local s = outcome.Stage
@@ -666,6 +703,9 @@ local function run(classId, pathId, seedBase, goalLevel)
 		for kind, piece in pairs((profile.Permanent.PetGear or {}).Equipped or {}) do table.insert(worn, kind .. "=" .. piece.Rarity) end
 		table.sort(worn)
 		print(("PET %s %s pet=%s lv%s gear[%s] stash food=%d"):format(classId, pathId, tostring(petId), tostring(petLevel), table.concat(worn, " "), m.Consumables.Count(profile, "PetFood")))
+	end
+	if CASUAL then
+		print(("CASUAL %s %s days %d away gear kept %d sold %d items %d levels from away XP %d"):format(classId, pathId, awayLoot.Days, awayLoot.Gear, awayLoot.Sold, awayLoot.Items, awayLoot.Levels))
 	end
 	-- SETS: dungeon runs, full clears, set pieces found, set pieces worn at the end (by set id)
 	do
