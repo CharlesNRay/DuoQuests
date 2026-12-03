@@ -73,6 +73,25 @@ return function(modulesOverride)
 	end
 	check("The ItemRarity bonus gives better drops", lucky > plainCount)
 
+	-- drops lean toward item types without a recent upgrade (Config/Gear SlotLean, owner 2026-12-02)
+	local even = Gear.SlotWeights(nil)
+	check("With no history every item type weighs the same", even.Weapon == 1 and even.Boots == 1 and even.Amulet == 1)
+	local season = {}
+	for _ = 1, 10 do
+		Gear.NoteSlotDrop(season, "Weapon", true)
+	end
+	local leaned = Gear.SlotWeights(season.SlotDry)
+	check("Types that keep missing out weigh more, the one that just upgraded weighs 1", leaned.Weapon == 1 and leaned.Boots > 2 and leaned.Boots <= 1 + GearConfig.SlotLean.Max)
+	Gear.NoteSlotDrop(season, "Boots", false)
+	check("A drop that is no upgrade does not reset its type", season.SlotDry.Boots == 11)
+	local bootsWeights = { Weapon = 1, Helmet = 1, Armor = 1, Pants = 1, Boots = 100, Ring = 1, Amulet = 1 }
+	local bootsHits = 0
+	for i = 1, 50 do
+		local d = Gear.RollDrop(50, true, 0, fixed(0.0, 0.5, (i - 0.5) / 50), bootsWeights)
+		if d and d.Slot == "Boots" then bootsHits += 1 end
+	end
+	check("A heavy slot weight makes that slot drop most of the time", bootsHits >= 44)
+
 	-- set pieces (2026-12-02: only dungeons drop them)
 	local noSet = true
 	for i = 1, 300 do

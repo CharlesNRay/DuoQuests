@@ -183,10 +183,15 @@ function Progression.ApplyClear(profile, stage, rand)
 	end
 
 	local petsGained = Pets.GrantForClear(profile, stage)
-	local dropped = Gear.RollDrop(stage, isFrontier, bonuses.ItemRarity, rand or math.random)
+	-- drops lean toward item types that have gone longest without an upgrade (Config/Gear SlotLean)
+	local dropped = Gear.RollDrop(stage, isFrontier, bonuses.ItemRarity, rand or math.random, Gear.SlotWeights(season.SlotDry))
 	local equipped = (season.Equipment and season.Equipment.Equipped) or {}
 	local dropStage, pity = stage, false
-	if dropped and Gear.IsUpgrade(equipped, { Slot = dropped.Slot, Rarity = dropped.Rarity, Power = stage, Roll = dropped.Roll }) then
+	local upgraded = dropped ~= nil and Gear.IsUpgrade(equipped, { Slot = dropped.Slot, Rarity = dropped.Rarity, Power = stage, Roll = dropped.Roll })
+	if dropped then
+		Gear.NoteSlotDrop(season, dropped.Slot, upgraded)
+	end
+	if upgraded then
 		season.GearDry = 0
 	else
 		-- bad-luck protection (Config/Gear Pity): a long dry spell with gear below par brings a par item
@@ -196,6 +201,8 @@ function Progression.ApplyClear(profile, stage, rand)
 			local lucky = Gear.PityDrop(equipped, best)
 			if lucky then
 				dropped, dropStage, pity = lucky, best, true
+				season.SlotDry = season.SlotDry or {}
+				season.SlotDry[lucky.Slot] = 0 -- the pity item is an upgrade for its type
 			end
 			season.GearDry = 0
 		end

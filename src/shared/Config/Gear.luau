@@ -176,6 +176,9 @@ local Gear = {
 	-- common rarity, average roll), the next win drops that par item for that slot. Gear at par or better
 	-- never triggers it, so lucky players gain nothing. Any natural upgrade resets the count.
 	Pity = { After = 10, BelowPar = 0.85 },
+	-- Drops lean toward slots that have gone without an upgrade (owner 2026-12-02): each item type's weight is
+	-- 1 + PerDrop x (gear drops since that type last brought an upgrade), at most 1 + Max (Gear.SlotWeights, Season.SlotDry)
+	SlotLean = { PerDrop = 0.15, Max = 4 },
 	-- Percentage stats (Haste, AttackSpeed, CritChance, DamageDealt) stop growing linearly past stage From: the
 	-- item counts as stage From * (S / From) ^ Exp. They multiply together, so linear growth outran the enemy
 	-- curve (stage ^ 1.6) past stage ~80 and runs went from stage 80 to 266 in two hours (BALANCE.md "Late game runaway").

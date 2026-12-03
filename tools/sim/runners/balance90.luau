@@ -427,6 +427,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local levelAt, first = {}, {}
 	local lvAtStage = {}
 	local dungeonTried = {}
+	local holdWins = nil -- the loss hold (Party.AUTO_RETRY_WINS): wins farmed on the held stage, nil = not holding
 	local bossWear = {} -- worn-down bosses: { Frontier, BossWear } shaped like a party record
 	local nextDungeonDay = 6 * 3600 -- first dungeon run 6 game hours in, then once a game day
 	local bossTried = {}
@@ -560,7 +561,19 @@ local function run(classId, pathId, seedBase, goalLevel)
 		else
 			losses[outcome.Stage] = (losses[outcome.Stage] or 0) + 1
 		end
-		stage = outcome.NextStage
+		-- the loss hold, as Party.OnlineTick (owner 2026-12-02: bots must hold like the real game): a loss past the first
+		-- boss steps back and farms that stage; after Party.AUTO_RETRY_WINS wins there it tries the frontier again
+		if not outcome.Won and outcome.Stage > 10 then
+			holdWins = 0
+		elseif outcome.Won and holdWins ~= nil then
+			holdWins += 1
+			if holdWins >= m.Party.AUTO_RETRY_WINS then holdWins = nil end
+		end
+		if holdWins ~= nil and outcome.Won then
+			stage = outcome.Stage -- keep farming the held stage
+		else
+			stage = outcome.NextStage
+		end
 		if not m.Subclasses.Current(profile, classId) and profile.Season.Level >= 30 then
 			m.Subclasses.Choose(profile, classId, pathId)
 		end

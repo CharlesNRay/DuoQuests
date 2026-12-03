@@ -388,7 +388,31 @@ function Gear.RarityWeights(stage)
 	return weights
 end
 
-function Gear.RollDrop(stage, isFrontier, itemRarityBonus, rand)
+-- Slot weights for a drop from Season.SlotDry (Config.SlotLean): types that have gone longest without an upgrade weigh more
+function Gear.SlotWeights(slotDry)
+	local lean = Config.SlotLean
+	local weights = {}
+	for _, itemType in ipairs(Config.Types) do
+		local dry = slotDry and slotDry[itemType] or 0
+		weights[itemType] = 1 + (if lean then math.min(lean.Max, lean.PerDrop * dry) else 0)
+	end
+	return weights
+end
+
+-- After a gear drop (or a pity drop): the type that brought an upgrade starts again at 0, every other type waits one more
+function Gear.NoteSlotDrop(season, itemType, upgraded)
+	season.SlotDry = season.SlotDry or {}
+	for _, t in ipairs(Config.Types) do
+		if t == itemType and upgraded then
+			season.SlotDry[t] = 0
+		else
+			season.SlotDry[t] = (season.SlotDry[t] or 0) + 1
+		end
+	end
+end
+
+-- slotWeights (optional): { [itemType] = weight } from Gear.SlotWeights; nil = every type equally likely
+function Gear.RollDrop(stage, isFrontier, itemRarityBonus, rand, slotWeights)
 	local drop = Config.Drop
 	local isBoss = stage % StageConfig.BossEvery == 0
 	local chance = if isBoss then drop.BossChance elseif isFrontier then drop.Chance else drop.ReplayChance
@@ -396,7 +420,21 @@ function Gear.RollDrop(stage, isFrontier, itemRarityBonus, rand)
 		return nil
 	end
 	local slotFor = function()
-		return Config.Types[math.min(#Config.Types, math.floor(rand() * #Config.Types) + 1)]
+		if slotWeights == nil then
+			return Config.Types[math.min(#Config.Types, math.floor(rand() * #Config.Types) + 1)]
+		end
+		local total = 0
+		for _, t in ipairs(Config.Types) do
+			total += slotWeights[t] or 1
+		end
+		local roll, running = rand() * total, 0
+		for _, t in ipairs(Config.Types) do
+			running += slotWeights[t] or 1
+			if roll < running then
+				return t
+			end
+		end
+		return Config.Types[#Config.Types]
 	end
 	-- (until 2026-12-02 some drops turned out to be a piece of the zone's set; sets only come from dungeons now)
 	-- rarity roll: weights come from the stage (blended between the anchors in Config.Drop); the
