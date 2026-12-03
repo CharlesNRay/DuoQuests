@@ -167,6 +167,21 @@ function Kit.SetupTooltips(root, uiScale)
 		if not tip.Frame.Visible then
 			return
 		end
+		-- a list scrolled (or redrawn) under a still mouse never fires MouseLeave: drop the tip once the mouse is off its owner
+		local owner = tip.Owner
+		if owner and not tip.At then
+			local screen = owner:FindFirstAncestorOfClass("ScreenGui")
+			local m = UserInputService:GetMouseLocation()
+			if not (screen and screen.IgnoreGuiInset) then
+				m -= game:GetService("GuiService"):GetGuiInset()
+			end
+			local p, sz = owner.AbsolutePosition, owner.AbsoluteSize
+			if owner.Parent == nil or m.X < p.X or m.Y < p.Y or m.X > p.X + sz.X or m.Y > p.Y + sz.Y then
+				tip.Frame.Visible = false
+				tip.Owner = nil
+				return
+			end
+		end
 		local s = math.max(0.01, tip.Scale.Scale)
 		local anchor
 		if tip.At then
