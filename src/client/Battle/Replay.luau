@@ -142,6 +142,46 @@ local function critText(scene, pos, amountText, far, color)
 	Debris:AddItem(anchor, 1.4)
 end
 
+-- A big callout over a fighter (INTERRUPTED!): pops in, holds ~1 s, then floats up and fades. floatText fades from the
+-- first frame, so a one-off word like this was gone before anyone read it (Studio 2026-12-04).
+local function bigCallout(scene, pos, text, color)
+	local anchor = Instance.new("Part")
+	anchor.Anchored, anchor.CanCollide, anchor.CanQuery, anchor.CanTouch = true, false, false, false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.Position = pos
+	anchor.Parent = scene.Folder
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(320, 60)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 90
+	gui.Adornee = anchor
+	gui.Parent = anchor
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Text = text
+	label.TextColor3 = color
+	label.TextStrokeColor3 = Color3.new(0, 0, 0)
+	label.TextStrokeTransparency = 0
+	label.Font = Enum.Font.GothamBlack
+	label.TextSize = 16
+	label.Parent = gui
+	TweenService:Create(label, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 40 }):Play()
+	task.delay(0.15, function()
+		if label.Parent then
+			TweenService:Create(label, TweenInfo.new(0.2), { TextSize = 32 }):Play()
+		end
+	end)
+	task.delay(1.2, function()
+		if label.Parent then
+			TweenService:Create(anchor, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = pos + Vector3.new(0, 3, 0) }):Play()
+			TweenService:Create(label, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		end
+	end)
+	Debris:AddItem(anchor, 2.1)
+end
+
 local function critBurst(scene, pos)
 	local orb = Instance.new("Part")
 	orb.Shape = Enum.PartType.Ball
@@ -733,7 +773,7 @@ function Replay:_event(e)
 		local target = actorFor(self, e.Target)
 		local source = actorFor(self, e.Source)
 		if target then
-			floatText(scene, target:Pos() + Vector3.new(0, 6, 0), "INTERRUPTED!", Color3.fromRGB(255, 225, 90), 30)
+			safely(bigCallout, scene, target:Pos() + Vector3.new(0, 6, 0), "INTERRUPTED!", Color3.fromRGB(255, 225, 90))
 			flash(scene, target:Pos(), Color3.fromRGB(255, 225, 90), 6)
 		end
 		if self.OnBanner then

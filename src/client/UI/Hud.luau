@@ -305,7 +305,19 @@ function Hud.new(root)
 		self.BannerLabel.Text = text
 		self.BannerLabel.TextColor3 = color
 		self.BannerLabel.TextTransparency = 0
-		TweenService:Create(self.BannerLabel, TweenInfo.new(1.6), { TextTransparency = 1 }):Play()
+		self.BannerLabel.TextStrokeTransparency = 0.3
+		-- hold, then fade (it faded from the first frame and read as faint in Studio 2026-12-04); a newer banner wins
+		self.BannerToken = (self.BannerToken or 0) + 1
+		local token = self.BannerToken
+		if self.BannerTween then
+			self.BannerTween:Cancel()
+		end
+		task.delay(1.2, function()
+			if self.BannerToken == token then
+				self.BannerTween = TweenService:Create(self.BannerLabel, TweenInfo.new(0.8), { TextTransparency = 1, TextStrokeTransparency = 1 })
+				self.BannerTween:Play()
+			end
+		end)
 	end
 
 	function self:AddButton(key, side, glyph, label, onClick)
