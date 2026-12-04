@@ -51,7 +51,9 @@ return {
 	-- Bands (2026-11-25, owner: upgrade, push a few stages, wait for more upgrades): 1.8% a stage from 25, 0.5% from 70 (1% from 70 left L60-90 runs ~6 stages in 120 h).
 	-- 2026-11-28: 0.9% from 70: companions now get talents (Party.luau followOwner), which sped the late game up (L100 stage ~205
 	-- -> ~140 again, BALANCE.md "Companion talents").
-	LateGrowth = { Bands = { { From = 25, Rate = 0.018 }, { From = 70, Rate = 0.009 } }, AttackShare = 0.5 },
+	-- 2026-12-03: 3% from 100: companion skill bars lifted the L80 median ~128 -> ~165; this brings it back to ~126
+	-- (2% gave ~135; BALANCE.md "Pace past stage 100").
+	LateGrowth = { Bands = { { From = 25, Rate = 0.018 }, { From = 70, Rate = 0.009 }, { From = 100, Rate = 0.03 } }, AttackShare = 0.5 },
 	-- Stage monsters: Health times more health and Attack times the attack. The same "who wins" (both sides take about
 	-- 1/Attack x Health longer to fall) but fights last long enough for heals, shields, buffs and debuffs to matter and to
 	-- be watched: at 1/1 frontier fights were over in 3-5 s and the heroes all fell (BALANCE.md "Fight length").

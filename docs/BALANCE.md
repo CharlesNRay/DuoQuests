@@ -765,4 +765,18 @@ Skin), the best combo, then the newest path skills. A bar a player edited (ghost
 L80, 2 seeds, stage: Pyromancer 167/195 (was 101-146), FrostWeaver 130/164 (105-147), Sharpshooter 127/190 (105-129),
 Assassin 109/178 (110-122), Beastmaster 162/183, Berserker 130/153, Guardian 168/173 (173-177), Priest 149/162.
 Damage paths now sit with the tank and healer paths; the overall L80 median rose ~128 -> ~165 (open: whether to
-make stages 100+ harder again for everyone).
+make stages 100+ harder again for everyone: done, next section).
+
+## Pace past stage 100 (2026-12-03)
+
+Owner: bring the overall pace back after the companion skill bar fix. `Config/Stages.LateGrowth` gets a third band,
+3% a stage from stage 100 (was 0.9% from 70 on). L80, 8 paths x 2 seeds, stage:
+
+| band from 100 | median | range | notes |
+|---|---|---|---|
+| none (0.9%) | ~165 | 109-195 | after the companion fix |
+| 2% | ~135 | 109-170 | |
+| 3% (picked) | ~126 | 108-150 | spread narrower too |
+
+3% at L100 (2 seeds): Guardian 165/180, Priest 145/180, Sharpshooter 148/141, Pyromancer 150/150 (one seed reached
+only L91 in 300 h, waiting at the stage 150 boss). Hours to L80 49-240 (FrostWeaver slowest, as before).
