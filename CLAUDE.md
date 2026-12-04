@@ -211,6 +211,7 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (`Config/Economy.LevelPace`). Sim bot holds 12 wins after a loss. BALANCE.md "Loss hold in the bot...".
   Away rates halved (`Config/Offline.Tiers` 25% / 12% / 6% / 5%): sim mode `casual` (30 min a day) L80 in 12-19 days
   (was 6-8 days, 60-74 of 80 levels from away XP).
+- **Companion skill bars 2026-12-03** (tests green, NOT seen in Studio): companions learn their path skills (1 at the pick, +1 per 10 levels) and auto-pick a bar (`Party.CompanionLoadout`) unless a player edited it; damage paths stalled at ~101-110 because the companion tank kept its starters (bot `NORMWHY` lines; BALANCE.md "Companion skill bars"). Beastmaster PetDamage 1.1 (owner).
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

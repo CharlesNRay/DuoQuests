@@ -747,3 +747,22 @@ stage 101-106: survival, like Sharpshooter on 2026-12-02), Sharpshooter 103-112,
 - Owner question "two fighting pets for everyone" (sim: Subclasses.SecondPetFights true for all, hero only, companions
   keep one pet): pets' share of the hero's damage 20-25% -> 38-45%; medians Duelist +30, Assassin +22, Templar +16, mages
   and Berserker ~0, overall ~128 -> ~134. Not built (Beastmaster loses its identity, weak paths not fixed).
+
+## Companion skill bars (2026-12-03)
+
+Why the damage paths (mages most of all) stalled at stage ~101-110 by L80 while Guardian players reached ~175: new bot
+line `NORMWHY` (frontier losses on normal stages from 90: timeout or wipe, enemy health left, who fell first). Every
+loss was a wipe (no timeouts, enemies 40-80% health left) that started with the TANK falling: the companion Warrior
+for a damage player, the player themself for a Guardian. The companion tank was much weaker than a player tank because
+companions kept the four class starters for good: the path skill they got (Bulwark) was never equipped and the talent
+tree spent points on path skills they did not own (Shield Slam, Provoke...).
+
+Fix (`Party.CompanionLoadout`, `learnPathSkills` in Party.followOwner): a companion learns its path's skills
+(`Subclasses.SkillIds`: tier skills, then the path's own) one at the path pick and one more every 10 levels
+(`Party.COMPANION_SKILL_EVERY`), and picks its bar like the bot's player: role skills (Heal + Blessing, Taunt + Iron
+Skin), the best combo, then the newest path skills. A bar a player edited (ghost History) is left alone.
+
+L80, 2 seeds, stage: Pyromancer 167/195 (was 101-146), FrostWeaver 130/164 (105-147), Sharpshooter 127/190 (105-129),
+Assassin 109/178 (110-122), Beastmaster 162/183, Berserker 130/153, Guardian 168/173 (173-177), Priest 149/162.
+Damage paths now sit with the tank and healer paths; the overall L80 median rose ~128 -> ~165 (open: whether to
+make stages 100+ harder again for everyone).

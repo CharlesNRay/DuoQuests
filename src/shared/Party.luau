@@ -67,6 +67,7 @@ local TableUtil = require(script.Parent.Util.TableUtil)
 local FIRST_BOSS_STAGE = require(script.Parent.Config.Stages).BossEvery -- stage 10: no farm hold up to it (see Party.OnlineTick)
 local Ultimates = require(script.Parent.Ultimates)
 local Classes = require(script.Parent.Config.Classes)
+local AbilityConfig = require(script.Parent.Config.Abilities)
 
 local Party = {}
 Party.AUTO_RETRY_WINS = 12 -- wins on a stage held after a loss before the party tries the frontier again
@@ -359,6 +360,94 @@ local function averageSlotLevel(levels)
 	return if count > 0 then math.max(1, math.floor(total / count)) else 1
 end
 
+-- Companions learn their path's skills as their owner levels (2026-12-03): one at the path pick, one more every
+-- Party.COMPANION_SKILL_EVERY levels. Before this they kept the four class starters for good (the path skill they got was
+-- never equipped), so a damage player's companion tank fell first in every lost fight and those paths stalled at
+-- stage ~101-110 while Guardian players (their own tank) reached ~175 (BALANCE.md "Companion skill bars").
+-- The bar is picked like the sim bot's player: role skills (Heal + Blessing, Taunt + Iron Skin), the best combo
+-- (a finisher with its builders), then the newest path skills. A bar a player edited (History) is left alone.
+Party.COMPANION_SKILL_EVERY = 10
+local COMPANION_KEEP = { Cleric = { "Heal", "Blessing" }, Warrior = { "Taunt", "IronSkin" } }
+
+function Party.CompanionLoadout(classId, subclassId, owned)
+	local pool = Skills.Pool(classId, subclassId)
+	local has = {}
+	for order, id in ipairs(pool) do
+		if owned[id] then
+			has[id] = order
+		end
+	end
+	local bar = {}
+	local function add(id)
+		if #bar < Skills.SLOTS and has[id] and not table.find(bar, id) then
+			table.insert(bar, id)
+		end
+	end
+	for _, id in ipairs(COMPANION_KEEP[classId] or {}) do
+		add(id)
+	end
+	-- newest first (the path's skills come late in the pool)
+	local sorted = {}
+	for id in pairs(has) do
+		table.insert(sorted, id)
+	end
+	table.sort(sorted, function(a, b)
+		return has[a] > has[b]
+	end)
+	local bestCombo, bestCount = nil, 0
+	for _, f in ipairs(sorted) do
+		local def = AbilityConfig[f]
+		local consume = nil
+		for _, e in ipairs(def and def.Effects or {}) do
+			if e.Consume then
+				consume = e.Consume.Status
+			end
+		end
+		if consume then
+			local combo = {}
+			for _, b in ipairs(sorted) do
+				if b ~= f and not table.find(bar, b) and #combo < Skills.SLOTS - 1 - #bar then
+					for _, e in ipairs(AbilityConfig[b] and AbilityConfig[b].Effects or {}) do
+						if e.Type == "ApplyStatus" and e.Status == consume then
+							table.insert(combo, b)
+							break
+						end
+					end
+				end
+			end
+			if #combo > bestCount then
+				table.insert(combo, f)
+				bestCombo, bestCount = combo, #combo - 1
+			end
+		end
+	end
+	for _, id in ipairs(bestCombo or {}) do
+		add(id)
+	end
+	for _, id in ipairs(sorted) do
+		add(id)
+	end
+	return bar
+end
+
+local function learnPathSkills(companion, level)
+	if companion.SubclassId == nil then
+		return
+	end
+	local chain = Subclasses.SkillIds(companion.SubclassId)
+	local def = Subclasses.Defs[companion.SubclassId]
+	local count = 1 + math.max(0, level - def.UnlockLevel) // Party.COMPANION_SKILL_EVERY
+	for index = 1, math.min(count, #chain) do
+		companion.Owned[chain[index]] = true
+	end
+	if #(companion.History or {}) == 0 then
+		local bar = Party.CompanionLoadout(companion.ClassId, companion.SubclassId, companion.Owned)
+		if #bar == Skills.SLOTS then
+			companion.GhostLoadout = bar
+		end
+	end
+end
+
 -- Bring the companion's level, slots and path up to its owner's.
 local function followOwner(companion, ownerProfile)
 	local season = ownerProfile.Season
@@ -414,6 +503,7 @@ local function followOwner(companion, ownerProfile)
 		companion.SubclassId = pathId
 		companion.Owned[def.Skills[1]] = true
 	end
+	learnPathSkills(companion, season.Level)
 	-- passives (2026-11-30, owner: companions a little weaker than a real player but close): as many as the owner can
 	-- equip, its path's own first, then its class's combat ones, at the owner's average passive slot level. It had one
 	-- passive at level 1, so a real partner pulled ~20-35 stages ahead by level 80 (6 at level 40).

@@ -1493,6 +1493,7 @@ function Simulation:Step()
 			end
 			if entity.Alive and entity.Health <= 0 then
 				entity.Alive = false
+				entity.DiedAt = self.Time -- (sim bot NORMWHY: who falls first)
 				self:_record({ Type = "Death", Target = entity.Id })
 				self:_metric(entity.Id, "Deaths", 1)
 				self.Hooks:Fire("OnDeath", { Entity = entity })

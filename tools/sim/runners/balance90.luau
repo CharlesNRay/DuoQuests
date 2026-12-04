@@ -438,6 +438,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local stonesEarned, stonesAt30 = 0, nil
 	local losses = {}
 	local lossWhy = {}
+	local normWhy = {} -- NORMWHY: frontier losses on normal stages from 90, by band of 10 (n, timeout, enemy health left, first to fall)
 	local durs = {}
 	local luckPets = ""
 	local lastFrontier, lastProgress = 1, 0
@@ -524,7 +525,8 @@ local function run(classId, pathId, seedBase, goalLevel)
 			end
 		end
 		local goldBefore = profile.Season.Currencies.Gold
-		local setup = if bossWatch then { Metrics = true } else nil
+		local normWatch = stage % 10 ~= 0 and stage >= 90 and stage >= profile.Season.HighestStage
+		local setup = if bossWatch or normWatch then { Metrics = true } else nil
 		local rising = false
 		if TIDES then -- as Party.OnlineTick: every zone's monsters carry its element, a rising zone's are tougher;
 			-- the bot attunes every equipped skill of every hero (TIDEATTUNE: best = the safe counter to the zone, none
@@ -586,6 +588,24 @@ local function run(classId, pathId, seedBase, goalLevel)
 			if big then w[3] += math.max(0, big.Health) / big.Stats.MaxHealth end
 			w[4] += outcome.Duration
 			w[5] += #outcome.Result.Survivors
+		end
+		if normWatch and not outcome.Won and outcome.Sim then
+			local band = (stage - 1) // 10 * 10 + 1
+			local w = normWhy[band] or { N = 0, Timeout = 0, Left = 0, First = {} }
+			normWhy[band] = w
+			w.N += 1
+			if outcome.TimedOut then w.Timeout += 1 end
+			local left, total = 0, 0
+			for _, e in ipairs(outcome.Sim.Enemies) do
+				if not e.Minion then left += math.max(0, e.Health) total += e.Stats.MaxHealth end
+			end
+			w.Left += if total > 0 then left / total else 0
+			local firstDead
+			for _, h in ipairs(outcome.Sim.Party) do
+				if not h.Minion and h.DiedAt and (firstDead == nil or h.DiedAt < firstDead.DiedAt) then firstDead = h end
+			end
+			local key = if firstDead then (firstDead.Id == "p1" and "you" or tostring(firstDead.DefId)) else "none"
+			w.First[key] = (w.First[key] or 0) + 1
 		end
 		stonesEarned += (profile.Season.Currencies.Wishstones or 0) - stonesBefore
 		if profile.Season.Level >= 30 and stonesAt30 == nil then stonesAt30 = { stonesEarned, profile.Season.HighestStage, clock / 3600, fights } end
@@ -791,7 +811,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 		end
 	end
 	return { Stuck = stuck, Class = classId, Path = pathId .. (if PARTNER == "solo" then "" else "+" .. PARTNER .. (PARTNER_PATH and ("." .. PARTNER_PATH) or "")), Hours = clock / 3600, Level = profile.Season.Level, Frontier = profile.Season.HighestStage, Fights = fights,
-		Durs = durs, LvAtStage = lvAtStage, Stones30 = stonesAt30, First = first, LevelAt = levelAt, Pet = pet, GearScore = gearScore, RarePets = rarePets, LossWhy = lossWhy }
+		Durs = durs, LvAtStage = lvAtStage, Stones30 = stonesAt30, First = first, LevelAt = levelAt, Pet = pet, GearScore = gearScore, RarePets = rarePets, LossWhy = lossWhy, NormWhy = normWhy }
 end
 
 local paths = {}
@@ -822,6 +842,17 @@ for _, p in ipairs(paths) do
 				local w = r.LossWhy[st]
 				if w then local n = w[1] + w[2] table.insert(why, ("%d:n%d/timeout%d/wipe%d/bossleft%.0f%%/%.0fs/alive%.1f"):format(st, n, w[1], w[2], w[3] / n * 100, w[4] / n, w[5] / n)) end
 			end
+			local nw = {}
+			for band = 81, 300, 10 do
+				local w = r.NormWhy[band]
+				if w then
+					local f = {}
+					for k, v in pairs(w.First) do table.insert(f, k .. "=" .. v) end
+					table.sort(f)
+					table.insert(nw, ("%d-%d:n%d/timeout%d/enemyleft%.0f%%/first[%s]"):format(band, band + 8, w.N, w.Timeout, w.Left / w.N * 100, table.concat(f, ",")))
+				end
+			end
+			print("NORMWHY " .. r.Class .. " " .. r.Path .. " " .. table.concat(nw, " "))
 			print("BOSSWHY " .. r.Class .. " " .. r.Path .. " " .. table.concat(why, " "))
 			print("LVST " .. r.Class .. " " .. r.Path .. " " .. table.concat(ls, " "))
 			print("DUR " .. r.Class .. " " .. r.Path .. " " .. table.concat(dl, " "))
