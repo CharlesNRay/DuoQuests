@@ -223,6 +223,8 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   skill per class: ShieldBash, CrushingBlow, Smite, LightningBolt, Snare, PoisonBlade, SoulLeech) break a wind-up:
   boss Dazed, then Resolute 20 s. Heroes hold interrupts (`Simulation:_tryCast`), companions/bot keep one on the bar.
   Client: banner "- interrupt it!", "INTERRUPTED!" pop + banner, log line. L80 median ~120 (BALANCE.md).
+  2026-12-04 later (NOT seen): INTERRUPTED! pop now holds ~1 s (`Replay` bigCallout), HUD banners hold 1.2 s before
+  fading. STUDIO CHECK QUEUE (tonight, owner): that pop + banner, stage 60+ moves (Annihilate, DarkMending, Petrify, CallHorde).
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
