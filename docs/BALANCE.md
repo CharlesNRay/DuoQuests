@@ -803,3 +803,6 @@ L80, 8 paths x 2 seeds, stage (before: 3% late growth only, median ~126):
 
 Interrupting is worth ~10 stages at L80. Pyromancer at the stage 150 boss (Frost Wyrm) times out with the party alive
 (boss ~16-27% left); Chilled turned off did not help (still stuck at 150): a single-target boss damage gap, open.
+Later the same day: fifth move Call the Horde (two zone monsters, one before stage 60, max 3 adds): L80 median ~121
+(109-140), same as before. L100 roster before it (12 paths x 2 seeds): every path 130-170 (median ~150), hours 80-320.
+Seen in Studio: the stage 20 lesson (Warrior holds Shield Bash, interrupts Dark Surge, boss Dazed).
