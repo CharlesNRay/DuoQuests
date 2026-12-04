@@ -16,6 +16,8 @@
 local Config = require(script.Parent.Config.Stages)
 local ZoneConfig = require(script.Parent.Config.Zones)
 local StatCalc = require(script.Parent.Combat.StatCalc)
+local BossMovesConfig = require(script.Parent.Config.BossMoves)
+local AbilityConfig = require(script.Parent.Config.Abilities)
 
 local Stages = {}
 
@@ -112,6 +114,48 @@ function Stages.AttackMult()
 	return (Config.FightLength and Config.FightLength.Attack) or 1
 end
 
+-- Interruptible boss moves for a boss stage (Config/BossMoves): ability slots with a Def copy scaled to the stage band
+-- (Power on damage, ward size and stun time; Telegraph = wind-up). Empty before the first band.
+local function scaledMove(id, band)
+	local def = table.clone(AbilityConfig[id])
+	def.Telegraph = band.Telegraph
+	def.Effects = {}
+	for _, effect in ipairs(AbilityConfig[id].Effects) do
+		local copy = table.clone(effect)
+		if copy.Multiplier then
+			copy.Multiplier *= band.Power
+		end
+		if copy.PercentMaxHealth then
+			copy.PercentMaxHealth *= band.Power
+		end
+		if copy.Status == "Stunned" and copy.Duration then
+			copy.Duration *= band.Power
+		end
+		table.insert(def.Effects, copy)
+	end
+	return def
+end
+function Stages.BossMoves(stage)
+	local band = nil
+	for _, b in ipairs(BossMovesConfig.Bands) do
+		if stage >= b.From and (b.To == nil or stage <= b.To) then
+			band = b
+		end
+	end
+	if band == nil then
+		return {}
+	end
+	local moves = BossMovesConfig.Moves
+	local first = (stage // Config.BossEvery) % #moves + 1
+	local slots = {}
+	for i = 1, band.Count do
+		local id = if band.To ~= nil and BossMovesConfig.Lesson then BossMovesConfig.Lesson else moves[(first + i - 2) % #moves + 1]
+		local timer = BossMovesConfig.FirstAt + (i - 1) * BossMovesConfig.SecondOffset
+		table.insert(slots, { Id = id, Level = 1, Timer = math.max(timer, band.Telegraph + 1), Def = scaledMove(id, band) })
+	end
+	return slots
+end
+
 function Stages.Build(stage)
 	assert(type(stage) == "number" and stage >= 1 and stage == math.floor(stage), "Stage must be a whole number >= 1")
 	local scale = Stages.Scale(stage)
@@ -126,7 +170,7 @@ function Stages.Build(stage)
 		if zone and zone.Boss then
 			enemyId = zone.Boss
 		end
-		table.insert(enemies, { Id = "e1", EnemyId = enemyId, Scale = scale * (Config.BossScaleMult or 1) * (if bossNumber == 1 then Config.FirstBossMult or 1 else 1), HealthMult = Stages.HealthMult(stage) * bossFight.Health, AttackMult = Stages.AttackMult() * bossFight.Attack })
+		table.insert(enemies, { Id = "e1", EnemyId = enemyId, Scale = scale * (Config.BossScaleMult or 1) * (if bossNumber == 1 then Config.FirstBossMult or 1 else 1), HealthMult = Stages.HealthMult(stage) * bossFight.Health, AttackMult = Stages.AttackMult() * bossFight.Attack, Moves = Stages.BossMoves(stage) })
 	else
 		local count = math.min(Config.MaxEnemies, 1 + (stage - 1) // 2)
 		for index = 1, count do
@@ -145,7 +189,7 @@ function Stages.NewEnemies(stage, mult)
 	local built = Stages.Build(stage)
 	local enemies = {}
 	for _, entry in ipairs(built.Enemies) do
-		local enemy = StatCalc.NewEnemy(entry.Id, entry.EnemyId, entry.Scale, (entry.HealthMult or 1) * mult, (entry.AttackMult or Stages.AttackMult()) * mult)
+		local enemy = StatCalc.NewEnemy(entry.Id, entry.EnemyId, entry.Scale, (entry.HealthMult or 1) * mult, (entry.AttackMult or Stages.AttackMult()) * mult, entry.Moves)
 		enemy.DefenseScale = entry.Scale * Stages.DefenseScale(stage) / Stages.Scale(stage)
 		table.insert(enemies, enemy)
 	end

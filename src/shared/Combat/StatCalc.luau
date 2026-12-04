@@ -203,7 +203,8 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 end
 
 -- `scale` multiplies MaxHealth and Attack (stage difficulty comes later).
-function StatCalc.NewEnemy(id, enemyId, scale, healthMult, attackMult)
+-- extraAbilities (optional): more ability slots after the enemy's own (Stages.BossMoves: interruptible boss moves).
+function StatCalc.NewEnemy(id, enemyId, scale, healthMult, attackMult, extraAbilities)
 	local enemy = Enemies[enemyId]
 	assert(enemy ~= nil, "Unknown enemy: " .. tostring(enemyId))
 	scale = scale or 1
@@ -219,7 +220,7 @@ function StatCalc.NewEnemy(id, enemyId, scale, healthMult, attackMult)
 		DefId = enemyId,
 		DamageType = enemy.DamageType,
 		Stats = stats,
-		Abilities = enemy.Abilities,
+		Abilities = if extraAbilities and #extraAbilities > 0 then table.move(extraAbilities, 1, #extraAbilities, #(enemy.Abilities or {}) + 1, table.clone(enemy.Abilities or {})) else enemy.Abilities,
 	})
 	entity.Flags.StunImmune = enemy.IsBoss == true
 	entity.Scale = scale -- summons copy their summoner's scale

@@ -59,9 +59,9 @@
 local Abilities = {
 	-- Warrior ----------------------------------------------------------------------
 	ShieldBash = {
-		Id = "ShieldBash",
+		Id = "ShieldBash", Interrupts = true,
 		DisplayName = "Shield Bash",
-		Description = "Bashes an enemy, hurting a sliver of its health, and fortifies you. Combo: adds a layer of Sundered.",
+		Description = "Bashes an enemy, hurting a sliver of its health, and fortifies you. Combo: adds a layer of Sundered. Interrupts a boss wind-up.",
 		Class = "Warrior",
 		Rarity = "Common",
 		Cooldown = 6,
@@ -164,9 +164,9 @@ local Abilities = {
 	},
 
 	CrushingBlow = {
-		Id = "CrushingBlow",
+		Id = "CrushingBlow", Interrupts = true,
 		DisplayName = "Crushing Blow",
-		Description = "A huge blow that opens a deep, stacking wound. Combo finisher: +25% damage per layer of Sundered on the target, then the layers are used up.",
+		Description = "A huge blow that opens a deep, stacking wound. Combo finisher: +25% damage per layer of Sundered on the target, then the layers are used up. Interrupts a boss wind-up.",
 		Class = "Warrior",
 		Rarity = "Rare",
 		Cooldown = 9,
@@ -218,10 +218,10 @@ local Abilities = {
 
 	-- Cleric -----------------------------------------------------------------------
 	Smite = {
-		Id = "Smite",
+		Id = "Smite", Interrupts = true,
 		Reach = "Any",
 		DisplayName = "Smite",
-		Description = "Holy light that also burns a little of the foe's health. Combo: adds a layer of Judged.",
+		Description = "Holy light that also burns a little of the foe's health. Combo: adds a layer of Judged. Interrupts a boss wind-up.",
 		Class = "Cleric",
 		Rarity = "Common",
 		Cooldown = 3,
@@ -429,10 +429,10 @@ local Abilities = {
 	},
 
 	LightningBolt = {
-		Id = "LightningBolt",
+		Id = "LightningBolt", Interrupts = true,
 		Reach = "Any",
 		DisplayName = "Lightning Bolt",
-		Description = "Deals high single-target damage. Combo: adds a layer of Arcane Charge.",
+		Description = "Deals high single-target damage. Combo: adds a layer of Arcane Charge. Interrupts a boss wind-up.",
 		Class = "Mage",
 		Rarity = "Rare",
 		Cooldown = 10,
@@ -729,6 +729,32 @@ local Abilities = {
 		Cooldown = 1,
 		UsesPerCombat = 1,
 		Effects = { { Type = "ApplyStatus", Target = "Self", Status = "Enraged", Duration = 999 } },
+	},
+
+	-- Interruptible boss moves (Config/BossMoves gives them to stage bosses; stronger and more of them later). A long
+	-- wind-up (Telegraph, set per stage band) that a hero's stun, freeze or interrupt skill cancels (Simulation:Interrupt).
+	DarkSurge = {
+		Id = "DarkSurge", DisplayName = "Dark Surge", Description = "Gathers dark power, then blasts the whole party. Interrupt it!",
+		Enemy = true, Interruptible = true, Rarity = "Common", Cooldown = 18, Telegraph = 3,
+		Effects = { { Type = "Damage", Target = "AllEnemies", Multiplier = 2.4, DamageType = "Magical", PerLevel = { Multiplier = 0 } } },
+	},
+	Annihilate = {
+		Id = "Annihilate", DisplayName = "Annihilate", Description = "Winds up a blow that can fell a hero outright. Interrupt it!",
+		Enemy = true, Interruptible = true, Rarity = "Common", Cooldown = 18, Telegraph = 3,
+		Effects = { { Type = "Damage", Target = "Primary", Multiplier = 5, PerLevel = { Multiplier = 0 } } },
+	},
+	DarkMending = {
+		Id = "DarkMending", DisplayName = "Dark Mending", Description = "Weaves a thick ward around itself. Interrupt it!",
+		Enemy = true, Interruptible = true, Rarity = "Common", Cooldown = 18, Telegraph = 3,
+		Effects = { { Type = "Shield", Target = "Self", PercentMaxHealth = 0.1, Duration = 20, PerLevel = { PercentMaxHealth = 0 } } },
+	},
+	Petrify = {
+		Id = "Petrify", DisplayName = "Petrifying Gaze", Description = "Turns the whole party to stone for a moment. Interrupt it!",
+		Enemy = true, Interruptible = true, Rarity = "Common", Cooldown = 18, Telegraph = 3,
+		Effects = {
+			{ Type = "Damage", Target = "AllEnemies", Multiplier = 0.8, DamageType = "Magical", PerLevel = { Multiplier = 0 } },
+			{ Type = "ApplyStatus", Target = "AllEnemies", Status = "Stunned", Duration = 3 },
+		},
 	},
 
 	-- Level 90 final-subclass skills (one each)
@@ -1567,9 +1593,9 @@ local Abilities = {
 	},
 
 	Snare = {
-		Id = "Snare",
+		Id = "Snare", Interrupts = true,
 		DisplayName = "Snare",
-		Description = "Pins an enemy in a net: damage and much slower attacks.",
+		Description = "Pins an enemy in a net: damage and much slower attacks. Interrupts a boss wind-up.",
 		Class = "Ranger",
 		Rarity = "Rare",
 		Cooldown = 9,
@@ -1780,9 +1806,9 @@ local Abilities = {
 	},
 
 	PoisonBlade = {
-		Id = "PoisonBlade",
+		Id = "PoisonBlade", Interrupts = true,
 		DisplayName = "Poison Blade",
-		Description = "A coated blade: damage and poison. Combo: adds a layer of Opened.",
+		Description = "A coated blade: damage and poison. Combo: adds a layer of Opened. Interrupts a boss wind-up.",
 		Class = "Rogue",
 		Rarity = "Rare",
 		Cooldown = 9,
@@ -2017,9 +2043,9 @@ local Abilities = {
 	},
 
 	SoulLeech = {
-		Id = "SoulLeech",
+		Id = "SoulLeech", Interrupts = true,
 		DisplayName = "Soul Leech",
-		Description = "Drains an enemy's life to mend the summoner. Combo finisher: +20% damage per layer of Soul Rot on the target, then the layers are used up.",
+		Description = "Drains an enemy's life to mend the summoner. Combo finisher: +20% damage per layer of Soul Rot on the target, then the layers are used up. Interrupts a boss wind-up.",
 		Class = "Summoner",
 		Rarity = "Rare",
 		Cooldown = 9,

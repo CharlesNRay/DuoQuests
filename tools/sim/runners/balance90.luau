@@ -188,6 +188,21 @@ local function equipBest(profile, classId)
 	for _, id in ipairs(keepList) do
 		if owns[id] and usable[id] then table.insert(best, id) end -- a path may close it (Berserker: Taunt)
 	end
+	-- interrupts (2026-12-04, Config/BossMoves): like a player, keep one skill that breaks boss wind-ups
+	local hasInterrupt = false
+	for _, id in ipairs(best) do
+		if m.Abilities[id].Interrupts then hasInterrupt = true end
+	end
+	if not hasInterrupt then
+		for _, o in ipairs(owned) do
+			local def = m.Abilities[o.Id]
+			local yes = def.Interrupts == true
+			for _, e in ipairs(def.Effects) do
+				if e.Type == "ApplyStatus" and (e.Status == "Stunned" or e.Status == "Frozen") and e.Target ~= "Self" then yes = true end
+			end
+			if yes then table.insert(best, o.Id) break end
+		end
+	end
 	local keep = keepList[1]
 	-- combos (2026-11-19): like a player who reads the skill text, wear an owned finisher with its owned builders first
 	-- (builders in the first slots so the layers go on before the finisher fires), then fill the rest by level
@@ -438,6 +453,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local stonesEarned, stonesAt30 = 0, nil
 	local losses = {}
 	local lossWhy = {}
+	local interruptTally = {} -- INTERRUPT: boss wind-ups broken vs landed by stage band
 	local normWhy = {} -- NORMWHY: frontier losses on normal stages from 90, by band of 10 (n, timeout, enemy health left, first to fall)
 	local durs = {}
 	local luckPets = ""
@@ -508,7 +524,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 			nextSample = (profile.Season.Level // 10 + 1) * 10
 			sampleMetrics(classId, pathId, profile, team, math.max(1, profile.Season.HighestStage), seed, ultimate, clock)
 		end
-		local bossWatch = stage % 10 == 0 and stage >= 60
+		local bossWatch = stage % 10 == 0 and stage >= 20
 		-- season mechanic Bonds (as Party.OnlineTick): the tested hero (and a class partner) get their bond bonus
 		local bondKeys = nil
 		if m.Bonds and m.Bonds.On() and not TIDES then
@@ -579,7 +595,15 @@ local function run(classId, pathId, seedBase, goalLevel)
 			end
 		end
 		gnote(profile, "Hours", (outcome.Duration + 2) / 3600)
-		if bossWatch and not outcome.Won and outcome.Sim then -- BOSSWHY: how boss fights are lost (timeout or wipe, boss health left)
+		if bossWatch and outcome.Sim then -- INTERRUPT: boss wind-ups broken vs landed (Config/BossMoves), by stage band
+			local band = if stage < 60 then "20-50" elseif stage < 110 then "60-100" else "110+"
+			local w = interruptTally[band] or { Fights = 0, Broken = 0, Landed = 0 }
+			interruptTally[band] = w
+			w.Fights += 1
+			w.Broken += outcome.Sim.Interrupts or 0
+			w.Landed += outcome.Sim.BossMovesLanded or 0
+		end
+		if bossWatch and stage >= 60 and not outcome.Won and outcome.Sim then -- BOSSWHY: how boss fights are lost (timeout or wipe, boss health left)
 			local w = lossWhy[stage] or { 0, 0, 0, 0, 0 }
 			lossWhy[stage] = w
 			if outcome.TimedOut then w[1] += 1 else w[2] += 1 end
@@ -811,7 +835,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 		end
 	end
 	return { Stuck = stuck, Class = classId, Path = pathId .. (if PARTNER == "solo" then "" else "+" .. PARTNER .. (PARTNER_PATH and ("." .. PARTNER_PATH) or "")), Hours = clock / 3600, Level = profile.Season.Level, Frontier = profile.Season.HighestStage, Fights = fights,
-		Durs = durs, LvAtStage = lvAtStage, Stones30 = stonesAt30, First = first, LevelAt = levelAt, Pet = pet, GearScore = gearScore, RarePets = rarePets, LossWhy = lossWhy, NormWhy = normWhy }
+		Durs = durs, LvAtStage = lvAtStage, Stones30 = stonesAt30, First = first, LevelAt = levelAt, Pet = pet, GearScore = gearScore, RarePets = rarePets, LossWhy = lossWhy, NormWhy = normWhy, Interrupts = interruptTally }
 end
 
 local paths = {}
@@ -854,6 +878,14 @@ for _, p in ipairs(paths) do
 			end
 			print("NORMWHY " .. r.Class .. " " .. r.Path .. " " .. table.concat(nw, " "))
 			print("BOSSWHY " .. r.Class .. " " .. r.Path .. " " .. table.concat(why, " "))
+			local it = {}
+			for _, band in ipairs({ "20-50", "60-100", "110+" }) do
+				local w = r.Interrupts and r.Interrupts[band]
+				if w then
+					table.insert(it, ("%s:fights%d/broken%d/landed%d"):format(band, w.Fights, w.Broken, w.Landed))
+				end
+			end
+			print("INTERRUPT " .. r.Class .. " " .. r.Path .. " " .. table.concat(it, " "))
 			print("LVST " .. r.Class .. " " .. r.Path .. " " .. table.concat(ls, " "))
 			print("DUR " .. r.Class .. " " .. r.Path .. " " .. table.concat(dl, " "))
 			print(("RESULT\t%s\t%s\tseed%d\tSTUCK=%s\tH=%.2f\tlv%d\tfr%d\tfights%d\tpet=%s\tgear=%.0f\t%s\tBOSS %s\tRARE %s"):format(r.Class, r.Path, sd, tostring(r.Stuck), r.Hours, r.Level, r.Frontier, r.Fights, tostring(r.Pet), r.GearScore, table.concat(lv, " "), table.concat(boss, " "), table.concat(r.RarePets, ",")))

@@ -42,7 +42,8 @@
 	  Status  { Target, Status, Duration, Amount, Source }  applied or refreshed
 	  StatusEnd { Target, Status, Reason? }       Reason "Broken" = shield used up
 	  Spawn   { Source, Entity = { Id, Name, Team, DefId, MaxHealth, Owner? } }   a summoned minion joined
-	  Telegraph { Source, Ability, In }   a big enemy attack lands In seconds
+	  Telegraph { Source, Ability, In, Interruptible }   a big enemy attack lands In seconds
+	  Interrupt { Source, Target, Ability }   a hero broke a boss wind-up (Config/BossMoves)
 	  Death   { Target }
 	  Revive  { Source, Target, TargetHealth }    a fallen ally returned (Resurrection)
 	  Ultimate { Source, Ability }                the party ultimate fired
@@ -83,6 +84,7 @@ local EnemyConfig = require(script.Parent.Parent.Config.Enemies)
 local Classes = require(script.Parent.Parent.Config.Classes)
 local TeamAura = require(script.Parent.Parent.Config.TeamAura)
 local StageConfig = require(script.Parent.Parent.Config.Stages)
+local BossMoves = require(script.Parent.Parent.Config.BossMoves)
 
 local Simulation = {}
 Simulation.__index = Simulation
@@ -434,6 +436,8 @@ function Simulation.new(options)
 		Metrics = if options.Metrics then { Entities = {}, Statuses = {} } else nil,
 		WaveIndex = 0,
 		SummonCount = 0,
+		Interrupts = 0, -- boss moves the party interrupted (Config/BossMoves)
+		BossMovesLanded = 0, -- interruptible moves that went off anyway
 		Ticks = 0,
 		Time = 0,
 		Events = {},
@@ -641,6 +645,9 @@ function Simulation:ApplyStatus(target, statusId, duration, source, amount, stre
 		return false
 	end
 	if def.Flags and def.Flags.Stunned and target.Flags.StunImmune then
+		if source and source.Team == "Party" then
+			self:Interrupt(target, source) -- a stun cannot hold a boss, but it breaks a wind-up
+		end
 		return false -- bosses cannot be frozen
 	end
 
@@ -719,7 +726,7 @@ end
 -- reach the front-most row that still has someone alive; fighters in the Back row, and skills marked Reach = "Any", can pick
 -- targets in other rows. Area attacks hit only the row of their main target (unless the skill is marked AllRows, which ultimates
 -- and boss attacks are).
-Simulation.DEBUFFS = { Chilled = true, Burning = true, Poisoned = true, Bleeding = true, Frozen = true, Stunned = true, Snared = true, Marked = true, Hunted = true, Cursed = true, Consecrated = true, Exposed = true, Condemned = true }
+Simulation.DEBUFFS = { Chilled = true, Burning = true, Poisoned = true, Bleeding = true, Frozen = true, Stunned = true, Snared = true, Marked = true, Hunted = true, Cursed = true, Consecrated = true, Exposed = true, Condemned = true, Dazed = true }
 Simulation.MAX_HASTE = 0.5 -- Haste shortens skill cooldowns by 1/(1+Haste); capped at +50%
 Simulation.RANGED_REACH = 0.35 -- chance a back-row attacker's basic attack goes past the front row
 
@@ -1184,11 +1191,80 @@ function Simulation:Cast(caster, slot)
 end
 
 function Simulation:_resolveCast(ctx, def)
+	if def.Interruptible then
+		self.BossMovesLanded += 1
+	end
 	for _, effect in ipairs(def.Effects) do
 		local handler = Simulation.Effects[effect.Type]
 		assert(handler ~= nil, "Unknown effect type: " .. tostring(effect.Type))
 		handler(self, ctx, effect)
 	end
+	if def.Interrupts and ctx.Primary and ctx.Caster.Team == "Party" then
+		self:Interrupt(ctx.Primary, ctx.Caster)
+	end
+end
+
+-- Interrupts (Config/BossMoves) ----------------------------------------------------
+-- Cancels an enemy's interruptible move that is winding up (its timer inside the Telegraph window): the move goes
+-- back on cooldown and the boss is Dazed. Returns true if something was interrupted.
+function Simulation:Interrupt(target, source)
+	if not target.Alive or target.Team ~= "Enemy" or (target.ResoluteUntil or 0) > self.Time then
+		return false -- Resolute: just interrupted, it pushes through the next wind-up (Config/BossMoves Resolute)
+	end
+	for _, slot in ipairs(target.Abilities) do
+		local def = slot.Def or self.AbilityDefs[slot.Id]
+		if def and def.Interruptible and slot.Timer <= (def.Telegraph or 0) + EPSILON then
+			target.ResoluteUntil = self.Time + (BossMoves.Resolute or 0)
+			slot.Timer = AbilityStats.Cooldown(def, slot.Level)
+			self.Interrupts += 1
+			self.InterruptClaim = nil
+			self:_record({ Type = "Interrupt", Source = source.Id, Target = target.Id, Ability = def.Id })
+			if BossMoves.Dazed then
+				self:ApplyStatus(target, "Dazed", BossMoves.Dazed, source)
+			end
+			return true
+		end
+	end
+	return false
+end
+
+-- true if casting `def` can interrupt: Interrupts = true, or it stuns or freezes an enemy
+local canInterruptCache = setmetatable({}, { __mode = "k" })
+function Simulation:CanInterrupt(def)
+	local known = canInterruptCache[def]
+	if known ~= nil then
+		return known
+	end
+	local yes = def.Interrupts == true
+	for _, effect in ipairs(def.Effects or {}) do
+		if effect.Type == "ApplyStatus" and (effect.Target == "Primary" or effect.Target == "AllEnemies") then
+			local status = self:_statusDef(effect.Status)
+			if status and status.Flags and status.Flags.Stunned then
+				yes = true
+			end
+		end
+	end
+	canInterruptCache[def] = yes
+	return yes
+end
+
+-- Seconds until the next interruptible enemy move can be interrupted (0 = winding up now), or nil if none.
+function Simulation:_interruptWindow()
+	local best = nil
+	for _, enemy in ipairs(self.Enemies) do
+		if enemy.Alive then
+			for _, slot in ipairs(enemy.Abilities) do
+				local def = slot.Def or self.AbilityDefs[slot.Id]
+				if def and def.Interruptible and (enemy.ResoluteUntil or 0) <= self.Time + math.max(0, slot.Timer - (def.Telegraph or 0)) then
+					local opensIn = math.max(0, slot.Timer - (def.Telegraph or 0))
+					if best == nil or opensIn < best then
+						best = opensIn
+					end
+				end
+			end
+		end
+	end
+	return best
 end
 
 -- Counts a wind-up down; when it ends the effects land and the caster is
@@ -1294,6 +1370,19 @@ function Simulation:_tryCast(caster)
 	if caster.Casting ~= nil or (caster.CastLock or 0) > EPSILON or self:HasFlag(caster, "Stunned") then
 		return false
 	end
+	-- interrupts: fire a ready interrupt skill into an open wind-up (one hero at a time), hold it when one is near
+	local window = if caster.Team == "Party" then self:_interruptWindow() else nil
+	local claimed = self.InterruptClaim ~= nil and self.InterruptClaim > self.Time
+	if window ~= nil and window <= EPSILON and not claimed then
+		for _, slot in ipairs(caster.Abilities) do
+			local def = slot.Timer <= EPSILON and (slot.Def or self.AbilityDefs[slot.Id])
+			if def and not def.Pet and self:CanInterrupt(def) and self:_conditionsMet(caster, def) and self:Cast(caster, slot) then
+				self.InterruptClaim = self.Time + (if caster.Casting then caster.Casting.Remaining else 0) + 0.2
+				return true
+			end
+		end
+	end
+	local hold = window ~= nil and window > EPSILON and window <= (BossMoves.Hold or 0)
 	for _, slot in ipairs(caster.Abilities) do
 		if slot.Timer <= EPSILON then
 			local def = slot.Def or self.AbilityDefs[slot.Id]
@@ -1310,6 +1399,9 @@ function Simulation:_tryCast(caster)
 			local spent = def.UsesPerCombat ~= nil and (slot.Uses or 0) >= def.UsesPerCombat
 			if def.Pet and def.NoCharge and tostring(def.Id):sub(1, 10) == "Pet_Strike" then
 				spent = true -- the pet's own strike is cast apart from the owner's skills (see _tryPetStrike)
+			end
+			if hold and not def.Pet and self:CanInterrupt(def) then
+				spent = true -- kept for the coming wind-up
 			end
 			if not spent and self:_conditionsMet(caster, def) and self:Cast(caster, slot) then
 				return true
@@ -1350,7 +1442,7 @@ function Simulation:_tickTimers(entity)
 		local def = slot.Def or self.AbilityDefs[slot.Id]
 		-- warn the players shortly before a big enemy attack lands
 		if def and def.Telegraph and entity.Team == "Enemy" and before > def.Telegraph + EPSILON and slot.Timer <= def.Telegraph + EPSILON then
-			self:_record({ Type = "Telegraph", Source = entity.Id, Ability = def.Id, In = slot.Timer })
+			self:_record({ Type = "Telegraph", Source = entity.Id, Ability = def.Id, In = slot.Timer, Interruptible = def.Interruptible })
 		end
 	end
 

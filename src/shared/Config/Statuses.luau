@@ -171,6 +171,13 @@ local Statuses = {
 		Description = "Attacks much more slowly.",
 		Mods = { { Stat = "AttackSpeed", Mode = "Mult", Value = 0.5 } },
 	},
+	-- a boss whose big move was interrupted (Config/BossMoves, Simulation:Interrupt)
+	Dazed = {
+		Id = "Dazed",
+		DisplayName = "Dazed",
+		Description = "Interrupted and reeling: takes more damage.",
+		Mods = { { Stat = "DamageTaken", Mode = "Mult", Value = 1.2 } },
+	},
 	Marked = {
 		Id = "Marked",
 		DisplayName = "Marked",

@@ -196,7 +196,7 @@ function Activities.BuildDungeon(dungeon)
 	local bossStage = math.max(1, math.ceil(bossAt / StagesConfig.BossEvery)) * StagesConfig.BossEvery
 	local bossEntry = Stages.Build(bossStage).Enemies[1]
 	local scale = Stages.Scale(bossAt) * (StagesConfig.BossScaleMult or 1)
-	local boss = StatCalc.NewEnemy("boss", bossEntry.EnemyId, scale, Stages.HealthMult(bossStage) * (Activities.BossHealth or 1), Stages.AttackMult())
+	local boss = StatCalc.NewEnemy("boss", bossEntry.EnemyId, scale, Stages.HealthMult(bossStage) * (Activities.BossHealth or 1), Stages.AttackMult(), bossEntry.Moves)
 	boss.DefenseScale = scale * Stages.DefenseScale(bossAt) / Stages.Scale(bossAt)
 	table.insert(waves, { boss })
 	local first = table.remove(waves, 1)

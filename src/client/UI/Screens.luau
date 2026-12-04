@@ -510,6 +510,8 @@ local function buildLog(fight, everyHit)
 		elseif kind == "Telegraph" then
 			table.insert(bigHits, clock(t + (e["In"] or 0)))
 			add(t, ("%s  %s winds up %s - lands in %.1fs"):format(Kit.tint("WARNING", C.Bad), who(e.Source), Kit.tint(ability(e.Ability), C.Bad), e["In"] or 0))
+		elseif kind == "Interrupt" then
+			add(t, ("%s interrupts %s"):format(who(e.Source), Kit.tint(ability(e.Ability), C.Good or C.Accent)))
 		elseif kind == "Spawn" and e.Entity then
 			add(t, ("%s summons %s"):format(who(e.Source), who(e.Entity.Id)))
 		elseif kind == "Ultimate" then

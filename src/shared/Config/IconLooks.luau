@@ -225,6 +225,7 @@ return {
 		Enraged = { Kind = "Buff", Glyph = "🤬", Color = { 235, 70, 60 }, Image = "rbxthumb://type=Asset&id=127548604477698&w=150&h=150" },
 		Evasive = { Kind = "Buff", Glyph = "💨", Color = { 110, 215, 190 }, Image = "rbxthumb://type=Asset&id=116539362628124&w=150&h=150" },
 		Exposed = { Kind = "Debuff", Glyph = "🔓", Color = { 240, 150, 90 }, Image = "rbxthumb://type=Asset&id=132603972666703&w=150&h=150" },
+		Dazed = { Kind = "Debuff", Glyph = "😵", Color = { 255, 220, 90 } },
 		Fortified = { Kind = "Buff", Glyph = "🏯", Color = { 120, 160, 230 }, Image = "rbxthumb://type=Asset&id=134733749380116&w=150&h=150" },
 		Frenzied = { Kind = "Buff", Glyph = "😤", Color = { 235, 70, 80 }, Image = "rbxthumb://type=Asset&id=100993518760567&w=150&h=150" },
 		Frozen = { Kind = "Cc", Glyph = "🧊", Color = { 175, 230, 255 }, Image = "rbxthumb://type=Asset&id=125032324656476&w=150&h=150" },

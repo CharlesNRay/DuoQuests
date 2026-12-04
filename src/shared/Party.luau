@@ -386,6 +386,23 @@ function Party.CompanionLoadout(classId, subclassId, owned)
 	for _, id in ipairs(COMPANION_KEEP[classId] or {}) do
 		add(id)
 	end
+	-- one skill that interrupts boss wind-ups (Config/BossMoves): Interrupts = true or a stun/freeze, newest first
+	local interrupter, interrupterOrder = nil, 0
+	for id, order in pairs(has) do
+		local def = AbilityConfig[id]
+		local yes = def and def.Interrupts == true
+		for _, e in ipairs(def and def.Effects or {}) do
+			if e.Type == "ApplyStatus" and (e.Status == "Stunned" or e.Status == "Frozen") and e.Target ~= "Self" then
+				yes = true
+			end
+		end
+		if yes and order > interrupterOrder then
+			interrupter, interrupterOrder = id, order
+		end
+	end
+	if interrupter then
+		add(interrupter)
+	end
 	-- newest first (the path's skills come late in the pool)
 	local sorted = {}
 	for id in pairs(has) do

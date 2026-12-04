@@ -112,7 +112,7 @@ STATUS_IMAGES = {
     "Aegis": "layered-armor", "ArcaneCharge": "magic-palm", "FrostCharge": "snowflake-2", "ArcaneSurge": "crystal-shine", "Bleeding": "droplets",
     "Blessed": "chalice-drops", "Burning": "flamer", "Chilled": "snow-bottle", "Consecrated": "sun-spear",
     "Condemned": "despair", "Cursed": "cursed-star", "DeadEye": "dead-eye", "Emboldened": "biceps",
-    "Enraged": "evil-moon", "Evasive": "dodging", "Exposed": "cracked-shield", "Fortified": "checked-shield",
+    "Enraged": "evil-moon", "Evasive": "dodging", "Exposed": "cracked-shield", "Dazed": "knockout", "Fortified": "checked-shield",
     "Frenzied": "lightning-shout", "Frozen": "crystalize", "GuardianAngel": "heart-wings", "Hasted": "run",
     "IronSkin": "armor-vest", "Judged": "justice-star", "LastStand": "rear-aura", "Marked": "human-target",
     "Hunted": "flying-target", "Opened": "broken-heart", "Poisoned": "poison-cloud", "Rallied": "flying-flag",

@@ -724,7 +724,21 @@ function Replay:_event(e)
 			floatText(scene, source:Pos() + Vector3.new(0, 5, 0), def.DisplayName .. "!", Color3.fromRGB(255, 90, 80), 26)
 		end
 		if def and self.OnBanner then
-			self.OnBanner(def.DisplayName .. " incoming!", Color3.fromRGB(255, 90, 80))
+			-- an interruptible move (Config/BossMoves): the heroes' stun and interrupt skills can stop it
+			self.OnBanner(def.DisplayName .. (if e.Interruptible then " - interrupt it!" else " incoming!"), Color3.fromRGB(255, 90, 80))
+		end
+	elseif t == "Interrupt" then
+		-- a hero broke a boss wind-up: big pop over the boss, the hero's name in the banner
+		local def = Abilities[e.Ability]
+		local target = actorFor(self, e.Target)
+		local source = actorFor(self, e.Source)
+		if target then
+			floatText(scene, target:Pos() + Vector3.new(0, 6, 0), "INTERRUPTED!", Color3.fromRGB(255, 225, 90), 30)
+			flash(scene, target:Pos(), Color3.fromRGB(255, 225, 90), 6)
+		end
+		if self.OnBanner then
+			local who = if source and source.Name then source.Name else "A hero"
+			self.OnBanner(("%s interrupted %s!"):format(who, if def then def.DisplayName else "the boss"), Color3.fromRGB(255, 225, 90))
 		end
 	elseif t == "Revive" then
 		local target = actorFor(self, e.Target)

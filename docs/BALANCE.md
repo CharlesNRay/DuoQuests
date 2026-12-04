@@ -780,3 +780,26 @@ Owner: bring the overall pace back after the companion skill bar fix. `Config/St
 
 3% at L100 (2 seeds): Guardian 165/180, Priest 145/180, Sharpshooter 148/141, Pyromancer 150/150 (one seed reached
 only L91 in 300 h, waiting at the stage 150 boss). Hours to L80 49-240 (FrostWeaver slowest, as before).
+
+## Interruptible boss moves (2026-12-04)
+
+Owner idea: boss moves that hero skills can interrupt, taught early (`Config/BossMoves`, `Simulation:Interrupt`).
+- Stage and dungeon bosses wind up big moves (DarkSurge party blast, Annihilate one-hero blow, DarkMending ward,
+  Petrify party stun). The stage 20 boss gets a weak lesson move (Power 0.35, 4 s wind-up), every boss from 30 one
+  move (0.6), from 60 full strength, from 110 two moves (0.8 each).
+- A skill with `Interrupts = true` or one that stuns/freezes breaks a wind-up; the boss is Dazed (+20% damage taken,
+  4 s), then Resolute for 20 s (cannot be interrupted again, so about every other move lands). Every class starts
+  with one: Shield Bash / Crushing Blow (Berserker), Smite, Lightning Bolt, Snare, Poison Blade, Soul Leech.
+- Heroes hold a ready interrupt skill when a wind-up starts within 4 s (`BossMoves.Hold`) and fire it into an open
+  one; companions and the bot keep one interrupt skill on the bar. Bot `INTERRUPT` lines: broken vs landed per band.
+
+L80, 8 paths x 2 seeds, stage (before: 3% late growth only, median ~126):
+| version | median | notes |
+|---|---|---|
+| interrupts always work (no Resolute) | ~130 | moves never landed (~1 in 100): no threat |
+| Resolute 20 s, 110+ at full power | ~120 | |
+| no interrupts at all (4 paths) | ~110 | most stuck at the stage 110 boss |
+| Resolute 20 s, 110+ at 0.8 (picked) | ~120 | 110-140, frontiers mostly sit on boss stages |
+
+Interrupting is worth ~10 stages at L80. Pyromancer at the stage 150 boss (Frost Wyrm) times out with the party alive
+(boss ~16-27% left); Chilled turned off did not help (still stuck at 150): a single-target boss damage gap, open.
