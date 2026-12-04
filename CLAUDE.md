@@ -212,8 +212,13 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Away rates halved (`Config/Offline.Tiers` 25% / 12% / 6% / 5%): sim mode `casual` (30 min a day) L80 in 12-19 days
   (was 6-8 days, 60-74 of 80 levels from away XP).
 - **Companion skill bars 2026-12-03** (tests green, NOT seen in Studio): companions learn their path skills (1 at the pick, +1 per 10 levels) and auto-pick a bar (`Party.CompanionLoadout`) unless a player edited it; damage paths stalled at ~101-110 because the companion tank kept its starters (bot `NORMWHY` lines; BALANCE.md "Companion skill bars"). Beastmaster PetDamage 1.1 (owner). Then `LateGrowth` +3%/stage from 100 (owner: pace back): L80 median ~165 -> ~126 (BALANCE.md "Pace past stage 100").
-- **Interruptible boss moves 2026-12-04** (tests green, 58 suites; NOT seen in Studio): `Config/BossMoves` +
-  `Stages.BossMoves` give stage/dungeon bosses wind-up moves (DarkSurge, Annihilate, DarkMending, Petrify; lesson at
+- **Interruptible boss moves 2026-12-04** (tests green, 58 suites; SEEN in Studio at the stage 20 boss in the test
+  season: "Dark Surge!" over the boss + "Dark Surge - interrupt it!" banner, Warrior holds Shield Bash and casts it as
+  the wind-up opens, log "WARNING ... winds up Dark Surge", "TrainerNelly interrupts Dark Surge", "gets Dazed (4s)";
+  the "X interrupted Y!" banner only glimpsed faintly; the INTERRUPTED! pop over the boss NOT seen. Interrupt events
+  were missing from the client until `ApiService` REPLAYED got `Interrupt`). `Config/BossMoves` +
+  `Stages.BossMoves` give stage/dungeon bosses wind-up moves (DarkSurge, Annihilate, DarkMending, Petrify, CallHorde =
+  zone monsters, 1 before 60 then 2, max 3 adds; lesson at
   the stage 20 boss, one from 30, full from 60, two from 110). Stun/freeze skills or `Interrupts = true` (one starting
   skill per class: ShieldBash, CrushingBlow, Smite, LightningBolt, Snare, PoisonBlade, SoulLeech) break a wind-up:
   boss Dazed, then Resolute 20 s. Heroes hold interrupts (`Simulation:_tryCast`), companions/bot keep one on the bar.

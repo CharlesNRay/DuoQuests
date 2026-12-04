@@ -303,6 +303,7 @@ return {
 		DarkSurge = A({ Area = "Nova", Color = { 120, 60, 170 }, Color2 = { 230, 180, 255 } }),
 		Annihilate = A({ Hit = "Pillar", Color = { 200, 40, 40 }, Color2 = { 255, 190, 150 } }),
 		DarkMending = A({ Shield = "Barrier", Color = { 110, 70, 170 } }),
+		CallHorde = A({ Area = "Nova", Color = { 200, 120, 60 }, Color2 = { 255, 210, 150 } }),
 		Petrify = A({ Area = "Wave", Color = { 150, 145, 135 }, Color2 = { 230, 225, 210 } }),
 		PoisonSpit = A({ Hit = "Orb", Color = { 130, 220, 70 }, Color2 = { 220, 255, 150 } }),
 		FeralPounce = A({ Hit = "Claws", Color = { 230, 200, 160 }, Color2 = { 255, 255, 255 } }),

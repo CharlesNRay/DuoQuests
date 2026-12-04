@@ -116,7 +116,7 @@ end
 
 -- Interruptible boss moves for a boss stage (Config/BossMoves): ability slots with a Def copy scaled to the stage band
 -- (Power on damage, ward size and stun time; Telegraph = wind-up). Empty before the first band.
-local function scaledMove(id, band)
+local function scaledMove(id, band, stage)
 	local def = table.clone(AbilityConfig[id])
 	def.Telegraph = band.Telegraph
 	def.Effects = {}
@@ -130,6 +130,12 @@ local function scaledMove(id, band)
 		end
 		if copy.Status == "Stunned" and copy.Duration then
 			copy.Duration *= band.Power
+		end
+		if copy.Type == "Summon" then
+			-- the zone's own monsters; fewer of them while the band is weak
+			local pool = Config.ZonePools[((stage - 1) // Config.BossEvery) % #Config.ZonePools + 1] or Config.EnemyPool
+			copy.EnemyId = pool[1]
+			copy.Count = math.max(1, math.floor((copy.Count or 1) * band.Power + 0.5))
 		end
 		table.insert(def.Effects, copy)
 	end
@@ -151,7 +157,7 @@ function Stages.BossMoves(stage)
 	for i = 1, band.Count do
 		local id = if band.To ~= nil and BossMovesConfig.Lesson then BossMovesConfig.Lesson else moves[(first + i - 2) % #moves + 1]
 		local timer = BossMovesConfig.FirstAt + (i - 1) * BossMovesConfig.SecondOffset
-		table.insert(slots, { Id = id, Level = 1, Timer = math.max(timer, band.Telegraph + 1), Def = scaledMove(id, band) })
+		table.insert(slots, { Id = id, Level = 1, Timer = math.max(timer, band.Telegraph + 1), Def = scaledMove(id, band, stage) })
 	end
 	return slots
 end

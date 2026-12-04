@@ -2,7 +2,7 @@
 	BossMoves (ModuleScript, config)
 
 	Interruptible boss moves (owner 2026-12-04): stage and dungeon bosses wind up big moves (Config/Abilities
-	DarkSurge, Annihilate, DarkMending, Petrify; Interruptible = true). A hero skill that stuns or freezes (bosses
+	DarkSurge, Annihilate, DarkMending, Petrify, CallHorde; Interruptible = true). A hero skill that stuns or freezes (bosses
 	ignore the stun itself) or has Interrupts = true cancels the move while it winds up, and the boss is Dazed
 	(takes more damage) for a few seconds. Heroes hold a ready interrupt skill when a wind-up is near
 	(Simulation HOLD), so an idle party plays it well on its own.
@@ -19,7 +19,7 @@ return {
 		{ From = 110, Power = 0.8, Telegraph = 2.5, Count = 2 }, -- two moves: 0.8 each (at 1 the stage 110 boss walled most paths at L80)
 	},
 	-- boss number (stage / 10) picks the first move, the next one in the list is the second
-	Moves = { "DarkSurge", "Annihilate", "DarkMending", "Petrify" },
+	Moves = { "DarkSurge", "Annihilate", "DarkMending", "Petrify", "CallHorde" },
 	Lesson = "DarkSurge", -- the stage 20 boss always gets this one (the easiest to read)
 	FirstAt = 10, -- seconds into the fight the first move lands (the second one 9 s later)
 	SecondOffset = 9,

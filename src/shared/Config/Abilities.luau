@@ -748,6 +748,13 @@ local Abilities = {
 		Enemy = true, Interruptible = true, Rarity = "Common", Cooldown = 18, Telegraph = 3,
 		Effects = { { Type = "Shield", Target = "Self", PercentMaxHealth = 0.1, Duration = 20, PerLevel = { PercentMaxHealth = 0 } } },
 	},
+	CallHorde = {
+		Id = "CallHorde", DisplayName = "Call the Horde", Description = "Calls two monsters of its zone to its side. Interrupt it!",
+		Enemy = true, Interruptible = true, Rarity = "Common", Cooldown = 18, Telegraph = 3,
+		-- EnemyId is set per stage by Stages.BossMoves (the zone's own monsters); Count scales with the band Power
+		Conditions = { MaxAllies = 4 }, -- never more than 3 adds at once
+		Effects = { { Type = "Summon", EnemyId = "Slime", Count = 2 } },
+	},
 	Petrify = {
 		Id = "Petrify", DisplayName = "Petrifying Gaze", Description = "Turns the whole party to stone for a moment. Interrupt it!",
 		Enemy = true, Interruptible = true, Rarity = "Common", Cooldown = 18, Telegraph = 3,
