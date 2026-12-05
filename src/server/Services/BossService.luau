@@ -107,10 +107,11 @@ local function buildWorldBoss()
 		return part
 	end
 	limb("Head", Vector3.new(h * 0.32, h * 0.3, h * 0.3), Vector3.new(0, h * 0.42, 0))
-	limb("ArmL", Vector3.new(h * 0.16, h * 0.5, h * 0.16), Vector3.new(-h * 0.36, 0, 0))
-	limb("ArmR", Vector3.new(h * 0.16, h * 0.5, h * 0.16), Vector3.new(h * 0.36, 0, 0))
-	limb("LegL", Vector3.new(h * 0.18, h * 0.45, h * 0.18), Vector3.new(-h * 0.14, -h * 0.5, 0))
-	limb("LegR", Vector3.new(h * 0.18, h * 0.45, h * 0.18), Vector3.new(h * 0.14, -h * 0.5, 0))
+	-- (2026-12-05) arms touch the body (they hung 0.03 h beside it) and legs stand on the ground (they sank 0.17 h into it)
+	limb("ArmL", Vector3.new(h * 0.16, h * 0.5, h * 0.16), Vector3.new(-h * 0.33, 0, 0))
+	limb("ArmR", Vector3.new(h * 0.16, h * 0.5, h * 0.16), Vector3.new(h * 0.33, 0, 0))
+	limb("LegL", Vector3.new(h * 0.18, h * 0.3, h * 0.18), Vector3.new(-h * 0.14, -h * 0.39, 0))
+	limb("LegR", Vector3.new(h * 0.18, h * 0.3, h * 0.18), Vector3.new(h * 0.14, -h * 0.39, 0))
 	for _, side in ipairs({ -1, 1 }) do
 		local eye = limb("Eye", Vector3.new(h * 0.06, h * 0.06, h * 0.04), Vector3.new(side * h * 0.08, h * 0.45, -h * 0.16))
 		eye.Color = Color3.fromRGB(255, 80, 60)
@@ -162,8 +163,8 @@ local function buildColossus()
 	for _, side in ipairs({ -1, 1 }) do
 		glowPart(model, "Leg", Vector3.new(h * 0.15, h * 0.15, h * 0.17), origin + Vector3.new(side * h * 0.12, 3 + h * 0.07, 0), color:Lerp(Color3.new(0, 0, 0), 0.25))
 	end
-	glowPart(model, "ArmL", Vector3.new(h * 0.14, h * 0.42, h * 0.14), origin + Vector3.new(-h * 0.3, 3 + h * 0.35, 0), color:Lerp(Color3.new(0, 0, 0), 0.2))
-	glowPart(model, "ArmR", Vector3.new(h * 0.14, h * 0.42, h * 0.14), origin + Vector3.new(h * 0.3, 3 + h * 0.35, 0), color:Lerp(Color3.new(0, 0, 0), 0.2))
+	glowPart(model, "ArmL", Vector3.new(h * 0.14, h * 0.42, h * 0.14), origin + Vector3.new(-h * 0.29, 3 + h * 0.35, 0), color:Lerp(Color3.new(0, 0, 0), 0.2)) -- 0.3 left a gap by the body
+	glowPart(model, "ArmR", Vector3.new(h * 0.14, h * 0.42, h * 0.14), origin + Vector3.new(h * 0.29, 3 + h * 0.35, 0), color:Lerp(Color3.new(0, 0, 0), 0.2))
 	local look = SEASON.Look
 	local e = look.EyeColor or { 150, 255, 150 }
 	local eyeColor = Color3.fromRGB(e[1], e[2], e[3])
@@ -181,7 +182,7 @@ local function buildColossus()
 	if look.Chains then -- broken shackles on both wrists, each trailing a snapped chain
 		local metal = Color3.fromRGB(95, 92, 105)
 		for _, side in ipairs({ -1, 1 }) do
-			local wrist = origin + Vector3.new(side * h * 0.3, 3 + h * 0.16, 0)
+			local wrist = origin + Vector3.new(side * h * 0.29, 3 + h * 0.16, 0)
 			local cuff = glowPart(model, "Shackle", Vector3.new(h * 0.06, h * 0.2, h * 0.2), wrist, metal, Enum.PartType.Cylinder, Enum.Material.Metal)
 			cuff.Orientation = Vector3.new(0, 0, 90)
 			for link = 1, 6 do
