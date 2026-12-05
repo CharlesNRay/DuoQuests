@@ -400,6 +400,9 @@ function GuildService.Create(player, profile, name, tag, open)
 	if safeName ~= cleanName then
 		return false, "Inappropriate"
 	end
+	if filtered(cleanTag, player) ~= cleanTag then -- the tag shows beside members' names too (it was not filtered)
+		return false, "Inappropriate"
+	end
 	local id = HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 10)
 	local claim = mutate("N_" .. cleanName:lower():gsub(" ", "_"), function(old)
 		if old ~= nil then

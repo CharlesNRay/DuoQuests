@@ -1283,13 +1283,14 @@ end
 
 local codeTries = {} -- [userId] = { Wrong = n, Since = t, LockedUntil = t }
 
--- Roblox's text filter: a name it would hide (#####) is refused. Studio has no filter access, so it passes there.
+-- Roblox's text filter: a name it would hide (#####) is refused. Studio has no filter access, so it passes there; in
+-- the live game a failed filter call refuses the name (it let every name through unfiltered, against Roblox's rules)
 local function filterOk(player, text)
 	local ok, result = pcall(function()
 		return TextService:FilterStringAsync(text, player.UserId):GetNonChatStringForBroadcastAsync()
 	end)
 	if not ok then
-		return true
+		return game:GetService("RunService"):IsStudio()
 	end
 	return result == text
 end
