@@ -113,6 +113,8 @@ local ApiService = {}
 
 local MIN_INTERVAL = 0.1 -- seconds between requests from one player
 local lastCall = {} -- [userId] = os.clock()
+local readBucket = {} -- [userId] = { Tokens, At }: read-only calls
+local READ_BURST, READ_RATE = 20, 10
 
 local function isList(value, maxLength)
 	if type(value) ~= "table" or #value > maxLength then
@@ -1923,6 +1925,20 @@ function ApiService.Init()
 				return false, "TooFast"
 			end
 			lastCall[player.UserId] = now
+		else
+			-- read-only calls get a roomy bucket (a burst of 20, then 10 a second): a normal client never meets it, a
+			-- modified one cannot spam GetState (it builds the whole state) to load the server
+			local bucket = readBucket[player.UserId]
+			if bucket == nil then
+				bucket = { Tokens = READ_BURST, At = now }
+				readBucket[player.UserId] = bucket
+			end
+			bucket.Tokens = math.min(READ_BURST, bucket.Tokens + (now - bucket.At) * READ_RATE)
+			bucket.At = now
+			if bucket.Tokens < 1 then
+				return false, "TooFast"
+			end
+			bucket.Tokens -= 1
 		end
 
 		local handler = type(action) == "string" and handlers[action] or nil
@@ -2022,7 +2038,13 @@ function ApiService.Init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastCall[player.UserId] = nil
+		readBucket[player.UserId] = nil
 		codeTries[player.UserId] = nil
+		fishCasts[player.UserId] = nil
+		dummyUsed[player.UserId] = nil
+		sparUsed[player.UserId] = nil
+		lastRequest[player.UserId] = nil
+		lastInvite[player.UserId] = nil
 	end)
 end
 
