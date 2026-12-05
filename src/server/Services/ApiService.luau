@@ -115,6 +115,7 @@ local MIN_INTERVAL = 0.1 -- seconds between requests from one player
 local lastCall = {} -- [userId] = os.clock()
 local readBucket = {} -- [userId] = { Tokens, At }: read-only calls
 local READ_BURST, READ_RATE = 20, 10
+local refusedSeen = {} -- [action] = true once a refusal was logged
 
 local function isList(value, maxLength)
 	if type(value) ~= "table" or #value > maxLength then
@@ -1947,7 +1948,12 @@ function ApiService.Init()
 			return false, "UnknownAction"
 		end
 		-- NaN / infinite numbers, huge strings or deep tables never reach a handler (RemoteArgs: a NaN count made Gold NaN)
-		if not RemoteArgs.Safe(...) then
+		local argsOk, argsWhy = RemoteArgs.Safe(...)
+		if not argsOk then
+			if not refusedSeen[action] then -- once per action per server: a real client call refused by mistake shows up
+				refusedSeen[action] = true
+				warn(("[ApiService] refused %s arguments from %s: %s"):format(action, player.Name, tostring(argsWhy)))
+			end
 			return false, "BadArgs"
 		end
 		if action == "GetState" or action == "GetWorld" or action == "Inspect" or action == "GetLeaderboard" then
