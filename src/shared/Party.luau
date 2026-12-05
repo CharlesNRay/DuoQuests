@@ -72,35 +72,39 @@ local AbilityConfig = require(script.Parent.Config.Abilities)
 local Party = {}
 Party.AUTO_RETRY_WINS = 12 -- wins on a stage held after a loss before the party tries the frontier again
 
--- Worn-down bosses (Config/Stages BossWear): health and attack factor for the party's frontier boss at `stage`
-function Party.BossWearMult(party, stage)
+-- Worn-down frontier (Config/Stages BossWear): health and attack factor for the party's frontier stage `stage`
+-- (boss or not, since 2026-12-05). Losses wear it fast at first; from the first loss real time wears it too, so no
+-- stage holds a party much past a day (owner 2026-12-05). `now` = os.time(); without it only losses count.
+function Party.BossWearMult(party, stage, now)
 	local cfg = require(script.Parent.Config.Stages).BossWear
 	local wear = party.BossWear
-	if not cfg or not wear or wear.Stage ~= stage or not Stages.IsBoss(stage) then
+	if not cfg or not wear or wear.Stage ~= stage then
 		return 1
 	end
-	local losses = wear.Losses or 0
-	local cut = math.min(cfg.Max, cfg.PerLoss * losses)
-	-- a long wall keeps wearing slowly past Max (2026-12-05, owner: soften the worst walls, 1-2 days is fine)
-	local late = cfg.Late
-	if late and losses > late.After then
-		cut = math.min(late.Max, cut + late.PerLoss * (losses - late.After))
+	local cut = math.min(cfg.Max, cfg.PerLoss * (wear.Losses or 0))
+	local timed = cfg.Time
+	if timed and now and wear.Since then
+		local hours = (now - wear.Since) / 3600 - timed.AfterHours
+		if hours > 0 then
+			cut = math.max(cut, math.min(timed.Max, timed.PerHour * hours))
+		end
 	end
 	return 1 - cut
 end
 
--- After a fight: a loss to the frontier boss wears it down one step, beating it (or moving on) clears the wear.
--- Call before the frontier moves.
-function Party.NoteBossResult(party, stage, won)
-	if not Stages.IsBoss(stage) or stage < (party.Frontier or 1) then
+-- After a fight: a loss on the frontier stage wears it down one step (and starts its clock), clearing it (or moving
+-- on) clears the wear. Call before the frontier moves.
+function Party.NoteBossResult(party, stage, won, now)
+	if stage < (party.Frontier or 1) then
 		return
 	end
 	if won then
 		party.BossWear = nil
 	elseif party.BossWear and party.BossWear.Stage == stage then
 		party.BossWear.Losses = (party.BossWear.Losses or 0) + 1
+		party.BossWear.Since = party.BossWear.Since or now
 	else
-		party.BossWear = { Stage = stage, Losses = 1 }
+		party.BossWear = { Stage = stage, Losses = 1, Since = now }
 	end
 end
 
@@ -1135,8 +1139,8 @@ function Party.OnlineTick(party, online, seed, now)
 	end
 
 	local stage = party.Stage
-	-- a frontier boss the party keeps losing to is worn down (Config/Stages BossWear)
-	local wear = Party.BossWearMult(party, stage)
+	-- a frontier stage the party keeps losing on is worn down (Config/Stages BossWear)
+	local wear = Party.BossWearMult(party, stage, now)
 	-- season mechanic Tides: every zone's monsters carry its element, a rising zone's are tougher too
 	local setup = nil
 	if Tides.On() then
@@ -1145,9 +1149,9 @@ function Party.OnlineTick(party, online, seed, now)
 		setup = { Enemies = Stages.NewEnemies(stage, wear) }
 	end
 	local outcome = StageRunner.Run(members, stage, seed, StageRunner.UltimateFor(members, party.Frontier, party.UltimateId), true, setup)
-	Party.NoteBossResult(party, stage, outcome.Won)
-	-- how worn the boss is now (shown after the fight): percent taken off, or nil
-	local after = Party.BossWearMult(party, stage)
+	Party.NoteBossResult(party, stage, outcome.Won, now)
+	-- how worn the stage is now (shown after the fight): percent taken off, or nil
+	local after = Party.BossWearMult(party, stage, now)
 	outcome.BossWear = if after < 1 then math.floor((1 - after) * 100 + 0.5) else nil
 	outcome.Tide = if Tides.Rising(stage, now) then true else nil
 	if bondsOn and outcome.Won then
@@ -1186,14 +1190,19 @@ function Party.OnlineTick(party, online, seed, now)
 	end
 	-- after AUTO_RETRY_WINS wins on the held stage the party tries the frontier again by itself (owner 2026-11-28
 	-- playtest: a party held after one loss farmed stage 12 forever until someone pressed Advance)
+	-- It goes straight back to the frontier (2026-12-05): a loss on the held stage steps back again, so a party carried
+	-- past its strength by a worn frontier drifted down 15-20 stages and, retrying one stage up, never reached the
+	-- worn frontier again (bot: 14 days stuck).
+	local retry = false
 	if outcome.Won and party.Farm == true and party.HoldWins ~= nil then
 		party.HoldWins += 1
 		if party.HoldWins >= Party.AUTO_RETRY_WINS then
 			party.Farm, party.HoldWins = nil, nil
+			retry = true
 		end
 	end
 	local farming = party.Farm == true and outcome.Won and stage < party.Frontier
-	party.Stage = if farming then stage else outcome.NextStage
+	party.Stage = if farming then stage elseif retry then math.max(outcome.NextStage, party.Frontier) else outcome.NextStage
 	if party.Stage >= party.Frontier then
 		party.Farm = nil
 	end

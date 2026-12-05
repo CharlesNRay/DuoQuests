@@ -672,7 +672,7 @@ function Hud.new(root)
 		end
 		local text = info.Won and ("Stage " .. info.Stage .. " cleared!") or (info.TimedOut and "Time ran out - holding on the stage before" or "Defeated - holding on the stage before")
 		if not info.Won and info.BossWear then
-			text ..= ("  ·  the boss is worn down: -%d%% health and attack"):format(info.BossWear)
+			text ..= ("  ·  enemies here are worn down: -%d%% health and attack"):format(info.BossWear)
 		end
 		if info.Reward then
 			text ..= string.format("  +%s gold  +%s xp", Short(info.Reward.Gold or 0), Short(info.Reward.XP or 0))

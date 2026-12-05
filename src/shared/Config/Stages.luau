@@ -53,9 +53,10 @@ return {
 	-- -> ~140 again, BALANCE.md "Companion talents").
 	-- 2026-12-03: 3% from 100: companion skill bars lifted the L80 median ~128 -> ~165; this brings it back to ~126
 	-- (2% gave ~135; BALANCE.md "Pace past stage 100").
-	-- 2026-12-05 (owner: nobody reaches stage 200 in a 4-week season): 8% from 185. 28-day bot runs (6 h a day and 24/7)
-	-- ended at 150-190 before it, so it only touches the very top; 191-200 are ~1.5-2x tougher (BALANCE.md "Season reach").
-	LateGrowth = { Bands = { { From = 25, Rate = 0.018 }, { From = 70, Rate = 0.009 }, { From = 100, Rate = 0.03 }, { From = 185, Rate = 0.08 } }, AttackShare = 0.5 },
+	-- 2026-12-05 (owner: nobody stuck more than a day or two; going past 200 is fine, zones loop): 2.2% from 100, the 8%
+	-- band from 185 gone. With the time wear (BossWear) 28-day runs end at 184-247, no stall over ~26 h (BALANCE.md
+	-- "No stage longer than a day").
+	LateGrowth = { Bands = { { From = 25, Rate = 0.018 }, { From = 70, Rate = 0.009 }, { From = 100, Rate = 0.022 } }, AttackShare = 0.5 },
 	-- Stage monsters: Health times more health and Attack times the attack. The same "who wins" (both sides take about
 	-- 1/Attack x Health longer to fall) but fights last long enough for heals, shields, buffs and debuffs to matter and to
 	-- be watched: at 1/1 frontier fights were over in 3-5 s and the heroes all fell (BALANCE.md "Fight length").
@@ -74,7 +75,9 @@ return {
 	-- Worn-down bosses (owner 2026-12-02: soften the worst boss walls; sims at L80 had parties lose 68-375 times to one
 	-- boss): every loss to the party's frontier boss takes PerLoss off its health and attack, up to Max; beating it resets
 	-- the wear (Party.BossWearMult / Party.NoteBossResult, party record BossWear).
-	-- Late (2026-12-05, owner: soften the worst walls, a 1-2 day wall is fine): L80-99 runs still lost 100-700 times to one
-	-- boss (up to ~100 h); past After losses the wear keeps growing PerLoss a loss up to Max (BALANCE.md "Softer worst walls").
-	BossWear = { PerLoss = 0.01, Max = 0.15, Late = { After = 40, PerLoss = 0.002, Max = 0.3 } }, -- Max was 0.3 (owner: "up to 30% is a lot")
+	-- 2026-12-05 (owner: nobody stuck on one stage more than a day or two): every frontier stage wears, not only bosses,
+	-- and from the first loss real time wears it too: AfterHours of grace, then PerHour up to Max (77% a day in, 85% from ~26 h): late
+	-- bosses won by the 300 s timer with all four heroes alive, so even 60% off left 4-12 day walls at 150-170.
+	-- The loss wear (PerLoss up to Max) still helps players who fight a lot (BALANCE.md "No stage longer than a day").
+	BossWear = { PerLoss = 0.01, Max = 0.15, Time = { AfterHours = 2, PerHour = 0.035, Max = 0.85 } },
 }

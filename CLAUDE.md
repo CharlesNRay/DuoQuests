@@ -260,6 +260,12 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   mushroom eyes, biped/skeleton/golem arms, world boss arms + legs, Colossus arms. Owner: a 1-2 day wall is fine, nobody
   reaches 200 in 4 weeks: `BossWear.Late` (past 40 losses +0.2%/loss up to 30%), `LateGrowth` 8% from 185; 28-day bot
   runs (`ONLINEH`, `DAYS`) end at 150-190 (BALANCE.md "Season reach"). STUDIO CHECK: pets + monsters from all sides.
+- **No stage longer than a day 2026-12-05** (tests green, 59 suites; NOT seen in Studio): owner: nobody stuck on one
+  stage more than a day or two, going past 200 is fine. Every frontier stage wears (not only bosses), plus real time
+  from the first loss (`Config/Stages.BossWear.Time`: 2 h grace, 3.5%/h, max 85%), adds share it (`HealthWear`), the
+  12-win hold now jumps back to the frontier (`Party.OnlineTick`), 2.2%/stage from 100, no 8% band. The bot never
+  applied wear before (Frontier off by one, fixed). 28-day runs: no wait over ~26 h, frontier 184-247 (BALANCE.md "No
+  stage longer than a day"). HUD loss line: "enemies here are worn down".
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

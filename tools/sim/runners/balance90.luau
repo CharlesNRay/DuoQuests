@@ -447,6 +447,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local levelAt, first = {}, {}
 	local lvAtStage = {}
 	local dungeonTried = {}
+	local retryNow = false
 	local holdWins = nil -- the loss hold (Party.AUTO_RETRY_WINS): wins farmed on the held stage, nil = not holding
 	local bossWear = {} -- worn-down bosses: { Frontier, BossWear } shaped like a party record
 	local nextDungeonDay = 6 * 3600 -- first dungeon run 6 game hours in, then once a game day
@@ -454,6 +455,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local stonesEarned, stonesAt30 = 0, nil
 	local losses = {}
 	local lossWhy = {}
+	local wornLosses = 0
 	local interruptTally = {} -- INTERRUPT: boss wind-ups broken vs landed by stage band
 	local normWhy = {} -- NORMWHY: frontier losses on normal stages from 90, by band of 10 (n, timeout, enemy health left, first to fall)
 	local durs = {}
@@ -575,14 +577,14 @@ local function run(classId, pathId, seedBase, goalLevel)
 			setup.Enemies = m.Tides.StageEnemies(stage, clock)
 		end
 		-- worn-down bosses (as Party.OnlineTick): the bot's own wear record, same rules
-		bossWear.Frontier = profile.Season.HighestStage + 1 -- before the fight (a win moves HighestStage)
-		local wear = m.Party.BossWearMult(bossWear, stage)
+		bossWear.Frontier = profile.Season.HighestStage -- the next stage to clear, as party.Frontier (was +1 until 2026-12-05: the bot never wore anything)
+		local wear = m.Party.BossWearMult(bossWear, stage, clock)
 		if wear < 1 then
 			setup = setup or {}
 			setup.Enemies = if TIDES then m.Tides.StageEnemies(stage, clock, wear) else m.Stages.NewEnemies(stage, wear)
 		end
 		local outcome = m.StageRunner.Run(team, stage, seed, ultimate, false, setup)
-		m.Party.NoteBossResult(bossWear, stage, outcome.Won)
+		m.Party.NoteBossResult(bossWear, stage, outcome.Won, clock)
 		gnote(profile, "Earn", profile.Season.Currencies.Gold - goldBefore)
 		do
 			local row = if rising then tideStat.Rising else tideStat.Calm
@@ -616,6 +618,31 @@ local function run(classId, pathId, seedBase, goalLevel)
 			if big then w[3] += math.max(0, big.Health) / big.Stats.MaxHealth end
 			w[4] += outcome.Duration
 			w[5] += #outcome.Result.Survivors
+		end
+		-- WORNLOSS: a loss to a heavily worn frontier stage (wear <= 0.5): what hurt the heroes (by skill tag) and how far the enemies got
+		if wear <= 0.5 and not outcome.Won and outcome.Sim then
+			wornLosses = (wornLosses or 0) + 1
+			if wornLosses % 25 == 1 then
+				local heroes, hurt, dealt = {}, {}, 0
+				for _, e in ipairs(outcome.Sim.Enemies) do heroes[e.Id] = false end
+				for _, ev in ipairs(outcome.Events or {}) do
+					if ev.Type == "Damage" then
+						if heroes[ev.Target] == false then dealt += ev.Amount or 0
+						elseif heroes[ev.Source] == false or (ev.Source and heroes[ev.Source] == nil and ev.Target and heroes[ev.Target] == nil) then
+							local k = tostring(ev.Tag or "hit")
+							hurt[k] = (hurt[k] or 0) + (ev.Amount or 0)
+						end
+					end
+				end
+				local list = {}
+				for k, v in pairs(hurt) do table.insert(list, { k, v }) end
+				table.sort(list, function(a, b) return a[2] > b[2] end)
+				local top = {}
+				for i = 1, math.min(5, #list) do table.insert(top, ("%s=%s"):format(list[i][1], m.NumberFormat and m.NumberFormat.Short(list[i][2]) or ("%.3g"):format(list[i][2]))) end
+				local maxHp = 0
+				for _, e in ipairs(outcome.Sim.Enemies) do maxHp += e.Stats.MaxHealth end
+				print(("WORNLOSS	stage %d	wear %.2f	%s %.0fs	enemies %d hp %.3g dealt %.3g	hurt %s"):format(stage, wear, if outcome.TimedOut then "timeout" else "wipe", outcome.Duration, #outcome.Sim.Enemies, maxHp, dealt, table.concat(top, " ")))
+			end
 		end
 		if normWatch and not outcome.Won and outcome.Sim then
 			local band = (stage - 1) // 10 * 10 + 1
@@ -652,13 +679,16 @@ local function run(classId, pathId, seedBase, goalLevel)
 			holdWins = 0
 		elseif outcome.Won and holdWins ~= nil then
 			holdWins += 1
-			if holdWins >= m.Party.AUTO_RETRY_WINS then holdWins = nil end
+			if holdWins >= m.Party.AUTO_RETRY_WINS then holdWins = nil retryNow = true end
 		end
 		if holdWins ~= nil and outcome.Won then
 			stage = outcome.Stage -- keep farming the held stage
+		elseif retryNow then
+			stage = math.max(outcome.NextStage, profile.Season.HighestStage) -- the hold ends: straight back to the frontier
 		else
 			stage = outcome.NextStage
 		end
+		retryNow = false
 		if not m.Subclasses.Current(profile, classId) and profile.Season.Level >= 30 then
 			m.Subclasses.Choose(profile, classId, pathId)
 		end
@@ -808,6 +838,13 @@ local function run(classId, pathId, seedBase, goalLevel)
 			end
 		end
 		print(("LOOP	%s	%s	%s"):format(classId, pathId, table.concat(parts, " | ")))
+		-- STALLS: every wait over 12 h for a new stage (owner 2026-12-05: nobody stuck more than a day or two)
+		local stalls = {}
+		for i = 2, #firsts do
+			local h = (firsts[i].Minutes - firsts[i - 1].Minutes) / 60
+			if h > 12 then table.insert(stalls, ("%d:%.0fh"):format(firsts[i].Stage, h)) end
+		end
+		print(("STALLS	%s	%s	%s"):format(classId, pathId, if #stalls > 0 then table.concat(stalls, " ") else "none"))
 	end
 	-- TIDE (mode "tides"): fights on a rising zone vs the rest: share of time, win rate, gold per hour
 	if TIDES then

@@ -197,6 +197,7 @@ function Stages.NewEnemies(stage, mult)
 	for _, entry in ipairs(built.Enemies) do
 		local enemy = StatCalc.NewEnemy(entry.Id, entry.EnemyId, entry.Scale, (entry.HealthMult or 1) * mult, (entry.AttackMult or Stages.AttackMult()) * mult, entry.Moves)
 		enemy.DefenseScale = entry.Scale * Stages.DefenseScale(stage) / Stages.Scale(stage)
+		enemy.HealthWear = if mult ~= 1 then mult else nil -- its adds share the health factor (Simulation Summon)
 		table.insert(enemies, enemy)
 	end
 	return enemies

@@ -172,9 +172,12 @@ Simulation.Effects = {
 		local list = if caster.Team == "Enemy" then sim.Enemies else sim.Party
 		for _ = 1, effect.Count or 1 do
 			sim.SummonCount += 1
-			-- a stage monster's adds get the same fight-length factors as it (Config/Stages FightLength)
+			-- a stage monster's adds get the same fight-length factors as it (Config/Stages FightLength) and the same
+			-- health factor (worn-down frontier, Tides: Stages.NewEnemies HealthWear; its AttackMult already has them)
 			local fight = if caster.AttackMult then StageConfig.FightLength else nil
-			local minion = sim.SpawnEnemy("s" .. sim.SummonCount, effect.EnemyId, caster.Scale or 1, fight and fight.Health, caster.AttackMult)
+			local health = if fight or caster.HealthWear then ((fight and fight.Health) or 1) * (caster.HealthWear or 1) else nil
+			local minion = sim.SpawnEnemy("s" .. sim.SummonCount, effect.EnemyId, caster.Scale or 1, health, caster.AttackMult)
+			minion.HealthWear = caster.HealthWear
 			minion.DefenseScale = caster.DefenseScale
 			table.insert(list, minion)
 			sim:_record({

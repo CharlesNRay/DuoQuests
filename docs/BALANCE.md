@@ -836,3 +836,39 @@ and away loot cover the gap; by day ~14 the hero is level 120 and the walls are 
 tougher. A band from 175 at 6% capped everyone at ~180 but left a 2-week wall at the stage 180 boss (rejected).
 Late walls at 160-180 for level-120 players run long even with the softer wear (one 24/7 run lost 794 times to the 170
 boss over ~10 days): that is the end of the season's climb; the rest of the season is gear, sets, pets and dungeons.
+
+## No stage longer than a day (2026-12-05, owner: "If players get stuck on the same stage for a day they might just lose interest")
+
+Supersedes the two sections above ("Softer worst walls" and "Season reach"): going past 200 is fine (zones loop).
+
+- **Bot bug:** `balance90` set its wear record's Frontier to HighestStage + 1, but HighestStage is already the next
+  stage to clear, so the bot never wore anything. Every earlier wear result (including "Softer worst walls") had no
+  wear in it. The server (`party.Frontier`) was right.
+- **Time wear** (`Config/Stages.BossWear.Time`): from the first loss on the frontier stage, real time wears it too:
+  2 h grace, then 3.5% an hour up to 85% (77% a day in). The clock runs while offline. The loss wear (1%/loss up to
+  15%) stays. It replaces the slow `Late` loss wear.
+- **Every frontier stage wears**, not only bosses (normal stages walled too from ~90).
+- **Adds share the wear** (`Stages.NewEnemies` sets `HealthWear`, Simulation Summon passes it on): worn bosses kept
+  calling full-health adds.
+- **The hold goes back to the frontier** (`Party.OnlineTick`): after 12 wins the party now tries the frontier, not one
+  stage up. A party carried past its strength by wear lost on the held stage, drifted 15-20 stages down and never
+  reached the worn frontier again (bot: 14 days stuck at 169).
+- **Curve:** 2.2%/stage from 100 (was 3%), the 8% band from 185 gone.
+- Bot prints `STALLS` (every wait over 12 h for a new stage) and `WORNLOSS` (losses at wear <= 0.5).
+
+28-day runs (companion party, mode casual), longest wait for a new stage and day-28 frontier:
+
+| run | before (no real wear, 3% + 8%) | now |
+|---|---|---|
+| 6 h/day Assassin | 145 h, fr 160 | 25 h, fr 184 |
+| 6 h/day Beastmaster | 192 h, fr 170 | 26 h, fr 227 |
+| 6 h/day Guardian | 293 h, fr 170 | 25 h, fr 191 |
+| 6 h/day Templar | 163 h, fr 170 | 24 h, fr 218 |
+| 24/7 Assassin | 254 h, fr 157 (day 21) | 21 h, fr 188 (day 21) |
+| 24/7 Beastmaster | 182 h, fr 170 (day 21) | 23 h, fr 216 (day 21) |
+| 24/7 Guardian | 140 h, fr 170 (day 21) | 26 h, fr 231 (day 21) |
+| 24/7 Templar | 76 h, fr 170 (day 21) | 25 h, fr 220 (day 21) |
+
+For 6 h/day the ~18-24 h waits are mostly the overnight gap. Past ~160 the pace is about one stage a day (6 h/day)
+or every 12-20 h (24/7): the time wear sets that floor. Gear, pets and levels still decide who is ahead. Levels came
+slower in some 6 h/day runs (L96 at day 28): retrying a worn frontier costs some lost fights.

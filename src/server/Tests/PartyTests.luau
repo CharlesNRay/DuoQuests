@@ -351,6 +351,9 @@ return function(modulesOverride)
 		check("A held party keeps farming before the retry count", o1.Won and held.Stage == 15 and held.Farm == true)
 		local o2 = Party.OnlineTick(held, on, 4, 1001)
 		check("... and tries the frontier again after enough wins", o2.Won and held.Stage == 16 and held.Farm == nil)
+		held.Stage, held.Frontier, held.Farm, held.HoldWins = 12, 16, true, Party.AUTO_RETRY_WINS - 1 -- drifted 4 stages down
+		local o3 = Party.OnlineTick(held, on, 5, 1001)
+		check("A party that drifted down goes straight back to the frontier", o3.Won and held.Stage == 16 and held.Farm == nil)
 		held.Stage, held.Farm, held.HoldWins = 15, true, nil -- a stage picked on the map: no retry count
 		for i = 1, Party.AUTO_RETRY_WINS + 1 do
 			Party.OnlineTick(held, on, 10 + i, 1002 + i)
@@ -383,36 +386,35 @@ return function(modulesOverride)
 		check("A full bag still takes one upgrade per item type, the rest is sold", fullLoot ~= nil and #fullLoot.Gear >= 1 and #fullLoot.Gear <= #GearConfigTypes and #full.Season.Equipment.Inventory >= Gear.Cap(full) and fullLoot.Sold > 0)
 	end
 
-	-- worn-down bosses (Config/Stages BossWear, owner 2026-12-02)
+	-- worn-down frontier (Config/Stages BossWear, owner 2026-12-02; every stage + real time since 2026-12-05)
 	do
+		local cfg = { PerLoss = 0.01, Max = 0.15, Time = { AfterHours = 2, PerHour = 0.035, Max = 0.85 } } -- Config/Stages BossWear
 		local rec = { Frontier = 20 }
-		check("A fresh boss is not worn", Party.BossWearMult(rec, 20) == 1)
-		Party.NoteBossResult(rec, 20, false)
-		Party.NoteBossResult(rec, 20, false)
-		check("Each loss to the frontier boss wears it down", math.abs(Party.BossWearMult(rec, 20) - 0.98) < 1e-9)
-		check("Only that boss is worn (normal stages and other bosses are not)", Party.BossWearMult(rec, 19) == 1 and Party.BossWearMult(rec, 30) == 1)
-		for _ = 1, 38 do
-			Party.NoteBossResult(rec, 20, false)
+		local t0 = 1000000
+		check("A fresh boss is not worn", Party.BossWearMult(rec, 20, t0) == 1)
+		Party.NoteBossResult(rec, 20, false, t0)
+		Party.NoteBossResult(rec, 20, false, t0)
+		check("Each loss on the frontier wears it down", math.abs(Party.BossWearMult(rec, 20, t0) - (1 - 2 * cfg.PerLoss)) < 1e-9)
+		check("Only that stage is worn", Party.BossWearMult(rec, 19, t0) == 1 and Party.BossWearMult(rec, 30, t0) == 1)
+		for _ = 1, 100 do
+			Party.NoteBossResult(rec, 20, false, t0)
 		end
-		check("The wear stops at its cap", math.abs(Party.BossWearMult(rec, 20) - 0.85) < 1e-9)
-		-- a long wall keeps wearing slowly (BossWear.Late), up to its own cap
-		local late = { PerLoss = 0.002, Max = 0.3 } -- Config/Stages BossWear.Late
-		for _ = 1, 10 do
-			Party.NoteBossResult(rec, 20, false)
-		end
-		check("A long wall wears on past the first cap", math.abs(Party.BossWearMult(rec, 20) - (0.85 - 10 * late.PerLoss)) < 1e-9)
-		for _ = 1, 1000 do
-			Party.NoteBossResult(rec, 20, false)
-		end
-		check("The slow wear stops at its own cap", math.abs(Party.BossWearMult(rec, 20) - (1 - late.Max)) < 1e-9)
-		Party.NoteBossResult(rec, 10, false)
-		check("A replayed boss below the frontier does not count", rec.BossWear.Stage == 20)
-		Party.NoteBossResult(rec, 20, true)
-		check("Beating the boss clears the wear", rec.BossWear == nil and Party.BossWearMult(rec, 20) == 1)
-		Party.NoteBossResult(rec, 20, false)
-		rec.Frontier = 30
-		Party.NoteBossResult(rec, 30, false)
-		check("A new frontier boss starts its own wear", rec.BossWear.Stage == 30 and rec.BossWear.Losses == 1)
+		check("The loss wear stops at its cap", math.abs(Party.BossWearMult(rec, 20, t0) - (1 - cfg.Max)) < 1e-9)
+		check("Without a clock only losses count", math.abs(Party.BossWearMult(rec, 20) - (1 - cfg.Max)) < 1e-9)
+		local day = t0 + 24 * 3600
+		local want = math.min(cfg.Time.Max, cfg.Time.PerHour * (24 - cfg.Time.AfterHours))
+		check("A day stuck wears it much more", math.abs(Party.BossWearMult(rec, 20, day) - (1 - want)) < 1e-9 and want > 0.4)
+		check("The time wear stops at its cap", math.abs(Party.BossWearMult(rec, 20, t0 + 30 * 86400) - (1 - cfg.Time.Max)) < 1e-9)
+		Party.NoteBossResult(rec, 10, false, day)
+		check("A replayed stage below the frontier does not count", rec.BossWear.Stage == 20 and rec.BossWear.Since == t0)
+		Party.NoteBossResult(rec, 20, true, day)
+		check("Clearing it clears the wear", rec.BossWear == nil and Party.BossWearMult(rec, 20, day) == 1)
+		rec.Frontier = 21
+		Party.NoteBossResult(rec, 21, false, day)
+		check("A normal frontier stage wears too, with its own clock", rec.BossWear.Stage == 21 and rec.BossWear.Losses == 1 and rec.BossWear.Since == day)
+		rec.BossWear = { Stage = 21, Losses = 5 } -- a record saved before the clock
+		Party.NoteBossResult(rec, 21, false, day)
+		check("An old record starts its clock at the next loss", rec.BossWear.Since == day and rec.BossWear.Losses == 6)
 	end
 
 	print(("PartyTests done: %d passed, %d failed"):format(passed, failed))
