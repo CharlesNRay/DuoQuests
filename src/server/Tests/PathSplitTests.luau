@@ -12,7 +12,7 @@ return function(modulesOverride)
 			Skills = require(Shared.Skills), Passives = require(Shared.Passives), Subclasses = require(Shared.Subclasses),
 			ProfileTemplate = require(Shared.ProfileTemplate), Economy = require(Shared.Economy),
 			Abilities = require(Shared.Config.Abilities), PassiveConfig = require(Shared.Config.Passives),
-			PathContent = require(Shared.Config.PathContent), Statuses = require(Shared.Config.Statuses), Characters = require(Shared.Characters),
+			PathContent = require(Shared.Config.PathContent), Statuses = require(Shared.Config.Statuses), Characters = require(Shared.Characters), Party = require(Shared.Party),
 		}
 	end
 	local Skills, Passives, Subclasses, ProfileTemplate, Economy = m.Skills, m.Passives, m.Subclasses, m.ProfileTemplate, m.Economy
@@ -50,6 +50,13 @@ return function(modulesOverride)
 	check("A closed skill cannot be equipped on the path", select(2, Skills.ValidateLoadout("Ranger", { "PowerShot" }, owned, "Beastmaster")) == "WrongClass")
 	check("A path skill can be equipped", Skills.ValidateLoadout("Ranger", { "SicEm", "Snare" }, owned, "Beastmaster") == true)
 	check("A closed passive cannot be equipped", select(2, Passives.ValidateLoadout("Ranger", { "Fletching" }, 100, "Beastmaster")) == "ClosedByPath")
+
+	-- a teammate editing a ghost's (or companion's) bar follows that hero's path too (it did not: closed skills got in)
+	local Party = m.Party
+	local ghostParty = { Members = { 1, 2 }, Snapshots = { ["2"] = { ClassId = "Ranger", SubclassId = "Beastmaster", Owned = { PowerShot = true, Snare = true, SicEm = true, Evasion = true, HuntersMark = true }, GhostLoadout = { "SicEm", "Snare", "Evasion", "HuntersMark" }, History = {} } }, Companions = {} }
+	local okGhost = Party.SetGhostLoadout(ghostParty, 1, 2, { "PowerShot", "Snare", "Evasion", "HuntersMark" }, 0)
+	check("A ghost's closed skill cannot be put on its bar", okGhost == false)
+	check("A ghost's path skills can", Party.SetGhostLoadout(ghostParty, 1, 2, { "SicEm", "Snare", "Evasion", "HuntersMark" }, 0) == true)
 
 	local p = ProfileTemplate.New()
 	p.Permanent.UnlockedClasses.Ranger = true

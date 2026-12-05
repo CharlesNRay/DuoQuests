@@ -259,7 +259,7 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 	local ghostLoadout, history = nil, {}
 	if previous and previous.ClassId == classId then
 		history = previous.History or {}
-		if Skills.ValidateLoadout(classId, previous.GhostLoadout, owned) and #previous.GhostLoadout == Skills.SLOTS then
+		if Skills.ValidateLoadout(classId, previous.GhostLoadout, owned, path) and #previous.GhostLoadout == Skills.SLOTS then
 			ghostLoadout = copyList(previous.GhostLoadout)
 		end
 	end
@@ -648,7 +648,7 @@ function Party.SetGhostLoadout(party, editorUserId, targetUserId, abilityIds, no
 	if snapshot == nil then
 		return false, "NoSnapshot"
 	end
-	local ok, reason = Skills.ValidateLoadout(snapshot.ClassId, abilityIds, snapshot.Owned)
+	local ok, reason = Skills.ValidateLoadout(snapshot.ClassId, abilityIds, snapshot.Owned, snapshot.SubclassId) -- the path closes some skills
 	if not ok then
 		return false, reason
 	end
