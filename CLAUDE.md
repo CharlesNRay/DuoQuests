@@ -231,7 +231,10 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Berserker hover overlay ("white: Berserker"), dungeon tier II rows (Forgotten Crypt II, Ember Foundry II ...), Sand
   Serpent in Sunbaked Dunes (segmented body, head steady over 3 frames), worn-boss toast ("Defeated - holding on the stage
   before - the boss is worn down 3% (health and attack)"; it was hard to read over fire zones, now bold + outlined, NOT
-  re-seen). NOT seen: tier III rows. Client command bar can call cheats directly:
+  re-seen), guild create in the test season (300K once, [OWL] Night Owls), guild daily missions tab, guild chat. Playtest
+  log (Feedback > Read log, last 3 days): 1 error, the 12-03 TalentScreen crash, already fixed. NOT seen: tier III rows.
+  Teleport + test season from the client command bar: `Api:InvokeServer("Dev","NewSeason")`, then PivotTo a part.
+  Client command bar can call cheats directly:
   `game.ReplicatedStorage.IdlePartyRemotes.Api:InvokeServer("Dev", "Stage", 3)` (any n, test season first).
 - **Overnight audit 2026-12-05** (tests green, 59 suites): EXPLOIT FIXED: a NaN count (Consumables.Buy) made Gold NaN, then
   every `Gold < price` check passed (everything free); `Util/RemoteArgs` now refuses NaN/inf numbers, strings > 4000,
