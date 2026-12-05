@@ -1310,7 +1310,27 @@ end
 
 -- Main menu: play a character. The first time this session it spawns the player's avatar and joins their party;
 -- switching later re-joins the party as the other character (only when nobody else is online in it).
+-- one character action at a time per player: a switch waits on the party save (OnPlayerLeaving), and a second switch
+-- sent during that wait ran the party join twice
+local characterBusy = {} -- [userId] = true while PlayCharacter / DeleteCharacter runs
+local function withCharacterLock(player, fn, ...)
+	if characterBusy[player.UserId] then
+		return false, "Busy"
+	end
+	characterBusy[player.UserId] = true
+	local results = table.pack(pcall(fn, ...))
+	characterBusy[player.UserId] = nil
+	if not results[1] then
+		error(results[2], 0)
+	end
+	return table.unpack(results, 2, results.n)
+end
+
+local playCharacter
 function handlers.PlayCharacter(player, profile, slot)
+	return withCharacterLock(player, playCharacter, player, profile, slot)
+end
+function playCharacter(player, profile, slot)
 	if type(slot) ~= "number" then
 		return false, "BadArgs"
 	end
@@ -1352,7 +1372,7 @@ function handlers.DeleteCharacter(player, profile, slot)
 	if type(slot) ~= "number" then
 		return false, "BadArgs"
 	end
-	return Characters.Delete(profile, slot)
+	return withCharacterLock(player, Characters.Delete, profile, slot)
 end
 
 -- Older clients: choosing a class makes a character and plays it.
@@ -2052,6 +2072,7 @@ function ApiService.Init()
 		sparUsed[player.UserId] = nil
 		lastRequest[player.UserId] = nil
 		lastInvite[player.UserId] = nil
+		characterBusy[player.UserId] = nil
 	end)
 end
 
