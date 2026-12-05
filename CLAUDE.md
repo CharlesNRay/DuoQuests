@@ -239,7 +239,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   10/s). Character names fail closed when the filter call fails live; guild tags are filtered. `tools/sim/runners/fuzz.luau`
   (60+ handler actions with junk args, 4 seeds x 20k: 0 errors). Studio check after: talents, settings, skill reorder,
   companion bar edit, attune all still work. Noted, not changed: pet park + fishing dailies are per character (pets are
-  account-wide), so alts multiply them a little.
+  account-wide), so alts multiply them a little; remaking characters to farm early stage rewards pays about normal play.
+  Later the same night: RACE FIXED: ApiService runs one action at a time per player (later ones wait up to 10 s; read-only
+  calls not held): two quick Guild create/join requests both passed the checks while the first waited on the filter /
+  DataStore (two guilds, gold spent twice, negative). Character play/delete also locked. Saves zero a stray NaN/inf
+  (`DataSafety.RepairNumbers` in DataService and party saves) instead of failing every save. Studio: PLAY and three
+  quick cheat clicks work. Bandwidth note (not changed): every player gets every arena fight (~2.5 KB/s per fight, ~37
+  KB/s per client on a full 16-party server; Roblox suggests < 50); a server-side filter by distance/watched lot would
+  cut it.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
