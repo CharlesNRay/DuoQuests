@@ -226,7 +226,10 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   2026-12-04 later (NOT seen): INTERRUPTED! pop now holds ~1 s (`Replay` bigCallout), HUD banners hold 1.2 s before
   fading. SEEN in Studio 2026-12-05 (test season): "Wren (ghost) interrupted Annihilate!" banner + INTERRUPTED! pop at the
   stage 60 boss (pop moved lower after: it sat under the map card), "Petrifying Gaze - interrupt it!" at 80, "Dark Mending!"
-  at 70. NOT seen: Call the Horde adds (the stage 90 fight was lost too fast to tell).
+  at 70; later the same night with an L102 test party: "Call the Horde - interrupt it!" at 90 and a small add beside the boss.
+- **Seen in Studio 2026-12-05** (test season, memory only): main menu slot pages + arrows, class picker strengths radar +
+  Berserker hover overlay ("white: Berserker"), dungeon tier II rows (Forgotten Crypt II, Ember Foundry II ...), Sand
+  Serpent in Sunbaked Dunes (segmented body, head steady over 3 frames). NOT seen: tier III rows, worn-boss toast.
 - **Overnight audit 2026-12-05** (tests green, 59 suites): EXPLOIT FIXED: a NaN count (Consumables.Buy) made Gold NaN, then
   every `Gold < price` check passed (everything free); `Util/RemoteArgs` now refuses NaN/inf numbers, strings > 4000,
   tables deeper than 3 or > 400 entries before any handler (ApiService warns once per action when it refuses;
