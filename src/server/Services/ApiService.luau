@@ -116,6 +116,7 @@ local lastCall = {} -- [userId] = os.clock()
 local readBucket = {} -- [userId] = { Tokens, At }: read-only calls
 local READ_BURST, READ_RATE = 20, 10
 local refusedSeen = {} -- [action] = true once a refusal was logged
+local actionBusy = {} -- [userId] = true while one of that player's actions runs
 
 local function isList(value, maxLength)
 	if type(value) ~= "table" or #value > maxLength then
@@ -1983,7 +1984,22 @@ function ApiService.Init()
 		if not profile then
 			return false, "NoProfile"
 		end
+		-- one action at a time per player: handlers that wait on the network (text filter, DataStore, MemoryStore) let a
+		-- second quick request pass the same checks (two guilds made, gold spent twice); later ones wait their turn
+		if not readOnly then
+			local waited = 0
+			while actionBusy[player.UserId] do
+				if waited > 10 or player.Parent == nil then
+					return false, "Busy"
+				end
+				waited += task.wait(0.05)
+			end
+			actionBusy[player.UserId] = true
+		end
 		local ok, result, extra = xpcall(handler, debug.traceback, player, profile, ...)
+		if not readOnly then
+			actionBusy[player.UserId] = nil
+		end
 		if not ok then
 			warn("[ApiService] " .. tostring(action) .. " failed: " .. tostring(result))
 			PlaytestService.ServerError(tostring(result), "handler " .. tostring(action))
@@ -2073,6 +2089,7 @@ function ApiService.Init()
 		lastRequest[player.UserId] = nil
 		lastInvite[player.UserId] = nil
 		characterBusy[player.UserId] = nil
+		actionBusy[player.UserId] = nil
 	end)
 end
 
