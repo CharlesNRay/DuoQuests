@@ -391,10 +391,20 @@ return function(modulesOverride)
 		Party.NoteBossResult(rec, 20, false)
 		check("Each loss to the frontier boss wears it down", math.abs(Party.BossWearMult(rec, 20) - 0.98) < 1e-9)
 		check("Only that boss is worn (normal stages and other bosses are not)", Party.BossWearMult(rec, 19) == 1 and Party.BossWearMult(rec, 30) == 1)
-		for _ = 1, 100 do
+		for _ = 1, 38 do
 			Party.NoteBossResult(rec, 20, false)
 		end
 		check("The wear stops at its cap", math.abs(Party.BossWearMult(rec, 20) - 0.85) < 1e-9)
+		-- a long wall keeps wearing slowly (BossWear.Late), up to its own cap
+		local late = { PerLoss = 0.002, Max = 0.3 } -- Config/Stages BossWear.Late
+		for _ = 1, 10 do
+			Party.NoteBossResult(rec, 20, false)
+		end
+		check("A long wall wears on past the first cap", math.abs(Party.BossWearMult(rec, 20) - (0.85 - 10 * late.PerLoss)) < 1e-9)
+		for _ = 1, 1000 do
+			Party.NoteBossResult(rec, 20, false)
+		end
+		check("The slow wear stops at its own cap", math.abs(Party.BossWearMult(rec, 20) - (1 - late.Max)) < 1e-9)
 		Party.NoteBossResult(rec, 10, false)
 		check("A replayed boss below the frontier does not count", rec.BossWear.Stage == 20)
 		Party.NoteBossResult(rec, 20, true)

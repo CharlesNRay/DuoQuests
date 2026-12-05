@@ -31,7 +31,8 @@ local TIDES = MODE == "tides"
 -- mode "casual" = full, but the player is online CASUAL_ONLINE seconds a day and away the rest: each day ends with the
 -- real away pay (Offline.Estimate: gold, XP, shards) and away loot (Party.AwayLoot). H in RESULT is then calendar hours.
 local CASUAL = MODE == "casual"
-local CASUAL_ONLINE = 30 * 60
+local CASUAL_ONLINE = (ARGS.OnlineHours or 0.5) * 3600 -- ONLINEH env in abl.sh (default 30 min)
+local SEASON_DAYS = ARGS.Days -- DAYS env in abl.sh: mode casual stops after this many calendar days (a season is 28)
 local lcg = 12345
 local function rand() lcg = (lcg * 1103515245 + 12345) % 2147483648 return lcg / 2147483648 end
 
@@ -461,7 +462,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local stuck = nil
 	local nextSample = 10
 	local dayOnline, awayLoot = 0, { Days = 0, Gear = 0, Sold = 0, Items = 0, Levels = 0 }
-	while profile.Season.Level < goalLevel and clock < (if CASUAL then 120 * 24 else 600) * 3600 do
+	while profile.Season.Level < goalLevel and clock < (if CASUAL then (SEASON_DAYS or 120) * 24 else 600) * 3600 do
 		if profile.Season.HighestStage > lastFrontier then lastFrontier, lastProgress = profile.Season.HighestStage, clock end
 		if clock - lastProgress > (if CASUAL then 30 * 24 else 120) * 3600 then stuck = lastFrontier break end
 		if CASUAL and dayOnline >= CASUAL_ONLINE then
@@ -491,6 +492,9 @@ local function run(classId, pathId, seedBase, goalLevel)
 			end
 			awayLoot.Days += 1
 			clock += away
+			if awayLoot.Days % 7 == 0 then
+				print(("WEEK	%s	%s	day %d	lv %d	frontier %d"):format(classId, pathId, awayLoot.Days, profile.Season.Level, profile.Season.HighestStage))
+			end
 			dayOnline = 0
 			if doGear then equipGear(profile) end
 			if doGold then goldSpend(profile, classId, clock) end

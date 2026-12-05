@@ -79,7 +79,14 @@ function Party.BossWearMult(party, stage)
 	if not cfg or not wear or wear.Stage ~= stage or not Stages.IsBoss(stage) then
 		return 1
 	end
-	return 1 - math.min(cfg.Max, cfg.PerLoss * (wear.Losses or 0))
+	local losses = wear.Losses or 0
+	local cut = math.min(cfg.Max, cfg.PerLoss * losses)
+	-- a long wall keeps wearing slowly past Max (2026-12-05, owner: soften the worst walls, 1-2 days is fine)
+	local late = cfg.Late
+	if late and losses > late.After then
+		cut = math.min(late.Max, cut + late.PerLoss * (losses - late.After))
+	end
+	return 1 - cut
 end
 
 -- After a fight: a loss to the frontier boss wears it down one step, beating it (or moving on) clears the wear.

@@ -72,5 +72,7 @@ return {
 	-- Worn-down bosses (owner 2026-12-02: soften the worst boss walls; sims at L80 had parties lose 68-375 times to one
 	-- boss): every loss to the party's frontier boss takes PerLoss off its health and attack, up to Max; beating it resets
 	-- the wear (Party.BossWearMult / Party.NoteBossResult, party record BossWear).
-	BossWear = { PerLoss = 0.01, Max = 0.15 }, -- Max was 0.3 (owner: "up to 30% is a lot")
+	-- Late (2026-12-05, owner: soften the worst walls, a 1-2 day wall is fine): L80-99 runs still lost 100-700 times to one
+	-- boss (up to ~100 h); past After losses the wear keeps growing PerLoss a loss up to Max (BALANCE.md "Softer worst walls").
+	BossWear = { PerLoss = 0.01, Max = 0.15, Late = { After = 40, PerLoss = 0.002, Max = 0.3 } }, -- Max was 0.3 (owner: "up to 30% is a lot")
 }

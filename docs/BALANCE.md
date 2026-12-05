@@ -814,3 +814,9 @@ the same path differ 2-4x (pet and gear luck; a party that only just wins has lo
 at a wall). Owner rule is a slow loop (upgrade, push, wait); question for the owner: is a 1-4 day wall at L80-99 the
 intended "wait"? If not, the lever is `Config/Stages.LateGrowth` band `{ From = 100, Rate = 0.03 }` (2% gave L80 median
 ~135 instead of ~126).
+
+## Softer worst walls (2026-12-05, owner: "a 1-2 day wall is fine")
+The worst L80-99 walls were frontier bosses lost 100-700 times (Guardian 718 losses at 110 over ~47 h, Berserker 272 at
+130, Beastmaster 256 at 130), already worn the full 15%. `Config/Stages.BossWear.Late`: past 40 losses the wear keeps
+growing 0.2% a loss, up to 30% (reached after ~115 losses). Short walls (< 40 losses) are unchanged; only the long ones
+soften. Owner had called a flat 30% "a lot"; here it only comes after a day or more at one boss.
