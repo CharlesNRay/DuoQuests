@@ -19,3 +19,9 @@ Roblox `require(script.Parent...)` calls into file requires.
 - `runners/fuzz.luau` (2026-12-05): calls the shared logic behind the server handlers in random order with valid and junk
   arguments on a played profile; reports errors, NaN/negative currencies and unsavable data. Run after `py -3 sync.py`:
   `cp runners/fuzz.luau .build/hl6/ && cd .build/hl6 && luau fuzz.luau -a 20000 1` (steps, seed). Must say 0 errors, 0 problems.
+
+- `petview/check.py [pets|enemies|all]` (2026-12-05): builds every pet and monster model headless (townview shim) and
+  lists parts that do not touch the body (floating eyes, tails, legs), then draws each from 4 sides into
+  `petview/out/` (`PICS=all` for every model, `ONLY=Wolf,Drake` for some). Must say "0 with loose parts". A Ball part is
+  always a sphere of its smallest size: use `oval()` (Models / Creatures) for long or flat bodies. Parts meant to float
+  (halos, orbiting flames) carry the attribute `Loose = true`.

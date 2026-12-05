@@ -104,7 +104,7 @@ Enum = enumOf("Enum")
 -- instances
 local all = {}
 local Inst = {}
-local EVENTS = { Triggered = true, MouseClick = true, Changed = true, Activated = true }
+local EVENTS = { Triggered = true, MouseClick = true, Changed = true, Activated = true, Destroying = true }
 local function isPart(c) return c == "Part" or c == "WedgePart" or c == "MeshPart" or c == "TrussPart" or c == "SpawnLocation" end
 local function new(class)
 	local data = { ClassName = class, Name = class, Children = {}, Transparency = 0 }

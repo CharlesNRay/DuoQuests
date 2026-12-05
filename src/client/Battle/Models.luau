@@ -41,13 +41,24 @@ local function part(parent, props)
 	return p
 end
 
-local function eyes(model, root, offsetY, spread, forward)
+local function eyes(model, root, offsetY, spread, forward, size)
+	size = size or 0.4
 	for _, side in ipairs({ -1, 1 }) do
 		part(model, {
-			Shape = Enum.PartType.Ball, Size = Vector3.new(0.4, 0.4, 0.4), Color = Color3.new(0, 0, 0),
+			Shape = Enum.PartType.Ball, Size = Vector3.new(size, size, size), Color = Color3.new(0, 0, 0),
 			CFrame = root.CFrame * CFrame.new(side * spread, offsetY, forward),
 		})
 	end
+end
+
+-- An oval part: a Ball part in Roblox is always a perfect sphere whatever its Size, so a long body built from one came
+-- out round and its legs and tail floated apart (Moonlynx, 2026-12-01). A block with a sphere mesh keeps its size.
+local function oval(parent, props)
+	local p = part(parent, props)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
 end
 
 -- look (optional) = { Skin, Hair, Outfit } as Color3: the character creator's choices
@@ -122,7 +133,7 @@ function Models.Enemy(defId)
 		part(model, { Name = "Legs", Size = Vector3.new(s * 0.35, s * 0.3, s * 0.25), Color = c:Lerp(Color3.new(0, 0, 0), 0.4), CFrame = CFrame.new(0, s * 0.15, 0) })
 		eyes(model, root, s * 0.4, s * 0.09, -s * 0.18)
 		for _, side in ipairs({ -1, 1 }) do
-			local arm = part(model, { Name = "Arm", Size = Vector3.new(s * 0.12, s * 0.4, s * 0.12), Color = c:Lerp(Color3.new(0, 0, 0), 0.15), CFrame = CFrame.new(side * s * 0.3, s * 0.55, 0) })
+			local arm = part(model, { Name = "Arm", Size = Vector3.new(s * 0.12, s * 0.4, s * 0.12), Color = c:Lerp(Color3.new(0, 0, 0), 0.15), CFrame = CFrame.new(side * s * 0.28, s * 0.55, 0) })
 			arm:SetAttribute("Anim", "Arm")
 			arm:SetAttribute("Hinge", Vector3.new(0, s * 0.16, 0))
 			arm:SetAttribute("Side", side)
@@ -132,12 +143,12 @@ function Models.Enemy(defId)
 		local root = part(model, { Name = "Body", Shape = Enum.PartType.Cylinder, Size = Vector3.new(s * 0.5, s * 0.35, s * 0.35), Color = Color3.fromRGB(240, 230, 210), CFrame = CFrame.new(0, s * 0.25, 0) * CFrame.Angles(0, 0, math.rad(90)) })
 		local cap = part(model, { Name = "Cap", Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.9, s * 0.6, s * 0.9), Color = c, CFrame = CFrame.new(0, s * 0.7, 0) })
 		cap:SetAttribute("Anim", "Squish")
-		eyes(model, root, s * 0.25, s * 0.08, -s * 0.18)
+		eyes(model, { CFrame = CFrame.new(0, s * 0.3, 0) }, 0, s * 0.08, -s * 0.17, s * 0.1) -- not from the stalk: it is turned 90 degrees, so its offsets went sideways
 		model.PrimaryPart = root
 	else -- Ball (slimes)
-		local root = part(model, { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 0.8, s), Color = c, Transparency = 0.1, Material = Enum.Material.Glass, CFrame = CFrame.new(0, s * 0.4, 0) })
+		local root = oval(model, { Name = "Body", Size = Vector3.new(s, s * 0.8, s), Color = c, Transparency = 0.1, Material = Enum.Material.Glass, CFrame = CFrame.new(0, s * 0.4, 0) })
 		root:SetAttribute("Anim", "Squish")
-		eyes(model, root, s * 0.1, s * 0.15, -s * 0.42)
+		eyes(model, root, s * 0.1, s * 0.15, -s * 0.44, math.max(0.4, s * 0.1))
 		model.PrimaryPart = root
 		if look.Crown then -- a little gold crown (welded so it squishes along)
 			local crown = part(model, { Name = "Crown", Shape = Enum.PartType.Cylinder, Size = Vector3.new(s * 0.14, s * 0.32, s * 0.32), Color = Color3.fromRGB(255, 205, 70), Material = Enum.Material.Foil, CFrame = CFrame.new(0, s * 0.84, 0) * CFrame.Angles(0, 0, math.rad(90)) })
@@ -211,16 +222,6 @@ function Models.PetViewport(parent, petId, size, position, yaw)
 	return vp, setYaw
 end
 
--- An oval part: a Ball part in Roblox is always a perfect sphere whatever its Size, so a long body built from one came
--- out round and its legs and tail floated apart (Moonlynx, 2026-12-01). A block with a sphere mesh keeps its size.
-local function oval(parent, props)
-	local p = part(parent, props)
-	local mesh = Instance.new("SpecialMesh")
-	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Parent = p
-	return p
-end
-
 function Models.Pet(petId)
 	local def = petId and PetConfig.Defs[petId]
 	local look = def and def.Look or { Shape = "Ball", Color = { 255, 180, 90 }, Size = 1.1 }
@@ -231,12 +232,13 @@ function Models.Pet(petId)
 	local model = Instance.new("Model")
 	local root
 	if look.Shape == "Cat" then
-		root = part(model, { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 0.9, s * 1.2), Color = c, CFrame = CFrame.new(0, s * 0.55, 0) })
+		-- (2026-12-05) an oval body: a Ball part is always round, so the long body came out a sphere and the tail floated
+		root = oval(model, { Name = "Body", Size = Vector3.new(s, s * 0.9, s * 1.2), Color = c, CFrame = CFrame.new(0, s * 0.55, 0) })
 		for _, side in ipairs({ -1, 1 }) do
-			part(model, { Size = Vector3.new(s * 0.22, s * 0.4, s * 0.15), Color = c, CFrame = root.CFrame * CFrame.new(side * s * 0.28, s * 0.5, -s * 0.2) })
+			part(model, { Size = Vector3.new(s * 0.22, s * 0.4, s * 0.15), Color = c, CFrame = root.CFrame * CFrame.new(side * s * 0.26, s * 0.45, -s * 0.2) })
 		end
-		part(model, { Name = "Tail", Size = Vector3.new(s * 0.2, s * 0.2, s * 0.8), Color = c:Lerp(Color3.new(1, 1, 1), 0.5), CFrame = root.CFrame * CFrame.new(0, s * 0.1, s * 0.9) })
-		eyes(model, root, s * 0.12, s * 0.2, -s * 0.5)
+		part(model, { Name = "Tail", Size = Vector3.new(s * 0.2, s * 0.2, s * 0.7), Color = c:Lerp(Color3.new(1, 1, 1), 0.5), CFrame = root.CFrame * CFrame.new(0, s * 0.12, s * 0.8) })
+		eyes(model, root, s * 0.12, s * 0.2, -s * 0.5, s * 0.16)
 	elseif look.Shape == "Wisp" then
 		root = part(model, { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.8, s * 0.8, s * 0.8), Color = c, Material = Enum.Material.Neon, Transparency = 0.2, CFrame = CFrame.new(0, s * 1.2, 0) })
 		part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 1.3, s * 1.3, s * 1.3), Color = c, Material = Enum.Material.Neon, Transparency = 0.8, CFrame = root.CFrame })
@@ -247,30 +249,39 @@ function Models.Pet(petId)
 			part(model, { Size = Vector3.new(s * 0.1, s * 0.55, s * 0.05), Color = Color3.fromRGB(255, 180, 200), CFrame = root.CFrame * CFrame.new(side * s * 0.22, s * 0.85, -s * 0.06) * CFrame.Angles(0, 0, math.rad(side * -8)) })
 		end
 		part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.3, s * 0.3, s * 0.3), Color = Color3.new(1, 1, 1), CFrame = root.CFrame * CFrame.new(0, -s * 0.1, s * 0.5) })
-		eyes(model, root, s * 0.1, s * 0.2, -s * 0.45)
+		eyes(model, root, s * 0.1, s * 0.2, -s * 0.42, s * 0.16)
 	elseif look.Shape == "Bird" then
-		root = part(model, { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.9, s * 0.9, s), Color = c, CFrame = CFrame.new(0, s * 0.9, 0) })
+		root = oval(model, { Name = "Body", Size = Vector3.new(s * 0.9, s * 0.9, s), Color = c, CFrame = CFrame.new(0, s * 0.9, 0) })
 		for _, side in ipairs({ -1, 1 }) do
 			local wing = part(model, { Name = "Wing", Size = Vector3.new(s * 0.7, s * 0.12, s * 0.5), Color = c:Lerp(Color3.new(1, 1, 1), 0.3), CFrame = root.CFrame * CFrame.new(side * s * 0.7, s * 0.1, 0) * CFrame.Angles(0, 0, math.rad(side * 20)) })
 			wing:SetAttribute("Side", side) -- PetFollower flaps it
 		end
 		part(model, { Size = Vector3.new(s * 0.18, s * 0.14, s * 0.3), Color = Color3.fromRGB(255, 160, 60), CFrame = root.CFrame * CFrame.new(0, 0, -s * 0.6) })
-		part(model, { Size = Vector3.new(s * 0.25, s * 0.1, s * 0.5), Color = c:Lerp(Color3.new(1, 1, 1), 0.3), CFrame = root.CFrame * CFrame.new(0, -s * 0.1, s * 0.75) })
-		eyes(model, root, s * 0.09, s * 0.18, -s * 0.42)
+		part(model, { Name = "Tail", Size = Vector3.new(s * 0.25, s * 0.1, s * 0.5), Color = c:Lerp(Color3.new(1, 1, 1), 0.3), CFrame = root.CFrame * CFrame.new(0, -s * 0.05, s * 0.62) * CFrame.Angles(math.rad(12), 0, 0) })
+		eyes(model, root, s * 0.09, s * 0.18, -s * 0.4, s * 0.14)
 	elseif look.Shape == "Turtle" then
-		root = part(model, { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(s * 1.2, s * 0.8, s * 1.4), Color = c, CFrame = CFrame.new(0, s * 0.55, 0) })
-		part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.5, s * 0.45, s * 0.5), Color = c:Lerp(Color3.fromRGB(200, 190, 120), 0.5), CFrame = root.CFrame * CFrame.new(0, s * 0.05, -s * 0.8) })
-		if look.Spikes then
-			for index = 1, 5 do
-				part(model, { Size = Vector3.new(s * 0.12, s * 0.4, s * 0.12), Color = Color3.fromRGB(230, 220, 190), CFrame = root.CFrame * CFrame.new((index - 3) * s * 0.22, s * 0.45, 0) })
+		-- (2026-12-05 fix) the shell was a Ball part (always round, 0.8 wide), so the head, eyes and side spikes floated
+		-- in the air; now an oval shell, a head on a short neck, four stubby legs and spikes down the middle
+		local skin = c:Lerp(Color3.fromRGB(200, 190, 120), 0.5)
+		root = oval(model, { Name = "Body", Size = Vector3.new(s * 1.1, s * 0.7, s * 1.3), Color = c, CFrame = CFrame.new(0, s * 0.45, 0) })
+		oval(model, { Size = Vector3.new(s * 1.16, s * 0.2, s * 1.36), Color = c:Lerp(Color3.new(0, 0, 0), 0.25), CFrame = CFrame.new(0, s * 0.33, 0) })
+		local head = oval(model, { Size = Vector3.new(s * 0.42, s * 0.38, s * 0.48), Color = skin, CFrame = CFrame.new(0, s * 0.5, -s * 0.74) })
+		for _, x in ipairs({ -1, 1 }) do
+			for _, z in ipairs({ -1, 1 }) do
+				oval(model, { Size = Vector3.new(s * 0.26, s * 0.3, s * 0.26), Color = skin, CFrame = CFrame.new(x * s * 0.36, s * 0.15, z * s * 0.38) })
 			end
 		end
-		eyes(model, root, s * 0.08, s * 0.1, -s * 0.9)
+		if look.Spikes then
+			for index = 1, 4 do
+				part(model, { Size = Vector3.new(s * 0.1, s * 0.3, s * 0.1), Color = Color3.fromRGB(230, 220, 190), CFrame = CFrame.new(0, s * 0.82, (index - 2.5) * s * 0.26) * CFrame.Angles(math.rad(-15), 0, 0) })
+			end
+		end
+		eyes(model, head, s * 0.06, s * 0.1, -s * 0.18, s * 0.09)
 	elseif look.Shape == "Golem" then
 		root = part(model, { Name = "Body", Size = Vector3.new(s * 0.9, s * 0.8, s * 0.7), Color = c, Material = Enum.Material.Slate, CFrame = CFrame.new(0, s * 0.7, 0) })
 		part(model, { Size = Vector3.new(s * 0.6, s * 0.5, s * 0.55), Color = c:Lerp(Color3.new(1, 1, 1), 0.1), Material = Enum.Material.Slate, CFrame = root.CFrame * CFrame.new(0, s * 0.62, -s * 0.05) })
 		for _, side in ipairs({ -1, 1 }) do
-			part(model, { Size = Vector3.new(s * 0.28, s * 0.6, s * 0.28), Color = c:Lerp(Color3.new(0, 0, 0), 0.2), Material = Enum.Material.Slate, CFrame = root.CFrame * CFrame.new(side * s * 0.62, -s * 0.05, 0) })
+			part(model, { Size = Vector3.new(s * 0.28, s * 0.6, s * 0.28), Color = c:Lerp(Color3.new(0, 0, 0), 0.2), Material = Enum.Material.Slate, CFrame = root.CFrame * CFrame.new(side * s * 0.58, -s * 0.05, 0) })
 			part(model, { Size = Vector3.new(s * 0.3, s * 0.4, s * 0.3), Color = c:Lerp(Color3.new(0, 0, 0), 0.2), Material = Enum.Material.Slate, CFrame = root.CFrame * CFrame.new(side * s * 0.25, -s * 0.6, 0) })
 			part(model, { Size = Vector3.new(s * 0.1, s * 0.1, s * 0.08), Color = Color3.fromRGB(150, 255, 150), Material = Enum.Material.Neon, CFrame = root.CFrame * CFrame.new(side * s * 0.12, s * 0.66, -s * 0.34) })
 		end
@@ -292,7 +303,7 @@ function Models.Pet(petId)
 			local wing = part(model, { Name = "Wing", Size = Vector3.new(s * 1.0, s * 0.04, s * 0.55), Color = dark, CFrame = root.CFrame * CFrame.new(side * s * 0.78, s * 0.3, s * 0.12) * CFrame.Angles(0, math.rad(side * 28), math.rad(side * 24)) })
 			wing:SetAttribute("Side", side)
 		end
-		local seg = root.CFrame * CFrame.new(0, 0, s * 0.55)
+		local seg = root.CFrame * CFrame.new(0, 0, s * 0.32) -- (2026-12-05) 0.55 left a gap between body and tail
 		for i, w in ipairs({ 0.3, 0.22, 0.15 }) do
 			seg = seg * CFrame.new(0, -s * 0.04, s * 0.28) * CFrame.Angles(math.rad(-8), 0, 0)
 			oval(model, { Size = Vector3.new(s * w, s * w, s * 0.38), Color = if i == 3 then dark else c, CFrame = seg })
@@ -315,11 +326,11 @@ function Models.Pet(petId)
 			local tilt = root.CFrame * CFrame.Angles(math.rad(if ring == 1 then 70 else -70), math.rad(if ring == 1 then 20 else -20), 0)
 			for i = 1, 10 do
 				local a = (i / 10) * math.pi * 2
-				part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.1, s * 0.1, s * 0.1), Color = colours[(i + ring) % 3 + 1], Material = Enum.Material.Glass, CFrame = tilt * CFrame.new(math.cos(a) * s * 0.6, 0, math.sin(a) * s * 0.6) })
+				part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.1, s * 0.1, s * 0.1), Color = colours[(i + ring) % 3 + 1], Material = Enum.Material.Glass, CFrame = tilt * CFrame.new(math.cos(a) * s * 0.6, 0, math.sin(a) * s * 0.6) }):SetAttribute("Loose", true) -- a floating halo
 			end
 		end
 		for i, x in ipairs({ -0.18, 0, 0.18 }) do -- three trailing wisps under it
-			part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * (0.16 - i * 0.03), s * (0.16 - i * 0.03), s * (0.16 - i * 0.03)), Color = colours[i], Material = Enum.Material.Glass, Transparency = 0.1, CFrame = root.CFrame * CFrame.new(s * x, -s * (0.35 + i * 0.1), s * 0.15) })
+			part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * (0.16 - i * 0.03), s * (0.16 - i * 0.03), s * (0.16 - i * 0.03)), Color = colours[i], Material = Enum.Material.Glass, Transparency = 0.1, CFrame = root.CFrame * CFrame.new(s * x, -s * (0.35 + i * 0.1), s * 0.15) }):SetAttribute("Loose", true)
 		end
 	elseif look.Shape == "Lynx" then
 		-- Moonlynx (banner Legendary, 2026-12-01 rebuild): built standing on y = 0 from ovals, so it looks the same in the
@@ -329,7 +340,7 @@ function Models.Pet(petId)
 		local legColor = c:Lerp(Color3.new(0, 0, 0), 0.25)
 		for _, x in ipairs({ -1, 1 }) do
 			for _, z in ipairs({ -1, 1 }) do
-				oval(model, { Size = Vector3.new(s * 0.16, s * 0.42, s * 0.16), Color = legColor, CFrame = CFrame.new(x * s * 0.15, s * 0.21, z * s * 0.32) })
+				oval(model, { Size = Vector3.new(s * 0.16, s * 0.56, s * 0.16), Color = legColor, CFrame = CFrame.new(x * s * 0.13, s * 0.28, z * s * 0.3) })
 			end
 		end
 		root = oval(model, { Name = "Body", Size = Vector3.new(s * 0.48, s * 0.42, s * 0.95), Color = c, CFrame = CFrame.new(0, s * 0.55, 0) })
@@ -341,8 +352,10 @@ function Models.Pet(petId)
 			part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.05, s * 0.05, s * 0.05), Color = accent, Material = Enum.Material.Neon, CFrame = head.CFrame * CFrame.new(side * s * 0.09, s * 0.04, -s * 0.18) })
 		end
 		part(model, { Shape = Enum.PartType.Cylinder, Size = Vector3.new(s * 0.02, s * 0.06, s * 0.06), Color = accent, Material = Enum.Material.Neon, CFrame = head.CFrame * CFrame.new(0, s * 0.14, -s * 0.18) * CFrame.Angles(0, math.rad(90), 0) })
-		oval(model, { Name = "Tail", Size = Vector3.new(s * 0.1, s * 0.1, s * 0.6), Color = c, CFrame = CFrame.new(0, s * 0.72, s * 0.68) * CFrame.Angles(math.rad(35), 0, 0) })
-		part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.09, s * 0.09, s * 0.09), Color = accent, Material = Enum.Material.Neon, CFrame = CFrame.new(0, s * 0.9, s * 0.92) })
+		-- the tail rises from the top of the rump (2026-12-05: it hung in the air behind the body)
+		local tailFrom, tailTo = Vector3.new(0, s * 0.62, s * 0.36), Vector3.new(0, s * 0.95, s * 0.86)
+		oval(model, { Name = "Tail", Size = Vector3.new(s * 0.1, s * 0.1, (tailTo - tailFrom).Magnitude + s * 0.08), Color = c, CFrame = CFrame.lookAt((tailFrom + tailTo) / 2, tailTo) })
+		part(model, { Shape = Enum.PartType.Ball, Size = Vector3.new(s * 0.09, s * 0.09, s * 0.09), Color = accent, Material = Enum.Material.Neon, CFrame = CFrame.new(tailTo + (tailTo - tailFrom).Unit * s * 0.04) })
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness = accent, 6, 0.8
 		light.Parent = head
@@ -353,8 +366,8 @@ function Models.Pet(petId)
 		local legColor = c:Lerp(Color3.fromRGB(120, 100, 80), 0.35)
 		for _, x in ipairs({ -1, 1 }) do
 			for _, z in ipairs({ -1, 1 }) do
-				oval(model, { Size = Vector3.new(s * 0.12, s * 0.62, s * 0.12), Color = legColor, CFrame = CFrame.new(x * s * 0.16, s * 0.33, z * s * 0.34) })
-				part(model, { Size = Vector3.new(s * 0.13, s * 0.06, s * 0.15), Color = accent, Material = Enum.Material.Neon, CFrame = CFrame.new(x * s * 0.16, s * 0.03, z * s * 0.34) })
+				oval(model, { Size = Vector3.new(s * 0.12, s * 0.74, s * 0.12), Color = legColor, CFrame = CFrame.new(x * s * 0.12, s * 0.37, z * s * 0.28) })
+				part(model, { Size = Vector3.new(s * 0.13, s * 0.06, s * 0.15), Color = accent, Material = Enum.Material.Neon, CFrame = CFrame.new(x * s * 0.12, s * 0.03, z * s * 0.28) })
 			end
 		end
 		root = oval(model, { Name = "Body", Size = Vector3.new(s * 0.5, s * 0.48, s * 1.0), Color = c, CFrame = CFrame.new(0, s * 0.82, 0) })
@@ -375,8 +388,8 @@ function Models.Pet(petId)
 		light.Color, light.Range, light.Brightness = accent, 7, 0.8
 		light.Parent = head
 	else
-		root = part(model, { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(s, s * 0.9, s), Color = c, CFrame = CFrame.new(0, s * 0.55, 0) })
-		eyes(model, root, s * 0.1, s * 0.2, -s * 0.45)
+		root = oval(model, { Name = "Body", Size = Vector3.new(s, s * 0.9, s), Color = c, CFrame = CFrame.new(0, s * 0.55, 0) })
+		eyes(model, root, s * 0.1, s * 0.2, -s * 0.44, s * 0.16)
 	end
 	if look.Glow then
 		for _, d in ipairs(model:GetDescendants()) do
