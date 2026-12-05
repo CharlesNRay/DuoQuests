@@ -224,7 +224,19 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   boss Dazed, then Resolute 20 s. Heroes hold interrupts (`Simulation:_tryCast`), companions/bot keep one on the bar.
   Client: banner "- interrupt it!", "INTERRUPTED!" pop + banner, log line. L80 median ~120 (BALANCE.md).
   2026-12-04 later (NOT seen): INTERRUPTED! pop now holds ~1 s (`Replay` bigCallout), HUD banners hold 1.2 s before
-  fading. STUDIO CHECK QUEUE (tonight, owner): that pop + banner, stage 60+ moves (Annihilate, DarkMending, Petrify, CallHorde).
+  fading. SEEN in Studio 2026-12-05 (test season): "Wren (ghost) interrupted Annihilate!" banner + INTERRUPTED! pop at the
+  stage 60 boss (pop moved lower after: it sat under the map card), "Petrifying Gaze - interrupt it!" at 80, "Dark Mending!"
+  at 70. NOT seen: Call the Horde adds (the stage 90 fight was lost too fast to tell).
+- **Overnight audit 2026-12-05** (tests green, 59 suites): EXPLOIT FIXED: a NaN count (Consumables.Buy) made Gold NaN, then
+  every `Gold < price` check passed (everything free); `Util/RemoteArgs` now refuses NaN/inf numbers, strings > 4000,
+  tables deeper than 3 or > 400 entries before any handler (ApiService warns once per action when it refuses;
+  RemoteArgsTests). Party board/invites/requests: one failed MemoryStore call (or one too-long party id from a client)
+  switched them to server memory for the server's life; now a 30 s pause, party ids checked. Ghost/companion skill bars
+  edited by a teammate now follow the hero's path (closed skills got in). Read-only calls have a rate bucket (20 burst,
+  10/s). Character names fail closed when the filter call fails live; guild tags are filtered. `tools/sim/runners/fuzz.luau`
+  (60+ handler actions with junk args, 4 seeds x 20k: 0 errors). Studio check after: talents, settings, skill reorder,
+  companion bar edit, attune all still work. Noted, not changed: pet park + fishing dailies are per character (pets are
+  account-wide), so alts multiply them a little.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
