@@ -44,6 +44,9 @@ function Gifts.Give(fromProfile, toProfile, itemId, count, now)
 		return false, "NotGiftable"
 	end
 	count = math.floor(tonumber(count) or 0)
+	if count ~= count or count == math.huge then
+		return false, "BadCount"
+	end
 	if count < 1 then
 		return false, "BadCount"
 	end

@@ -107,7 +107,7 @@ function Consumables.Buy(profile, id, count)
 	if price == nil then
 		return false, "NotSold"
 	end
-	count = math.clamp(math.floor(count or 1), 1, 99)
+	count = if type(count) == "number" and count == count then math.clamp(math.floor(count), 1, 99) else 1 -- NaN slipped past clamp (Gold became NaN)
 	local total = price * count
 	if profile.Season.Currencies.Gold < total then
 		return false, "NotEnough"

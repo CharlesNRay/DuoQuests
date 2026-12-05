@@ -107,6 +107,7 @@ local SeasonRewardConfig = require(Shared.Config.SeasonRewards)
 local SeasonClock = require(Shared.SeasonClock)
 local SeasonRollover = require(Shared.SeasonRollover)
 local SeasonResultsService = require(script.Parent.SeasonResultsService)
+local RemoteArgs = require(Shared.Util.RemoteArgs)
 
 local ApiService = {}
 
@@ -1927,6 +1928,10 @@ function ApiService.Init()
 		local handler = type(action) == "string" and handlers[action] or nil
 		if handler == nil then
 			return false, "UnknownAction"
+		end
+		-- NaN / infinite numbers, huge strings or deep tables never reach a handler (RemoteArgs: a NaN count made Gold NaN)
+		if not RemoteArgs.Safe(...) then
+			return false, "BadArgs"
 		end
 		if action == "GetState" or action == "GetWorld" or action == "Inspect" or action == "GetLeaderboard" then
 			return handler(player, nil, ...)

@@ -773,7 +773,7 @@ function Replay:_event(e)
 		local target = actorFor(self, e.Target)
 		local source = actorFor(self, e.Source)
 		if target then
-			safely(bigCallout, scene, target:Pos() + Vector3.new(0, 6, 0), "INTERRUPTED!", Color3.fromRGB(255, 225, 90))
+			safely(bigCallout, scene, target:Pos() + Vector3.new(0, 3, 0), "INTERRUPTED!", Color3.fromRGB(255, 225, 90))
 			flash(scene, target:Pos(), Color3.fromRGB(255, 225, 90), 6)
 		end
 		if self.OnBanner then
