@@ -1,7 +1,7 @@
 # Idle Party Quest Roadmap
 
 > Living document. Updated whenever we finish or reprioritise something.
-> **Last updated:** 2026-11-27
+> **Last updated:** 2026-12-05
 
 **Jump to:** [Now](#now) · [Next up](#next-up) · [Later](#later) · [Done](#done) · [Open questions](#open-questions) · [Known gaps](#known-gaps)
 
@@ -71,6 +71,11 @@ Newest first.
 - ✅ Town phases 3-5: fishing pond, Training Dummy, pet park, hidden relics (docs/TOWN.md). Seen in Studio. Sparring ring, town wall, daily errand rotation, fishing skill check, claim effects. Seen in Studio.
 - ✅ Town rebuilt to the owner's blueprint (walled, six districts, lots SE, dungeon in the wall). Seen in Studio.
 - ✅ Playtest readiness: DataStore-safety checker (fixed a save-breaking key bug), docs/PLAYTEST.md, and a playtest log (📝 Feedback button, server/client errors, visit lengths; owner reads it in-game). Tests green, not seen in Studio.
+
+### 2026-12-04 to 2026-12-05 (boss moves, security pass)
+- ✅ Interruptible boss moves: bosses wind up big moves from the stage 20 lesson boss (Dark Surge), one from 30, full strength from 60, two from 110 (Annihilate, Dark Mending, Petrifying Gaze, Call the Horde). Stun/freeze skills and one starting interrupt skill per class break them; the boss is Dazed, then Resolute for 20 s. Seen in Studio: warnings, held interrupts, "X interrupted Y!" banner, INTERRUPTED! pop, moves at 60/70/80/90.
+- ✅ Pace past stage 100 (+3% a stage), companions learn path skills and pick a real bar.
+- 🔨 Security and stability pass (tests green, normal play checked in Studio): NaN/infinite numbers and oversized arguments refused before any handler (a NaN count made gold NaN = everything free); one action at a time per player (two quick guild creates passed the same checks); party board/invites recover from a failed MemoryStore call; ghost skill bars follow the path; names/guild tags filtered strictly; saves repair a stray NaN instead of failing; read-only calls rate-limited; fuzz runner (`tools/sim/runners/fuzz.luau`).
 
 ### 2026-11-17 to 2026-11-22 (four-hero parties, combat rework, balance)
 - 🔨 Parties of up to 4: every fight has 4 heroes, companions fill empty seats (classes the party lacks), party ultimate from any pair of classes, boss/raid/dungeon fights take the whole team. ✅ Seen: 3 companions on HUD and Party tabs, ghost skill edits, Hero and Skills tabs per teammate.
