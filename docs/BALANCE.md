@@ -820,3 +820,19 @@ The worst L80-99 walls were frontier bosses lost 100-700 times (Guardian 718 los
 130, Beastmaster 256 at 130), already worn the full 15%. `Config/Stages.BossWear.Late`: past 40 losses the wear keeps
 growing 0.2% a loss, up to 30% (reached after ~115 losses). Short walls (< 40 losses) are unchanged; only the long ones
 soften. Owner had called a flat 30% "a lot"; here it only comes after a day or more at one boss.
+
+## Season reach: no stage 200 in 4 weeks (2026-12-05)
+Bot mode `casual` with `ONLINEH` (hours online a day; the rest paid as away fights + loot) and `DAYS=28`, goal 121 so it
+keeps playing at the level cap. Frontier on day 28 (BossWear.Late on):
+
+| online a day | runs | frontier day 28 |
+|---|---|---|
+| 6 h | 12 (6 paths, some twice) | 150-190, median ~175 |
+| 24 h (anti-AFK) | 7 | 160-190 |
+
+No run reached 200; the best reached 190 (Beastmaster, Guardian). Always-online is barely faster than 6 h a day (away pay
+and away loot cover the gap; by day ~14 the hero is level 120 and the walls are gear/pet bound). Safety margin:
+`LateGrowth` band `{ From = 185, Rate = 0.08 }` (3% before): it changes nothing below 185 and makes 191-200 ~1.5-2x
+tougher. A band from 175 at 6% capped everyone at ~180 but left a 2-week wall at the stage 180 boss (rejected).
+Late walls at 160-180 for level-120 players run long even with the softer wear (one 24/7 run lost 794 times to the 170
+boss over ~10 days): that is the end of the season's climb; the rest of the season is gear, sets, pets and dungeons.

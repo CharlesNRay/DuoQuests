@@ -53,7 +53,9 @@ return {
 	-- -> ~140 again, BALANCE.md "Companion talents").
 	-- 2026-12-03: 3% from 100: companion skill bars lifted the L80 median ~128 -> ~165; this brings it back to ~126
 	-- (2% gave ~135; BALANCE.md "Pace past stage 100").
-	LateGrowth = { Bands = { { From = 25, Rate = 0.018 }, { From = 70, Rate = 0.009 }, { From = 100, Rate = 0.03 } }, AttackShare = 0.5 },
+	-- 2026-12-05 (owner: nobody reaches stage 200 in a 4-week season): 8% from 185. 28-day bot runs (6 h a day and 24/7)
+	-- ended at 150-190 before it, so it only touches the very top; 191-200 are ~1.5-2x tougher (BALANCE.md "Season reach").
+	LateGrowth = { Bands = { { From = 25, Rate = 0.018 }, { From = 70, Rate = 0.009 }, { From = 100, Rate = 0.03 }, { From = 185, Rate = 0.08 } }, AttackShare = 0.5 },
 	-- Stage monsters: Health times more health and Attack times the attack. The same "who wins" (both sides take about
 	-- 1/Attack x Health longer to fall) but fights last long enough for heals, shields, buffs and debuffs to matter and to
 	-- be watched: at 1/1 frontier fights were over in 3-5 s and the heroes all fell (BALANCE.md "Fight length").

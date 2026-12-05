@@ -253,6 +253,13 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   quick cheat clicks work. Bandwidth note (not changed): every player gets every arena fight (~2.5 KB/s per fight, ~37
   KB/s per client on a full 16-party server; Roblox suggests < 50); a server-side filter by distance/watched lot would
   cut it.
+- **Models + season reach 2026-12-05** (tests green; NONE seen in Studio): `tools/sim/petview/check.py` builds every pet
+  and monster headless and lists parts not touching the body (+ 4-side pictures). Ball parts are always spheres of their
+  smallest size: long bodies now use `oval()` (Models/Creatures). Fixed: turtles rebuilt, cat/bird/drake/Moonlynx tails,
+  Moonlynx/Stormhorn legs, pet eyes scale, wolf-type eyes (a head too high), crab/spider/frog/bird/wraith/serpent bodies,
+  mushroom eyes, biped/skeleton/golem arms, world boss arms + legs, Colossus arms. Owner: a 1-2 day wall is fine, nobody
+  reaches 200 in 4 weeks: `BossWear.Late` (past 40 losses +0.2%/loss up to 30%), `LateGrowth` 8% from 185; 28-day bot
+  runs (`ONLINEH`, `DAYS`) end at 150-190 (BALANCE.md "Season reach"). STUDIO CHECK: pets + monsters from all sides.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice
