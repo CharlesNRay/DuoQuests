@@ -707,58 +707,69 @@ local function newMap(name)
 		return MemoryStoreService:GetSortedMap(STORE_PREFIX .. name)
 	end)
 	local memory = {}
-	local live = ok and map ~= nil
+	-- a failed call (throttling, an outage) pauses the store for a while, then it is tried again; it used to stay off
+	-- for the rest of the server's life (and one bad key from a client was enough to turn it off)
+	local available = ok and map ~= nil
+	local downUntil = 0
+	local function check()
+		return available and os.clock() >= downUntil
+	end
+	local function failed()
+		downUntil = os.clock() + 30
+	end
 	local wrap = {}
 	function wrap:Get(key)
-		if live then
+		if check() then
 			local okGet, value = pcall(function()
 				return map:GetAsync(key)
 			end)
 			if okGet then
 				return value
 			end
-			live = false
+			failed()
 		end
 		return memory[key]
 	end
 	function wrap:Set(key, value, ttl)
 		memory[key] = value
-		if live then
+		if check() then
 			local okSet = pcall(function()
 				map:SetAsync(key, value, ttl)
 			end)
-			live = okSet
+			if not okSet then
+				failed()
+			end
 		end
 	end
 	function wrap:Remove(key)
 		memory[key] = nil
-		if live then
+		if check() then
 			pcall(function()
 				map:RemoveAsync(key)
 			end)
 		end
 	end
 	function wrap:Update(key, fn, ttl)
-		if live then
+		if check() then
 			local okUpdate = pcall(function()
 				map:UpdateAsync(key, fn, ttl)
 			end)
 			if okUpdate then
 				return
 			end
-			live = false
+			failed()
 		end
 		memory[key] = fn(memory[key])
 	end
 	function wrap:All(limit)
-		if live then
+		if check() then
 			local okRange, items = pcall(function()
 				return map:GetRangeAsync(Enum.SortDirection.Ascending, limit)
 			end)
 			if okRange then
 				return items
 			end
-			live = false
+			failed()
 		end
 		local items = {}
 		for key, value in pairs(memory) do
@@ -1088,8 +1099,13 @@ end
 PartyService._WithdrawAll = withdrawAll -- JoinByCode (above) calls it after any join
 
 -- Asks to join a party from the board. Returns true, { HostId, HostName } (to tell the host when they are here).
+local function goodPartyId(partyId)
+	-- party ids are GUIDs; MemoryStore keys are capped at 128 characters (a longer one made every store call fail)
+	return type(partyId) == "string" and #partyId <= 64 and partyId:match("^[%w%-{}]+$") ~= nil
+end
+
 function PartyService.RequestJoin(player, partyId, profile)
-	if type(partyId) ~= "string" then
+	if not goodPartyId(partyId) then
 		return false, "BadArgs"
 	end
 	local myPartyId = partyOf[player.UserId]
@@ -1166,7 +1182,7 @@ function PartyService.RequestJoin(player, partyId, profile)
 end
 
 function PartyService.CancelRequest(player, partyId)
-	if type(partyId) ~= "string" then
+	if not goodPartyId(partyId) then
 		return false, "BadArgs"
 	end
 	dropRequest(partyId, player.UserId)
