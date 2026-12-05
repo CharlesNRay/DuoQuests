@@ -15,3 +15,7 @@ Roblox `require(script.Parent...)` calls into file requires.
 - `runners/extra.luau` registers newer test suites; add new ones there AND keep Studio's runner list in mind.
 - Test files use `warn or print`; `warn` is nil in this harness, so debug with `print`.
 - `.build/` is generated; do not commit it.
+
+- `runners/fuzz.luau` (2026-12-05): calls the shared logic behind the server handlers in random order with valid and junk
+  arguments on a played profile; reports errors, NaN/negative currencies and unsavable data. Run after `py -3 sync.py`:
+  `cp runners/fuzz.luau .build/hl6/ && cd .build/hl6 && luau fuzz.luau -a 20000 1` (steps, seed). Must say 0 errors, 0 problems.
