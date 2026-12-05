@@ -121,5 +121,11 @@ return function(modulesOverride)
 		check("A party record with a ghost and companions is DataStore-safe", #pp == 0)
 	end
 
+	-- one NaN must not fail every save: DataService zeroes it first (RepairNumbers)
+	local broken = { Season = { Currencies = { Gold = 0 / 0, Shards = 5 }, List = { 1, math.huge } } }
+	local fixedPaths = DS.RepairNumbers(broken)
+	check("RepairNumbers zeroes NaN and infinite numbers", #fixedPaths == 2 and broken.Season.Currencies.Gold == 0 and broken.Season.List[2] == 0 and broken.Season.Currencies.Shards == 5)
+	check("A repaired profile can be saved", #DS.Problems(broken) == 0)
+
 	print(("SaveSafetyTests done: %d passed, %d failed"):format(passed, failed))
 end

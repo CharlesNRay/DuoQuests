@@ -155,6 +155,10 @@ local function saveSession(userId, session, release)
 	session.Saving = true
 
 	-- a value the DataStore cannot hold makes every save fail: say exactly where, once per problem
+	-- a NaN / infinite number (a bug somewhere) would make every save fail and lose all progress since: zero it, say where
+	for _, path in ipairs(DataSafety.RepairNumbers(session.Data)) do
+		warn(("[DataService] Profile %d had a NaN or infinite number at %s: saved as 0"):format(userId, path))
+	end
 	local problems = DataSafety.Problems(session.Data, 5)
 	if #problems > 0 then
 		session.Reported = session.Reported or {}

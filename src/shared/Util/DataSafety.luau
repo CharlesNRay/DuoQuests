@@ -9,6 +9,8 @@
 	  DataSafety.Problems(value, maxProblems?) -> list of "path: what is wrong" (empty when safe)
 	  DataSafety.Size(value)                   -> approximate JSON length in characters
 	  DataSafety.LIMIT                         -> 4194304
+	  DataSafety.RepairNumbers(value)          -> list of paths it fixed: NaN / infinite numbers become 0 (in place), so
+	                                              one bad number cannot make every save fail (DataService runs it first)
 ]]
 local DataSafety = {}
 
@@ -104,6 +106,29 @@ function DataSafety.Size(value)
 		return n
 	end
 	return 4
+end
+
+function DataSafety.RepairNumbers(value)
+	local fixed = {}
+	local seen = {}
+	local function walk(t, path)
+		if seen[t] then
+			return
+		end
+		seen[t] = true
+		for k, v in pairs(t) do
+			if type(v) == "number" and (v ~= v or v == math.huge or v == -math.huge) then
+				t[k] = 0
+				table.insert(fixed, path .. "." .. tostring(k))
+			elseif type(v) == "table" then
+				walk(v, path .. "." .. tostring(k))
+			end
+		end
+	end
+	if type(value) == "table" then
+		walk(value, "")
+	end
+	return fixed
 end
 
 return DataSafety

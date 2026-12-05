@@ -62,6 +62,7 @@ local function nameOf(player, profile)
 	return Character.DisplayName(profile, player.Name)
 end
 local TableUtil = require(Shared.Util.TableUtil)
+local DataSafety = require(Shared.Util.DataSafety)
 local PartyCore = require(script.Parent.PartyCore)
 
 local PARTY_STORE = STORE_PREFIX .. "Parties"
@@ -147,7 +148,14 @@ local function newDataStoreStore(name)
 			return true, result
 		end
 		return retry("Update " .. key, function()
-			return dataStore:UpdateAsync(key, transform)
+			return dataStore:UpdateAsync(key, function(old)
+				local result = transform(old)
+				-- one NaN / infinite number would make every save of the party fail: zero it and say where
+				for _, path in ipairs(if type(result) == "table" then DataSafety.RepairNumbers(result) else {}) do
+					warn(("[PartyService] %s had a NaN or infinite number at %s: saved as 0"):format(key, path))
+				end
+				return result
+			end)
 		end)
 	end
 	function store:Remove(key)
