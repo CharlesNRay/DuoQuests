@@ -806,3 +806,11 @@ Interrupting is worth ~10 stages at L80. Pyromancer at the stage 150 boss (Frost
 Later the same day: fifth move Call the Horde (two zone monsters, one before stage 60, max 3 adds): L80 median ~121
 (109-140), same as before. L100 roster before it (12 paths x 2 seeds): every path 130-170 (median ~150), hours 80-320.
 Seen in Studio: the stage 20 lesson (Warrior holds Shield Bash, interrupts Dark Surge, boss Dazed).
+
+## Late walls, L80-99 (2026-12-05, read from the 2026-12-04 L100 runs with boss moves; nothing changed)
+The longest stretch without a new stage between L80 and L99 (bot `LOOP` lines, 12 paths x 2 seeds): median ~30 h, range
+12-101 h. The worst (Guardian seed 2, 101 h) was normal stages 141-149 after the stage 140 boss, not a boss. Seeds of
+the same path differ 2-4x (pet and gear luck; a party that only just wins has long fights, so XP and gold per hour drop
+at a wall). Owner rule is a slow loop (upgrade, push, wait); question for the owner: is a 1-4 day wall at L80-99 the
+intended "wait"? If not, the lever is `Config/Stages.LateGrowth` band `{ From = 100, Rate = 0.03 }` (2% gave L80 median
+~135 instead of ~126).
