@@ -75,6 +75,18 @@ return function(modulesOverride)
 	check("Paragon mods are tagged in the collection list", tagged == 3)
 	local bal = Paragon.Mods(season, true)
 	check("The balanced split (companions) gives each stat a third", near(sumOf(bal, "Attack"), 5 * Econ.Paragon.PerPoint / 3) and near(sumOf(bal, "MaxHealth"), 5 * Econ.Paragon.PerPoint / 3))
+	-- opens at level 90 (with the advanced subclass): from there the same XP fills both bars
+	local mid = PT.New().Season
+	mid.Level = Econ.Paragon.OpenLevel - 1
+	Progression.AddXP(mid, 1)
+	check("Before the Paragon level no Paragon XP", (mid.Paragon == nil or mid.Paragon.XP == 0) and not Paragon.Info(mid).Open)
+	mid.Level, mid.XP = Econ.Paragon.OpenLevel, 0
+	check("Paragon opens at its level, before the cap", Econ.Paragon.OpenLevel < Econ.MaxLevel and Paragon.Info(mid).Open and Paragon.Info(mid).OpenLevel == Econ.Paragon.OpenLevel)
+	Progression.AddXP(mid, 1000)
+	check("XP fills the level bar and the Paragon bar", mid.XP == 1000 and mid.Paragon.XP == 1000)
+	Progression.AddXP(mid, Progression.ParagonXPToNext(0))
+	check("A Paragon level comes while still levelling", mid.Paragon.Level >= 1 and mid.Level < Econ.MaxLevel and Paragon.Spend(mid, "Attack", 1))
+
 	-- an old save: Paragon without Spent
 	local old = PT.New().Season
 	old.Level = Econ.MaxLevel

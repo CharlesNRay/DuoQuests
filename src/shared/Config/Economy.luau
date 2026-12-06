@@ -39,7 +39,10 @@ return {
 	-- level 120): no cap (Max nil), every level is a point to spend: PerPoint to one stat; a point left unspent gives
 	-- Unspent to Attack, Health and Defense each (the old automatic bonus). A level costs XPFactor x a level-119 level,
 	-- XPGrowth more each level (was 3x, +3%, capped at 100).
-	Paragon = { Max = nil, XPFactor = 1, XPGrowth = 0.01, PerPoint = 0.014, Unspent = 0.004 },
+	-- OpenLevel (owner 2026-12-06): Paragon opens at level 90 with the advanced subclass; from there every XP point
+	-- fills the level bar AND the Paragon bar, and past the cap it all goes to Paragon. A level costs XPFactor x the
+	-- XP of a level at OpenLevel.
+	Paragon = { OpenLevel = 90, Max = nil, XPFactor = 1, XPGrowth = 0.01, PerPoint = 0.014, Unspent = 0.004 },
 
 	-- Stage clear rewards (earned at the frontier) --------------------------
 	RewardScale = 0.1, -- one dial that scales gold and XP income (shards have their own numbers below)

@@ -1,7 +1,8 @@
 --[[
 	Paragon (ModuleScript): levels past the level cap (owner 2026-12-06: progression that keeps going after level 120).
 
-	XP past the cap fills Paragon levels (Progression.AddXP, Season.Paragon = { Level, XP, Spent }). Every level is one
+	From level 90 (Config OpenLevel, with the advanced subclass) XP fills Paragon levels too, and past the cap
+	only Paragon (Progression.AddXP, Season.Paragon = { Level, XP, Spent }). Every level is one
 	point. A point spent on a stat gives Config Economy.Paragon.PerPoint to it; a point left unspent still gives
 	Unspent to Attack, Health and Defense each, so a player who never opens the screen keeps the old automatic bonus.
 	No cap (Economy.Paragon.Max = nil): each level costs a little more XP than the one before.
@@ -31,6 +32,11 @@ end
 
 local function cfg()
 	return Economy.Paragon
+end
+
+-- the level Paragon opens at (90, with the advanced subclass)
+function Paragon.OpenLevel()
+	return cfg().OpenLevel or Economy.MaxLevel
 end
 
 local function record(season)
@@ -70,8 +76,8 @@ function Paragon.Info(season)
 		table.insert(stats, { Id = def.Id, Name = def.Name, Glyph = def.Glyph })
 	end
 	return {
-		Open = season.Level >= Economy.MaxLevel,
-		OpenLevel = Economy.MaxLevel,
+		Open = season.Level >= Paragon.OpenLevel(),
+		OpenLevel = Paragon.OpenLevel(),
 		Level = para.Level or 0,
 		XP = para.XP or 0,
 		Need = Progression.ParagonXPToNext(para.Level or 0),
@@ -88,7 +94,7 @@ function Paragon.Spend(season, statId, count)
 	if not def then
 		return false, "BadStat"
 	end
-	if season.Level < Economy.MaxLevel or not season.Paragon then
+	if season.Level < Paragon.OpenLevel() or not season.Paragon then
 		return false, "Locked"
 	end
 	count = math.floor(tonumber(count) or 1)
@@ -115,7 +121,7 @@ function Paragon.Reset(season)
 end
 
 function Paragon.AutoSpend(season)
-	if season.Level < Economy.MaxLevel or not season.Paragon then
+	if season.Level < Paragon.OpenLevel() or not season.Paragon then
 		return 0
 	end
 	local para = record(season)

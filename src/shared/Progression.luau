@@ -72,13 +72,13 @@ end
 -- XP for the next Paragon level (a little more each level)
 function Progression.ParagonXPToNext(paragonLevel)
 	local c = Economy.Paragon
-	return math.floor(Progression.XPToNext(Economy.MaxLevel) * c.XPFactor * (1 + (c.XPGrowth or 0.03) * paragonLevel))
+	return math.floor(Progression.XPToNext(c.OpenLevel or Economy.MaxLevel) * c.XPFactor * (1 + (c.XPGrowth or 0.03) * paragonLevel))
 end
 
 function Progression.AddXP(season, amount)
 	local gained = 0
-	if season.Level >= Economy.MaxLevel then
-		season.XP = 0
+	-- from the Paragon level (90) the same XP also fills the Paragon bar; past the cap it is the only bar
+	if season.Level >= (Economy.Paragon.OpenLevel or Economy.MaxLevel) then
 		season.Paragon = season.Paragon or { Level = 0, XP = 0 }
 		local para = season.Paragon
 		local max = Economy.Paragon.Max or math.huge
@@ -92,6 +92,9 @@ function Progression.AddXP(season, amount)
 				para.XP = 0
 			end
 		end
+	end
+	if season.Level >= Economy.MaxLevel then
+		season.XP = 0
 		return 0
 	end
 	season.XP += amount

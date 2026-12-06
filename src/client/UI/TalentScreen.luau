@@ -264,7 +264,7 @@ local function drawParagon(body, p, call)
 	Kit.label({ Size = UDim2.fromScale(1, 1), Text = ("%s / %s XP"):format(Short(p.XP or 0), Short(p.Need or 0)), TextSize = 10, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = bar })
 	local text
 	if not p.Open then
-		text = ("🔒 Paragon opens at level %d.\n\nPast the level cap your XP keeps going into Paragon levels. Every Paragon level is a point to spend on Attack, Health or Defense, with no cap."):format(p.OpenLevel or 120)
+		text = ("🔒 Paragon opens at level %d, with your advanced subclass.\n\nFrom then on your XP also fills Paragon levels, and past the level cap it all goes there. Every Paragon level is a point to spend on Attack, Health or Defense, with no cap."):format(p.OpenLevel or 120)
 	else
 		text = ("Every Paragon level is one point, with no cap.\n\nA spent point: +%s to its stat.\nA point left unspent: +%s to Attack, Health and Defense each.\n\nReset is free."):format(pct(p.PerPoint or 0), pct(p.Unspent or 0))
 	end

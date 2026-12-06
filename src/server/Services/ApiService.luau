@@ -240,6 +240,7 @@ local function buildState(player)
 			Paragon = season.Paragon and season.Paragon.Level or 0,
 			ParagonXP = season.Paragon and season.Paragon.XP or 0,
 			ParagonNeed = Progression.ParagonXPToNext(season.Paragon and season.Paragon.Level or 0),
+			ParagonOpen = Paragon.OpenLevel(),
 			Gold = season.Currencies.Gold,
 			Shards = season.Currencies.Shards,
 			Wishstones = season.Currencies.Wishstones or 0,
@@ -986,9 +987,9 @@ function DEV_ACTIONS.Level(profile, n)
 	return "Level " .. profile.Season.Level
 end
 function DEV_ACTIONS.Paragon(profile, n)
-	-- straight to the level cap first, then n Paragon levels' worth of XP
+	-- straight to the Paragon level (90) first, then n Paragon levels' worth of XP
 	local season = profile.Season
-	while season.Level < require(Shared.Config.Economy).MaxLevel do
+	while season.Level < Paragon.OpenLevel() do
 		Progression.AddXP(season, Progression.XPToNext(season.Level))
 	end
 	season.Paragon = season.Paragon or { Level = 0, XP = 0 }
