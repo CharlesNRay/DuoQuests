@@ -310,7 +310,7 @@ local function redraw()
 	if extra.LastParagon and paragon and paragon > extra.LastParagon then
 		Sound.Play("LevelUp")
 		local got = paragon - extra.LastParagon
-		Celebrate.Show(root, ("PARAGON %d!"):format(paragon), ("+%d Paragon point%s - open ✨ Talents > Paragon"):format(got, if got == 1 then "" else "s"), Color3.fromRGB(242, 193, 78))
+		Celebrate.Show(root, ("ASCENSION %d!"):format(paragon), ("+%d Ascension point%s - open ✨ Talents > Ascension"):format(got, if got == 1 then "" else "s"), Color3.fromRGB(242, 193, 78))
 	end
 	extra.LastParagon = paragon
 	local talents = state.Player.Talents

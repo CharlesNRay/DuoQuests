@@ -256,7 +256,7 @@ end
 local function drawParagon(body, p, call)
 	local left = Kit.frame({ Size = UDim2.new(0.4, -4, 1, 0), BackgroundColor3 = C.Panel, Parent = body })
 	Kit.new("UIStroke", { Color = GOLD, Thickness = 1, Transparency = 0.4, Parent = left })
-	Kit.label({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 8), Text = "PARAGON", TextSize = 13, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, Parent = left })
+	Kit.label({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 8), Text = "ASCENSION", TextSize = 13, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, Parent = left })
 	Kit.label({ Size = UDim2.new(1, -16, 0, 44), Position = UDim2.fromOffset(8, 24), Text = tostring(p.Level), TextSize = 40, Font = Enum.Font.GothamBlack, TextColor3 = C.Text, Parent = left })
 	local bar = Kit.frame({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 74), BackgroundColor3 = C.Bg, Parent = left })
 	local frac = math.clamp((p.XP or 0) / math.max(p.Need or 1, 1), 0, 1)
@@ -264,9 +264,9 @@ local function drawParagon(body, p, call)
 	Kit.label({ Size = UDim2.fromScale(1, 1), Text = ("%s / %s XP"):format(Short(p.XP or 0), Short(p.Need or 0)), TextSize = 10, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = bar })
 	local text
 	if not p.Open then
-		text = ("🔒 Paragon opens at level %d, with your advanced subclass.\n\nFrom then on your XP also fills Paragon levels, and past the level cap it all goes there. Every Paragon level is a point to spend on Attack, Health or Defense, with no cap."):format(p.OpenLevel or 120)
+		text = ("🔒 Ascension opens at level %d, with your advanced subclass.\n\nFrom then on your XP also fills Ascension levels, and past the level cap it all goes there. Every Ascension level is a point to spend on Attack, Health or Defense, with no cap."):format(p.OpenLevel or 120)
 	else
-		text = ("Every Paragon level is one point, with no cap.\n\nA spent point: +%s to its stat.\nA point left unspent: +%s to Attack, Health and Defense each.\n\nReset is free."):format(pct(p.PerPoint or 0), pct(p.Unspent or 0))
+		text = ("Every Ascension level is one point, with no cap.\n\nA spent point: +%s to its stat.\nA point left unspent: +%s to Attack, Health and Defense each.\n\nReset is free."):format(pct(p.PerPoint or 0), pct(p.Unspent or 0))
 	end
 	Kit.label({ Size = UDim2.new(1, -16, 1, -104), Position = UDim2.fromOffset(8, 98), Text = text, TextSize = 12, TextColor3 = C.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = left })
 
@@ -307,7 +307,7 @@ function TalentScreen.Talents(container, state, call, extra)
 	local para = state.Player.ParagonInfo
 	if para then
 		local paraFree = para.Open and (para.Free or 0) > 0
-		local b = Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -330, 0.5, -12), Text = if extra.ParagonView then "◀ Talents" else "Paragon " .. (para.Level or 0), TextSize = 12,
+		local b = Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -330, 0.5, -12), Text = if extra.ParagonView then "◀ Talents" else "Ascension " .. (para.Level or 0), TextSize = 12,
 			BackgroundColor3 = if extra.ParagonView then C.Panel else Color3.fromRGB(70, 58, 24), TextColor3 = GOLD, Parent = head }, function()
 			extra.ParagonView = not extra.ParagonView
 			redraw()
@@ -317,9 +317,9 @@ function TalentScreen.Talents(container, state, call, extra)
 		end
 	end
 	if para and extra.ParagonView then
-		local t = if not para.Open then ("Paragon opens at level %d"):format(para.OpenLevel or 120)
-			elseif (para.Free or 0) > 0 then ("⭐ %d Paragon point%s to spend"):format(para.Free, if para.Free == 1 then "" else "s")
-			else ("Paragon %d  ·  all points spent"):format(para.Level or 0)
+		local t = if not para.Open then ("Ascension opens at level %d"):format(para.OpenLevel or 120)
+			elseif (para.Free or 0) > 0 then ("⭐ %d Ascension point%s to spend"):format(para.Free, if para.Free == 1 then "" else "s")
+			else ("Ascension %d  ·  all points spent"):format(para.Level or 0)
 		Kit.label({ Size = UDim2.new(1, -350, 1, 0), Position = UDim2.fromOffset(10, 0), Text = t, TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = if (para.Free or 0) > 0 and para.Open then C.Accent else C.Text, Parent = head })
 		Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -220, 0.5, -12), Text = "Even split", TextSize = 12, BackgroundColor3 = C.Panel, Parent = head }, function()
 			call("AutoParagon")

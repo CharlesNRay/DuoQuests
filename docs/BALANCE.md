@@ -873,7 +873,11 @@ For 6 h/day the ~18-24 h waits are mostly the overnight gap. Past ~160 the pace 
 or every 12-20 h (24/7): the time wear sets that floor. Gear, pets and levels still decide who is ahead. Levels came
 slower in some 6 h/day runs (L96 at day 28): retrying a worn frontier costs some lost fights.
 
-## Paragon (2026-12-06, owner: progression past gear and pets)
+## Ascension, code name Paragon (2026-12-06, owner: progression past gear and pets)
+Owner 2026-12-06: opens at level 90 with the advanced subclass (`Economy.Paragon.OpenLevel`); from 90 XP fills the
+level bar and the Ascension bar together, past 120 only Ascension. A level costs a level-90 level x (1 + 1% each).
+The numbers below are from before that change (open at 120).
+
 XP past level 120 fills Paragon levels (no cap; each costs `XPToNext(120)` x (1 + 1% per Paragon level)). A point spent
 on Attack, Health or Defense gives +1.4% to it; an unspent point gives +0.4% to all three. Companions use an even split.
 28-day 24/7 bot runs (p24, Guardian / Templar / Beastmaster / Assassin) are level 105-111 on day 21 with frontier

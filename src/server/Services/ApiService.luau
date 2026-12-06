@@ -996,7 +996,7 @@ function DEV_ACTIONS.Paragon(profile, n)
 	for _ = 1, n do
 		Progression.AddXP(season, Progression.ParagonXPToNext(season.Paragon.Level) - season.Paragon.XP)
 	end
-	return "Paragon " .. season.Paragon.Level
+	return "Ascension " .. season.Paragon.Level
 end
 function DEV_ACTIONS.Stage(profile, n, player)
 	-- clears each stage like a real win (rewards, XP, frontier quests), then moves the party there

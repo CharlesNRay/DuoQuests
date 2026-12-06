@@ -267,7 +267,9 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   applied wear before (Frontier off by one, fixed). 28-day runs: no wait over ~26 h, frontier 184-247 (BALANCE.md "No
   stage longer than a day"). HUD loss line: "enemies here are worn down".
 - **Paragon + zones past 200 + slime eyes 2026-12-06** (tests green, 60 suites; SEEN in Studio in the test season):
-  Paragon (`Shared/Paragon`, `Config/Economy.Paragon`): XP past L120 fills Paragon levels, no cap, 1 point each, spent
+  ASCENSION (player-visible name since 2026-12-06: the Warrior subclass is called Paragon; code and saves keep
+  `Paragon`: `Shared/Paragon`, `Season.Paragon`, `Config/Economy.Paragon`): opens at L90 with the advanced subclass
+  (`OpenLevel`; from 90 XP fills the level bar AND the Ascension bar, past 120 only Ascension), no cap, 1 point each, spent
   on Attack / Health / Defense (+1.4% each) or left unspent (+0.4% to all three); Talents > "Paragon N" page (+1/+10/All,
   Even split, Reset), "PARAGON N!" card, Test cheats Paragon row (all SEEN). Companions get an even split. Sim: 24/7 bots
   are L105-111 on day 21, so nobody reaches Paragon in a 4-week season yet (owner to decide). Zones past 200 loop as
