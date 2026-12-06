@@ -29,6 +29,7 @@ local StatusLook = require(script.Parent.StatusLook)
 local CosmeticsVisuals = require(script.Parent.CosmeticsVisuals)
 local SkillEffects = require(script.Parent.SkillEffects)
 local Models = require(script.Parent.Models)
+local Zones = require(Shared.Zones) -- zones past 200: the monsters' tint
 local TideLook = require(script.Parent.TideLook) -- season mechanic Tides: monster elements, the Maelstrom's orbs
 local Sound = require(script.Parent.Parent.Sound)
 
@@ -472,6 +473,24 @@ function Replay:Play(info, onDone)
 			if entry.Tide then -- season mechanic Tides: the monster's element shows as a tint, an aura and a glyph
 				pcall(TideLook.Apply, model, entry.Tide, entry.TideRising)
 				name = TideLook.Glyph(entry.Tide) .. " " .. tostring(name)
+			end
+			if entry.Corrupt then -- zones past 200 (Zones.Corruption): the monster leans toward the loop's tint and glows
+				pcall(function()
+					local c = Zones.Corruption(entry.Corrupt)
+					if not c then
+						return
+					end
+					local tint = Color3.fromRGB(c.Tint[1], c.Tint[2], c.Tint[3])
+					for _, p in ipairs(model:GetDescendants()) do
+						if p:IsA("BasePart") and p.Transparency < 1 then
+							p.Color = p.Color:Lerp(tint, 0.3)
+						end
+					end
+					local root = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart")
+					if root then
+						Instance.new("PointLight", root).Color = tint:Lerp(Color3.new(1, 1, 1), 0.3)
+					end
+				end)
 			end
 			if entry.TideCycle then -- the Maelstrom: one orb per tide round its body
 				pcall(TideLook.Orbs, model, entry.TideCycle)

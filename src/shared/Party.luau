@@ -504,7 +504,16 @@ local function followOwner(companion, ownerProfile)
 	-- the owner's pet collection and bestiary bonuses, and the owner's talent points spent by the companion's own role
 	-- (2026-11-28: companions had no talents, so a Warrior player's talented tank far outlasted every other class's
 	-- companion tank and Warriors ran ~45 stages ahead at level 100)
-	local mods = table.clone(Pets.Collection(ownerProfile).Mods)
+	-- the owner's Paragon points count as an even split here (the owner's own split may not fit a companion's role)
+	local mods = {}
+	for _, mod in ipairs(Pets.Collection(ownerProfile).Mods) do
+		if mod.Source ~= "Paragon" then
+			table.insert(mods, mod)
+		end
+	end
+	for _, mod in ipairs(require(script.Parent.Paragon).Mods(season, true)) do
+		table.insert(mods, mod)
+	end
 	-- (2026-12-03) class talent trees: the companion fills its own class and path trees with the owner's points
 	local companionPath = companion.SubclassId
 	if companionPath == nil then

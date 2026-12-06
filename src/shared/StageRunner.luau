@@ -217,6 +217,7 @@ function StageRunner.Run(members, stage, seed, ultimate, record, setup)
 					UserId = if entity.Team == "Party" then tonumber(entity.Id) else nil,
 					Tide = entity.Tide, -- season mechanic Tides: the monster's element (the client draws its aura)
 					TideRising = entity.TideRising,
+					Corrupt = entity.Corrupt, -- zones past 200: the loop number (client Replay tints the monster)
 				})
 			end
 		end

@@ -81,7 +81,21 @@ return function(modulesOverride)
 		end
 		check("Zones 11-20 field their own 3 monsters and their own boss", ok)
 	end
-	check("Stage 101 is Stormspire Peaks and 201 loops back to the meadow", Zones.ForStage(101).Theme.Name == "Stormspire Peaks" and Zones.ForStage(201).Theme.Name == "Sunny Meadow" and Zones.ForStage(201).Loop == 2)
+	check("Stage 101 is Stormspire Peaks and 201 loops back to the meadow", Zones.ForStage(101).Theme.Name == "Stormspire Peaks" and Zones.ForStage(201).Theme.BaseName == "Sunny Meadow" and Zones.ForStage(201).Loop == 2)
+	-- past 200 the zones come back changed (owner 2026-12-06)
+	local c201, c401, c601, c801 = Zones.ForStage(201), Zones.ForStage(401), Zones.ForStage(601), Zones.ForStage(801)
+	check("Loops get their own names", c201.Name == "Corrupted Sunny Meadow" and c401.Name == "Abyssal Sunny Meadow" and c601.Name == "Eternal Sunny Meadow" and c801.Name == "Eternal Sunny Meadow 2")
+	check("A looped zone is tinted, the original untouched", c201.Theme.Corrupt == 2 and c201.Theme.Sky[1] ~= Zones.ForStage(1).Theme.Sky[1] and Zones.ForStage(1).Theme.Corrupt == nil and Zones.ForStage(1).Theme.Name == "Sunny Meadow")
+	check("Looped zones keep their scenery and backdrop", c201.Theme.Backdrop == Zones.ForStage(1).Theme.Backdrop and c201.Theme.Scenery == Zones.ForStage(1).Theme.Scenery)
+	check("Every looped zone name is unique", (function()
+		local seen = {}
+		for st = 201, 1000, 10 do
+			local n = Zones.ForStage(st).Name
+			if seen[n] then return false end
+			seen[n] = true
+		end
+		return true
+	end)())
 	check("Zones loop after the authored list with a loop number", Zones.ForStage(count * 10 + 1).Loop == 2 and Zones.ForStage(1).Loop == 1)
 	check("Every zone theme has the fields the scene needs", (function()
 		for _, theme in ipairs(ZoneConfig) do

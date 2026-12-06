@@ -305,8 +305,16 @@ local function redraw()
 		Celebrate.Show(root, ("LEVEL %d!"):format(level), sub, Color3.fromRGB(255, 214, 90))
 	end
 	extra.LastLevel = level
+	-- Paragon level up (past the level cap, Shared/Paragon): a smaller gold card
+	local paragon = state.Player.Paragon
+	if extra.LastParagon and paragon and paragon > extra.LastParagon then
+		Sound.Play("LevelUp")
+		Celebrate.Show(root, ("PARAGON %d!"):format(paragon), "+1 Paragon point - open ✨ Talents > Paragon", Color3.fromRGB(242, 193, 78))
+	end
+	extra.LastParagon = paragon
 	local talents = state.Player.Talents
-	hud:SetBadge("Talents", talents ~= nil and talents.Free > 0)
+	local paraInfo = state.Player.ParagonInfo
+	hud:SetBadge("Talents", (talents ~= nil and talents.Free > 0) or (paraInfo ~= nil and paraInfo.Open and (paraInfo.Free or 0) > 0))
 	-- red dot on the Bag only while it holds a piece that beats what you wear (the bag's green ▲)
 	local bagUp = false
 	local gear = state.Player.Gear
@@ -383,7 +391,7 @@ local CLAIM_FX = {
 	MarketBuy = "buy", BuyConsumable = "buy", BuyPetEgg = "buy", BuyPetGearCrate = "buy", BuyRunePouch = "buy", BuyCosmetic = "buy", BuyCosmeticBundle = "buy", BuyPremium = "buy", BuyPetWithShards = "buy",
 	UpgradeGear = "upgrade", CarveRune = "upgrade", UpgradeBag = "upgrade", GuildBuy = "upgrade",
 	LevelSlot = "power", RankUpSkill = "power", RankUpPet = "power", UpgradeSkill = "power", LevelPassiveSlot = "power", ConsumeSkillCopies = "power",
-	SpendTalent = "power", AutoTalents = "power", UseConsumable = "power", UnlockSkillWithPick = "power", ChooseSubclass = "big",
+	SpendTalent = "power", AutoTalents = "power", SpendParagon = "power", AutoParagon = "power", UseConsumable = "power", UnlockSkillWithPick = "power", ChooseSubclass = "big",
 }
 local FX_LOOKS = {
 	claim = { Sounds = { "Coins", "Reward" }, Color = Color3.fromRGB(255, 214, 90), Count = 14 },

@@ -89,6 +89,7 @@ local Tutorial = require(Shared.Tutorial)
 local Activities = require(Shared.Activities)
 local Errands = require(Shared.Errands)
 local Talents = require(Shared.Talents)
+local Paragon = require(Shared.Paragon)
 local Bonds = require(Shared.Bonds)
 local Tides = require(Shared.Tides)
 local Bestiary = require(Shared.Bestiary)
@@ -300,6 +301,7 @@ local function buildState(player)
 			Settings = profile.Permanent.Settings, -- sound sliders (client/Sound), nil = defaults
 			CanReadLog = PlaytestService.CanRead(player), -- the Feedback screen shows the playtest log (Studio / the place's creator)
 			Talents = Talents.Status(profile), -- level-up points (Shared/Talents)
+			ParagonInfo = Paragon.Info(season), -- points past the level cap (Shared/Paragon)
 			Bonds = if Bonds.On() then Bonds.List(profile) else nil, -- season mechanic Bonds (nil when this season has another)
 			Tide = Tides.Status(os.time()), -- season mechanic Tides: the rising element this week (nil when off)
 			Bestiary = Bestiary.Status(profile, os.time()), -- the permanent monster book (Shared/Bestiary)
@@ -982,6 +984,18 @@ function DEV_ACTIONS.Level(profile, n)
 		Progression.AddXP(profile.Season, Progression.XPToNext(profile.Season.Level))
 	end
 	return "Level " .. profile.Season.Level
+end
+function DEV_ACTIONS.Paragon(profile, n)
+	-- straight to the level cap first, then n Paragon levels' worth of XP
+	local season = profile.Season
+	while season.Level < require(Shared.Config.Economy).MaxLevel do
+		Progression.AddXP(season, Progression.XPToNext(season.Level))
+	end
+	season.Paragon = season.Paragon or { Level = 0, XP = 0 }
+	for _ = 1, n do
+		Progression.AddXP(season, Progression.ParagonXPToNext(season.Paragon.Level) - season.Paragon.XP)
+	end
+	return "Paragon " .. season.Paragon.Level
 end
 function DEV_ACTIONS.Stage(profile, n, player)
 	-- clears each stage like a real win (rewards, XP, frontier quests), then moves the party there
@@ -1870,6 +1884,31 @@ function handlers.ResetTalents(player, profile)
 	Talents.Reset(profile)
 	afterBuildChange(player)
 	return true
+end
+
+-- Paragon points (Shared/Paragon): spend count points on a stat, auto-split, or take them all back (free)
+function handlers.SpendParagon(player, profile, statId, count)
+	local ok, result = Paragon.Spend(profile.Season, statId, count)
+	if ok then
+		afterBuildChange(player)
+	end
+	return ok, result
+end
+
+function handlers.AutoParagon(player, profile)
+	local n = Paragon.AutoSpend(profile.Season)
+	if n > 0 then
+		afterBuildChange(player)
+	end
+	return true, n
+end
+
+function handlers.ResetParagon(player, profile)
+	local n = Paragon.Reset(profile.Season)
+	if n > 0 then
+		afterBuildChange(player)
+	end
+	return true, n
 end
 
 function handlers.AutoTalents(player, profile)

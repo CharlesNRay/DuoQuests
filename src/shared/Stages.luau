@@ -194,10 +194,13 @@ function Stages.NewEnemies(stage, mult)
 	mult = mult or 1
 	local built = Stages.Build(stage)
 	local enemies = {}
+	local loop = (math.max(1, stage) - 1) // (Config.BossEvery * #ZoneConfig) + 1
+	local corrupt = if loop > 1 then loop else nil
 	for _, entry in ipairs(built.Enemies) do
 		local enemy = StatCalc.NewEnemy(entry.Id, entry.EnemyId, entry.Scale, (entry.HealthMult or 1) * mult, (entry.AttackMult or Stages.AttackMult()) * mult, entry.Moves)
 		enemy.DefenseScale = entry.Scale * Stages.DefenseScale(stage) / Stages.Scale(stage)
 		enemy.HealthWear = if mult ~= 1 then mult else nil -- its adds share the health factor (Simulation Summon)
+		enemy.Corrupt = corrupt -- past the authored zones: the loop number (the client tints the monster, Zones.Corruption)
 		table.insert(enemies, enemy)
 	end
 	return enemies

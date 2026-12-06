@@ -5,7 +5,7 @@ local m = {
 	Gear = require("./Gear"), Pets = require("./Pets"), PetConfig = require("./Config/Pets"), SubclassConfig = require("./Config/Subclasses"),
 	Party = require("./Party"), Offline = require("./Offline"), Progression = require("./Progression"), Abilities = require("./Config/Abilities"), Passives = require("./Passives"), PassiveConfig = require("./Config/Passives"),
 	PetGear = require("./PetGear"), PetGearConfig = require("./Config/PetGear"), Consumables = require("./Consumables"),
-	Runes = require("./Runes"), RunesConfig = require("./Config/Runes"),
+	Runes = require("./Runes"), Paragon = require("./Paragon"), RunesConfig = require("./Config/Runes"),
 	Activities = require("./Activities"), Bosses = require("./Bosses"), BossCfg = require("./Config/Bosses"), TableUtil = require("./Util/TableUtil"),
 	Talents = require("./Talents"), DataSafety = require("./Util/DataSafety"), Stages = require("./Stages"), Bonds = require("./Bonds"), Tides = require("./Tides"), TideMatch = require("./Combat/TideMatch"),
 }
@@ -495,7 +495,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 			awayLoot.Days += 1
 			clock += away
 			if awayLoot.Days % 7 == 0 then
-				print(("WEEK	%s	%s	day %d	lv %d	frontier %d"):format(classId, pathId, awayLoot.Days, profile.Season.Level, profile.Season.HighestStage))
+				print(("WEEK	%s	%s	day %d	lv %d	frontier %d	paragon %d"):format(classId, pathId, awayLoot.Days, profile.Season.Level, profile.Season.HighestStage, profile.Season.Paragon and profile.Season.Paragon.Level or 0))
 			end
 			dayOnline = 0
 			if doGear then equipGear(profile) end
@@ -704,7 +704,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 		end
 		spendTickets(profile)
 		spend(profile, classId)
-		if doTalent then m.Talents.AutoSpend(profile) end
+		if doTalent then m.Talents.AutoSpend(profile) m.Paragon.AutoSpend(profile.Season) end
 		petCare(profile)
 		if doSkill then equipBest(profile, classId) end
 		gnote(profile, "Other", g0 - profile.Season.Currencies.Gold)

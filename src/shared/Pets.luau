@@ -267,13 +267,9 @@ function Pets.Collection(profile)
 			table.insert(mods, { Stat = stat, Mode = "Mul", Value = value })
 		end
 	end
-	-- Paragon levels (earned past the level cap) add to the same stats
-	local paragon = profile.Season.Paragon
-	if paragon and paragon.Level > 0 then
-		local EconomyConfig = require(script.Parent.Config.Economy)
-		for _, stat in ipairs({ "Attack", "MaxHealth", "Defense" }) do
-			table.insert(mods, { Stat = stat, Mode = "Mul", Value = paragon.Level * EconomyConfig.Paragon.PerLevel })
-		end
+	-- Paragon levels (earned past the level cap, Shared/Paragon): the points the player spent (Source = "Paragon")
+	for _, mod in ipairs(require(script.Parent.Paragon).Mods(profile.Season)) do
+		table.insert(mods, mod)
 	end
 	-- equipped pet gear (unlocked slots only) rides along here too
 	for _, mod in ipairs(require(script.Parent.PetGear).Mods(profile)) do

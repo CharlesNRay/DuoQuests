@@ -35,8 +35,11 @@ return {
 	GearPower = 9,
 	DefenseScaleExp = 0.5, -- Defense is measured against 1000 x (attacking enemy scale ^ this), not a flat 1000, so it cannot run away late (see Simulation)
 	EarlyWeak = { Start = 0.55, FullLevel = 60 },
-	-- Past the level cap, XP fills Paragon levels (Season.Paragon): each is a small permanent bonus to Attack, Health and Defense for the season.
-	Paragon = { Max = 100, XPFactor = 3, PerLevel = 0.004 },
+	-- Past the level cap, XP fills Paragon levels (Season.Paragon, Shared/Paragon). 2026-12-06 (owner: progression past
+	-- level 120): no cap (Max nil), every level is a point to spend: PerPoint to one stat; a point left unspent gives
+	-- Unspent to Attack, Health and Defense each (the old automatic bonus). A level costs XPFactor x a level-119 level,
+	-- XPGrowth more each level (was 3x, +3%, capped at 100).
+	Paragon = { Max = nil, XPFactor = 1, XPGrowth = 0.01, PerPoint = 0.014, Unspent = 0.004 },
 
 	-- Stage clear rewards (earned at the frontier) --------------------------
 	RewardScale = 0.1, -- one dial that scales gold and XP income (shards have their own numbers below)

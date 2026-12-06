@@ -5,12 +5,15 @@
 	(touch) and the two options of a choice. Rows open at GateEvery points in the rows above; the path tree after
 	PathAt points in the class tree. Prototype: branding/mockups/talent_tree_v2.html.
 
-	  TalentScreen.Talents(container, state, call, extra)    extra.TalentSel = the selected node id
+	  TalentScreen.Talents(container, state, call, extra)    extra.TalentSel = the selected node id,
+	                                                          extra.ParagonView = the Paragon page (state.Player.ParagonInfo)
+	Paragon (2026-12-06): levels past the cap, a point each, spent on Attack / Health / Defense (Shared/Paragon).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Kit = require(script.Parent.Kit)
 local IconLooks = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("IconLooks"))
 local C = Kit.Colors
+local Short = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Util"):WaitForChild("NumberFormat")).Short
 
 local TalentScreen = {}
 
@@ -244,6 +247,50 @@ local function drawInfo(pane, info, call, extra)
 	end
 end
 
+local function pct(v)
+	local p = v * 100
+	return if p >= 10 then ("%.0f%%"):format(p) else ("%.1f%%"):format(p)
+end
+
+-- the Paragon page: level, XP bar and what a point does on the left, a row per stat on the right
+local function drawParagon(body, p, call)
+	local left = Kit.frame({ Size = UDim2.new(0.4, -4, 1, 0), BackgroundColor3 = C.Panel, Parent = body })
+	Kit.new("UIStroke", { Color = GOLD, Thickness = 1, Transparency = 0.4, Parent = left })
+	Kit.label({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 8), Text = "PARAGON", TextSize = 13, Font = Enum.Font.GothamBlack, TextColor3 = GOLD, Parent = left })
+	Kit.label({ Size = UDim2.new(1, -16, 0, 44), Position = UDim2.fromOffset(8, 24), Text = tostring(p.Level), TextSize = 40, Font = Enum.Font.GothamBlack, TextColor3 = C.Text, Parent = left })
+	local bar = Kit.frame({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 74), BackgroundColor3 = C.Bg, Parent = left })
+	local frac = math.clamp((p.XP or 0) / math.max(p.Need or 1, 1), 0, 1)
+	Kit.frame({ Size = UDim2.fromScale(frac, 1), BackgroundColor3 = GOLD, Parent = bar })
+	Kit.label({ Size = UDim2.fromScale(1, 1), Text = ("%s / %s XP"):format(Short(p.XP or 0), Short(p.Need or 0)), TextSize = 10, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 3, Parent = bar })
+	local text
+	if not p.Open then
+		text = ("🔒 Paragon opens at level %d.\n\nPast the level cap your XP keeps going into Paragon levels. Every Paragon level is a point to spend on Attack, Health or Defense, with no cap."):format(p.OpenLevel or 120)
+	else
+		text = ("Every Paragon level is one point, with no cap.\n\nA spent point: +%s to its stat.\nA point left unspent: +%s to Attack, Health and Defense each.\n\nReset is free."):format(pct(p.PerPoint or 0), pct(p.Unspent or 0))
+	end
+	Kit.label({ Size = UDim2.new(1, -16, 1, -104), Position = UDim2.fromOffset(8, 98), Text = text, TextSize = 12, TextColor3 = C.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = left })
+
+	local right = Kit.frame({ Size = UDim2.new(0.6, -4, 1, 0), Position = UDim2.new(0.4, 4, 0, 0), BackgroundTransparency = 1, NoCorner = true, Parent = body })
+	local n = #(p.Stats or {})
+	for i, st in ipairs(p.Stats or {}) do
+		local spent = (p.Spent and p.Spent[st.Id]) or 0
+		local bonus = spent * (p.PerPoint or 0) + (p.Free or 0) * (p.Unspent or 0)
+		local row = Kit.frame({ Size = UDim2.new(1, 0, 1 / n, -6), Position = UDim2.new(0, 0, (i - 1) / n, 0), BackgroundColor3 = C.Panel, Parent = right })
+		Kit.label({ Size = UDim2.fromOffset(44, 44), Position = UDim2.new(0, 8, 0.5, -22), Text = st.Glyph, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = row })
+		Kit.label({ Size = UDim2.new(1, -250, 0, 20), Position = UDim2.new(0, 60, 0.5, -20), Text = st.Name, TextSize = 16, Font = Enum.Font.GothamBlack, Parent = row })
+		Kit.label({ Size = UDim2.new(1, -250, 0, 16), Position = UDim2.new(0, 60, 0.5, 2), Text = ("%d point%s  ·  +%s %s"):format(spent, if spent == 1 then "" else "s", pct(bonus), st.Name), TextSize = 12, TextColor3 = if bonus > 0 then C.Good else C.Dim, Parent = row })
+		local can = p.Open and (p.Free or 0) > 0
+		for j, b in ipairs({ { "+1", 1 }, { "+10", 10 }, { "All", math.max(1, p.Free or 0) } }) do
+			Kit.button({ Size = UDim2.fromOffset(54, 30), Position = UDim2.new(1, -8 - (4 - j) * 60 + 6, 0.5, -15), Text = b[1], TextSize = 13,
+				BackgroundColor3 = if can then C.Accent else C.Panel, TextColor3 = if can then Color3.fromRGB(30, 24, 10) else C.Dim, Parent = row }, function()
+				if can then
+					call("SpendParagon", st.Id, b[2])
+				end
+			end)
+		end
+	end
+end
+
 function TalentScreen.Talents(container, state, call, extra)
 	extra = extra or {}
 	Kit.clear(container)
@@ -255,8 +302,35 @@ function TalentScreen.Talents(container, state, call, extra)
 	local function redraw()
 		TalentScreen.Talents(container, state, call, extra)
 	end
-	-- header: points, auto-spend, reset
+	-- header: points, auto-spend, reset (and the Paragon page switch)
 	local head = Kit.frame({ Size = UDim2.new(1, -4, 0, 30), BackgroundColor3 = C.PanelLight, Parent = container })
+	local para = state.Player.ParagonInfo
+	if para then
+		local paraFree = para.Open and (para.Free or 0) > 0
+		local b = Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -330, 0.5, -12), Text = if extra.ParagonView then "◀ Talents" else "Paragon " .. (para.Level or 0), TextSize = 12,
+			BackgroundColor3 = if extra.ParagonView then C.Panel else Color3.fromRGB(70, 58, 24), TextColor3 = GOLD, Parent = head }, function()
+			extra.ParagonView = not extra.ParagonView
+			redraw()
+		end)
+		if paraFree and not extra.ParagonView then
+			Kit.frame({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(1, -8, 0, -2), BackgroundColor3 = C.Bad, Parent = b })
+		end
+	end
+	if para and extra.ParagonView then
+		local t = if not para.Open then ("Paragon opens at level %d"):format(para.OpenLevel or 120)
+			elseif (para.Free or 0) > 0 then ("⭐ %d Paragon point%s to spend"):format(para.Free, if para.Free == 1 then "" else "s")
+			else ("Paragon %d  ·  all points spent"):format(para.Level or 0)
+		Kit.label({ Size = UDim2.new(1, -350, 1, 0), Position = UDim2.fromOffset(10, 0), Text = t, TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = if (para.Free or 0) > 0 and para.Open then C.Accent else C.Text, Parent = head })
+		Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -220, 0.5, -12), Text = "Even split", TextSize = 12, BackgroundColor3 = C.Panel, Parent = head }, function()
+			call("AutoParagon")
+		end)
+		Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -110, 0.5, -12), Text = "Reset (free)", TextSize = 12, BackgroundColor3 = C.Panel, Parent = head }, function()
+			call("ResetParagon")
+		end)
+		local body = Kit.frame({ Size = UDim2.new(1, -4, 1, -36), Position = UDim2.fromOffset(0, 36), BackgroundTransparency = 1, NoCorner = true, Parent = container })
+		drawParagon(body, para, call)
+		return
+	end
 	local headText
 	if not info.Open then
 		headText = ("Talents open at level %d, with your path."):format(info.OpenLevel or 30)
@@ -265,7 +339,7 @@ function TalentScreen.Talents(container, state, call, extra)
 	else
 		headText = ("All %d points spent"):format(info.Total)
 	end
-	Kit.label({ Size = UDim2.new(1, -240, 1, 0), Position = UDim2.fromOffset(10, 0), Text = headText, TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = if info.Free > 0 then C.Accent else C.Text, Parent = head })
+	Kit.label({ Size = UDim2.new(1, if para then -350 else -240, 1, 0), Position = UDim2.fromOffset(10, 0), Text = headText, TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = if info.Free > 0 then C.Accent else C.Text, Parent = head })
 	Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -220, 0.5, -12), Text = "Auto-spend", TextSize = 12, BackgroundColor3 = if info.Free > 0 then C.Accent else C.Panel, TextColor3 = if info.Free > 0 then Color3.fromRGB(30, 24, 10) else C.Text, Parent = head }, function()
 		call("AutoTalents")
 	end)

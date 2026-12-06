@@ -11,6 +11,7 @@ local DevScreen = {}
 local GOOD = Color3.fromRGB(130, 235, 150)
 local ROWS = {
 	{ Title = "Hero", Buttons = { { "+1 level", "Level", 1 }, { "+5 levels", "Level", 5 }, { "+10 levels", "Level", 10 } } },
+	{ Title = "Paragon", Buttons = { { "+1 Paragon", "Paragon", 1 }, { "+10 Paragon", "Paragon", 10 }, { "+50 Paragon", "Paragon", 50 } } },
 	{ Title = "Stage (cleared like real wins)", Buttons = { { "+5 stages", "Stage", 5 }, { "+10 stages", "Stage", 10 }, { "+25 stages", "Stage", 25 } } },
 	{ Title = "Currency", Buttons = { { "+50M gold", "Gold", 1 }, { "+500M gold", "Gold", 10 }, { "+1K Sunstones", "Sunstones", 1 }, { "Sunstones = 0", "ClearSunstones", 1 } } },
 	{ Title = "Wishes (Wishstones + wish tickets)", Buttons = { { "+500 stones, 25 tickets", "Wishes", 1 }, { "+5K stones, 250 tickets", "Wishes", 10 } } },
