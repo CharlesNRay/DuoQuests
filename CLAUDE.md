@@ -269,12 +269,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
 - **Paragon + zones past 200 + slime eyes 2026-12-06** (tests green, 60 suites; SEEN in Studio in the test season):
   ASCENSION (player-visible name since 2026-12-06: the Warrior subclass is called Paragon; code and saves keep
   `Paragon`: `Shared/Paragon`, `Season.Paragon`, `Config/Economy.Paragon`): opens at L90 with the advanced subclass
-  (`OpenLevel`; from 90 XP fills the level bar AND the Ascension bar, past 120 only Ascension), no cap, 1 point each, spent
+  (`OpenLevel`; from 90 XP fills the level bar AND the Ascension bar, past 120 only Ascension; SEEN in Studio
+  2026-12-06: locked page at L89, 5 points at L95, spend, XP tooltip line, "ASCENSION 6!" card), no cap, 1 point each, spent
   on Attack / Health / Defense (+1.4% each) or left unspent (+0.4% to all three); Talents > "Paragon N" page (+1/+10/All,
   Even split, Reset), "PARAGON N!" card, Test cheats Paragon row (all SEEN). Companions get an even split. Sim: 24/7 bots
   are L105-111 on day 21, so nobody reaches Paragon in a 4-week season yet (owner to decide). Zones past 200 loop as
   Corrupted / Abyssal / Eternal (`Zones.CORRUPTION`, tinted theme + monsters via `enemy.Corrupt`); "Corrupted Sunny
-  Meadow" stage 206 SEEN. Stretched Ball props in Scene/Backdrops/Town/Hub become sphere-mesh ovals (Slime Meadows
+  Meadow" stage 206 SEEN. Frontier wear tail: past 85% it keeps growing 2%/h to 97% (`BossWear.Time.TailPerHour/TailMax`; a bot sat 50 h on
+  stage 240). Stretched Ball props in Scene/Backdrops/Town/Hub become sphere-mesh ovals (Slime Meadows
   backdrop slimes and slimelings had floating eyes/shines): SEEN fixed; slime monsters checked front + back.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and

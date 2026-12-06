@@ -888,3 +888,6 @@ faster. Open question for the owner.
 A 24/7 Guardian bot (Ascension at 90) sat 50 h on the stage 240 boss (Spore Mother, two boss moves, Corrupted loop):
 time wear reached its 85% cap at ~26 h and the party still lost (122 losses, 19 timeouts). Past the cap the wear now
 keeps growing 2%/h up to 97% (`Config/Stages.BossWear.Time.TailPerHour/TailMax`, about 32 h in). Runs t_0/t_1 check it.
+Result (24/7 Guardian, two seeds each, runs end at L120 so day 28 is not reached): with the tail the longest wait was
+27 h (stage 240: 23 h / 21 h); old-code runs still had 42 h. Ascension at 90 vs 120 (same code otherwise): day 14
+frontier ~237 vs ~217, day 21 ~253 vs ~249: a head start that time wear evens out by week 3, not a runaway.
