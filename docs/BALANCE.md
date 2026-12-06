@@ -872,3 +872,10 @@ Supersedes the two sections above ("Softer worst walls" and "Season reach"): goi
 For 6 h/day the ~18-24 h waits are mostly the overnight gap. Past ~160 the pace is about one stage a day (6 h/day)
 or every 12-20 h (24/7): the time wear sets that floor. Gear, pets and levels still decide who is ahead. Levels came
 slower in some 6 h/day runs (L96 at day 28): retrying a worn frontier costs some lost fights.
+
+## Paragon (2026-12-06, owner: progression past gear and pets)
+XP past level 120 fills Paragon levels (no cap; each costs `XPToNext(120)` x (1 + 1% per Paragon level)). A point spent
+on Attack, Health or Defense gives +1.4% to it; an unspent point gives +0.4% to all three. Companions use an even split.
+28-day 24/7 bot runs (p24, Guardian / Templar / Beastmaster / Assassin) are level 105-111 on day 21 with frontier
+190-223, so no bot reaches Paragon in a 4-week season: it only matters if levels carry over or the cap is reached
+faster. Open question for the owner.

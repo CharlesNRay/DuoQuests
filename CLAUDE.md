@@ -266,6 +266,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   12-win hold now jumps back to the frontier (`Party.OnlineTick`), 2.2%/stage from 100, no 8% band. The bot never
   applied wear before (Frontier off by one, fixed). 28-day runs: no wait over ~26 h, frontier 184-247 (BALANCE.md "No
   stage longer than a day"). HUD loss line: "enemies here are worn down".
+- **Paragon + zones past 200 + slime eyes 2026-12-06** (tests green, 60 suites; SEEN in Studio in the test season):
+  Paragon (`Shared/Paragon`, `Config/Economy.Paragon`): XP past L120 fills Paragon levels, no cap, 1 point each, spent
+  on Attack / Health / Defense (+1.4% each) or left unspent (+0.4% to all three); Talents > "Paragon N" page (+1/+10/All,
+  Even split, Reset), "PARAGON N!" card, Test cheats Paragon row (all SEEN). Companions get an even split. Sim: 24/7 bots
+  are L105-111 on day 21, so nobody reaches Paragon in a 4-week season yet (owner to decide). Zones past 200 loop as
+  Corrupted / Abyssal / Eternal (`Zones.CORRUPTION`, tinted theme + monsters via `enemy.Corrupt`); "Corrupted Sunny
+  Meadow" stage 206 SEEN. Stretched Ball props in Scene/Backdrops/Town/Hub become sphere-mesh ovals (Slime Meadows
+  backdrop slimes and slimelings had floating eyes/shines): SEEN fixed; slime monsters checked front + back.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

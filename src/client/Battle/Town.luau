@@ -31,8 +31,19 @@ local function part(props, class)
 	p.Anchored = true
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	-- a stretched Ball is drawn as a sphere of its smallest side (Roblox), so faces and shines meant for the full
+	-- size floated off it (Slime Meadows, 2026-12-06): a stretched ball becomes a block with a sphere mesh
+	local oval = props.Shape == Enum.PartType.Ball and props.Size ~= nil and not (props.Size.X == props.Size.Y and props.Size.Y == props.Size.Z)
 	for k, v in pairs(props) do
-		p[k] = v
+		if not (oval and k == "Shape") then
+			p[k] = v
+		end
+	end
+	if oval then
+		p.Size = props.Size
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
 	end
 	p.Parent = props.Parent or folder
 	return p

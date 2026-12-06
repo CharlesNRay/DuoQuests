@@ -278,7 +278,7 @@ local function drawParagon(body, p, call)
 		local row = Kit.frame({ Size = UDim2.new(1, 0, 1 / n, -6), Position = UDim2.new(0, 0, (i - 1) / n, 0), BackgroundColor3 = C.Panel, Parent = right })
 		Kit.label({ Size = UDim2.fromOffset(44, 44), Position = UDim2.new(0, 8, 0.5, -22), Text = st.Glyph, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Center, Parent = row })
 		Kit.label({ Size = UDim2.new(1, -250, 0, 20), Position = UDim2.new(0, 60, 0.5, -20), Text = st.Name, TextSize = 16, Font = Enum.Font.GothamBlack, Parent = row })
-		Kit.label({ Size = UDim2.new(1, -250, 0, 16), Position = UDim2.new(0, 60, 0.5, 2), Text = ("%d point%s  ·  +%s %s"):format(spent, if spent == 1 then "" else "s", pct(bonus), st.Name), TextSize = 12, TextColor3 = if bonus > 0 then C.Good else C.Dim, Parent = row })
+		Kit.label({ Size = UDim2.new(1, -250, 0, 16), Position = UDim2.new(0, 60, 0.5, 2), Text = ("%d point%s  ·  +%s"):format(spent, if spent == 1 then "" else "s", pct(bonus)), TextSize = 12, TextColor3 = if bonus > 0 then C.Good else C.Dim, Parent = row })
 		local can = p.Open and (p.Free or 0) > 0
 		for j, b in ipairs({ { "+1", 1 }, { "+10", 10 }, { "All", math.max(1, p.Free or 0) } }) do
 			Kit.button({ Size = UDim2.fromOffset(54, 30), Position = UDim2.new(1, -8 - (4 - j) * 60 + 6, 0.5, -15), Text = b[1], TextSize = 13,
