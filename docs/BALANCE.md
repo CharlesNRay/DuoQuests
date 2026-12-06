@@ -883,3 +883,8 @@ on Attack, Health or Defense gives +1.4% to it; an unspent point gives +0.4% to 
 28-day 24/7 bot runs (p24, Guardian / Templar / Beastmaster / Assassin) are level 105-111 on day 21 with frontier
 190-223, so no bot reaches Paragon in a 4-week season: it only matters if levels carry over or the cap is reached
 faster. Open question for the owner.
+
+## Wear tail past 85% (2026-12-06, owner: "fix the 50 hour stall at stage 240")
+A 24/7 Guardian bot (Ascension at 90) sat 50 h on the stage 240 boss (Spore Mother, two boss moves, Corrupted loop):
+time wear reached its 85% cap at ~26 h and the party still lost (122 losses, 19 timeouts). Past the cap the wear now
+keeps growing 2%/h up to 97% (`Config/Stages.BossWear.Time.TailPerHour/TailMax`, about 32 h in). Runs t_0/t_1 check it.

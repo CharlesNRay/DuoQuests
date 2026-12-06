@@ -388,7 +388,7 @@ return function(modulesOverride)
 
 	-- worn-down frontier (Config/Stages BossWear, owner 2026-12-02; every stage + real time since 2026-12-05)
 	do
-		local cfg = { PerLoss = 0.01, Max = 0.15, Time = { AfterHours = 2, PerHour = 0.035, Max = 0.85 } } -- Config/Stages BossWear
+		local cfg = { PerLoss = 0.01, Max = 0.15, Time = { AfterHours = 2, PerHour = 0.035, Max = 0.85, TailPerHour = 0.02, TailMax = 0.97 } } -- Config/Stages BossWear
 		local rec = { Frontier = 20 }
 		local t0 = 1000000
 		check("A fresh boss is not worn", Party.BossWearMult(rec, 20, t0) == 1)
@@ -404,7 +404,10 @@ return function(modulesOverride)
 		local day = t0 + 24 * 3600
 		local want = math.min(cfg.Time.Max, cfg.Time.PerHour * (24 - cfg.Time.AfterHours))
 		check("A day stuck wears it much more", math.abs(Party.BossWearMult(rec, 20, day) - (1 - want)) < 1e-9 and want > 0.4)
-		check("The time wear stops at its cap", math.abs(Party.BossWearMult(rec, 20, t0 + 30 * 86400) - (1 - cfg.Time.Max)) < 1e-9)
+		local capAt = t0 + (cfg.Time.AfterHours + cfg.Time.Max / cfg.Time.PerHour) * 3600
+		check("At the time cap the wear is Max", math.abs(Party.BossWearMult(rec, 20, capAt) - (1 - cfg.Time.Max)) < 1e-6)
+		check("Past the cap it keeps wearing, slower", math.abs(Party.BossWearMult(rec, 20, capAt + 3 * 3600) - (1 - cfg.Time.Max - 3 * cfg.Time.TailPerHour)) < 1e-6)
+		check("The tail stops at TailMax", math.abs(Party.BossWearMult(rec, 20, t0 + 30 * 86400) - (1 - cfg.Time.TailMax)) < 1e-9)
 		Party.NoteBossResult(rec, 10, false, day)
 		check("A replayed stage below the frontier does not count", rec.BossWear.Stage == 20 and rec.BossWear.Since == t0)
 		Party.NoteBossResult(rec, 20, true, day)

@@ -79,5 +79,7 @@ return {
 	-- and from the first loss real time wears it too: AfterHours of grace, then PerHour up to Max (77% a day in, 85% from ~26 h): late
 	-- bosses won by the 300 s timer with all four heroes alive, so even 60% off left 4-12 day walls at 150-170.
 	-- The loss wear (PerLoss up to Max) still helps players who fight a lot (BALANCE.md "No stage longer than a day").
-	BossWear = { PerLoss = 0.01, Max = 0.15, Time = { AfterHours = 2, PerHour = 0.035, Max = 0.85 } },
+	-- Tail (2026-12-06): a stage still standing at 85% kept going (a 24/7 bot sat 50 h on the stage 240 Spore Mother
+	-- at 85% off): past Max the wear keeps growing TailPerHour, up to TailMax (97% about 32 h in).
+	BossWear = { PerLoss = 0.01, Max = 0.15, Time = { AfterHours = 2, PerHour = 0.035, Max = 0.85, TailPerHour = 0.02, TailMax = 0.97 } },
 }

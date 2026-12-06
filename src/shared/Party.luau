@@ -86,7 +86,11 @@ function Party.BossWearMult(party, stage, now)
 	if timed and now and wear.Since then
 		local hours = (now - wear.Since) / 3600 - timed.AfterHours
 		if hours > 0 then
-			cut = math.max(cut, math.min(timed.Max, timed.PerHour * hours))
+			local time = math.min(timed.Max, timed.PerHour * hours)
+			if timed.TailMax and time >= timed.Max then -- past the cap: slower, up to TailMax
+				time = math.min(timed.TailMax, timed.Max + (timed.TailPerHour or 0) * (hours - timed.Max / timed.PerHour))
+			end
+			cut = math.max(cut, time)
 		end
 	end
 	return 1 - cut
