@@ -227,41 +227,11 @@ end
 function HeroScreen.Hero(container, state, _, extra)
 	Kit.clear(container)
 	extra = extra or {}
-	local which = extra.HeroTab or "You"
-	local hero = describe(state, which)
-	if not hero and which ~= "You" then
-		which = "You"
-		hero = describe(state, "You")
-	end
-
-	-- tabs: you, then each teammate
-	local hasPartner = describe(state, "Partner") ~= nil
-	local tabNames, tabLabels = { "You" }, { "You" }
-	local mates = (state.Party and (state.Party.Teammates or (state.Party.Partner and { state.Party.Partner }))) or {}
-	for index, mate in ipairs(mates) do
-		table.insert(tabNames, if index == 1 then "Partner" else "Mate" .. index)
-		table.insert(tabLabels, mate.Name)
-	end
-	if #tabNames == 1 then
-		table.insert(tabNames, "Partner")
-		table.insert(tabLabels, "Partner")
-	end
-	for index, name in ipairs(tabNames) do
-		local enabled = name == "You" or describe(state, name) ~= nil
-		local b = Kit.button({ Size = UDim2.fromOffset(110, 32), Position = UDim2.fromOffset((index - 1) * 116, 0), Text = tabLabels[index], TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, BackgroundColor3 = if name == which then C.Accent else C.Panel, TextColor3 = if enabled then C.Text else C.Dim, Parent = container }, function()
-			if enabled then
-				extra.HeroTab = name
-				HeroScreen.Hero(container, state, nil, extra)
-			end
-		end)
-		b.Active = enabled
-	end
-	if not hasPartner then
-		Kit.label({ Size = UDim2.new(1, -240, 0, 32), Position = UDim2.fromOffset(236, 0), Text = "Join a party to see your partner here.", TextColor3 = C.Dim, TextSize = 12, Parent = container })
-	end
+	-- (2026-12-06, owner) only your own hero: teammates have the Party screen
+	local hero = describe(state, "You")
 
 	-- left: the avatar with its gear around it
-	local left = Kit.frame({ Size = UDim2.new(0, 250, 1, -38), Position = UDim2.fromOffset(0, 38), BackgroundTransparency = 1, NoCorner = true, Parent = container })
+	local left = Kit.frame({ Size = UDim2.new(0, 250, 1, 0), Position = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, NoCorner = true, Parent = container })
 	local viewport = turntable(left, hero, UDim2.new(1, 0, 1, 0))
 	gearOnDoll(viewport, hero.Worn or {})
 	local classDef = Classes[hero.ClassId]
@@ -271,7 +241,7 @@ function HeroScreen.Hero(container, state, _, extra)
 
 	-- right: scrolling sheet
 	local scroll = Kit.new("ScrollingFrame", {
-		Size = UDim2.new(1, -260, 1, -38), Position = UDim2.fromOffset(260, 38), BackgroundTransparency = 1, BorderSizePixel = 0,
+		Size = UDim2.new(1, -260, 1, 0), Position = UDim2.fromOffset(260, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, Parent = container,
 	})
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
@@ -279,7 +249,7 @@ function HeroScreen.Hero(container, state, _, extra)
 
 	if hero.IP then
 		local ip = hero.IP
-		Kit.label({ Size = UDim2.new(1, 0, 0, 34), TextWrapped = true, RichText = true, TextSize = 12, TextColor3 = C.Dim, Text = ("<b><font color=\"#ffd25a\" size=\"16\">IP %s</font></b>   Level %s  Gear %s  Skills %s  Passives %s\nPet %s  Collection %s  Subclass %s  Titles %s  Guild %s"):format(Short(ip.Total), Short(ip.Level), Short(ip.Gear), Short(ip.Skills), Short(ip.Passives), Short(ip.Pet), Short(ip.Collection), Short(ip.Subclass), Short(ip.Titles), Short(ip.Guild)), Parent = scroll })
+		Kit.label({ Size = UDim2.new(1, 0, 0, 34), TextWrapped = true, RichText = true, TextSize = 12, TextColor3 = C.Dim, Text = ("<b><font color=\"#ffd25a\" size=\"16\">IP %s</font></b>   from: level %s  gear %s  skills %s  passives %s\npet %s  collection %s  subclass %s  titles %s  guild %s"):format(Short(ip.Total), Short(ip.Level), Short(ip.Gear), Short(ip.Skills), Short(ip.Passives), Short(ip.Pet), Short(ip.Collection), Short(ip.Subclass), Short(ip.Titles), Short(ip.Guild)), Parent = scroll })
 	end
 	section(scroll, "STATS  (with gear, passives and pet)")
 	if hero.Sheet then

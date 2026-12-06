@@ -278,6 +278,16 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Meadow" stage 206 SEEN. Frontier wear tail: past 85% it keeps growing 2%/h to 97% (`BossWear.Time.TailPerHour/TailMax`; a bot sat 50 h on
   stage 240). Stretched Ball props in Scene/Backdrops/Town/Hub become sphere-mesh ovals (Slime Meadows
   backdrop slimes and slimelings had floating eyes/shines): SEEN fixed; slime monsters checked front + back.
+- **Hero page + pets 2026-12-06** (tests green, 60 suites; SEEN in Studio on the owner's Rogue L14, view only): Hero
+  panel 766 x 392 with a left tab strip Hero / Pets / Skills / Talents (`Screens.Hero` wrapper in Main, `ex.HeroPage`, red
+  dot on Talents with free points); the party tabs left the Hero page (teammate click on the HUD opens Party on that
+  mate's skills). The "Level 50" the owner saw was the IP breakdown (IP from level), now "from: level 70 gear 308 ...".
+  Talents / Ascension are two fixed tabs (no more swapping button). Pet follow = velocity following (no rest/walk
+  hysteresis); Ember Drake wings rebuilt from the shoulder (SEEN attached; jitter only checked in stills). Dock buttons
+  Skills / Pets / Talents still there (owner to decide). Pet season math + recommendations: docs/PETS_SEASONS.md
+  (a free player maxes a chosen Legendary in one season 1-10%). Draft Legendaries `Config/PetDrafts` (Kitsune,
+  Cinderwing, Packmaster, Glimmerjelly; not in any banner; models checked 4 sides, not seen in Studio); balance90
+  prints `PETSEASON` lines.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

@@ -182,7 +182,7 @@ end
 -- every screen can pick its own panel size (reference units); the rest use the default
 local PANEL_DEFAULT = Vector2.new(500, 286)
 local PANEL_SIZES = {
-	Map = Vector2.new(640, 298), Hero = Vector2.new(640, 298), Skills = Vector2.new(660, 344),
+	Map = Vector2.new(640, 298), Hero = Vector2.new(766, 392), Skills = Vector2.new(660, 344),
 	Merchant = Vector2.new(540, 292), Blacksmith = Vector2.new(540, 292), Trainer = Vector2.new(540, 330), PetStore = Vector2.new(560, 330), RuneCarver = Vector2.new(600, 330), Wish = Vector2.new(640, 392), Store = Vector2.new(640, 336), Boss = Vector2.new(640, 310), Battle = Vector2.new(640, 330), Quests = Vector2.new(640, 330), Premium = Vector2.new(640, 330), Season = Vector2.new(640, 330), Cosmetics = Vector2.new(640, 330), Codes = Vector2.new(540, 300), Character = Vector2.new(640, 340), Guild = Vector2.new(720, 340), Dev = Vector2.new(640, 330), Party = Vector2.new(700, 330), Bag = Vector2.new(640, 330), Errands = Vector2.new(620, 330), Settings = Vector2.new(620, 392), Feedback = Vector2.new(640, 340), Talents = Vector2.new(660, 392), Collection = Vector2.new(660, 392), Dummy = Vector2.new(600, 300), Spar = Vector2.new(620, 330),
 }
 local SHOP_NPC = { Merchant = "Merchant", Blacksmith = "Blacksmith", Trainer = "Trainer", PetStore = "PetStore", RuneCarver = "RuneCarver", Wish = "Tree" }
@@ -590,8 +590,11 @@ end
 hud.OnMap = function() open("Map", "World Map") end
 hud.OnAdvance = function() call("Advance") end
 hud.OnPartner = function(index)
-	extra.HeroTab = if (index or 1) <= 1 then "Partner" else "Mate" .. index
-	open("Hero", "Hero", true)
+	-- a teammate on the HUD opens their card on the Party screen (the Hero page shows only your own hero)
+	extra.PartyMate = index or 1
+	extra.PartySlot = 1
+	extra.PartyPane = "Skills"
+	open("Party", "Party", true)
 end
 hud.OnParty = function() open("Party", "Party", true) end
 hud:AddButton("Hero", "dock", "🧙", "Hero", function() open("Hero", "Hero") end)
@@ -600,6 +603,35 @@ hud:AddButton("Pets", "dock", "🐱", "Pets", function() open("Pets", "Pets") en
 hud:AddButton("Party", "dock", "👥", "Party", function() open("Party", "Party") end)
 hud:AddButton("Talents", "dock", "✨", "Talents", function() open("Talents", "Talents") end)
 Screens.Talents = require(script.Parent.UI.TalentScreen).Talents
+-- The Hero page (owner 2026-12-06): everything that shapes this hero in one place. Tabs down the left: the hero sheet,
+-- pets, skills and talents, each the full screen (swap a pet, a skill or a talent without leaving the page). The
+-- dock buttons for Pets, Skills and Talents still open their own panels.
+local HERO_PAGES = { { "Hero", "🧙 Hero" }, { "Pets", "🐱 Pets" }, { "Skills", "📘 Skills" }, { "Talents", "✨ Talents" } }
+Screens.Hero = function(body, st, cl, ex)
+	Kit.clear(body)
+	local page = ex.HeroPage or "Hero"
+	local p = st.Player
+	local talentDot = (p.Talents and p.Talents.Open and (p.Talents.Free or 0) > 0)
+		or (p.ParagonInfo and p.ParagonInfo.Open and (p.ParagonInfo.Free or 0) > 0)
+	local strip = Kit.frame({ Size = UDim2.new(0, 96, 1, 0), BackgroundTransparency = 1, NoCorner = true, Parent = body })
+	for i, entry in ipairs(HERO_PAGES) do
+		local on = entry[1] == page
+		local b = Kit.button({ Size = UDim2.new(1, -6, 0, 40), Position = UDim2.fromOffset(0, (i - 1) * 46), Text = entry[2], TextSize = 13,
+			BackgroundColor3 = if on then Kit.Colors.Accent else Kit.Colors.Panel, TextColor3 = if on then Color3.fromRGB(30, 24, 10) else Kit.Colors.Text, Parent = strip }, function()
+			if ex.HeroPage ~= entry[1] then
+				ex.HeroPage = entry[1]
+				lastDrawn = nil -- a new page: do not carry the old page's scroll positions over
+				redraw()
+			end
+		end)
+		if entry[1] == "Talents" and talentDot and not on then
+			Kit.frame({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(1, -8, 0, -2), BackgroundColor3 = Kit.Colors.Bad, Parent = b })
+		end
+	end
+	local content = Kit.frame({ Size = UDim2.new(1, -100, 1, 0), Position = UDim2.fromOffset(100, 0), BackgroundTransparency = 1, NoCorner = true, Parent = body })
+	local draw = if page == "Hero" then HeroScreen.Hero else Screens[page]
+	draw(content, st, cl, ex)
+end
 -- the permanent collections (bestiary and class mastery), kept every season
 hud:AddButton("Collection", "dock", "🏅", "Collection", function() open("Collection", "Collection") end)
 Screens.Collection = require(script.Parent.UI.CollectionScreen).Collection

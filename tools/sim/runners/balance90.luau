@@ -37,6 +37,16 @@ local lcg = 12345
 local function rand() lcg = (lcg * 1103515245 + 12345) % 2147483648 return lcg / 2147483648 end
 
 local RARITY_SCORE = { Common = 1, Rare = 2, Epic = 3, Legendary = 4 }
+-- PETSEASON (2026-12-06, owner: can a Legendary be maxed in a season?): every pet wish the bot makes, by source
+local petPulls = { Ticket = 0, Currency = 0 }
+do
+	local wish = m.Wishing.Wish
+	m.Wishing.Wish = function(profile, kind, tierId, pay, count, r)
+		local ok, a, b2 = wish(profile, kind, tierId, pay, count, r)
+		if ok and kind == "Pet" then petPulls[pay] = (petPulls[pay] or 0) + (count or 1) end
+		return ok, a, b2
+	end
+end
 -- wish tickets (tutorial, bosses, Pet Store eggs): each ticket buys one wish on the best tier unlocked (2026-11-19)
 local function spendTickets(profile)
 	for _, kind in ipairs({ "Pet", "Skill" }) do
@@ -780,6 +790,17 @@ local function run(classId, pathId, seedBase, goalLevel)
 		local worn = {}
 		for kind, piece in pairs((profile.Permanent.PetGear or {}).Equipped or {}) do table.insert(worn, kind .. "=" .. piece.Rarity) end
 		table.sort(worn)
+		do
+			local legend = {}
+			for petId in pairs(profile.Permanent.Pets or {}) do
+				local def = m.PetConfig.Defs[petId]
+				if def and def.Rarity == "Legendary" then
+					table.insert(legend, ("%s=r%d+%d"):format(petId, m.Pets.Rank(profile, petId), m.Pets.Copies(profile, petId)))
+				end
+			end
+			table.sort(legend)
+			print(("PETSEASON %s %s pulls ticket=%d stones=%d  stonesEarned=%d  legendary %s"):format(classId, pathId, petPulls.Ticket, petPulls.Currency, stonesEarned, table.concat(legend, " ")))
+		end
 		print(("PET %s %s pet=%s lv%s gear[%s] stash food=%d"):format(classId, pathId, tostring(petId), tostring(petLevel), table.concat(worn, " "), m.Consumables.Count(profile, "PetFood")))
 	end
 	if CASUAL then

@@ -33,6 +33,7 @@ C3meta.__eq = function(a, b) return a.R == b.R and a.G == b.G and a.B == b.B end
 ''')
 for name, rel in [("Economy", "src/shared/Config/Economy.luau"), ("Enemies", "src/shared/Config/Enemies.luau"),
                   ("Minions", "src/shared/Config/Minions.luau"), ("Pets", "src/shared/Config/Pets.luau"),
+                  ("PetDrafts", "src/shared/Config/PetDrafts.luau"),
                   ("Creatures", "src/client/Battle/Creatures.luau"), ("Models", "src/client/Battle/Models.luau")]:
     run.append('LOADERS["%s"] = function()\n%s\nend\n' % (name, src(rel)))
 run.append('''
@@ -62,6 +63,7 @@ local WHAT = "__WHAT__"
 if WHAT ~= "enemies" then
 	local ids = {}
 	for id in pairs(require("Pets").Defs) do table.insert(ids, id) end
+	for id in pairs(require("PetDrafts").Defs) do table.insert(ids, id) end -- drafts (not in the game yet) are checked too
 	table.sort(ids)
 	for _, id in ipairs(ids) do dump("pet", id, Models.Pet(id)) end
 end

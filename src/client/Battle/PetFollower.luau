@@ -106,24 +106,28 @@ function PetFollower.new(getPetIds)
 					pet.Pos = target -- first frame, or you teleported
 				end
 				local before = pet.Pos
-				-- settle: once near its spot the pet stops instead of creeping a hair every frame (that jittered)
-				local gap = Vector3.new(target.X - before.X, 0, target.Z - before.Z).Magnitude
-				pet.Resting = if pet.Resting then gap < 1.5 else gap < 0.35
-				if not pet.Resting then
-					pet.Pos = before:Lerp(target, 1 - math.exp(-dt * 5))
-				else
-					pet.Pos = Vector3.new(before.X, before.Y + (target.Y - before.Y) * (1 - math.exp(-dt * 5)), before.Z)
+				-- follow with a velocity that grows with the gap (none inside a small dead zone) and eases in, so walking
+				-- slowly the pet keeps pace at a steady distance instead of stopping and lurching to catch up (it used to
+				-- rest until 1.5 studs behind, then dash: jitter, owner 2026-12-06)
+				local flat = Vector3.new(target.X - before.X, 0, target.Z - before.Z)
+				local gap = flat.Magnitude
+				local want = if gap > 0.3 then flat.Unit * math.min((gap - 0.3) * 4.5, 60) else Vector3.zero
+				pet.Vel = (pet.Vel or Vector3.zero):Lerp(want, 1 - math.exp(-dt * 7))
+				if pet.Vel.Magnitude < 0.05 and gap < 0.3 then
+					pet.Vel = Vector3.zero
 				end
+				local nextPos = before + pet.Vel * dt
+				pet.Pos = Vector3.new(nextPos.X, before.Y + (target.Y - before.Y) * (1 - math.exp(-dt * 8)), nextPos.Z)
 				local step = Vector3.new(pet.Pos.X - before.X, 0, pet.Pos.Z - before.Z)
-				local raw = step.Magnitude / math.max(dt, 1e-3)
-				pet.Speed = (pet.Speed or 0) + (raw - (pet.Speed or 0)) * (1 - math.exp(-dt * 8))
+				pet.Speed = pet.Vel.Magnitude
 				local moving = pet.Speed
 				-- trot on/off with a gap between the two speeds, so it does not flicker between hop and idle
 				pet.Trot = if pet.Trot then moving > 1.5 else moving > 4
 				local t = os.clock()
 				-- face the way it walks; standing still, face where you face. Turn smoothly (it used to stare at you,
 				-- which spun it round when you walked up close)
-				local dir = if moving > 2 and step.Magnitude > 1e-4 then step.Unit else Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+				pet.Walks = if pet.Walks then moving > 0.8 else moving > 1.6
+				local dir = if pet.Walks and step.Magnitude > 1e-5 then step.Unit else Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 				if dir.Magnitude > 1e-3 then
 					local want = math.atan2(-dir.X, -dir.Z)
 					local yaw = pet.Yaw or want

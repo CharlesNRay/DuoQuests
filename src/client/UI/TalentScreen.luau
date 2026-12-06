@@ -305,22 +305,32 @@ function TalentScreen.Talents(container, state, call, extra)
 	-- header: points, auto-spend, reset (and the Paragon page switch)
 	local head = Kit.frame({ Size = UDim2.new(1, -4, 0, 30), BackgroundColor3 = C.PanelLight, Parent = container })
 	local para = state.Player.ParagonInfo
+	-- two fixed tabs on the left (owner 2026-12-06: the one button that swapped its text hid that there were two pages)
+	local textX = 10
 	if para then
+		textX = 226
 		local paraFree = para.Open and (para.Free or 0) > 0
-		local b = Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -330, 0.5, -12), Text = if extra.ParagonView then "◀ Talents" else "Ascension " .. (para.Level or 0), TextSize = 12,
-			BackgroundColor3 = if extra.ParagonView then C.Panel else Color3.fromRGB(70, 58, 24), TextColor3 = GOLD, Parent = head }, function()
-			extra.ParagonView = not extra.ParagonView
-			redraw()
-		end)
-		if paraFree and not extra.ParagonView then
-			Kit.frame({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(1, -8, 0, -2), BackgroundColor3 = C.Bad, Parent = b })
+		local talentFree = info.Open and (info.Free or 0) > 0
+		local function tab(x, text, on, dot, view)
+			local b = Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(0, x, 0.5, -12), Text = text, TextSize = 12,
+				BackgroundColor3 = if on then GOLD else C.Panel, TextColor3 = if on then Color3.fromRGB(30, 24, 10) else C.Text, Parent = head }, function()
+				if extra.ParagonView ~= view then
+					extra.ParagonView = view
+					redraw()
+				end
+			end)
+			if dot and not on then
+				Kit.frame({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(1, -8, 0, -2), BackgroundColor3 = C.Bad, Parent = b })
+			end
 		end
+		tab(6, "✨ Talents", not extra.ParagonView, talentFree, false)
+		tab(114, "⭐ Ascension " .. (para.Level or 0), extra.ParagonView == true, paraFree, true)
 	end
 	if para and extra.ParagonView then
-		local t = if not para.Open then ("Ascension opens at level %d"):format(para.OpenLevel or 120)
-			elseif (para.Free or 0) > 0 then ("⭐ %d Ascension point%s to spend"):format(para.Free, if para.Free == 1 then "" else "s")
-			else ("Ascension %d  ·  all points spent"):format(para.Level or 0)
-		Kit.label({ Size = UDim2.new(1, -350, 1, 0), Position = UDim2.fromOffset(10, 0), Text = t, TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = if (para.Free or 0) > 0 and para.Open then C.Accent else C.Text, Parent = head })
+		local t = if not para.Open then ("Opens at level %d"):format(para.OpenLevel or 120)
+			elseif (para.Free or 0) > 0 then ("⭐ %d point%s to spend"):format(para.Free, if para.Free == 1 then "" else "s")
+			else ("All %d points spent"):format(para.Level or 0)
+		Kit.label({ Size = UDim2.new(1, -textX - 230, 1, 0), Position = UDim2.fromOffset(textX, 0), Text = t, TextTruncate = Enum.TextTruncate.AtEnd, TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = if (para.Free or 0) > 0 and para.Open then C.Accent else C.Text, Parent = head })
 		Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -220, 0.5, -12), Text = "Even split", TextSize = 12, BackgroundColor3 = C.Panel, Parent = head }, function()
 			call("AutoParagon")
 		end)
@@ -333,13 +343,13 @@ function TalentScreen.Talents(container, state, call, extra)
 	end
 	local headText
 	if not info.Open then
-		headText = ("Talents open at level %d, with your path."):format(info.OpenLevel or 30)
+		headText = ("Opens at level %d, with your path"):format(info.OpenLevel or 30)
 	elseif info.Free > 0 then
-		headText = ("✨ %d talent point%s to spend"):format(info.Free, if info.Free == 1 then "" else "s")
+		headText = ("✨ %d point%s to spend"):format(info.Free, if info.Free == 1 then "" else "s")
 	else
 		headText = ("All %d points spent"):format(info.Total)
 	end
-	Kit.label({ Size = UDim2.new(1, if para then -350 else -240, 1, 0), Position = UDim2.fromOffset(10, 0), Text = headText, TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = if info.Free > 0 then C.Accent else C.Text, Parent = head })
+	Kit.label({ Size = UDim2.new(1, -textX - 230, 1, 0), Position = UDim2.fromOffset(textX, 0), Text = headText, TextTruncate = Enum.TextTruncate.AtEnd, TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = if info.Free > 0 then C.Accent else C.Text, Parent = head })
 	Kit.button({ Size = UDim2.fromOffset(104, 24), Position = UDim2.new(1, -220, 0.5, -12), Text = "Auto-spend", TextSize = 12, BackgroundColor3 = if info.Free > 0 then C.Accent else C.Panel, TextColor3 = if info.Free > 0 then Color3.fromRGB(30, 24, 10) else C.Text, Parent = head }, function()
 		call("AutoTalents")
 	end)
