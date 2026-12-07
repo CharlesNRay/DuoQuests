@@ -1228,7 +1228,19 @@ end)
 BattleCamera.Start()
 BattleCamera.SetBattleView(false) -- start walking around, not in the fixed battle view
 -- Camera: walk around, snap to your own battle, or watch someone else's.
+-- the server sends other parties' fights only to players near the lot or watching it (ApiService WatchLot)
+local function tellWatching(slot)
+	task.spawn(function()
+		pcall(function()
+			api:InvokeServer("WatchLot", slot)
+		end)
+	end)
+end
+
 function stopWatching()
+	if watchingSlot ~= nil then
+		tellWatching(nil)
+	end
 	watchingSlot = nil
 	local mine = arenas:MySlot()
 	if mine then
@@ -1243,6 +1255,7 @@ local watch
 function watch(slot, origin)
 	local mine = arenas:MySlot()
 	watchingSlot = slot
+	tellWatching(slot)
 	current = nil
 	lastDrawn = nil -- close any open panel; it would cover the fight
 	panel.Visible = false

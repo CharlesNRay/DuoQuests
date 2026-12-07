@@ -250,9 +250,9 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   calls not held): two quick Guild create/join requests both passed the checks while the first waited on the filter /
   DataStore (two guilds, gold spent twice, negative). Character play/delete also locked. Saves zero a stray NaN/inf
   (`DataSafety.RepairNumbers` in DataService and party saves) instead of failing every save. Studio: PLAY and three
-  quick cheat clicks work. Bandwidth note (not changed): every player gets every arena fight (~2.5 KB/s per fight, ~37
-  KB/s per client on a full 16-party server; Roblox suggests < 50); a server-side filter by distance/watched lot would
-  cut it.
+  quick cheat clicks work. Bandwidth: other parties' fights now go only to players whose character is within 300
+  studs of that lot or whose battle view watches it (`ApiService` `WatchLot` + `seesLot`, 2026-12-07; was every fight to
+  every client, ~37 KB/s on a full server). NOT seen live (needs 2 clients).
 - **Models + season reach 2026-12-05** (tests green; NONE seen in Studio): `tools/sim/petview/check.py` builds every pet
   and monster headless and lists parts not touching the body (+ 4-side pictures). Ball parts are always spheres of their
   smallest size: long bodies now use `oval()` (Models/Creatures). Fixed: turtles rebuilt, cat/bird/drake/Moonlynx tails,

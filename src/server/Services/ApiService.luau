@@ -406,6 +406,38 @@ function handlers.GetWorld()
 	return true, WorldService.Snapshot()
 end
 
+-- Arena fights of other parties only go to players who can see them (bandwidth: every fight is ~2.5 KB/s, a full
+-- server sent ~37 KB/s to each client). A player sees a lot when their character is near it, or while their battle
+-- view watches it (the camera is there, the character may not be). The client draws fights within 170 studs of the
+-- camera (Arenas WATCH_DISTANCE); the server margin covers the walking camera's zoom.
+local ARENA_SEND_DISTANCE = 300
+local watchingLot = {} -- [userId] = slot the player's battle view shows (WatchLot), nil = none
+
+function handlers.WatchLot(player, _, slot)
+	if slot ~= nil and (type(slot) ~= "number" or slot ~= math.floor(slot) or slot < 1 or slot > World.LOT_LIMIT) then
+		return false, "BadArgs"
+	end
+	watchingLot[player.UserId] = slot
+	return true
+end
+
+local function seesLot(player, slot)
+	if slot == nil then
+		return false
+	end
+	if watchingLot[player.UserId] == slot then
+		return true
+	end
+	local character = player.Character
+	local root = character and character.PrimaryPart
+	if root == nil then
+		return true -- no body yet (loading, main menu): keep the old behaviour rather than miss a fight
+	end
+	local x, _, z = World.ArenaOrigin(slot)
+	local pos = root.Position
+	return (Vector2.new(pos.X - x, pos.Z - z)).Magnitude <= ARENA_SEND_DISTANCE
+end
+
 function handlers.Inspect(_, _, userId)
 	if type(userId) ~= "number" then
 		return false, "BadArgs"
@@ -1989,7 +2021,7 @@ function ApiService.Init()
 	api.OnServerInvoke = function(player, action, ...)
 		local now = os.clock()
 		-- cheap read-only calls are not throttled, so a refresh right after an action is never refused
-		local readOnly = action == "GetState" or action == "BossState" or action == "GuildState" or action == "GuildSearch" or action == "GetWorld" or action == "ReportError" -- ReportError has its own limit
+		local readOnly = action == "GetState" or action == "BossState" or action == "GuildState" or action == "GuildSearch" or action == "GetWorld" or action == "ReportError" or action == "WatchLot" -- ReportError has its own limit
 		if not readOnly then
 			if lastCall[player.UserId] and now - lastCall[player.UserId] < MIN_INTERVAL then
 				return false, "TooFast"
@@ -2087,7 +2119,7 @@ function ApiService.Init()
 		local slot = WorldService.SlotOf(record.PartyId)
 		local arena = { Slot = slot, PartyId = record.PartyId, Stage = outcome.Stage, Won = outcome.Won, Duration = outcome.Duration, Roster = outcome.Roster, Events = events }
 		for _, other in ipairs(Players:GetPlayers()) do
-			if not isMember[other.UserId] then
+			if not isMember[other.UserId] and seesLot(other, slot) then
 				push:FireClient(other, "ArenaFight", arena)
 			end
 		end
@@ -2128,6 +2160,7 @@ function ApiService.Init()
 
 	Players.PlayerRemoving:Connect(function(player)
 		lastCall[player.UserId] = nil
+		watchingLot[player.UserId] = nil
 		readBucket[player.UserId] = nil
 		codeTries[player.UserId] = nil
 		fishCasts[player.UserId] = nil
