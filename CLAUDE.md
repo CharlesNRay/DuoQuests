@@ -252,7 +252,9 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (`DataSafety.RepairNumbers` in DataService and party saves) instead of failing every save. Studio: PLAY and three
   quick cheat clicks work. Bandwidth: other parties' fights now go only to players whose character is within 300
   studs of that lot or whose battle view watches it (`ApiService` `WatchLot` + `seesLot`, 2026-12-07; was every fight to
-  every client, ~37 KB/s on a full server). NOT seen live (needs 2 clients).
+  every client, ~37 KB/s on a full server). SEEN 2026-12-07 with 2 local clients (test season, Player2 left the
+  party): 4 of slot 1's fights in 11 s at 145 studs, none in 30 s at ~410 studs, 4 again while `WatchLot` 1, none after
+  `WatchLot` nil. Not seen: the battle view pad sending WatchLot by itself.
 - **Models + season reach 2026-12-05** (tests green; NONE seen in Studio): `tools/sim/petview/check.py` builds every pet
   and monster headless and lists parts not touching the body (+ 4-side pictures). Ball parts are always spheres of their
   smallest size: long bodies now use `oval()` (Models/Creatures). Fixed: turtles rebuilt, cat/bird/drake/Moonlynx tails,
