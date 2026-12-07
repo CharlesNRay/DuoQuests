@@ -196,7 +196,7 @@ local function drawInfo(pane, info, call, extra)
 		Kit.label({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 8), Text = "Talents", TextSize = 15, Font = Enum.Font.GothamBlack, Parent = pane })
 		Kit.label({
 			Size = UDim2.new(1, -16, 1, -36), Position = UDim2.fromOffset(8, 30), TextYAlignment = Enum.TextYAlignment.Top, TextSize = 12, TextColor3 = C.Dim,
-			Text = ("Click a talent to spend a point, right click to take one back. Rows open every %d points; your path tree opens after %d points in the class tree.\n\nCircle: a stat. Square: upgrades one of your skills. Gold rim: pick one of two (swap any time).\n\nReset is free."):format(info.GateEvery or 5, info.PathAt or 20),
+			Text = ("Click a talent to spend a point, right click to take one back. Rows open every %d points; your path tree opens after %d points in the class tree.\n\nCircle: a stat. Square: upgrades a kind of skill (damage, healing, buffs...), so it helps whichever ones you use. Gold rim: pick one of two (swap any time).\n\nReset is free."):format(info.GateEvery or 5, info.PathAt or 20),
 			Parent = pane,
 		})
 		return

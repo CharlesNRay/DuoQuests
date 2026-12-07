@@ -38,12 +38,15 @@ local function passiveName(id)
 	return PassiveCfg.Defs[id] and PassiveCfg.Defs[id].DisplayName or id
 end
 
+-- only what this tier itself closes (Subclasses.Closed walks the whole chain: an advanced path listed what its first
+-- path had already closed, seen 2026-12-07 on Swordsaint)
 local function closedText(id)
+	local def = Subclasses.Defs[id] or {}
 	local list = {}
-	for skill in pairs(Subclasses.Closed(id)) do
+	for _, skill in ipairs(def.Closes or {}) do
 		table.insert(list, abilityName(skill))
 	end
-	for passive in pairs(Subclasses.ClosedPassives(id)) do
+	for _, passive in ipairs(def.ClosesPassives or {}) do
 		table.insert(list, passiveName(passive) .. " (passive)")
 	end
 	table.sort(list)
@@ -107,7 +110,7 @@ function PathScreen.Path(container, state, call, extra)
 			CharacterScreen.Radar(card, 112, UDim2.new(1, -118, 0, 4), ratings, color)
 		end
 		local closes = closedText(def.Id)
-		local passives = names(Subclasses.PassiveIds(def.Id), passiveName)
+		local passives = names(def.Passives or {}, passiveName) -- this tier's own (PassiveIds walks the chain)
 		local text = ("%s\n%s\n\n<b>New skills:</b> %s%s%s"):format(def.Description or "", Kit.tint(Subclasses.Describe(def.Id), C.Dim), names(def.Skills or {}, abilityName),
 			if passives ~= "" then "\n<b>New passives:</b> " .. passives else "",
 			if closes ~= "" then "\n" .. Kit.tint("Closes: " .. closes, Color3.fromRGB(255, 140, 140)) else "")

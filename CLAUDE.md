@@ -288,7 +288,7 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (a free player maxes a chosen Legendary in one season 1-10%). Draft Legendaries `Config/PetDrafts` (Kitsune,
   Cinderwing, Packmaster, Glimmerjelly; not in any banner; models checked 4 sides, not seen in Studio); balance90
   prints `PETSEASON` lines.
-- **Hero page II 2026-12-06** (tests green, 60 suites; NOT seen in Studio, owner was on the PC): Hero tabs Hero / Gear
+- **Hero page II 2026-12-06** (tests green, 60 suites; SEEN in Studio 2026-12-07, see the end): Hero tabs Hero / Gear
   / Pets / Skills / Talents / Ascension / Path (`Screens.Hero` in Main, `extra.OpenHero(page)`); Skills, Pets and
   Talents left the dock; the Bag dock button opens `BagPanel` = Stash only (`extra.BagOnly`), gear is Hero > Gear.
   Red dots: Hero button + each tab (`heroDots`), pet cards (rank up or NEW this visit, `extra.NewPets`), skill tile
@@ -296,8 +296,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   via `CharacterScreen.Radar`), gone from Skills. Ascension = `UI/AscensionScreen`, `Shared/Paragon` rewritten: six
   stars, milestone perks every 10 to 60 (`Paragon.Pick`, handler `PickParagon`, `Season.Paragon.Perks`), Ascendant
   Stars, titles. Talent pricing pass + category skill upgrades in `Shared/Talents`; damage taken caps
-  `Economy.StatCaps`. Tutorial steps point at Hero tabs. BALANCE.md "Talent pricing ...". STUDIO CHECK: all tabs fit
-  766 x 392, dots, pet NEW tag, Ascension page (test season + Paragon cheat), Path tab before/after 30, tutorial.
+  `Economy.StatCaps`. Tutorial steps point at Hero tabs. BALANCE.md "Talent pricing ...". SEEN 2026-12-07: all 7 tabs fit
+  766 x 392 on the owner's Rogue L120 (view only) + test season Warrior; dock = Hero/Party/Collection/Bag; dots on Hero
+  button, tabs and rank-ready pet cards; pets scroll past Slimey; Bag = consumables only; talent tooltips ("Damage
+  skills deal +19.1%"); Ascension spend +1/+10/All, Swiftness cap, perk picks, Reset, Even split, tooltip; Path preview
+  at L2, two-click confirm, advanced tier card. Fixed then (seen): perk names wrap (were cut: "Hunter of the",
+  "Ascendant"), Swiftness line "11/25 +6.6% skill speed", advanced path card lists only its own skills/closes (it
+  repeated the first path's), talent note says squares upgrade a kind of skill, level-up card says Hero > Talents.
+  NOT seen: pet NEW tag (the account owns every pet), red skill tile badge, tutorial steps (need a fresh account).
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

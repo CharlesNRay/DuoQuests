@@ -34,7 +34,7 @@ Paragon.STATS = {
 	{ Id = "Health", Stat = "MaxHealth", Mode = "Mul", Per = 0.014, Name = "Vitality", Short = "health", Glyph = "❤️" },
 	{ Id = "Defense", Stat = "Defense", Mode = "Mul", Per = 0.02, Name = "Bulwark", Short = "defense", Glyph = "🛡️" },
 	{ Id = "Crit", Stat = "CritMultiplier", Mode = "Add", Per = 0.035, Name = "Ferocity", Short = "crit damage", Glyph = "💥" },
-	{ Id = "Haste", Stat = "Haste", Mode = "Add", Per = 0.006, Max = 25, Name = "Swiftness", Short = "faster skills", Glyph = "⏩" },
+	{ Id = "Haste", Stat = "Haste", Mode = "Add", Per = 0.006, Max = 25, Name = "Swiftness", Short = "skill speed", Glyph = "⏩" },
 	{ Id = "Pet", Stat = "PetDamage", Mode = "Mul", Per = 0.03, Name = "Kinship", Short = "pet damage", Glyph = "🐾" },
 }
 local byId = {}
