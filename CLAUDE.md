@@ -301,11 +301,16 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   `Economy.StatCaps`. Tutorial steps point at Hero tabs. BALANCE.md "Talent pricing ...". SEEN 2026-12-07: all 7 tabs fit
   766 x 392 on the owner's Rogue L120 (view only) + test season Warrior; dock = Hero/Party/Collection/Bag; dots on Hero
   button, tabs and rank-ready pet cards; pets scroll past Slimey; Bag = consumables only; talent tooltips ("Damage
-  skills deal +19.1%"); Ascension spend +1/+10/All, Swiftness cap, perk picks, Reset, Even split, tooltip; Path preview
+  skills deal +19.1%"); Ascension spend +1/+10/All, perk picks, Reset, Even split, tooltip; Path preview
   at L2, two-click confirm, advanced tier card. Fixed then (seen): perk names wrap (were cut: "Hunter of the",
   "Ascendant"), Swiftness line "11/25 +6.6% skill speed", advanced path card lists only its own skills/closes (it
-  repeated the first path's), talent note says squares upgrade a kind of skill, level-up card says Hero > Talents.
-  NOT seen: pet NEW tag (the account owns every pet), red skill tile badge, tutorial steps (need a fresh account).
+  repeated the first path's). Fixed then, NOT seen: talent note says squares upgrade a kind of skill, level-up card says
+  Hero > Talents. NOT seen: Swiftness cap (only 14/25 reached), Find & invite retry pause, pet NEW tag (the account owns every pet), red skill tile badge, tutorial steps (need a fresh account).
+- **Tutorial + Hero tabs 2026-12-07** (tests green, NONE seen in Studio): a Hero tab counts for the tutorial when Hero opens
+  on it or it is tapped while open (a step could get stuck); with Hero open the tutorial pulses the tab, not the Hero
+  button (that closes the page); last step points at the Party dock button; Path charts lost "hover a path to compare".
+  Test cheats "Reset pets, tutorial" (`Dev FreshAccount`) = no pets + tutorial step 1, refused outside the test season.
+  STUDIO CHECK: start test season, that cheat, play all 13 tutorial steps, pet NEW tag, red skill badge.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

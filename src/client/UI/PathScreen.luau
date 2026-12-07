@@ -89,7 +89,7 @@ function PathScreen.Path(container, state, call, extra)
 		Kit.label({ Size = UDim2.new(1, -170, 1, -16), Position = UDim2.fromOffset(10, 8), RichText = true, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = table.concat(lines, "\n\n") .. "\n\n" .. Kit.tint("Your full path is chosen for this season.", C.Good), Parent = card })
 		local tier1 = Subclasses.Chain(current)[1]
 		if tier1 and PathRatings.Ratings[tier1.Id] then
-			CharacterScreen.Radar(card, 140, UDim2.new(1, -150, 0, 10), PathRatings.Ratings[tier1.Id], color)
+			CharacterScreen.Radar(card, 140, UDim2.new(1, -150, 0, 10), PathRatings.Ratings[tier1.Id], color, nil, nil, true)
 		end
 		return
 	end
@@ -107,7 +107,7 @@ function PathScreen.Path(container, state, call, extra)
 		local ratings = PathRatings.Ratings[def.Id]
 		local textW = if ratings then -128 else -16
 		if ratings then
-			CharacterScreen.Radar(card, 112, UDim2.new(1, -118, 0, 4), ratings, color)
+			CharacterScreen.Radar(card, 112, UDim2.new(1, -118, 0, 4), ratings, color, nil, nil, true)
 		end
 		local closes = closedText(def.Id)
 		local passives = names(def.Passives or {}, passiveName) -- this tier's own (PassiveIds walks the chain)

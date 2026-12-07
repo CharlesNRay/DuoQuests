@@ -1142,6 +1142,21 @@ function DEV_ACTIONS.NewSeason(profile, _, player)
 	PartyService.OnPlayerReady(player, profile)
 	return ("Season %d started (test, not saved). Season %d rewards are on the Season screen."):format(newId, old)
 end
+function DEV_ACTIONS.FreshAccount(profile)
+	-- no pets and the tutorial from step 1, like a new player. Only in the test season: there the profile is never saved,
+	-- so the account's real pets come back when Studio stops
+	if not SeasonClock.IsTest() then
+		return nil, "start the test season first"
+	end
+	local perm = profile.Permanent
+	Pets.Account(profile) -- folds pet levels an old save kept in Season into the account first
+	for _, key in ipairs({ "PetLevels", "PetXP", "PetRanks", "PetCopies", "PetShards", "PetFoodOverflow", "PetGear", "ActivePet", "SecondPet" }) do
+		perm[key] = nil
+	end
+	perm.Pets = {}
+	perm.Tutorial = { Step = 1, Done = false, Rewarded = false }
+	return "No pets, tutorial at step 1 (test season, not saved)"
+end
 function handlers.Dev(player, profile, action, n)
 	if not game:GetService("RunService"):IsStudio() then
 		return false, "Forbidden"

@@ -23,9 +23,7 @@ TutorialUI.__index = TutorialUI
 
 -- what each step points at on the HUD
 local function targetOf(hud, name)
-	if name == "Party" then
-		return hud.Cards
-	elseif name == "Stage" then
+	if name == "Stage" then
 		return hud.MapCard
 	end
 	return hud.Buttons and hud.Buttons[name]
@@ -94,7 +92,9 @@ function TutorialUI.new(root, hud, call, getContext)
 			pulse.BackgroundColor3 = GOLD
 			pulse.BackgroundTransparency = 0.72 + wave * 0.2
 		end
-		self.Arrow.Visible, self.Tap.Visible = visible, visible and self.PointsAtButton == true
+		-- a Hero tab only gets the gold pulse: the arrow would cover the tabs next to it
+		self.Arrow.Visible = visible and not self.OnTab
+		self.Tap.Visible = visible and not self.OnTab and self.PointsAtButton == true
 		if visible then
 			-- Absolute* values are screen pixels, but the arrow sits in root units (root has a UIScale), so convert:
 			-- without this the arrow and "TAP HERE" drift away from targets on screens where the scale is not 1
@@ -287,7 +287,9 @@ function TutorialUI:Update(state, hidden)
 	self.Card.Size = UDim2.fromOffset(WIDTH, 62 + lines * 22 + (if self.Next.Visible then 48 elseif showBar then 40 else 12))
 	self.PointsAtButton = def.Kind == "open" or def.Kind == "equip"
 	self:_slide(not hidden)
-	self:_point(if hidden then nil elseif def.Target == "Go" then self.Next else targetOf(self.Hud, def.Target))
+	local tab = if def.Target == "Hero" and self.HeroTab then self.HeroTab(if def.Kind == "equip" then "Skills" else def.Goal) else nil
+	self.OnTab = tab ~= nil
+	self:_point(if hidden then nil elseif tab then tab elseif def.Target == "Go" then self.Next else targetOf(self.Hud, def.Target))
 end
 
 return TutorialUI

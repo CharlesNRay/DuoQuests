@@ -266,6 +266,8 @@ local function heroDots(st)
 			if (pet.Rank or 1) < (pet.MaxRank or 1) and (pet.Copies or 0) >= (pet.RankCost or 1) then
 				dots.Pets = true
 			end
+		else
+			seenPets[pet.Id], extra.NewPets[pet.Id] = nil, nil -- gone (test cheat): new again when it comes back
 		end
 	end
 	if next(extra.NewPets) then
@@ -505,6 +507,9 @@ function open(name, label, keep)
 	lastDrawn = nil
 	if tutorial then
 		tutorial:Opened(name)
+		if name == "Hero" then
+			tutorial:Opened(extra.HeroPage or "Hero") -- Hero opens on its last tab: that tab counts as opened too
+		end
 	end
 	title.Text = label
 	local size = PANEL_SIZES[name] or PANEL_DEFAULT
@@ -664,15 +669,17 @@ Screens.Hero = function(body, st, cl, ex)
 		local on = entry[1] == page
 		local b = Kit.button({ Size = UDim2.new(1, -6, 0, 38), Position = UDim2.fromOffset(0, (i - 1) * 43), Text = entry[2], TextSize = 13,
 			BackgroundColor3 = if on then Kit.Colors.Accent else Kit.Colors.Panel, TextColor3 = if on then Color3.fromRGB(30, 24, 10) else Kit.Colors.Text, Parent = strip }, function()
+			if tutorial then
+				tutorial:Opened(entry[1]) -- also when this tab is already open (a tutorial step may start while it is)
+			end
 			if ex.HeroPage ~= entry[1] then
 				ex.HeroPage = entry[1]
 				lastDrawn = nil -- a new page: do not carry the old page's scroll positions over
-				if tutorial then
-					tutorial:Opened(entry[1])
-				end
 				redraw()
 			end
 		end)
+		ex.HeroTabs = ex.HeroTabs or {}
+		ex.HeroTabs[entry[1]] = b -- the tutorial points at these
 		if dots[entry[1]] then
 			Kit.frame({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(1, -8, 0, -2), BackgroundColor3 = Kit.Colors.Bad, ZIndex = 4, Parent = b })
 		end
@@ -1374,6 +1381,13 @@ menu = require(script.Parent.UI.MainMenu).new(root, call, extra, require(script.
 tutorial = require(script.Parent.UI.Tutorial).new(root, hud, call, function()
 	return state, menu ~= nil and menu.Visible -- the card stays up while a panel is open, so the "open this" and info steps can be read
 end)
+-- while the Hero page is open the tutorial points at the tab to tap (the Hero button would close the page)
+tutorial.HeroTab = function(page)
+	if not (panel.Visible and current == "Hero") then
+		return nil
+	end
+	return extra.HeroTabs and extra.HeroTabs[page]
+end
 -- keep an open panel clear of the tutorial card as the card slides in/out or the screen resizes
 tutorial.Card:GetPropertyChangedSignal("Visible"):Connect(placePanel)
 root:GetPropertyChangedSignal("Size"):Connect(placePanel)

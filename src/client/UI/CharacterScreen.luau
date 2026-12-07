@@ -84,7 +84,7 @@ local function line(parent, a, b, color, thickness, transparency)
 	return f
 end
 
-local function radarChart(parent, size, position, base, baseColor, over, overName)
+local function radarChart(parent, size, position, base, baseColor, over, overName, noHint)
 	local holder = Instance.new("Frame")
 	holder.Name = "Strengths"
 	holder.Size = UDim2.fromOffset(size, size)
@@ -122,7 +122,7 @@ local function radarChart(parent, size, position, base, baseColor, over, overNam
 	if over then
 		shape(over, Color3.new(1, 1, 1), 2, 0.1)
 	end
-	Kit.label({ Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 1, -6), Text = if overName then ("white: %s"):format(overName) else "hover a path to compare", TextSize = 9, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = holder })
+	Kit.label({ Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 1, -6), Text = if overName then ("white: %s"):format(overName) elseif noHint then "" else "hover a path to compare", TextSize = 9, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = holder })
 	return holder
 end
 
