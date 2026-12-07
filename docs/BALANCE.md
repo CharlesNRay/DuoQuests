@@ -920,3 +920,19 @@ Owner: "Evasion -11.2% damage taken is so much stronger than +16 health", "why a
 
 Mean 137 vs 138, spread 121-159 vs 121-171. Single seeds (hours to L80 differ a lot run to run): re-check Priest
 (lower) and Necromancer (higher) with more seeds before tuning.
+
+Three seeds (2026-12-07, `abl.sh tpS<n> 80 full <Path> companion`, seeds 1-3, new talents): frontier at L80
+
+| Path | Seeds | Mean | Path | Seeds | Mean |
+|---|---|---|---|---|---|
+| Guardian | 142 150 150 | 147 | Sharpshooter | 132 149 125 | 135 |
+| Berserker | 140 139 150 | 143 | Beastmaster | 159 156 171 | 162 |
+| Templar | 156 147 141 | 148 | Assassin | 128 138 129 | 132 |
+| Priest | 127 141 129 | 132 | Duelist | 125 148 125 | 133 |
+| Pyromancer | 130 126 140 | 132 | Necromancer | 146 126 122 | 131 |
+| FrostWeaver | 140 143 140 | 141 | SpiritCaller | 121 143 129 | 131 |
+
+Mean 139. Necromancer's 146 was a lucky seed (131 over three). Priest 132 sits with most damage paths, not low.
+The one real outlier is Beastmaster, ~23 stages over the mean on every seed (PetDamage 1.1 is the owner's number:
+not changed, asked). Crit chance: no path passes 86% permanent at L80 (Sharpshooter, Assassin), so nothing is
+wasted over 100% yet; Called Shot's +100% is a buff meant to force crits.
