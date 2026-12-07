@@ -1594,12 +1594,22 @@ local function socialPane(pane, state, call, extra, redraw)
 		local ok, fresh = call("PartySocial")
 		if ok then
 			extra.Social = fresh
+			extra.SocialFails = nil
+		else
+			-- a refused load used to retry the same frame, forever (seen 2026-12-07: "TooFast (x4)" right after leaving a
+			-- party); wait a little, and stop after a few tries
+			extra.SocialFails = (extra.SocialFails or 0) + 1
+			extra.SocialFailAt = os.clock()
+			task.wait(0.6)
 		end
 		redraw()
 	end
 	if not data then
-		Kit.label({ Size = UDim2.new(1, 0, 0, 20), LayoutOrder = nextOrder(), Text = "Loading...", TextColor3 = C.Dim, Parent = scroll })
-		task.defer(refresh)
+		local gaveUp = (extra.SocialFails or 0) >= 4 and os.clock() - (extra.SocialFailAt or 0) < 15
+		Kit.label({ Size = UDim2.new(1, 0, 0, 20), LayoutOrder = nextOrder(), Text = if gaveUp then "Could not load the list. Try again in a few seconds." else "Loading...", TextColor3 = C.Dim, Parent = scroll })
+		if not gaveUp then
+			task.defer(refresh)
+		end
 		return
 	end
 	local inParty = (data.Size or 1) > 1

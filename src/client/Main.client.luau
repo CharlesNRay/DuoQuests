@@ -413,7 +413,7 @@ local function redraw()
 	end
 end
 
-local QUIET_ACTIONS = { SendFeedback = true, PlaytestRead = true, ChooseClass = true, MakeCharacter = true, PlayCharacter = true, CreateCharacter = true, RenameCharacter = true, UpdateCharacter = true }
+local QUIET_ACTIONS = { SendFeedback = true, PlaytestRead = true, ChooseClass = true, MakeCharacter = true, PlayCharacter = true, CreateCharacter = true, RenameCharacter = true, UpdateCharacter = true, PartySocial = true } -- PartySocial: the Find & invite list says it could not load
 -- feedback for claiming, buying and upgrading (2026-11-23, owner: "a sound effect or special effect when claiming things")
 local CLAIM_FX = {
 	ClaimDaily = "claim", ClaimQuest = "claim", ClaimWeeklyQuest = "claim", ClaimPass = "claim", ClaimStage = "claim",
