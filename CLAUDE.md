@@ -288,6 +288,16 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (a free player maxes a chosen Legendary in one season 1-10%). Draft Legendaries `Config/PetDrafts` (Kitsune,
   Cinderwing, Packmaster, Glimmerjelly; not in any banner; models checked 4 sides, not seen in Studio); balance90
   prints `PETSEASON` lines.
+- **Hero page II 2026-12-06** (tests green, 60 suites; NOT seen in Studio, owner was on the PC): Hero tabs Hero / Gear
+  / Pets / Skills / Talents / Ascension / Path (`Screens.Hero` in Main, `extra.OpenHero(page)`); Skills, Pets and
+  Talents left the dock; the Bag dock button opens `BagPanel` = Stash only (`extra.BagOnly`), gear is Hero > Gear.
+  Red dots: Hero button + each tab (`heroDots`), pet cards (rank up or NEW this visit, `extra.NewPets`), skill tile
+  badge now red. Pets/Bag grids scroll 16 px past the last row. Path pick = `UI/PathScreen` (two-click confirm, radar
+  via `CharacterScreen.Radar`), gone from Skills. Ascension = `UI/AscensionScreen`, `Shared/Paragon` rewritten: six
+  stars, milestone perks every 10 to 60 (`Paragon.Pick`, handler `PickParagon`, `Season.Paragon.Perks`), Ascendant
+  Stars, titles. Talent pricing pass + category skill upgrades in `Shared/Talents`; damage taken caps
+  `Economy.StatCaps`. Tutorial steps point at Hero tabs. BALANCE.md "Talent pricing ...". STUDIO CHECK: all tabs fit
+  766 x 392, dots, pet NEW tag, Ascension page (test season + Paragon cheat), Path tab before/after 30, tutorial.
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

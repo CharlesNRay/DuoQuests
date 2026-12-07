@@ -1897,11 +1897,18 @@ function handlers.SpendParagon(player, profile, statId, count)
 end
 
 function handlers.AutoParagon(player, profile)
-	local n = Paragon.AutoSpend(profile.Season)
-	if n > 0 then
+	local n = Paragon.AutoSpend(profile.Season) -- also picks open milestones
+	afterBuildChange(player)
+	return true, n
+end
+
+-- Ascension milestone perk (Shared/Paragon MILESTONES): pick or swap one of three, free
+function handlers.PickParagon(player, profile, tier, option)
+	local ok, reason = Paragon.Pick(profile.Season, tier, option)
+	if ok then
 		afterBuildChange(player)
 	end
-	return true, n
+	return ok, reason
 end
 
 function handlers.ResetParagon(player, profile)

@@ -69,7 +69,44 @@ return function(modulesOverride)
 	for _, mod in ipairs(Talents.Mods(c)) do
 		if mod.Stat == "CritChance" then crit += mod.Value end
 	end
-	check("Mods follow the ranks and the picked option", math.abs(crit - (0.05 + 0.06) * (Trees.Scale or 1)) < 1e-6)
+	-- the values are priced at load (Talents pricing pass), so read them from the (priced) tree
+	local function node(id)
+		for _, n in ipairs(Trees.Classes.Ranger.Nodes) do
+			if n.Id == id then return n end
+		end
+	end
+	local want = 5 * node("Ranger.prec").Effects[1].PerRank
+	for _, e in ipairs(node("Ranger.aim").Options[1].Effects) do
+		if e.Stat == "CritChance" then want += e.PerRank end
+	end
+	check("Mods follow the ranks and the picked option", crit > 0 and math.abs(crit - want * (Trees.Scale or 1)) < 1e-6)
+	-- pricing: the two options of every choice cost the same, and skill upgrades reach a category of skills
+	local uneven, untagged = {}, {}
+	for _, group in ipairs({ Trees.Classes, Trees.Paths }) do
+		for _, t in pairs(group) do
+			for _, n in ipairs(t.Nodes) do
+				if n.Options then
+					local a, b = 0, 0
+					for _, e in ipairs(n.Options[1].Effects) do a += Talents.PriceOf(e) end
+					for _, e in ipairs(n.Options[2].Effects) do b += Talents.PriceOf(e) end
+					local hasCount = false
+					for _, o in ipairs(n.Options) do
+						for _, e in ipairs(o.Effects) do hasCount = hasCount or e.Boost == "Count" end
+					end
+					if not hasCount and math.abs(a - b) > 1e-6 * math.max(a, b) then
+						table.insert(uneven, n.Id)
+					end
+				end
+				for _, o in ipairs(n.Options or { { Effects = n.Effects } }) do
+					for _, e in ipairs(o.Effects or {}) do
+						if e.Skill and not e.Tag then table.insert(untagged, n.Id) end
+					end
+				end
+			end
+		end
+	end
+	check("Both options of every choice are priced the same" .. (if #uneven > 0 then " (" .. table.concat(uneven, ", ") .. ")" else ""), #uneven == 0)
+	check("Every skill upgrade is a category upgrade" .. (if #untagged > 0 then " (" .. table.concat(untagged, ", ") .. ")" else ""), #untagged == 0)
 
 	-- every tree: nodes are well formed, every effect is real, every icon exists, auto-spend fills 91 points
 	local looks = m.IconLooks

@@ -358,8 +358,11 @@ function Screens.Bag(container, state, call, extra)
 	extra = extra or {}
 	local tab = extra.BagTab or "Gear"
 	Kit.clear(container)
-	-- header: tabs, count, view toggle
-	for index, name in ipairs({ "Gear", "Stash" }) do
+	-- header: tabs, count, view toggle (extra.BagOnly: Hero > Gear or the Bag dock button show one view, no tabs)
+	if extra.BagOnly then
+		tab = extra.BagOnly
+	end
+	for index, name in ipairs(if extra.BagOnly then {} else { "Gear", "Stash" }) do
 		Kit.button({ Size = UDim2.fromOffset(86, 30), Position = UDim2.fromOffset((index - 1) * 92, 0), Text = name, BackgroundColor3 = if tab == name then C.Accent else C.Panel, TextColor3 = if tab == name then C.Bg else C.Text, Parent = container }, function()
 			extra.BagTab = name
 			Screens.Bag(container, state, call, extra)
@@ -401,7 +404,7 @@ function Screens.Bag(container, state, call, extra)
 	-- card grid on the left
 	local grid = Kit.new("ScrollingFrame", { Size = UDim2.new(0.56, -8, 1, -38), Position = UDim2.fromOffset(0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = container })
 	Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(62, 74), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	Kit.new("UIPadding", { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), Parent = grid })
+	Kit.new("UIPadding", { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), PaddingBottom = UDim.new(0, 16), Parent = grid })
 	for index, entry in ipairs(entries) do
 		local item = entry.Item
 		local cmp = if entry.Worn then { Verdict = "Worn" } else Tips.Compare(item, gear)
@@ -880,17 +883,28 @@ function Screens.Pets(container, state, call, extra)
 	-- card grid on the left
 	local grid = Kit.new("ScrollingFrame", { Size = UDim2.new(0.56, -8, 1, -38), Position = UDim2.fromOffset(0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = container })
 	Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(78, 92), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = grid })
-	Kit.new("UIPadding", { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), Parent = grid })
+	Kit.new("UIPadding", { PaddingTop = UDim.new(0, 3), PaddingLeft = UDim.new(0, 3), PaddingBottom = UDim.new(0, 16), Parent = grid }) -- scroll a little past the last row (owner 2026-12-06: it sat on the border)
 	for index, pet in ipairs(pets) do
 		local isSel = selected ~= nil and pet.Id == selected.Id
 		local color = Kit.rarityColor(pet.Rarity)
 		local card = Kit.button({ LayoutOrder = index, Text = "", BackgroundColor3 = if pet.Owned then C.PanelLight else C.Panel, Parent = grid }, function()
 			if pet.Owned then
 				extra.PetSel = pet.Id
+				if extra.NewPets then
+					extra.NewPets[pet.Id] = nil -- looked at: no longer new
+				end
 				Screens.Pets(container, state, call, extra)
 			end
 		end)
 		Kit.new("UIStroke", { Color = if pet.Active then C.Accent else color, Thickness = if isSel or pet.Active then 3 else 1.5, Transparency = if pet.Owned then 0 else 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
+		-- red dot: a rank up is ready, or the pet is new this visit (Main heroDots)
+		local isNew = extra.NewPets ~= nil and extra.NewPets[pet.Id] == true
+		if pet.Owned and (isNew or ((pet.Rank or 1) < (pet.MaxRank or 1) and (pet.Copies or 0) >= (pet.RankCost or 1))) then
+			Kit.frame({ Size = UDim2.fromOffset(12, 12), Position = UDim2.new(1, -10, 0, -2), BackgroundColor3 = C.Bad, ZIndex = 6, Parent = card })
+			if isNew then
+				Kit.label({ Size = UDim2.fromOffset(30, 12), Position = UDim2.new(1, -40, 0, 2), Text = "NEW", TextSize = 9, Font = Enum.Font.GothamBlack, TextColor3 = C.Bad, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 6, Parent = card })
+			end
+		end
 		if pet.Owned then
 			Icons.Pet(card, pet.Id, { Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0.5, -23, 0, 6) })
 			Kit.label({ Size = UDim2.new(1, -4, 0, 14), Position = UDim2.fromOffset(2, 54), Text = pet.Name, TextSize = 11, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color, Parent = card })

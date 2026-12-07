@@ -303,4 +303,5 @@ function CharacterScreen.Character(container, state, call, extra)
 	end
 end
 
+CharacterScreen.Radar = radarChart -- Hero > Path draws it too
 return CharacterScreen

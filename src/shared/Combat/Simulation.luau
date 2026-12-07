@@ -79,6 +79,7 @@ local Minions = require(script.Parent.Parent.Config.Minions)
 local AbilityStats = require(script.Parent.AbilityStats)
 local PetConfig = require(script.Parent.Parent.Config.Pets)
 local EconomyConfig = require(script.Parent.Parent.Config.Economy)
+local DAMAGE_TAKEN_FLOOR = (EconomyConfig.StatCaps or {}).DamageTakenFightMin or 0
 local StatCalc = require(script.Parent.StatCalc)
 local EnemyConfig = require(script.Parent.Parent.Config.Enemies)
 local Classes = require(script.Parent.Parent.Config.Classes)
@@ -637,7 +638,11 @@ function Simulation:GetStat(entity, statName)
 			end
 		end
 	end
-	return (base + add) * mult
+	local value = (base + add) * mult
+	if statName == "DamageTaken" and value < DAMAGE_TAKEN_FLOOR then
+		return DAMAGE_TAKEN_FLOOR -- with every buff in the fight, damage taken stops at -75% (Economy.StatCaps)
+	end
+	return value
 end
 
 -- Applies (or refreshes) a status. `amount` is the size of an Absorb shield.

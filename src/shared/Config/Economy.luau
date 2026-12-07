@@ -42,6 +42,10 @@ return {
 	-- OpenLevel (owner 2026-12-06): Paragon opens at level 90 with the advanced subclass; from there every XP point
 	-- fills the level bar AND the Paragon bar, and past the cap it all goes to Paragon. A level costs XPFactor x the
 	-- XP of a level at OpenLevel.
+	-- Damage taken floors (owner 2026-12-06: "hopefully there's a cap on damage taken"): permanent sources (gear, runes,
+	-- talents, passives, pets, path, Ascension) can take a hero down to DamageTakenMin at most (-40%); with buffs in a
+	-- fight (Iron Skin, auras...) the total stops at DamageTakenFightMin (-75%). Before: L117 Duelists reached 0.55.
+	StatCaps = { DamageTakenMin = 0.6, DamageTakenFightMin = 0.25 },
 	Paragon = { OpenLevel = 90, Max = nil, XPFactor = 1, XPGrowth = 0.01, PerPoint = 0.014, Unspent = 0.004 },
 
 	-- Stage clear rewards (earned at the frontier) --------------------------

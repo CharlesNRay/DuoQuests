@@ -374,39 +374,9 @@ function SkillsScreen.Skills(container, state, call, extra)
 
 	local poolY = 72
 	if not isPartner then
+		-- the path pick lives on Hero > Path since 2026-12-06 (owner: it changes more than skills)
 		if #(me.SubclassChoices or {}) > 0 then
-			Kit.label({ Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, poolY), Text = "★ Choose your path (permanent this season)", TextSize = 11, TextColor3 = C.Accent, Font = Enum.Font.GothamBold, Parent = main })
-			for index, choice in ipairs(me.SubclassChoices) do
-				local b = Kit.button({ Size = UDim2.new(0.5, -3, 0, 22), Position = UDim2.new((index - 1) * 0.5, if index == 1 then 0 else 3, 0, poolY + 16), Text = choice.Name, TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = Color3.fromRGB(30, 24, 10), Parent = main }, function()
-					call("ChooseSubclass", choice.Id)
-				end)
-				Kit.Hover(b, function()
-					-- the path split: what this path closes, and its own passives
-					local closes = {}
-					for id in pairs(Subclasses.Closed(choice.Id)) do
-						table.insert(closes, Abilities[id] and Abilities[id].DisplayName or id)
-					end
-					for id in pairs(Subclasses.ClosedPassives(choice.Id)) do
-						table.insert(closes, (PassiveCfg.Defs[id] and PassiveCfg.Defs[id].DisplayName or id) .. " (passive)")
-					end
-					table.sort(closes)
-					local passives = {}
-					for _, id in ipairs(Subclasses.PassiveIds(choice.Id)) do
-						table.insert(passives, PassiveCfg.Defs[id] and PassiveCfg.Defs[id].DisplayName or id)
-					end
-					return ("<b>%s</b>\n%s\n%s\nNew skills: %s\nNew passives: %s%s"):format(choice.Name, choice.Description, Kit.tint(choice.Summary, C.Dim),
-						table.concat(choice.SkillNames, ", "), table.concat(passives, ", "),
-						if #closes > 0 then "\n" .. Kit.tint("Closes: " .. table.concat(closes, ", "), Color3.fromRGB(255, 140, 140)) else "")
-				end)
-			end
-			poolY += 42
-		elseif me.SubclassId then
-			local def = Subclasses.Defs[me.SubclassId]
-			local l = Kit.label({ Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, poolY), Text = "Path: " .. def.DisplayName, TextSize = 11, TextColor3 = C.Accent, Parent = main })
-			Kit.Hover(l, function() return def.DisplayName .. "\n" .. Subclasses.Describe(me.SubclassId) end)
-			poolY += 18
-		elseif me.SubclassUnlockLevel then
-			Kit.label({ Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, poolY), Text = ("Reach level %d to choose a path"):format(me.SubclassUnlockLevel), TextSize = 11, TextColor3 = C.Dim, Parent = main })
+			Kit.label({ Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, poolY), Text = "★ A path is waiting: Hero > Path", TextSize = 11, TextColor3 = C.Accent, Font = Enum.Font.GothamBold, Parent = main })
 			poolY += 18
 		end
 	end

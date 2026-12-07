@@ -52,7 +52,7 @@ return function(modulesOverride)
 	check("Each level costs a little more", Progression.ParagonXPToNext(10) > Progression.ParagonXPToNext(0))
 	check("There is no cap", Econ.Paragon.Max == nil)
 	local info = Paragon.Info(season)
-	check("Info shows 5 free points", info.Open and info.Free == 5 and info.Level == 5 and #info.Stats == 3)
+	check("Info shows 5 free points and six stars", info.Open and info.Free == 5 and info.Level == 5 and #info.Stats == 6 and #info.Milestones == #Paragon.MILESTONES)
 	check("Unspent points keep the even bonus", near(sumOf(Paragon.Mods(season), "Attack"), 5 * Econ.Paragon.Unspent) and near(sumOf(Paragon.Mods(season), "Defense"), 5 * Econ.Paragon.Unspent))
 	local ok, n = Paragon.Spend(season, "Attack", 3)
 	check("Spending points works", ok and n == 3 and Paragon.Free(season) == 2)
@@ -64,7 +64,7 @@ return function(modulesOverride)
 	check("A made-up stat refuses", select(2, Paragon.Spend(season, "Gold", 1)) == "BadStat")
 	check("Junk counts refuse", select(2, Paragon.Spend(season, "Attack", 0)) == "BadStat" and select(2, Paragon.Spend(season, "Attack", -5)) == "BadStat")
 	check("Reset frees every point", Paragon.Reset(season) == 5 and Paragon.Free(season) == 5)
-	check("Auto-spend splits evenly", Paragon.AutoSpend(season) == 5 and season.Paragon.Spent.Attack == 2 and season.Paragon.Spent.Health == 2 and season.Paragon.Spent.Defense == 1)
+	check("Auto-spend splits evenly", Paragon.AutoSpend(season) == 5 and season.Paragon.Spent.Attack == 1 and season.Paragon.Spent.Haste == 1 and (season.Paragon.Spent.Pet or 0) == 0)
 	check("Collection mods carry the Paragon points", near(sumOf(m.Pets.Collection(p).Mods, "Attack") - sumOf(Paragon.Mods(season), "Attack") + sumOf(Paragon.Mods(season), "Attack"), sumOf(m.Pets.Collection(p).Mods, "Attack")))
 	local tagged = 0
 	for _, mod in ipairs(m.Pets.Collection(p).Mods) do
@@ -72,9 +72,9 @@ return function(modulesOverride)
 			tagged += 1
 		end
 	end
-	check("Paragon mods are tagged in the collection list", tagged == 3)
+	check("Paragon mods are tagged in the collection list", tagged == #Paragon.Mods(season) and tagged == 5)
 	local bal = Paragon.Mods(season, true)
-	check("The balanced split (companions) gives each stat a third", near(sumOf(bal, "Attack"), 5 * Econ.Paragon.PerPoint / 3) and near(sumOf(bal, "MaxHealth"), 5 * Econ.Paragon.PerPoint / 3))
+	check("The balanced split (companions) gives each star a sixth", near(sumOf(bal, "Attack"), 5 / 6 * Paragon.STATS[1].Per) and near(sumOf(bal, "PetDamage"), 5 / 6 * Paragon.STATS[6].Per))
 	-- opens at level 90 (with the advanced subclass): from there the same XP fills both bars
 	local mid = PT.New().Season
 	mid.Level = Econ.Paragon.OpenLevel - 1
@@ -86,6 +86,27 @@ return function(modulesOverride)
 	check("XP fills the level bar and the Paragon bar", mid.XP == 1000 and mid.Paragon.XP == 1000)
 	Progression.AddXP(mid, Progression.ParagonXPToNext(0))
 	check("A Paragon level comes while still levelling", mid.Paragon.Level >= 1 and mid.Level < Econ.MaxLevel and Paragon.Spend(mid, "Attack", 1))
+
+	-- milestones, the Swiftness cap, Ascendant Stars and titles
+	local hi = PT.New().Season
+	hi.Level = Econ.MaxLevel
+	hi.Paragon = { Level = 9, XP = 0 }
+	check("A milestone waits for its level", select(2, Paragon.Pick(hi, 10, 1)) == "NotYet" and select(2, Paragon.Pick(hi, 15, 1)) == "BadPick")
+	hi.Paragon.Level = 75
+	check("A milestone pick works and swaps free", Paragon.Pick(hi, 10, 2) and Paragon.Pick(hi, 10, 3) and hi.Paragon.Perks["10"] == 3 and Paragon.Info(hi).OpenPicks == 5)
+	check("A bad option refuses", select(2, Paragon.Pick(hi, 20, 4)) == "BadPick" and select(2, Paragon.Pick(hi, 20, 0)) == "BadPick")
+	check("The picked perk is in the mods", near(sumOf(Paragon.Mods(hi), "HealingTaken"), 0.15))
+	local okH, nH = Paragon.Spend(hi, "Haste", 40)
+	check("Swiftness stops at its cap", okH and nH == 25 and select(2, Paragon.Spend(hi, "Haste", 1)) == "Full")
+	Paragon.AutoSpend(hi)
+	check("Auto-spend skips a full star and picks every open milestone", Paragon.Free(hi) == 0 and hi.Paragon.Spent.Haste == 25 and Paragon.Info(hi).OpenPicks == 0)
+	check("Ascendant Stars past the last milestone", Paragon.Info(hi).AscendantStars == 1 and near(sumOf(Paragon.Mods(hi), "DamageDealt"), 0.01 + (if hi.Paragon.Perks["40"] == 1 then 0.06 else 0)))
+	check("Titles come at their levels", Paragon.Title(9) == nil and Paragon.Title(10) == "Ascended" and Paragon.Title(75) == "Celestial" and Paragon.Title(100) == "Eternal")
+	local priced = true
+	for _, m in ipairs(Paragon.MILESTONES) do
+		priced = priced and #m.Options == 3
+	end
+	check("Every milestone has three perks", priced)
 
 	-- an old save: Paragon without Spent
 	local old = PT.New().Season

@@ -891,3 +891,32 @@ keeps growing 2%/h up to 97% (`Config/Stages.BossWear.Time.TailPerHour/TailMax`,
 Result (24/7 Guardian, two seeds each, runs end at L120 so day 28 is not reached): with the tail the longest wait was
 27 h (stage 240: 23 h / 21 h); old-code runs still had 42 h. Ascension at 90 vs 120 (same code otherwise): day 14
 frontier ~237 vs ~217, day 21 ~253 vs ~249: a head start that time wear evens out by week 3, not a runaway.
+
+## Talent pricing, Ascension stars + milestones, damage taken caps (2026-12-06)
+Owner: "Evasion -11.2% damage taken is so much stronger than +16 health", "why are specific skills talent options
+... wasted points", "hopefully there's a cap on damage taken", "Ascension is bland".
+- **Talent pricing** (`Shared/Talents` pricing pass at load; the generated `Config/TalentTrees` is untouched):
+  every skill upgrade became a category upgrade (damage skills / healing and shield skills / buffs / debuffs / summons
+  / all skills for cooldowns), at `SHARE` of its old value (Power 0.4, Duration 0.6, Strength 0.45, Cooldown 0.4).
+  Every effect has a price (`WEIGHTS`, ~1 = +1% output or survival: DamageTaken 1.1, Defense 0.5, CritChance 1.2,
+  CritMultiplier 0.4, Lifesteal 2, OpeningStrike 0.25 ...). Both options of a choice now cost the same (their mean);
+  ranked nodes stay within 0.8-1.25x of their tree's mean per rank. Note: -11.2% damage taken was worth +12.6%
+  effective health, so Evasion was a little WEAKER than +16% health; now Evasion -12.9% vs Cheat Death +14.2%.
+- **Damage taken caps** (`Economy.StatCaps`): permanent sources stop at 0.6 (-40%) in StatCalc; with fight buffs
+  Simulation.GetStat stops at 0.25 (-75%). L117 Duelists were at 0.55 before.
+- **Ascension** (`Shared/Paragon`): six stars (Might 1.4% attack, Vitality 1.4% health, Bulwark 2% defense, Ferocity
+  3.5% crit damage, Swiftness 0.6% haste up to 25 points, Kinship 3% pet damage), a perk pick at 10/20/.../60 (three
+  options a tier, same price), then an Ascendant Star every 10 levels (+1% damage and health), titles 10/25/50/100.
+- **Check** (abl.sh 80 full <Path> companion, 1 seed each, new vs old talents + no caps): frontier at L80
+
+| path | new | old | path | new | old |
+|---|---|---|---|---|---|
+| Berserker | 140 | 133 | Sharpshooter | 132 | 146 |
+| Guardian | 142 | 140 | Beastmaster | 159 | 171 |
+| Priest | 127 | 154 | Assassin | 128 | 121 |
+| Templar | 156 | 145 | Duelist | 125 | 121 |
+| Pyromancer | 130 | 136 | Necromancer | 146 | 122 |
+| FrostWeaver | 140 | 148 | SpiritCaller | 121 | 123 |
+
+Mean 137 vs 138, spread 121-159 vs 121-171. Single seeds (hours to L80 differ a lot run to run): re-check Priest
+(lower) and Necromancer (higher) with more seeds before tuning.

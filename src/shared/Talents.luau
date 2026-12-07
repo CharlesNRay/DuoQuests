@@ -27,6 +27,203 @@ local Abilities = require(script.Parent.Config.Abilities)
 
 local Talents = {}
 
+--[[ Pricing pass (owner 2026-12-06), run once when this module loads; it rewrites the generated Config in memory:
+	1. A talent that upgraded ONE skill now upgrades a CATEGORY of skills (owner: "what if those skills aren't popular,
+	   it's just wasted points"): the named skill decides the category (Damage, Heal, Buff, Debuff, Summon, All) and the
+	   value shrinks by SHARE (it now covers several skills). effect.Skill stays (the icon and tests), effect.Tag is new.
+	2. Every effect gets a price from WEIGHTS (about "+1% of a hero's output or survival" per point of value).
+	   A choice's two options are set to the same price (their mean); a stat / skill node whose price per rank is far
+	   from its tree's mean is pulled to within NODE_BAND of it. docs/BALANCE.md "Talent pricing".
+]]
+local WEIGHTS = { -- price of 1.0 of a stat effect (after Config.Scale)
+	Attack = 1, DamageDealt = 1, MagicalDamageDealt = 1, PhysicalDamageDealt = 1, MaxHealth = 1,
+	DamageTaken = 1.1, -- -10% damage taken is ~+11% effective health
+	Defense = 0.5, HealingDealt = 0.8, HealingTaken = 0.5, AttackSpeed = 0.6, CritChance = 1.2, CritMultiplier = 0.4,
+	Haste = 0.8, Lifesteal = 2, OpeningStrike = 0.25, BackRowDamage = 0.4, PetDamage = 0.35, PetHaste = 0.3,
+	PetLifesteal = 0.6, PetBleed = 0.2, MinionPower = 0.4,
+}
+local TAG_WEIGHTS = { -- price of 1.0 of a category boost (Power after SkillPowerScale; Duration per second)
+	Power = { Damage = 0.5, Heal = 0.4, Summon = 0.35 }, Duration = 0.025, Strength = 0.3, Cooldown = 0.5, Count = 0.1,
+}
+local SHARE = { Power = 0.4, Duration = 0.6, Strength = 0.45, Cooldown = 0.4, Count = 1 }
+local NODE_BAND = { 0.8, 1.25 }
+Talents.TAG_TEXT = { Damage = "damage skills", Heal = "healing and shield skills", Buff = "buffs you cast", Debuff = "debuffs you cast", Summon = "summon skills", All = "skills" }
+
+local function enemyTarget(target)
+	target = tostring(target or "")
+	return target == "Primary" or target:find("Enem") ~= nil or target:find("Random") ~= nil
+end
+
+-- what a skill does: { Damage, Heal, Buff, Debuff, Summon } = true
+local function kindsOf(abilityId)
+	local k = {}
+	local def = Abilities[abilityId]
+	for _, e in ipairs(def and def.Effects or {}) do
+		if e.Type == "Damage" then
+			k.Damage = true
+		elseif e.Type == "Heal" or e.Type == "Revive" or e.Type == "Devour" then
+			k.Heal = true
+		elseif e.Type == "Shield" then
+			k.Heal, k.Buff = true, true
+		elseif e.Type == "Raise" then
+			k.Summon = true
+		elseif e.Type == "ApplyStatus" then
+			if enemyTarget(e.Target) then
+				k.Debuff = true
+			else
+				k.Buff = true
+			end
+		end
+	end
+	return k
+end
+Talents.KindsOf = kindsOf
+
+local function tagOf(abilityId, boost)
+	if boost == "Cooldown" then
+		return "All"
+	elseif boost == "Count" then
+		return "Summon"
+	end
+	local k = kindsOf(abilityId)
+	if boost == "Power" then
+		if k.Summon and not k.Damage then
+			return "Summon"
+		elseif k.Heal and not k.Damage then
+			return "Heal"
+		end
+		return "Damage"
+	end
+	-- Duration / Strength: the skill's own statuses
+	if k.Buff then
+		return "Buff"
+	elseif k.Debuff then
+		return "Debuff"
+	end
+	return if k.Heal then "Buff" else "Debuff"
+end
+
+function Talents.Matches(abilityId, tag)
+	if tag == "All" then
+		return true
+	end
+	return kindsOf(abilityId)[tag] == true
+end
+
+local function priceOf(e)
+	if e.Tag then
+		local w = TAG_WEIGHTS[e.Boost]
+		if type(w) == "table" then
+			w = w[e.Tag] or 0.4
+		end
+		return math.abs(e.PerRank) * (if e.Boost == "Power" then (Config.SkillPowerScale or 1) else 1) * (w or 0.3)
+	end
+	return math.abs(e.PerRank) * (Config.Scale or 1) * (WEIGHTS[e.Stat] or 0.5)
+end
+Talents.PriceOf = priceOf
+
+local function priceAll(effects)
+	local v = 0
+	for _, e in ipairs(effects or {}) do
+		v += priceOf(e)
+	end
+	return v
+end
+
+local function scaleAll(effects, f)
+	for _, e in ipairs(effects or {}) do
+		if not (e.Tag and e.Boost == "Count") then -- whole minions stay whole
+			e.PerRank *= f
+		end
+	end
+end
+
+local function pricePass()
+	if Config._Priced then
+		return
+	end
+	Config._Priced = true
+	local trees = {}
+	for _, t in pairs(Config.Classes) do
+		table.insert(trees, t)
+	end
+	for _, t in pairs(Config.Paths) do
+		table.insert(trees, t)
+	end
+	for _, t in ipairs(trees) do
+		-- 1. skill upgrades become category upgrades
+		for _, n in ipairs(t.Nodes) do
+			local lists = { n.Effects }
+			for _, o in ipairs(n.Options or {}) do
+				table.insert(lists, o.Effects)
+			end
+			for _, list in ipairs(lists) do
+				for _, e in ipairs(list or {}) do
+					if e.Skill and not e.Tag then
+						e.Tag = tagOf(e.Skill, e.Boost)
+						e.PerRank *= SHARE[e.Boost] or 0.5
+					end
+				end
+				-- two upgrades that became the same category in one option: one line, the values added
+				local i = 1
+				while list and i <= #list do
+					local a, merged = list[i], false
+					for j = 1, i - 1 do
+						local b = list[j]
+						if a.Tag and b.Tag == a.Tag and b.Boost == a.Boost then
+							b.PerRank += if a.Boost == "Count" then 0 else a.PerRank
+							table.remove(list, i)
+							merged = true
+							break
+						end
+					end
+					if not merged then
+						i += 1
+					end
+				end
+			end
+		end
+		-- 2. choices: both options the same price
+		for _, n in ipairs(t.Nodes) do
+			if n.Options and #n.Options >= 2 then
+				local total, count = 0, 0
+				for _, o in ipairs(n.Options) do
+					total += priceAll(o.Effects)
+					count += 1
+				end
+				local mean = total / count
+				for _, o in ipairs(n.Options) do
+					local v = priceAll(o.Effects)
+					if v > 0 then
+						scaleAll(o.Effects, mean / v)
+					end
+				end
+			end
+		end
+		-- 3. ranked nodes: price per rank within NODE_BAND of the tree's mean
+		local sum, count = 0, 0
+		for _, n in ipairs(t.Nodes) do
+			if not n.Options then
+				sum += priceAll(n.Effects)
+				count += 1
+			end
+		end
+		local mean = if count > 0 then sum / count else 0
+		for _, n in ipairs(t.Nodes) do
+			if not n.Options and mean > 0 then
+				local v = priceAll(n.Effects)
+				if v > 0 then
+					local want = math.clamp(v, mean * NODE_BAND[1], mean * NODE_BAND[2])
+					if want ~= v then
+						scaleAll(n.Effects, want / v)
+					end
+				end
+			end
+		end
+	end
+end
+pricePass()
+
 local function tree(profile)
 	local t = profile.Season.TalentTree
 	if type(t) ~= "table" then
@@ -291,14 +488,32 @@ function Talents.Mods(profile)
 	return mods
 end
 
+-- category upgrades (effect.Tag) reach every skill of the hero's class + path pool that fits the category
 function Talents.Boosts(profile)
 	local boosts = {}
+	local pool = nil
 	for _, entry in ipairs(activeEffects(profile)) do
 		local e = entry.Effect
 		if e.Skill then
-			local b = boosts[e.Skill] or {}
-			boosts[e.Skill] = b
-			b[e.Boost] = (b[e.Boost] or 0) + e.PerRank * entry.Rank * (if e.Boost == "Power" then (Config.SkillPowerScale or 1) else 1)
+			local value = e.PerRank * entry.Rank * (if e.Boost == "Power" then (Config.SkillPowerScale or 1) else 1)
+			local targets = { e.Skill }
+			if e.Tag then
+				if not pool then
+					local _, _, pathId = Talents.Trees(profile)
+					pool = require(script.Parent.Skills).Pool(profile.Season.ClassId, pathId)
+				end
+				targets = {}
+				for _, id in ipairs(pool) do
+					if Talents.Matches(id, e.Tag) then
+						table.insert(targets, id)
+					end
+				end
+			end
+			for _, id in ipairs(targets) do
+				local b = boosts[id] or {}
+				boosts[id] = b
+				b[e.Boost] = (b[e.Boost] or 0) + value
+			end
 		end
 	end
 	return boosts
@@ -370,6 +585,27 @@ end
 
 function Talents.Describe(effect, rank)
 	rank = math.max(rank or 1, 1)
+	if effect.Tag then
+		local value = effect.PerRank * rank * (if effect.Boost == "Power" then (Config.SkillPowerScale or 1) else 1)
+		local what = Talents.TAG_TEXT[effect.Tag] or "skills"
+		local cap = what:sub(1, 1):upper() .. what:sub(2)
+		if effect.Boost == "Duration" then
+			return ("%s last %s s longer"):format(cap, num(value))
+		elseif effect.Boost == "Cooldown" then
+			return ("Skills recharge %s%% faster"):format(pct(value))
+		elseif effect.Boost == "Count" then
+			return ("Summon skills raise %d more"):format(value)
+		elseif effect.Boost == "Strength" then
+			return ("%s are %s%% stronger"):format(cap, pct(value))
+		elseif effect.Tag == "Damage" then
+			return ("Damage skills deal +%s%%"):format(pct(value))
+		elseif effect.Tag == "Heal" then
+			return ("Healing and shield skills +%s%%"):format(pct(value))
+		elseif effect.Tag == "Summon" then
+			return ("Summoned minions +%s%% stronger"):format(pct(value))
+		end
+		return ("%s +%s%%"):format(cap, pct(value))
+	end
 	if effect.Skill then
 		return skillText(effect.Skill, effect.Boost, effect.PerRank * rank * (if effect.Boost == "Power" then (Config.SkillPowerScale or 1) else 1))
 	end

@@ -14,15 +14,16 @@ season bring new Legendaries, and would a maxed Ember Drake be beaten by next se
 
 ## Pulls in a season
 
-Sim bot (`balance90.luau` PETSEASON line, Guardian + companions, 28 days, `ONLINEH` = hours played a day):
+Sim bot (`balance90.luau` PETSEASON line, Guardian + companions, 28 days, `ONLINEH` = hours played a day). The bot
+spends most Wishstones on skills, so "could pull" = tickets + all Wishstones earned / 6:
 
-| Player | Pet pulls in the season | Legendaries got |
-|---|---|---|
-| 30 min a day | ~160 (156 tickets + 6 stones; it spent most Wishstones on skills) | 4 (Aurora r2, Stormhorn r2) |
-| 6 h / 24 h a day | runs still going at the time of writing, see below | |
+| Player | Tickets | Wishstones earned | Could pull on pets | Legendaries the bot got |
+|---|---|---|---|---|
+| 30 min a day | 156 | 605 | ~260 | Aurora r2, Stormhorn r2 |
+| 6 h a day | 95 | 2,482 | ~510 | Aurora r4, Stormhorn r3 |
+| 24/7 (anti-AFK) | 200 | 5,751 | ~1,160 | Aurora r4 (+1), Stormhorn r2 |
 
-The 30-min bot earned 605 Wishstones (~100 more pulls if all went to pets), so a free player who saves everything for
-one banner has roughly **160-300 pulls** a season.
+Skill wishes compete for the same Wishstones, so a real player puts maybe half to two thirds of them into pets.
 
 ## Odds of maxing (Monte Carlo, 200k runs, one banner)
 
@@ -35,10 +36,14 @@ one banner has roughly **160-300 pulls** a season.
 | 600 | 80% | | 62% |
 | 800 | 97% | | 94% |
 
-So: a free player maxes a chosen Legendary in one season **almost never (1-10%)**; a very active free player who
-puts every Wishstone into one banner maybe 1 in 6 for one of its two pets. Maxing **two** needs ~600+ pulls (only
-with spending). Most players end a season with a Legendary at rank 2-4, and finish it in a later season if the pet
-can still be pulled.
+So, for one chosen Legendary in one season:
+- 30 min a day (~160-260 pulls): **~1-5%**. Most end at rank 2-3.
+- 6 h a day, everything into one banner (~400-500 pulls): **~30-60%** for the pet they want, ~50-80% for one of the two.
+- 24/7 (~1,000+ pulls): **both** featured pets of a banner maxed (~95%+), plus a good start on a second banner.
+
+So yes, a heavy player can max Legendaries inside one season, and at most about two (one banner) or three to four
+with a 24/7 bot. That is the case for slowing Wishstone income at the top end, or making later ranks cost more
+(e.g. RankCost 1,1,2,3,4 = 11 copies), if the owner wants maxing to take two seasons.
 
 ## Will a maxed Ember Drake be beaten by next season's pet?
 

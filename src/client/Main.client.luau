@@ -183,7 +183,7 @@ end
 local PANEL_DEFAULT = Vector2.new(500, 286)
 local PANEL_SIZES = {
 	Map = Vector2.new(640, 298), Hero = Vector2.new(766, 392), Skills = Vector2.new(660, 344),
-	Merchant = Vector2.new(540, 292), Blacksmith = Vector2.new(540, 292), Trainer = Vector2.new(540, 330), PetStore = Vector2.new(560, 330), RuneCarver = Vector2.new(600, 330), Wish = Vector2.new(640, 392), Store = Vector2.new(640, 336), Boss = Vector2.new(640, 310), Battle = Vector2.new(640, 330), Quests = Vector2.new(640, 330), Premium = Vector2.new(640, 330), Season = Vector2.new(640, 330), Cosmetics = Vector2.new(640, 330), Codes = Vector2.new(540, 300), Character = Vector2.new(640, 340), Guild = Vector2.new(720, 340), Dev = Vector2.new(640, 330), Party = Vector2.new(700, 330), Bag = Vector2.new(640, 330), Errands = Vector2.new(620, 330), Settings = Vector2.new(620, 392), Feedback = Vector2.new(640, 340), Talents = Vector2.new(660, 392), Collection = Vector2.new(660, 392), Dummy = Vector2.new(600, 300), Spar = Vector2.new(620, 330),
+	Merchant = Vector2.new(540, 292), Blacksmith = Vector2.new(540, 292), Trainer = Vector2.new(540, 330), PetStore = Vector2.new(560, 330), RuneCarver = Vector2.new(600, 330), Wish = Vector2.new(640, 392), Store = Vector2.new(640, 336), Boss = Vector2.new(640, 310), Battle = Vector2.new(640, 330), Quests = Vector2.new(640, 330), Premium = Vector2.new(640, 330), Season = Vector2.new(640, 330), Cosmetics = Vector2.new(640, 330), Codes = Vector2.new(540, 300), Character = Vector2.new(640, 340), Guild = Vector2.new(720, 340), Dev = Vector2.new(640, 330), Party = Vector2.new(700, 330), Bag = Vector2.new(640, 330), BagPanel = Vector2.new(640, 330), Errands = Vector2.new(620, 330), Settings = Vector2.new(620, 392), Feedback = Vector2.new(640, 340), Talents = Vector2.new(660, 392), Collection = Vector2.new(660, 392), Dummy = Vector2.new(600, 300), Spar = Vector2.new(620, 330),
 }
 local SHOP_NPC = { Merchant = "Merchant", Blacksmith = "Blacksmith", Trainer = "Trainer", PetStore = "PetStore", RuneCarver = "RuneCarver", Wish = "Tree" }
 local panel = Kit.frame({ Name = "Panel", Size = UDim2.new(0, 500, 0, 286), Position = UDim2.new(0.5, -250, 0, 42), BackgroundColor3 = Kit.Colors.Bg, Visible = false, ZIndex = 5, Parent = root })
@@ -236,6 +236,48 @@ local offerPopup = nil
 local menu -- the main menu (built below)
 local tutorial -- the guided first session (built below)
 local open -- defined below; the pop-up's shop button needs it
+-- Red dots for the Hero page (owner 2026-12-06: a dot that leads all the way to the thing): which Hero tabs have
+-- something waiting. Pets: a rank up ready or a pet new this visit (extra.NewPets, cleared when its card is opened).
+local seenPets -- [petId] = true: pets owned when this visit started or already looked at
+local function heroDots(st)
+	local p = st.Player
+	local dots = {}
+	local gear = p.Gear
+	if gear and gear.Inventory and gear.Equipped then
+		for _, item in ipairs(gear.Inventory) do
+			local okCmp, cmp = pcall(Tips.Compare, item, gear)
+			if okCmp and cmp and cmp.Verdict == "Up" then
+				dots.Gear = true
+				break
+			end
+		end
+	end
+	extra.NewPets = extra.NewPets or {}
+	local firstLook = seenPets == nil
+	seenPets = seenPets or {}
+	for _, pet in ipairs(p.Pets or {}) do
+		if pet.Owned then
+			if firstLook then
+				seenPets[pet.Id] = true
+			elseif not seenPets[pet.Id] then
+				seenPets[pet.Id] = true
+				extra.NewPets[pet.Id] = true
+			end
+			if (pet.Rank or 1) < (pet.MaxRank or 1) and (pet.Copies or 0) >= (pet.RankCost or 1) then
+				dots.Pets = true
+			end
+		end
+	end
+	if next(extra.NewPets) then
+		dots.Pets = true
+	end
+	dots.Skills = (p.SkillPicks or 0) > 0 or p.SkillReady == true
+	dots.Talents = p.Talents ~= nil and p.Talents.Open and (p.Talents.Free or 0) > 0
+	local para = p.ParagonInfo
+	dots.Ascension = para ~= nil and para.Open and ((para.Free or 0) > 0 or (para.OpenPicks or 0) > 0)
+	dots.Path = #(p.SubclassChoices or {}) > 0
+	return dots
+end
 local function redraw()
 	if not state then return end
 	extra.State = state
@@ -310,25 +352,13 @@ local function redraw()
 	if extra.LastParagon and paragon and paragon > extra.LastParagon then
 		Sound.Play("LevelUp")
 		local got = paragon - extra.LastParagon
-		Celebrate.Show(root, ("ASCENSION %d!"):format(paragon), ("+%d Ascension point%s - open ✨ Talents > Ascension"):format(got, if got == 1 then "" else "s"), Color3.fromRGB(242, 193, 78))
+		Celebrate.Show(root, ("ASCENSION %d!"):format(paragon), ("+%d Ascension point%s - open Hero > Ascension"):format(got, if got == 1 then "" else "s"), Color3.fromRGB(242, 193, 78))
 	end
 	extra.LastParagon = paragon
-	local talents = state.Player.Talents
-	local paraInfo = state.Player.ParagonInfo
-	hud:SetBadge("Talents", (talents ~= nil and talents.Free > 0) or (paraInfo ~= nil and paraInfo.Open and (paraInfo.Free or 0) > 0))
-	-- red dot on the Bag only while it holds a piece that beats what you wear (the bag's green ▲)
-	local bagUp = false
-	local gear = state.Player.Gear
-	if gear and gear.Inventory and gear.Equipped then
-		for _, item in ipairs(gear.Inventory) do
-			local okCmp, cmp = pcall(Tips.Compare, item, gear)
-			if okCmp and cmp and cmp.Verdict == "Up" then
-				bagUp = true
-				break
-			end
-		end
-	end
-	hud:SetBadge("Bag", bagUp)
+	-- one red dot on the Hero button for everything on the Hero page (its tabs carry their own dots)
+	local dots = heroDots(state)
+	extra.HeroDots = dots
+	hud:SetBadge("Hero", next(dots) ~= nil and (dots.Gear or dots.Pets or dots.Skills or dots.Talents or dots.Ascension or dots.Path) == true)
 	if extra.RenderErrandTracker then
 		extra.RenderErrandTracker(state.Player.Errands)
 	end
@@ -598,38 +628,57 @@ hud.OnPartner = function(index)
 end
 hud.OnParty = function() open("Party", "Party", true) end
 hud:AddButton("Hero", "dock", "🧙", "Hero", function() open("Hero", "Hero") end)
-hud:AddButton("Skills", "dock", "📘", "Skills", function() open("Skills", "Skills") end)
-hud:AddButton("Pets", "dock", "🐱", "Pets", function() open("Pets", "Pets") end)
 hud:AddButton("Party", "dock", "👥", "Party", function() open("Party", "Party") end)
-hud:AddButton("Talents", "dock", "✨", "Talents", function() open("Talents", "Talents") end)
 Screens.Talents = require(script.Parent.UI.TalentScreen).Talents
--- The Hero page (owner 2026-12-06): everything that shapes this hero in one place. Tabs down the left: the hero sheet,
--- pets, skills and talents, each the full screen (swap a pet, a skill or a talent without leaving the page). The
--- dock buttons for Pets, Skills and Talents still open their own panels.
-local HERO_PAGES = { { "Hero", "🧙 Hero" }, { "Pets", "🐱 Pets" }, { "Skills", "📘 Skills" }, { "Talents", "✨ Talents" } }
+Screens.Ascension = require(script.Parent.UI.AscensionScreen).Ascension
+Screens.Path = require(script.Parent.UI.PathScreen).Path
+-- Hero > Gear: the bag's gear view (worn pieces + drops) without the Stash tab
+Screens.HeroGear = function(body, st, cl, ex)
+	ex.BagTab, ex.BagOnly = "Gear", "Gear"
+	Screens.Bag(body, st, cl, ex)
+end
+-- the Bag dock button: consumables only (Stash)
+Screens.BagPanel = function(body, st, cl, ex)
+	ex.BagTab, ex.BagOnly = "Stash", "Stash"
+	Screens.Bag(body, st, cl, ex)
+end
+-- The Hero page (owner 2026-12-06): everything that shapes this hero in one place. Tabs down the left, each the full
+-- screen. Skills, Pets and Talents left the dock for it (owner 2026-12-06); the Bag keeps consumables (Stash).
+local HERO_PAGES = {
+	{ "Hero", "🧙 Hero" }, { "Gear", "⚔️ Gear" }, { "Pets", "🐱 Pets" }, { "Skills", "📘 Skills" },
+	{ "Talents", "✨ Talents" }, { "Ascension", "⭐ Ascension" }, { "Path", "🧭 Path" },
+}
+-- open the Hero page at one of its tabs (tutorial, level-up cards, a "path waiting" hint)
+function extra.OpenHero(page)
+	extra.HeroPage = page
+	open("Hero", "Hero", true)
+	lastDrawn = nil
+	redraw()
+end
 Screens.Hero = function(body, st, cl, ex)
 	Kit.clear(body)
 	local page = ex.HeroPage or "Hero"
-	local p = st.Player
-	local talentDot = (p.Talents and p.Talents.Open and (p.Talents.Free or 0) > 0)
-		or (p.ParagonInfo and p.ParagonInfo.Open and (p.ParagonInfo.Free or 0) > 0)
+	local dots = ex.HeroDots or {}
 	local strip = Kit.frame({ Size = UDim2.new(0, 96, 1, 0), BackgroundTransparency = 1, NoCorner = true, Parent = body })
 	for i, entry in ipairs(HERO_PAGES) do
 		local on = entry[1] == page
-		local b = Kit.button({ Size = UDim2.new(1, -6, 0, 40), Position = UDim2.fromOffset(0, (i - 1) * 46), Text = entry[2], TextSize = 13,
+		local b = Kit.button({ Size = UDim2.new(1, -6, 0, 38), Position = UDim2.fromOffset(0, (i - 1) * 43), Text = entry[2], TextSize = 13,
 			BackgroundColor3 = if on then Kit.Colors.Accent else Kit.Colors.Panel, TextColor3 = if on then Color3.fromRGB(30, 24, 10) else Kit.Colors.Text, Parent = strip }, function()
 			if ex.HeroPage ~= entry[1] then
 				ex.HeroPage = entry[1]
 				lastDrawn = nil -- a new page: do not carry the old page's scroll positions over
+				if tutorial then
+					tutorial:Opened(entry[1])
+				end
 				redraw()
 			end
 		end)
-		if entry[1] == "Talents" and talentDot and not on then
-			Kit.frame({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(1, -8, 0, -2), BackgroundColor3 = Kit.Colors.Bad, Parent = b })
+		if dots[entry[1]] then
+			Kit.frame({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(1, -8, 0, -2), BackgroundColor3 = Kit.Colors.Bad, ZIndex = 4, Parent = b })
 		end
 	end
 	local content = Kit.frame({ Size = UDim2.new(1, -100, 1, 0), Position = UDim2.fromOffset(100, 0), BackgroundTransparency = 1, NoCorner = true, Parent = body })
-	local draw = if page == "Hero" then HeroScreen.Hero else Screens[page]
+	local draw = if page == "Hero" then HeroScreen.Hero elseif page == "Gear" then Screens.HeroGear else Screens[page]
 	draw(content, st, cl, ex)
 end
 -- the permanent collections (bestiary and class mastery), kept every season
@@ -641,7 +690,9 @@ if RunService:IsStudio() then
 	hud:AddButton("Dev", "mini", "🧪", "Test cheats (Studio only)", function() open("Dev", "Test cheats") end)
 end
 
-hud:AddButton("Bag", "dock", "🎒", "Bag", function() open("Bag", "Bag") end)
+hud:AddButton("Bag", "dock", "🎒", "Bag", function()
+	open("BagPanel", "Bag") -- gear lives on Hero > Gear since 2026-12-06; the Bag is consumables
+end)
 
 -- the plaza: boards, chest and the two shop NPCs open the same screens as the dock
 local function shopOpen(name, label)

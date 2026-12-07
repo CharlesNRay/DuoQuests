@@ -148,6 +148,11 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 	if options.ExtraMods then
 		applyMods(stats, options.ExtraMods) -- timed boosts from consumables
 	end
+	-- the permanent damage taken floor (Economy.StatCaps): stacked reductions stop at -40%
+	local caps = EconomyConfig.StatCaps
+	if caps and caps.DamageTakenMin and (stats.DamageTaken or 1) < caps.DamageTakenMin then
+		stats.DamageTaken = caps.DamageTakenMin
+	end
 
 	local abilities = StatCalc.WithPetSkill(StatCalc.ClassAbilities(classId, options.AbilityIds, options.SlotLevels), options.PetId, (options.PetRank or 1) + (if options.SubclassId then Subclasses.PetBoost(options.SubclassId).SkillLevels else 0))
 	-- Beastmaster: the second pet fights too (its own strike and skill; its stat bonuses already ride in ExtraMods)

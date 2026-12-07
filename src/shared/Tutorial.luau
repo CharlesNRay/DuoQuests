@@ -26,16 +26,16 @@ Tutorial.Reward = { PetWish = 10, SkillWish = 10 } -- wish tickets (Consumables)
 Tutorial.Steps = {
 	{ Id = "Welcome", Title = "Welcome to Idle Party Quest!", Text = "Your party of up to four heroes fights together, even while you are away.", Target = nil, Kind = "next" },
 	{ Id = "Fight", Title = "Fights run by themselves", Text = "Just wait. Your team wins fights and climbs stages. Reach stage 3.", Target = "Stage", Kind = "frontier", Goal = 3 },
-	{ Id = "SkillsOpen", Title = "Your skills", Text = "Tap Skills. This is where your power comes from.", Target = "Skills", Kind = "open", Goal = "Skills" },
-	{ Id = "HeroOpen", Title = "Your hero", Text = "Tap Hero to see your stats and gear.", Target = "Hero", Kind = "open", Goal = "Hero" },
-	{ Id = "BagOpen", Title = "Your bag", Text = "Tap Bag. Wear any item with higher IP.", Target = "Bag", Kind = "open", Goal = "Bag" },
-	{ Id = "PetsOpen", Title = "Your pet", Text = "Tap Pets. Your pet fights for you too.", Target = "Pets", Kind = "open", Goal = "Pets" },
+	{ Id = "SkillsOpen", Title = "Your skills", Text = "Tap Hero, then Skills. This is where your power comes from.", Target = "Hero", Kind = "open", Goal = "Skills" },
+	{ Id = "HeroOpen", Title = "Your gear", Text = "On the Hero page, tap Gear. Wear any item with higher IP.", Target = "Hero", Kind = "open", Goal = "Gear" },
+	{ Id = "BagOpen", Title = "Your bag", Text = "Tap Bag. Potions, boosts and wish tickets wait here.", Target = "Bag", Kind = "open", Goal = "BagPanel" },
+	{ Id = "PetsOpen", Title = "Your pet", Text = "Tap Hero, then Pets. Your pet fights for you too.", Target = "Hero", Kind = "open", Goal = "Pets" },
 	{ Id = "QuestsOpen", Title = "Quests", Text = "Tap Quests to collect free rewards.", Target = "Quests", Kind = "open", Goal = "Quests" },
 	{ Id = "Level", Title = "Keep climbing", Text = "Let the fights run. Reach stage 8.", Target = "Stage", Kind = "frontier", Goal = 8 },
 	{ Id = "Boss", Title = "Beat the boss!", Text = "Stage 10 is a boss. Win to get 10 pet wishes and 10 skill wishes.", Target = "Stage", Kind = "frontier", Goal = 11 },
 	-- after the boss (the wishes are paid when it falls): spend them, then learn you can watch the fight
 	{ Id = "Wish", Title = "Make your wishes", Text = "Your wishes are here! Visit the Wishing Tree for new pets and skills.", Target = "Go", Kind = "open", Goal = "Wish", Go = "Tree", GoText = "Take me there" },
-	{ Id = "Equip", Title = "Equip your new skills", Text = "Wishes gave you new skills. Tap Skills and drag one onto a slot.", Target = "Skills", Kind = "equip" },
+	{ Id = "Equip", Title = "Equip your new skills", Text = "Wishes gave you new skills. Tap Hero, then Skills, and drag one onto a slot.", Target = "Hero", Kind = "equip" },
 	{ Id = "Watch", Title = "Watch your battle", Text = "Tap Arena to watch your team fight live. You can watch other parties too.", Target = "Home", Kind = "open", Goal = "Watch" },
 	-- 2026-11-30 (playtests): companions fill empty seats, but real players are better: show where to team up
 	{ Id = "PartyOpen", Title = "Play with friends", Text = "Tap Party, then Find & invite: share your code, invite friends or join an open party.", Target = "Party", Kind = "open", Goal = "Party" },

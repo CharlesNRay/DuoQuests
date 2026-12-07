@@ -548,9 +548,9 @@ function Hud.new(root)
 		self.XpText = ("Level %d\nXP %s / %s"):format(me.Level, Short(me.XP or 0), Short(me.XPNeeded or 0))
 		if me.Level >= 120 then -- level cap: the bar shows Paragon progress
 			frac = math.clamp((me.ParagonXP or 0) / math.max(me.ParagonNeed or 1, 1), 0, 1)
-			self.XpText = ("Ascension %d\nXP %s / %s\nEach Ascension level is a point to spend (Talents > Ascension)"):format(me.Paragon or 0, Short(me.ParagonXP or 0), Short(me.ParagonNeed or 0))
+			self.XpText = ("Ascension %d\nXP %s / %s\nEach Ascension level is a point to spend (Hero > Ascension)"):format(me.Paragon or 0, Short(me.ParagonXP or 0), Short(me.ParagonNeed or 0))
 		elseif me.ParagonNeed and me.Level >= (me.ParagonOpen or 90) then -- from 90 the same XP also fills Paragon
-			self.XpText ..= ("\nAscension %d: %s / %s (Talents > Ascension)"):format(me.Paragon or 0, Short(me.ParagonXP or 0), Short(me.ParagonNeed or 0))
+			self.XpText ..= ("\nAscension %d: %s / %s (Hero > Ascension)"):format(me.Paragon or 0, Short(me.ParagonXP or 0), Short(me.ParagonNeed or 0))
 		end
 		self.XpFill.Size = UDim2.fromScale(frac, 1)
 		self.Gold.Text = "💰 " .. short(me.Gold)
