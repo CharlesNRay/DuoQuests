@@ -934,5 +934,5 @@ Three seeds (2026-12-07, `abl.sh tpS<n> 80 full <Path> companion`, seeds 1-3, ne
 
 Mean 139. Necromancer's 146 was a lucky seed (131 over three). Priest 132 sits with most damage paths, not low.
 The one real outlier is Beastmaster, ~23 stages over the mean on every seed (PetDamage 1.1 is the owner's number:
-not changed, asked). Crit chance: no path passes 86% permanent at L80 (Sharpshooter, Assassin), so nothing is
+owner 2026-12-07: leave it). Crit chance: no path passes 86% permanent at L80 (Sharpshooter, Assassin), so nothing is
 wasted over 100% yet; Called Shot's +100% is a buff meant to force crits.

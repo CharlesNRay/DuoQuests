@@ -36,6 +36,7 @@ local Errands = require("./Errands")
 local World = require("./World")
 local Tutorial = require("./Tutorial")
 local Gifts = require("./Gifts")
+local Paragon = require("./Paragon")
 
 local args = { ... }
 local STEPS = tonumber(args[1]) or 20000
@@ -280,6 +281,19 @@ local ACTIONS = {
 	function() return "PetPlay", TownLeisure.PetPlay(profile, math.floor(now / 86400)) end,
 	function() return "Errand", Errands.Interact(profile, some(spotIds), now, math.random) end,
 	function() return "Tutorial", Tutorial.Advance(profile, junk()) end,
+	-- Ascension (Shared/Paragon, 2026-12-06): a level-90 hero with some Ascension levels, junk stat ids / counts / tiers
+	function()
+		local season = profile.Season
+		if rng:NextNumber() < 0.05 then
+			season.Level = math.max(season.Level, Paragon.OpenLevel())
+			season.Paragon = season.Paragon or { Level = 0, XP = 0 }
+			season.Paragon.Level = rng:NextInteger(0, 80)
+		end
+		return "ParaSpend", Paragon.Spend(season, some({ "Attack", "Health", "Defense", "Crit", "Haste", "Pet", "Nope", junk() }), some({ 1, 10, 999, -3, 0.5, "1e999", junk() }))
+	end,
+	function() return "ParaPick", Paragon.Pick(profile.Season, some({ 10, 20, 30, 40, 50, 60, 70, "10", junk() }), some({ 1, 2, 3, 4, 0, "1e999", junk() })) end,
+	function() return "ParaAuto", Paragon.AutoSpend(profile.Season) end,
+	function() return "ParaReset", Paragon.Reset(profile.Season) end,
 	function() return "Clear", true, Progression.ApplyClear(profile, math.max(1, profile.Season.HighestStage - rng:NextInteger(0, 5))) end,
 	function()
 		local other = ProfileTemplate.New()
@@ -302,6 +316,19 @@ local function checkProfile(label)
 	for name, v in pairs(stash) do
 		if type(v) == "number" and (not finite(v) or v < 0) then
 			return ("%s: Stash.%s = %s"):format(label, name, tostring(v))
+		end
+	end
+	local para = profile.Season.Paragon
+	if para and para.Spent then
+		local total = 0
+		for id, n in pairs(para.Spent) do
+			if not finite(n) or n < 0 or n ~= math.floor(n) then
+				return ("%s: Paragon.Spent.%s = %s"):format(label, tostring(id), tostring(n))
+			end
+			total += n
+		end
+		if total > (para.Level or 0) then
+			return ("%s: Paragon spent %d > level %d"):format(label, total, para.Level or 0)
 		end
 	end
 	local prem = profile.Permanent.Premium
