@@ -103,7 +103,7 @@ local function tile(parent, color, glyph, border, props)
 	end
 	if props.Badge then
 		-- a "ready" mark: something here can be ranked up or upgraded
-		local b = Kit.label({ Size = UDim2.fromOffset(16, 16), Position = UDim2.new(1, -13, 0, -5), Text = props.Badge, TextSize = 12, Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0, BackgroundColor3 = Kit.Colors.Bad, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7, Parent = f })
+		local b = Kit.label({ Size = UDim2.fromOffset(16, 16), Position = props.BadgePos or UDim2.new(1, -13, 0, -5), Text = props.Badge, TextSize = 12, Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0, BackgroundColor3 = Kit.Colors.Bad, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7, Parent = f })
 		Kit.corner(8).Parent = b
 	end
 	if props.Level then

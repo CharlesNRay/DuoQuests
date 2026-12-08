@@ -304,13 +304,20 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   skills deal +19.1%"); Ascension spend +1/+10/All, perk picks, Reset, Even split, tooltip; Path preview
   at L2, two-click confirm, advanced tier card. Fixed then (seen): perk names wrap (were cut: "Hunter of the",
   "Ascendant"), Swiftness line "11/25 +6.6% skill speed", advanced path card lists only its own skills/closes (it
-  repeated the first path's). Fixed then, NOT seen: talent note says squares upgrade a kind of skill, level-up card says
-  Hero > Talents. NOT seen: Swiftness cap (only 14/25 reached), Find & invite retry pause, pet NEW tag (the account owns every pet), red skill tile badge, tutorial steps (need a fresh account).
-- **Tutorial + Hero tabs 2026-12-07** (tests green, NONE seen in Studio): a Hero tab counts for the tutorial when Hero opens
-  on it or it is tapped while open (a step could get stuck); with Hero open the tutorial pulses the tab, not the Hero
-  button (that closes the page); last step points at the Party dock button; Path charts lost "hover a path to compare".
-  Test cheats "Reset pets, tutorial" (`Dev FreshAccount`) = no pets + tutorial step 1, refused outside the test season.
-  STUDIO CHECK: start test season, that cheat, play all 13 tutorial steps, pet NEW tag, red skill badge.
+  repeated the first path's), talent note, level-up card text. Then NOT seen (later seen, see Tutorial entry): pet NEW tag (the account owns every pet), red skill tile badge, tutorial steps (need a fresh account).
+- **Tutorial + Hero tabs 2026-12-07** (tests green; SEEN in Studio in the test season, all 13 steps but the text of step 9):
+  a Hero tab counts when Hero opens on it or it is tapped while open (steps got stuck). The card covered the Hero tabs
+  (root is 860 wide on 16:9, card 356): with no room beside a page the card hides and the step shows in the page's title
+  bar (`tutorial.Crowded/Hint`), the tab to tap pulses. Step 10 ends with a skill WISH (`Goal SkillWish`), not by opening
+  the tree (that skipped step 11 Equip). Tutorial hides under pop-up offers ("TAP HERE" stood on Buy). Pets dot clears
+  after the look; skill tile badge moved bottom left (the X hid it) and also shows for spare copies. Also seen: pet NEW tag,
+  Swiftness 25/25, talent note, level-up text, Path charts without the hover hint, Find & invite loads (a refused load NOT
+  seen). NOT seen: shorter Skills note, SeenSeasonNews retry, Hero opening straight on a step's tab, phone layout.
+  Test cheats "Reset pets, tutorial" (`Dev FreshAccount`) = no pets + step 1, refused outside the test season.
+  Start the test season from the MAIN MENU (client command bar, before PLAY): no away rewards, no fights on real heroes.
+- **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
+  Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
+  Studio's play mode must be "Test" (in the window), not "Server & Clients".
 - **Talent tree decision (owner 2026-11-29)**: talents become CLASS-SPECIFIC trees that open at level 30 (with the path),
   1 point per level from 30 (91 at 120), and REPLACE the current shared talents (Config/Talents: Might, Vitality ... and
   the Mastery four). Tree = class part on top, the chosen path's part below (opens at 20 points), either-or choice

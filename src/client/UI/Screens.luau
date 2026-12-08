@@ -890,8 +890,12 @@ function Screens.Pets(container, state, call, extra)
 		local card = Kit.button({ LayoutOrder = index, Text = "", BackgroundColor3 = if pet.Owned then C.PanelLight else C.Panel, Parent = grid }, function()
 			if pet.Owned then
 				extra.PetSel = pet.Id
-				if extra.NewPets then
+				if extra.NewPets and extra.NewPets[pet.Id] then
 					extra.NewPets[pet.Id] = nil -- looked at: no longer new
+					if extra.RedrawAll then
+						extra.RedrawAll() -- the dots on the Pets tab and the Hero button go out too
+						return
+					end
 				end
 				Screens.Pets(container, state, call, extra)
 			end

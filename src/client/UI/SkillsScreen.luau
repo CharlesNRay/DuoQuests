@@ -129,7 +129,7 @@ local function skillProps(me, id, extra)
 	local props = extra or {}
 	if info then
 		props.Tier = info.Tier
-		if info.CanRank or info.CanUpgrade then
+		if info.CanRank or info.CanUpgrade or info.CanConsume then -- the same three as the red dot on the tab (SkillProgress.AnyReady)
 			props.Badge = if info.CanUpgrade then "▲" else "+"
 		end
 	end
@@ -306,7 +306,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	for slot, id in ipairs(equipped) do
 		local def = Abilities[id]
 		if def then
-			local tile = Icons.Skill(main, def, skillProps(me, id, { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset((slot - 1) * 58, 16), Level = levels[slot], GlyphMax = 38 }))
+			local tile = Icons.Skill(main, def, skillProps(me, id, { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset((slot - 1) * 58, 16), Level = levels[slot], GlyphMax = 38, BadgePos = UDim2.new(0, -4, 1, -13) })) -- bottom left: the X covers the top right corner
 			slotTiles[slot] = tile
 			if not isPartner and #equipped > 1 then -- unequip
 				local x = Kit.button({ Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset((slot - 1) * 58 + 36, 8), Text = "X", TextSize = 10, BackgroundColor3 = C.Down, ZIndex = 12, Parent = main }, function()
@@ -627,7 +627,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 				attune(selectedId, element or nil)
 			end)
 			if on then
-				Kit.new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5, Parent = b })
+				Kit.new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b }) -- Border: on a button it outlined the letters
 			end
 			Kit.Hover(b, function()
 				if not def then
@@ -681,13 +681,14 @@ function SkillsScreen.Skills(container, state, call, extra)
 		for _, n in pairs(info.Copies or {}) do
 			copies += n
 		end
-		local eatBtn = actionButton(right, if info.CanConsume then (if info.Rank >= info.MaxRank then ("Cash in %d copies  (Skill Shards)"):format(copies) else ("Consume %d  (+%d XP)"):format(copies, info.CopyXP)) elseif copies > 0 then "Max rank" else "No spare copies", 0, if info.CanConsume then C.Accent else C.Panel, function()
+		local eatBtn = actionButton(right, if info.CanConsume then (if info.Rank >= info.MaxRank then ("Cash in %d copies"):format(copies) else ("Consume %d (+%d XP)"):format(copies, info.CopyXP)) elseif copies > 0 then "Max rank" else "No spare copies", 0, if info.CanConsume then C.Accent else C.Panel, function()
 			if info.CanConsume then
 				call("ConsumeSkillCopies", selectedId, "All")
 			end
 		end)
 		eatBtn.Position = UDim2.new(0.5, 2, 1, -114)
 		eatBtn.Size = UDim2.new(0.5, -10, 0, 28)
+		eatBtn.TextSize = 11 -- half a pane wide: "Consume 10 (+250 XP)" was cut off at 13
 		eatBtn.Active = info.CanConsume == true
 		if info.CanConsume then
 			eatBtn.TextColor3 = Color3.fromRGB(30, 24, 10)
@@ -717,7 +718,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 				save(equipped)
 			end).Position = UDim2.new(0, 8, 1, -50)
 		end
-		note(right, "Drag icons to reorder or onto a slot. Spare copies are banked - consume them for XP.", -20, 18)
+		note(right, "Drag icons to reorder them.", -20, 18)
 	elseif isOwned then
 		local target = math.clamp(sel.Target or (#equipped + 1), 1, math.min(#equipped + 1, Skills.SLOTS))
 		local swapOut = Abilities[equipped[target]]

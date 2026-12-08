@@ -40,7 +40,7 @@ return function(modulesOverride)
 		wrap[Tutorial.Steps[index].Id] = Tutorial.Steps[index]
 	end
 	check("After the boss: make your wishes (with a way to the Wishing Tree), equip a new skill, then watch a battle and find the party screen",
-		wrap.Wish ~= nil and wrap.Wish.Goal == "Wish" and wrap.Wish.Go == "Tree" and wrap.Equip ~= nil and wrap.Equip.Kind == "equip" and wrap.Watch ~= nil and wrap.Watch.Goal == "Watch" and wrap.PartyOpen ~= nil and Tutorial.Steps[#Tutorial.Steps].Id == "PartyOpen")
+		wrap.Wish ~= nil and wrap.Wish.Goal == "SkillWish" and wrap.Wish.Page == "Wish" and wrap.Wish.PageText ~= nil and wrap.Wish.Go == "Tree" and wrap.Equip ~= nil and wrap.Equip.Kind == "equip" and wrap.Watch ~= nil and wrap.Watch.Goal == "Watch" and wrap.PartyOpen ~= nil and Tutorial.Steps[#Tutorial.Steps].Id == "PartyOpen")
 
 	check("Advancing needs the right current step", select(2, Tutorial.Advance(p, 3)) == "WrongStep" and Tutorial.Of(p).Step == 1)
 	check("Advancing moves one step forward", Tutorial.Advance(p, 1) == true and Tutorial.Of(p).Step == 2)

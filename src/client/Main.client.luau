@@ -477,20 +477,24 @@ function call(action, ...)
 		end
 		if fresh then state = newState end
 		redraw()
+		if action == "Wish" and (...) == "Skill" and tutorial then
+			tutorial:Opened("SkillWish") -- after the refresh: the next step looks for the new skill in the state
+		end
 	end
 	return ok, data
 end
 
--- Centre the panel, slid up so the menu dock stays visible. While the tutorial card is out on the left,
--- push the panel right so the card does not cover it (as far as the screen allows).
+-- Centre the panel, slid up so the menu dock stays visible. While the tutorial card is out on the left, push the panel
+-- right so the card does not cover it. Where both do not fit (a 16:9 screen is 860 wide) the card steps aside and the
+-- step shows in the panel's title bar instead (tutorial.Crowded).
 local TUTORIAL_CARD_RIGHT = 8 + 340 + 8 -- card x + width (Tutorial.luau WIDTH) + gap, in root units
 local function placePanel()
 	local w, h = panel.Size.X.Offset, panel.Size.Y.Offset
 	local y = if h > 290 then 2 else 6
 	local rootW = root.Size.X.Offset
 	local left = rootW / 2 - w / 2
-	if tutorial and tutorial.Shown and left < TUTORIAL_CARD_RIGHT then
-		left = math.max(left, math.min(TUTORIAL_CARD_RIGHT, rootW - w - 8))
+	if tutorial and tutorial.Shown and left < TUTORIAL_CARD_RIGHT and rootW - w - 8 >= TUTORIAL_CARD_RIGHT then
+		left = TUTORIAL_CARD_RIGHT
 	end
 	panel.Position = UDim2.fromOffset(left, y)
 end
@@ -1315,7 +1319,12 @@ function extra.CheckWelcome()
 			table.insert(waiting, 1, { "🐾", "Pets, passes and collections are kept" })
 			table.insert(waiting, 1, { "🏆", ("Season %d has begun! Heroes restart at level 1"):format(news.To or 0) })
 			Celebrate.Show(root, ("SEASON %d BEGINS!"):format(news.To or 0), "A fresh start for every hero", Color3.fromRGB(255, 214, 90))
-			task.spawn(call, "SeenSeasonNews")
+			task.spawn(function()
+				if not call("SeenSeasonNews") then -- refused when another call went out at the same moment (seen 2026-12-07)
+					task.wait(1)
+					call("SeenSeasonNews")
+				end
+			end)
 		end
 		if WelcomeBack.Worth(claim, waiting) then
 			Sound.Play("Reward")
@@ -1379,7 +1388,9 @@ refreshWorld()
 -- everyone starts at the main menu: nobody spawns until they press Play on a character
 menu = require(script.Parent.UI.MainMenu).new(root, call, extra, require(script.Parent.UI.CharacterScreen))
 tutorial = require(script.Parent.UI.Tutorial).new(root, hud, call, function()
-	return state, menu ~= nil and menu.Visible -- the card stays up while a panel is open, so the "open this" and info steps can be read
+	-- never over a pop-up offer: "TAP HERE" stood on its Buy button (seen 2026-12-07)
+	local offer = typeof(offerPopup) == "Instance" and offerPopup.Parent ~= nil
+	return state, offer or (menu ~= nil and menu.Visible) -- the card stays up while a panel is open, so the "open this" and info steps can be read
 end)
 -- while the Hero page is open the tutorial points at the tab to tap (the Hero button would close the page)
 tutorial.HeroTab = function(page)
@@ -1387,6 +1398,27 @@ tutorial.HeroTab = function(page)
 		return nil
 	end
 	return extra.HeroTabs and extra.HeroTabs[page]
+end
+extra.RedrawAll = redraw
+tutorial.Page = function() -- the page that is open now, or nil
+	return if panel.Visible then current else nil
+end
+tutorial.Covers = function(target) -- the open page lies over this HUD button (a tall page hides the dock)
+	if not panel.Visible or target == nil then
+		return false
+	end
+	local c = target.AbsolutePosition + target.AbsoluteSize / 2 - panel.AbsolutePosition
+	return c.X >= 0 and c.Y >= 0 and c.X <= panel.AbsoluteSize.X and c.Y <= panel.AbsoluteSize.Y
+end
+-- no room for the card beside the open panel: the card covered the Hero tabs it asks for (seen 2026-12-07)
+tutorial.Crowded = function()
+	return panel.Visible and root.Size.X.Offset - panel.Size.X.Offset - 8 < TUTORIAL_CARD_RIGHT
+end
+tutorial.Hint = Kit.label({ Name = "TutorialHint", Text = "", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(255, 214, 110), TextXAlignment = Enum.TextXAlignment.Right, TextWrapped = true, Visible = false, Parent = panel })
+tutorial.PlaceHint = function()
+	local x = 14 + title.TextBounds.X / math.max(scale.Scale, 0.01) + 16 -- right of the panel's title, left of its X
+	tutorial.Hint.Position = UDim2.fromOffset(x, 3)
+	tutorial.Hint.Size = UDim2.new(1, -x - 50, 0, 36)
 end
 -- keep an open panel clear of the tutorial card as the card slides in/out or the screen resizes
 tutorial.Card:GetPropertyChangedSignal("Visible"):Connect(placePanel)

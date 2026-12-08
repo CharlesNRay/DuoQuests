@@ -93,7 +93,8 @@ function TutorialUI.new(root, hud, call, getContext)
 			pulse.BackgroundTransparency = 0.72 + wave * 0.2
 		end
 		-- a Hero tab only gets the gold pulse: the arrow would cover the tabs next to it
-		self.Arrow.Visible = visible and not self.OnTab
+		-- (and the "wait for this stage" arrow stays off an open page, it would float over it)
+		self.Arrow.Visible = visible and not self.OnTab and (self.PointsAtButton == true or not (self.Page and self.Page()))
 		self.Tap.Visible = visible and not self.OnTab and self.PointsAtButton == true
 		if visible then
 			-- Absolute* values are screen pixels, but the arrow sits in root units (root has a UIScale), so convert:
@@ -216,6 +217,22 @@ function TutorialUI:_slide(show)
 	end
 end
 
+-- The step as a line in the open panel's title bar, when the card has no room beside that panel (Main sets Crowded/Hint)
+function TutorialUI:_hint(def, onTab, text)
+	local hint = self.Hint
+	if not hint then
+		return
+	end
+	hint.Visible = def ~= nil
+	if def then
+		if onTab then
+			text = if def.Kind == "equip" then "Tap Skills, then drag a new skill onto a slot." else ("Tap %s on the left."):format(def.Goal)
+		end
+		hint.Text = ("Step %d: %s"):format(self.Step, text)
+		self.PlaceHint()
+	end
+end
+
 function TutorialUI:Opened(name)
 	self.Opened_[name] = true
 end
@@ -226,6 +243,7 @@ function TutorialUI:Update(state, hidden)
 	if not t or t.Done then
 		self:_slide(false)
 		self:_point(nil)
+		self:_hint(nil)
 		return
 	end
 	local frontier = player.Frontier or 1
@@ -260,7 +278,10 @@ function TutorialUI:Update(state, hidden)
 			end
 			equipDone = table.concat(player.Loadout or {}, ",") ~= self.LoadoutAtStart or not spare
 		end
-		if def and ((def.Kind == "frontier" and frontier >= def.Goal) or (def.Kind == "open" and self.Opened_[def.Goal]) or equipDone) then
+		-- the wish step is also done when the skill tickets are gone already (spent before a rejoin)
+		local skillWish = player.Wishing and player.Wishing.Skill
+		local wished = def ~= nil and def.Goal == "SkillWish" and t.Rewarded and skillWish ~= nil and (skillWish.Tickets or 0) == 0
+		if def and ((def.Kind == "frontier" and frontier >= def.Goal) or (def.Kind == "open" and self.Opened_[def.Goal]) or equipDone or wished) then
 			self:_run(if t.Step >= #Tutorial.Steps then "TutorialComplete" else "TutorialAdvance", t.Step)
 			return
 		end
@@ -272,8 +293,12 @@ function TutorialUI:Update(state, hidden)
 	self.Step = t.Step
 	self.StepLabel.Text = ("STEP %d OF %d"):format(t.Step, #Tutorial.Steps)
 	self.Title.Text = def.Title
-	self.Body.Text = def.Text
-	self.Next.Visible = def.Kind == "next" or def.Go ~= nil
+	local onPage = def.Page ~= nil and self.Page ~= nil and self.Page() == def.Page -- at the place already: say what to do there
+	local button = if def.Target == "Go" then nil else targetOf(self.Hud, def.Target)
+	local covered = (def.Kind == "open" or def.Kind == "equip") and button ~= nil and self.Covers ~= nil and self.Covers(button)
+	local text = if onPage then def.PageText elseif covered then "Close this page. " .. def.Text else def.Text
+	self.Body.Text = text
+	self.Next.Visible = def.Kind == "next" or (def.Go ~= nil and not onPage)
 	self.Next.Text = def.GoText or "Next"
 	local showBar = def.Kind == "frontier"
 	self.Bar.Visible, self.BarText.Visible = showBar, showBar
@@ -282,14 +307,16 @@ function TutorialUI:Update(state, hidden)
 		self.Fill.Size = UDim2.fromScale(frac, 1)
 		self.BarText.Text = ("Stage %d of %d"):format(math.min(frontier, def.Goal), def.Goal)
 	end
-	local lines = math.ceil(#def.Text / 32)
+	local lines = math.ceil(#text / 32)
 	self.Body.Size = UDim2.new(1, -28, 0, lines * 22)
 	self.Card.Size = UDim2.fromOffset(WIDTH, 62 + lines * 22 + (if self.Next.Visible then 48 elseif showBar then 40 else 12))
 	self.PointsAtButton = def.Kind == "open" or def.Kind == "equip"
-	self:_slide(not hidden)
+	local crowded = not hidden and self.Crowded ~= nil and self.Crowded()
+	self:_slide(not hidden and not crowded)
 	local tab = if def.Target == "Hero" and self.HeroTab then self.HeroTab(if def.Kind == "equip" then "Skills" else def.Goal) else nil
 	self.OnTab = tab ~= nil
-	self:_point(if hidden then nil elseif tab then tab elseif def.Target == "Go" then self.Next else targetOf(self.Hud, def.Target))
+	self:_hint(if crowded then def else nil, tab ~= nil, text)
+	self:_point(if hidden then nil elseif tab then tab elseif onPage or covered then nil elseif def.Target == "Go" then self.Next else button)
 end
 
 return TutorialUI
