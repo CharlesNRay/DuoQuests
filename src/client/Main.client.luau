@@ -236,6 +236,7 @@ if Kit.Touch then
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
 		game:GetService("GuiService").TouchControlsEnabled = not panel.Visible
 	end)
+	require(script.Parent.UI.TouchPrompts).Start()
 end
 
 -- guild screens read through here (no redraw), actions go through call()
@@ -1350,7 +1351,7 @@ function extra.CheckWelcome()
 					extra.OpenSeason()
 				end
 			end })
-			table.insert(waiting, 1, { "🐾", "Pets, passes and collections are kept" })
+			table.insert(waiting, 1, { "🐱", "Pets, passes and collections are kept" })
 			table.insert(waiting, 1, { "🏆", ("Season %d has begun! Heroes restart at level 1"):format(news.To or 0) })
 			Celebrate.Show(root, ("SEASON %d BEGINS!"):format(news.To or 0), "A fresh start for every hero", Color3.fromRGB(255, 214, 90))
 			task.spawn(function()

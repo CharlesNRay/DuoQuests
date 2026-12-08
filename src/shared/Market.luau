@@ -17,8 +17,8 @@ Market.RiseStep = 0.35 -- each purchase in a window adds this share of the base 
 
 -- Grant: what one purchase gives (Items = consumables, Wishstones / SkillPicks = currencies, Gear = a drop)
 Market.Items = {
-	{ Id = "PetWish", Name = "Pet Wish", Glyph = "🐾", Window = "Day", Limit = 3, Price = 190000, Grant = { Items = { PetWish = 1 } } },
-	{ Id = "SkillWish", Name = "Skill Wish", Glyph = "✨", Window = "Day", Limit = 3, Price = 190000, Grant = { Items = { SkillWish = 1 } } },
+	{ Id = "PetWish", Name = "Pet Wish", Glyph = "🥚", Window = "Day", Limit = 3, Price = 190000, Grant = { Items = { PetWish = 1 } } },
+	{ Id = "SkillWish", Name = "Skill Wish", Glyph = "📖", Window = "Day", Limit = 3, Price = 190000, Grant = { Items = { SkillWish = 1 } } },
 	{ Id = "XPTonic", Name = "XP Tonic", Glyph = "🍹", Window = "Day", Limit = 5, Price = 52000, Grant = { Items = { XPTonic = 1 } } },
 	{ Id = "PowerElixir", Name = "Power Elixir", Glyph = "🧪", Window = "Day", Limit = 2, Price = 84000, Grant = { Items = { PowerElixir = 1 } } },
 	{ Id = "Wishstones", Name = "10 Wishstones", Glyph = "💎", Window = "Season", Limit = 3, Price = 630000, Grant = { Wishstones = 10 } },

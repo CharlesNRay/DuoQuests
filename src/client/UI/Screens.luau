@@ -1481,7 +1481,11 @@ local function ghostSkills(pane, call, extra, mate, redraw)
 			call("SetGhostLoadout", ghost, mate.UserId)
 		end)
 	end
-	local passives = if #(mate.PassiveIds or {}) > 0 then table.concat(mate.PassiveIds, ", ") else "none"
+	local passiveNames = {}
+	for _, id in ipairs(mate.PassiveIds or {}) do
+		table.insert(passiveNames, PassiveCfg.Defs[id] and PassiveCfg.Defs[id].DisplayName or id)
+	end
+	local passives = if #passiveNames > 0 then table.concat(passiveNames, ", ") else "none"
 	Kit.label({ Size = UDim2.new(1, -16 - (if mate.CanRevert then 150 else 0), 0, 26), Position = UDim2.new(0, 8, 1, -30), Text = "Passives: " .. passives, TextSize = 11, TextColor3 = C.Dim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = pane })
 	if mate.CanRevert then
 		Kit.button({ Size = UDim2.fromOffset(140, 26), Position = UDim2.new(1, -148, 1, -30), Text = "Undo partner's edit", TextSize = 11, Parent = pane }, function()

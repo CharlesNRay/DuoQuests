@@ -437,7 +437,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	end)
 	section((if isPartner then "THEIR SKILLS" else "UNLOCKED") .. (if Kit.Touch then "  (tap one, then Equip)" else "  (drag onto a slot)"))
 	if #owned == 0 then
-		Kit.label({ Size = UDim2.new(1, 0, 0, 16), Text = "Everything they own is equipped", TextSize = 11, TextColor3 = C.Dim, LayoutOrder = nextOrder(), Parent = pool })
+		Kit.label({ Size = UDim2.new(1, 0, 0, 16), Text = if isPartner then "Everything they own is equipped" else "Everything you own is equipped", TextSize = 11, TextColor3 = C.Dim, LayoutOrder = nextOrder(), Parent = pool })
 	else
 		local g = iconGrid()
 		for _, id in ipairs(owned) do

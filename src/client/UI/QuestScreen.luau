@@ -56,10 +56,10 @@ local function periodTab(area, opts, call)
 			local quest = entry.Quest
 			local row = Kit.frame({ Size = UDim2.new(1, -8, 0, 62), BackgroundColor3 = if quest.Done and not quest.Claimed then Color3.fromRGB(34, 62, 44) else C.PanelLight, Parent = scroll })
 			Kit.label({ Size = UDim2.new(1, -150, 0, 20), Position = UDim2.fromOffset(10, 4), Text = quest.Text, TextSize = 14, Font = Enum.Font.GothamBold, Parent = row })
-			bar(row, quest.Progress / quest.Goal, UDim2.fromOffset(10, 28), UDim2.new(1, -170, 0, 10), if quest.Done then C.Up else C.Accent)
+			bar(row, quest.Progress / quest.Goal, UDim2.fromOffset(10, 28), UDim2.new(1, -170, 0, 10), if quest.Done then C.Good else C.Accent)
 			Kit.label({ Size = UDim2.new(1, -150, 0, 16), Position = UDim2.fromOffset(10, 42), Text = ("%d / %d      Reward: %s"):format(quest.Progress, quest.Goal, rewardText(daily.Reward)), TextSize = 11, TextColor3 = C.Dim, Parent = row })
 			if quest.Claimed then
-				Kit.label({ Size = UDim2.fromOffset(110, 40), Position = UDim2.new(1, -120, 0.5, -20), Text = "Claimed ✓", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Up, Parent = row })
+				Kit.label({ Size = UDim2.fromOffset(110, 40), Position = UDim2.new(1, -120, 0.5, -20), Text = "Claimed ✓", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Good, Parent = row })
 			else
 				Kit.button({ Size = UDim2.fromOffset(110, 40), Position = UDim2.new(1, -120, 0.5, -20), Text = if quest.Done then "Claim" else "In progress", BackgroundColor3 = if quest.Done then C.Up else C.Panel, Parent = row }, function()
 					if quest.Done then
@@ -72,7 +72,7 @@ local function periodTab(area, opts, call)
 			Kit.label({ Size = UDim2.new(1, -150, 0, 20), Position = UDim2.fromOffset(10, 6), Text = opts.BonusTitle, TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, Parent = bonus })
 			Kit.label({ Size = UDim2.new(1, -150, 0, 18), Position = UDim2.fromOffset(10, 30), Text = "Reward: " .. rewardText(daily.Bonus), TextSize = 11, TextColor3 = C.Dim, Parent = bonus })
 			if daily.BonusClaimed then
-				Kit.label({ Size = UDim2.fromOffset(110, 40), Position = UDim2.new(1, -120, 0.5, -20), Text = "Claimed ✓", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Up, Parent = bonus })
+				Kit.label({ Size = UDim2.fromOffset(110, 40), Position = UDim2.new(1, -120, 0.5, -20), Text = "Claimed ✓", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Good, Parent = bonus })
 			else
 				Kit.button({ Size = UDim2.fromOffset(110, 40), Position = UDim2.new(1, -120, 0.5, -20), Text = if daily.BonusReady then "Claim" else opts.BonusButton, BackgroundColor3 = if daily.BonusReady then C.Up else C.Panel, Parent = bonus }, function()
 					if daily.BonusReady then
@@ -145,7 +145,7 @@ local function passTab(area, state, call, extra, redraw)
 		-- free column
 		Kit.label({ Size = UDim2.new(0.5, -170, 1, 0), Position = UDim2.fromOffset(70, 0), Text = rewardText(r.Reward), TextSize = 11, TextWrapped = true, TextColor3 = if r.Reached then C.Text else C.Dim, Parent = row })
 		if r.Claimed then
-			Kit.label({ Size = UDim2.fromOffset(70, 44), Position = UDim2.new(0.5, -96, 0, 0), Text = "Claimed ✓", TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Up, Parent = row })
+			Kit.label({ Size = UDim2.fromOffset(70, 44), Position = UDim2.new(0.5, -96, 0, 0), Text = "Claimed ✓", TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Good, Parent = row })
 		elseif r.Reached then
 			Kit.button({ Size = UDim2.fromOffset(70, 26), Position = UDim2.new(0.5, -96, 0.5, -13), Text = "Claim", TextSize = 11, BackgroundColor3 = C.Up, Parent = row }, function()
 				call("ClaimPass", r.Level, "Free")
@@ -154,7 +154,7 @@ local function passTab(area, state, call, extra, redraw)
 		-- premium column
 		Kit.label({ Size = UDim2.new(0.5, -110, 1, 0), Position = UDim2.new(0.5, 4, 0, 0), Text = rewardText(r.PremiumReward), TextSize = 11, TextWrapped = true, TextColor3 = if pass.Premium and r.Reached then gold else C.Dim, Parent = row })
 		if r.PremiumClaimed then
-			Kit.label({ Size = UDim2.fromOffset(80, 44), Position = UDim2.new(1, -84, 0, 0), Text = "Claimed ✓", TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Up, Parent = row })
+			Kit.label({ Size = UDim2.fromOffset(80, 44), Position = UDim2.new(1, -84, 0, 0), Text = "Claimed ✓", TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Good, Parent = row })
 		elseif not pass.Premium then
 			Kit.label({ Size = UDim2.fromOffset(80, 44), Position = UDim2.new(1, -84, 0, 0), Text = "🔒", TextSize = 16, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = row })
 		elseif r.Reached then

@@ -123,8 +123,8 @@ function TutorialUI.new(root, hud, call, getContext)
 		end
 	end)
 
-	-- the little "tutorial complete" banner
-	local done = Kit.frame({ Size = UDim2.fromOffset(300, 56), Position = UDim2.new(0.5, -150, 0, 150), BackgroundColor3 = Color3.fromRGB(16, 19, 32), Visible = false, ZIndex = 40, Parent = root })
+	-- the little "tutorial complete" banner (under the level-up card, Celebrate.Show: both can come at once)
+	local done = Kit.frame({ Size = UDim2.fromOffset(300, 56), Position = UDim2.new(0.5, -150, 0, 192), BackgroundColor3 = Color3.fromRGB(16, 19, 32), Visible = false, ZIndex = 40, Parent = root })
 	Kit.new("UIStroke", { Color = GOLD, Thickness = 1.5, Transparency = 0.3, Parent = done })
 	self.DoneTitle = Kit.label({ Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(12, 6), Text = "Tutorial complete", TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = GOLD, TextWrapped = false, TextStrokeTransparency = 1, ZIndex = 41, Parent = done })
 	self.DoneText = Kit.label({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(12, 30), Text = "", TextSize = 12, TextColor3 = C.Text, TextWrapped = false, TextStrokeTransparency = 1, ZIndex = 41, Parent = done })

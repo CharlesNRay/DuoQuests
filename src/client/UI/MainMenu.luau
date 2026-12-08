@@ -231,12 +231,13 @@ function MainMenu.new(root, call, extra, CharacterScreen)
 	self.BodyScale = scale
 	local function fit()
 		local view = gui.AbsoluteSize
-		local s = math.clamp(math.min(view.X / 800, view.Y / 470), 0.5, 2)
+		local s = math.clamp(math.min(view.X / 800, view.Y / (if Kit.Touch and self.Creating then 400 else 470)), 0.5, 2) -- phones: a bigger class picker
 		scale.Scale = s
 		self.Body.Size = UDim2.fromOffset(view.X / s, view.Y / s)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()
+	self.Fit = fit
 	local last = os.clock()
 	RunService.RenderStepped:Connect(function()
 		local now = os.clock()
@@ -321,12 +322,14 @@ function MainMenu:Render(state)
 	Kit.clear(self.Body)
 	self.BodyScale.Parent = self.Body
 	local char = state.Player.Character
+	self.Fit()
 	-- everything sits in one centered stage so the spacing is the same on any screen shape
-	local stage = Kit.frame({ Name = "Stage", Size = UDim2.fromOffset(STAGE_W, STAGE_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, NoCorner = true, ZIndex = 62, Parent = self.Body })
+	local stage = Kit.frame({ Name = "Stage", Size = UDim2.fromOffset(STAGE_W, STAGE_H), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, if Kit.Touch and self.Creating then 18 else 0), BackgroundTransparency = 1, NoCorner = true, ZIndex = 62, Parent = self.Body })
 
 	if self.Creating then
 		self.Extra.MenuCreate = true
-		Kit.button({ Size = UDim2.fromOffset(90, 30), Position = UDim2.fromOffset(30, 0), Text = "< Back", TextSize = 13, ZIndex = 63, Parent = stage }, function()
+		-- phones: Roblox's own buttons cover the top left corner, so Back stands on the right there
+		Kit.button({ Size = UDim2.fromOffset(90, 30), Position = UDim2.fromOffset(if Kit.Touch then STAGE_W - 120 else 30, 0), Text = "< Back", TextSize = 13, ZIndex = 63, Parent = stage }, function()
 			self.Creating = false
 			self.Extra.MenuCreate = false
 			self.Extra.CharMsg = nil
@@ -379,7 +382,7 @@ function MainMenu:Render(state)
 	end
 	word(LEFT, true, true)
 	word(RIGHT, false, false)
-	Kit.label({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 80), Text = "SELECT A CHARACTER", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(220, 205, 245), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 62, Parent = stage })
+	local heading = Kit.label({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 80), Text = "SELECT A CHARACTER", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = Color3.fromRGB(220, 205, 245), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 62, Parent = stage })
 
 	local max = char and char.MaxCharacters or 2
 	local list = char and char.Characters or {}
@@ -401,7 +404,7 @@ function MainMenu:Render(state)
 		cardW, gap = 230, 18
 	end
 	-- narrow screens (phones): the cards shrink to fit the width instead of running off both edges
-	local room = math.max(400, self.Body.Size.X.Offset - 24)
+	local room = math.max(400, self.Body.Size.X.Offset - (if pages > 1 then 100 else 24)) -- the page arrows stand beside the cards
 	if shown * cardW + (shown - 1) * gap > room then
 		gap = math.min(gap, 12)
 		cardW = math.floor((room - (shown - 1) * gap) / shown)
@@ -423,7 +426,7 @@ function MainMenu:Render(state)
 			end)
 			arrow.Active = can
 		end
-		Kit.label({ Size = UDim2.new(1, 0, 0, 14), Position = UDim2.fromOffset(0, top - 16), Text = ("%d / %d"):format(self.SlotPage + 1, pages), TextSize = 11, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 62, Parent = stage })
+		heading.Text = ("SELECT A CHARACTER  (%d / %d)"):format(self.SlotPage + 1, pages)
 	end
 	for index = first, first + shown - 1 do
 		local x = (STAGE_W - total) / 2 + (index - first) * (cardW + gap)

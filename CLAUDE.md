@@ -315,6 +315,17 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   seen). NOT seen: shorter Skills note, SeenSeasonNews retry, Hero opening straight on a step's tab, phone layout.
   Test cheats "Reset pets, tutorial" (`Dev FreshAccount`) = no pets + step 1, refused outside the test season.
   Start the test season from the MAIN MENU (client command bar, before PLAY): no away rewards, no fights on real heroes.
+- **Phone layout + season switch 2026-12-08** (tests green, 60 suites; SEEN in Studio's Device Simulator, iPhone 7 / Galaxy
+  S25 Ultra / Tab A9+, test season, HUD 120%): all 13 tutorial steps, log clear of the buttons, stick + jump hidden behind
+  open pages (`GuiService.TouchControlsEnabled`), a swipe on the skill list only scrolls, talents read on the first tap,
+  watching your own / another party (small card, Mine / Hide HUD / Stop), class picker (its Back button was UNDER the Roblox
+  buttons; picker bigger), menu page arrows on tablets, prompts lifted above the dock (`UI/TouchPrompts`, UIOffset: up is
+  positive), Party passives by name (showed "HolyLight"), readable "Claimed" + quest bar (`C.Up` is a BUTTON colour, use
+  `C.Good` for text). Desktop re-seen: skill drag + reorder, "Press E" at the tree.
+  SEASON SWITCH BUGS FIXED (`Party.EnsureSeason/RestartGhosts`, snapshots carry `SeasonId`): the first login of a season was
+  paid away fights won by last season's heroes (a fresh hero got +48 levels; fix SEEN), an absent teammate's old ghost kept
+  its level and the worn-down stage carried over (tests only). A teammate who has not logged in yet is a level 1 ghost.
+  NOT seen: the welcome card shrinking, boss card + level-up card on screen at once (moved apart), a real phone.
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
   Studio's play mode must be "Test" (in the window), not "Server & Clients".
