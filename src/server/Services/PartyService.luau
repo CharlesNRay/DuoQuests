@@ -225,14 +225,32 @@ end
 
 local attach -- forward declaration
 
+-- Joining, leaving and closing a party wait on the DataStore. One at a time per party: two members pressing Play
+-- together each made their own copy of the party (one of them then never fought), and a member arriving while the last
+-- one left ended up in a closed party.
+local partyBusy = {} -- [partyId] = true
+local function withPartyLock(partyId, fn, ...)
+	while partyBusy[partyId] do
+		task.wait()
+	end
+	partyBusy[partyId] = true
+	local results = table.pack(pcall(fn, ...))
+	partyBusy[partyId] = nil
+	if not results[1] then
+		error(results[2], 0)
+	end
+	return table.unpack(results, 2, results.n)
+end
+
 -- Writes the hosted party. If someone joined or left on another server, adopts
 -- the stored record. If this server lost the host lock, re-attaches its players.
-local function saveEntry(entry)
+-- managed: whose snapshots to write (default: everyone online here)
+local function saveEntry(entry, managed)
 	if entry.Saving or entry.Dead then
 		return
 	end
 	entry.Saving = true
-	local ok, record, membershipChanged = PartyCore.SaveProgress(deps, entry.Record, managedSet(entry))
+	local ok, record, membershipChanged = PartyCore.SaveProgress(deps, entry.Record, managed or managedSet(entry))
 	entry.Saving = false
 
 	if ok then
@@ -262,6 +280,14 @@ local function saveEntry(entry)
 	end
 end
 
+-- A save that must happen: waits for one already under way (it may have been sent before the latest changes).
+local function saveNow(entry, managed)
+	while entry.Saving do
+		task.wait()
+	end
+	saveEntry(entry, managed)
+end
+
 -- Attaching players ----------------------------------------------------------------------------
 
 local function sendToHost(player, hostInfo)
@@ -280,20 +306,21 @@ end
 
 -- Puts a player into their party on this server (becoming host if nobody is),
 -- starts their session and pays what they are owed.
-function attach(player, profile)
+local function attachLocked(player, profile, partyId)
 	local userId = player.UserId
-	local partyId = profile.Permanent.PartyId
 	local entry = hosted[partyId]
 
 	if entry then
-		-- Already hosted here: re-read the stored record in case membership changed.
-		local ok, record = PartyCore.Get(deps, partyId)
-		if not ok then
-			warn("[PartyService] Could not reload party " .. tostring(partyId) .. ": " .. tostring(record))
+		-- Already hosted here: save, which also picks up the stored record when membership changed. (It used to be
+		-- re-read without saving: up to 30 s of the party's wins were undone and paid away rewards came back.)
+		saveNow(entry)
+		if not entry.Dead and not table.find(entry.Record.Members, userId) then
+			warn(("[PartyService] %s is not in the record of party %s"):format(player.Name, tostring(partyId)))
 			return false
 		end
-		entry.Record = record
-	else
+	end
+	local opened = entry == nil or entry.Dead
+	if opened then
 		local ok, record, hostInfo = PartyCore.AcquireHost(deps, partyId)
 		if not ok then
 			if record == "HostedElsewhere" then
@@ -304,8 +331,16 @@ function attach(player, profile)
 			return false
 		end
 		entry = { Record = record, Online = {}, NextFightAt = 0, NextSaveAt = 0, Dirty = true }
-		hosted[partyId] = entry
 	end
+	if player.Parent == nil then
+		-- They left during the waits above, and OnPlayerLeaving has already run: never add them, or the party would
+		-- count them as online here for good (and send them back to this server).
+		if opened then
+			PartyCore.ReleaseHost(deps, partyId)
+		end
+		return false
+	end
+	hosted[partyId] = entry
 
 	partyOf[userId] = partyId
 	local seasonId = SeasonClock.CurrentId()
@@ -324,6 +359,7 @@ function attach(player, profile)
 	claim.At = welcomeAt[userId] -- the client's "welcome back" card shows once per visit (not again after a join)
 	lastClaim[userId] = claim
 	entry.Dirty = true
+	entry.NextSaveAt = 0 -- the claim is paid: store that on the next tick
 
 	print(
 		("[PartyService] %s joined party %s (stage %d). Caught up %d stage(s); AFK: %s"):format(
@@ -343,6 +379,11 @@ function attach(player, profile)
 		print(("[PartyService] away: %d fights, bond XP %.1f with %d hero(es)"):format(claim.Afk.Fights or 0, bondXP, heroes))
 	end
 	return true
+end
+
+function attach(player, profile)
+	local partyId = profile.Permanent.PartyId
+	return withPartyLock(partyId, attachLocked, player, profile, partyId)
 end
 
 -- Public API ------------------------------------------------------------------------------------
@@ -379,24 +420,29 @@ function PartyService.OnPlayerLeaving(player)
 	partyOf[userId] = nil
 	lastClaim[userId] = nil
 	welcomeAt[userId] = nil
-	local entry = partyId and hosted[partyId]
-	if not entry then
+	if not partyId then
 		return
 	end
+	withPartyLock(partyId, function()
+		local entry = hosted[partyId]
+		if not entry then
+			return
+		end
+		local managed = managedSet(entry) -- with the leaver: their last snapshot is their ghost
+		local online = entry.Online[userId]
+		if online then
+			entry.Online[userId] = nil
+			Party.CloseSession(entry.Record, userId, online.Name, online.Profile, now())
+		end
+		entry.Dirty = true
+		saveNow(entry, managed)
 
-	local online = entry.Online[userId]
-	if online then
-		Party.CloseSession(entry.Record, userId, online.Name, online.Profile, now())
-		entry.Online[userId] = nil
-	end
-	entry.Dirty = true
-	saveEntry(entry)
-
-	if next(entry.Online) == nil then
-		hosted[partyId] = nil
-		entry.Dead = true
-		PartyCore.ReleaseHost(deps, partyId)
-	end
+		if next(entry.Online) == nil then
+			hosted[partyId] = nil
+			entry.Dead = true
+			PartyCore.ReleaseHost(deps, partyId)
+		end
+	end)
 end
 
 function PartyService.CreateCode(player)
@@ -451,29 +497,34 @@ function PartyService.Leave(player)
 	-- Pay the leaver everything they are owed first, then save, then leave.
 	lastClaim[userId] = Party.Claim(entry.Record, userId, profile)
 	entry.Dirty = true
-	saveEntry(entry)
-
-	local ok, remaining = PartyCore.Leave(deps, userId, profile)
-	if not ok then
-		return false, remaining
-	end
-	entry.Online[userId] = nil
-	partyOf[userId] = nil
-
-	if remaining == 0 then
-		entry.Dead = true
-		hosted[partyId] = nil
-	else
-		local reloaded, record = PartyCore.Get(deps, partyId)
-		if reloaded then
-			entry.Record = record
+	local left, why = withPartyLock(partyId, function()
+		saveNow(entry)
+		local ok, remaining = PartyCore.Leave(deps, userId, profile)
+		if not ok then
+			return false, remaining
 		end
-		if next(entry.Online) == nil then
-			-- Nobody is left online here: stop hosting it.
+		entry.Online[userId] = nil
+		partyOf[userId] = nil
+
+		if remaining == 0 then
 			entry.Dead = true
 			hosted[partyId] = nil
-			PartyCore.ReleaseHost(deps, partyId)
+		else
+			local reloaded, record = PartyCore.Get(deps, partyId)
+			if reloaded then
+				entry.Record = record
+			end
+			if next(entry.Online) == nil then
+				-- Nobody is left online here: stop hosting it.
+				entry.Dead = true
+				hosted[partyId] = nil
+				PartyCore.ReleaseHost(deps, partyId)
+			end
 		end
+		return true
+	end)
+	if not left then
+		return false, why
 	end
 
 	-- Everyone always has a party: start a fresh solo one.
@@ -1673,15 +1724,30 @@ function PartyService.Init()
 
 	-- On shutdown: close every session, save, and release the host locks.
 	game:BindToClose(function()
+		-- all at once: Roblox gives 30 s, and one party's trouble must not keep the others from saving
+		local open = 0
 		for partyId, entry in pairs(table.clone(hosted)) do
-			for userId, online in pairs(table.clone(entry.Online)) do
-				Party.CloseSession(entry.Record, userId, online.Name, online.Profile, now())
-				entry.Online[userId] = nil
-			end
-			entry.Dirty = true
-			saveEntry(entry)
-			PartyCore.ReleaseHost(deps, partyId)
-			hosted[partyId] = nil
+			open += 1
+			task.spawn(function()
+				local ok, err = pcall(withPartyLock, partyId, function()
+					local managed = managedSet(entry)
+					for userId, online in pairs(table.clone(entry.Online)) do
+						entry.Online[userId] = nil
+						Party.CloseSession(entry.Record, userId, online.Name, online.Profile, now())
+					end
+					entry.Dirty = true
+					saveNow(entry, managed)
+					PartyCore.ReleaseHost(deps, partyId)
+					hosted[partyId] = nil
+				end)
+				if not ok then
+					warn(("[PartyService] Could not close party %s: %s"):format(tostring(partyId), tostring(err)))
+				end
+				open -= 1
+			end)
+		end
+		while open > 0 do
+			task.wait()
 		end
 	end)
 end

@@ -137,3 +137,6 @@ require("./TidesTests")(m)
 
 m.Skills = m.Skills or require("./Skills") m.Passives = m.Passives or require("./Passives") m.Economy = m.Economy or require("./Economy") m.Abilities = m.Abilities or require("./Config/Abilities") m.PassiveConfig = m.PassiveConfig or require("./Config/Passives") m.PathContent = require("./Config/PathContent") m.Statuses = m.Statuses or require("./Config/Statuses")
 require("./PathSplitTests")(m)
+
+m.PartyServiceSim = require("./PartyServiceSim") m.Characters = m.Characters or require("./Characters")
+require("./PartyServiceTests")(m)

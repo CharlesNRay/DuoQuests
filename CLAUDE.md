@@ -337,6 +337,10 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (`DataService` sessions belong to a Player, not a user id; "StillSaving" after 60 s); each leave step in Main runs in its own
   pcall so the final save always happens. Season pass items (Premium Pass, Max-out, bundle) are not sold to players Roblox
   restricts from paid random items (`PremiumService.SyncPolicy` -> `Premium.RestrictRandom`, until Roblox answers; off in Studio).
+- **Party join/leave races 2026-12-08** (tests green, 61 suites; NOT seen live): joining, leaving and closing a party run one at a
+  time per party (`PartyService` withPartyLock). Fixed: two members pressing Play together got two copies (one never fought);
+  a teammate joining undid up to 30 s of wins; quitting while the party loaded left a player "online" for good; a leaver's
+  last ghost was never saved. `PartyServiceTests` runs the real PartyService headless with slow DataStore calls.
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
   Studio's play mode must be "Test" (in the window), not "Server & Clients".
