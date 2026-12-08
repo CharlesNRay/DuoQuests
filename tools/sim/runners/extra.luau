@@ -36,7 +36,7 @@ require("./QuestTests")(m)
 
 require("./SkillProgressTests")(m)
 
-m.Premium = require("./Premium") m.PremiumConfig = require("./Config/Premium")
+m.Premium = require("./Premium") m.PremiumConfig = require("./Config/Premium") m.Characters = require("./Characters") m.SeasonRollover = require("./SeasonRollover")
 require("./PremiumTests")(m)
 
 m.SeasonRewards = require("./SeasonRewards") m.SeasonRewardsConfig = require("./Config/SeasonRewards")

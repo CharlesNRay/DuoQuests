@@ -13,7 +13,8 @@
 	  BonusReward  all three claimed { Wishstones, PassXP, Tickets = { PetWish = n } }
 
 	SEASON PASS: gaining Pass XP (quests, clearing stages) raises the pass level; each level has a reward to claim.
-	It resets with the season. Two tracks: Free (everyone) and Premium (owned with Season.Pass.Premium = true; the Robux purchase is not wired yet).
+	It resets with the season. Two tracks: Free (everyone) and Premium (bought once a season for the whole account:
+	Permanent.Premium.PassSeason; levels and claims are per character).
 
 	  Pass.MaxLevel, Pass.XPPerLevel
 	  Pass.PerClear / PerFrontier / PerBoss     Pass XP from stage clears (frontier and boss stack with the clear)

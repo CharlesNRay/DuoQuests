@@ -13,6 +13,7 @@ local function loadModules(override)
 	return {
 		Premium = require(Shared.Premium), PremiumConfig = require(Shared.Config.Premium), ProfileTemplate = require(Shared.ProfileTemplate),
 		Quests = require(Shared.Quests), Consumables = require(Shared.Consumables), Gear = require(Shared.Gear),
+		QuestConfig = require(Shared.Config.Quests), Characters = require(Shared.Characters), SeasonRollover = require(Shared.SeasonRollover),
 	}
 end
 
@@ -137,6 +138,38 @@ return function(modulesOverride)
 	Premium.AddSunstones(b3, 5000)
 	Premium.Buy(b3, "PremiumPass")
 	check("The bundle is gone once premium is owned, max-out stays", not listed(b3, "PassBundle") and listed(b3, "PassMax"))
+
+	-- the Premium Pass covers the whole account; pass levels and claims stay per character
+	local Characters = m.Characters
+	b3 = ProfileTemplate.New()
+	Premium.AddSunstones(b3, 5000)
+	Characters.Create(b3, "Warrior")
+	Characters.Create(b3, "Cleric")
+	Characters.Select(b3, 1)
+	Premium.Buy(b3, "PremiumPass")
+	Quests.AddPassXP(b3, m.QuestConfig.Pass.XPPerLevel * 2)
+	check("The buyer claims a premium level", (Quests.ClaimPass(b3, 1, "Premium")))
+	Characters.Select(b3, 2)
+	check("Another character has the Premium Pass too, and is not sold it again", Quests.Pass(b3).Premium and not listed(b3, "PremiumPass") and not listed(b3, "PassBundle") and select(2, Premium.Buy(b3, "PremiumPass")) == "LimitReached")
+	check("...with its own pass level and claims", Quests.Pass(b3).Level == 0 and not Quests.Pass(b3).Rows[1].PremiumClaimed and select(2, Quests.ClaimPass(b3, 1, "Premium")) == "NotReached")
+	check("...and can max out its own pass", listed(b3, "PassMax"))
+	check("Deleting the character that bought it keeps the pass", Characters.Delete(b3, 1) and Quests.Pass(b3).Premium)
+	m.SeasonRollover.Apply(b3, b3.Season.SeasonId + 1, 1)
+	check("A new season needs a new Premium Pass", not Quests.Pass(b3).Premium and listed(b3, "PremiumPass"))
+	-- older saves: the flag sat on the character that bought it
+	local old = ProfileTemplate.New()
+	local other = ProfileTemplate.New().Season
+	other.Pass = { XP = 0, Claimed = {}, PremiumClaimed = {}, Premium = true }
+	old.Permanent.Slots = { { ClassId = "Warrior", Key = 1, Season = other } }
+	check("An older save's pass on another character covers the account", Quests.Pass(old).Premium and other.Pass.Premium == nil)
+	Quests.SetPremium(old, false)
+	check("...and can be turned off (test cheat)", not Quests.Pass(old).Premium)
+	local stale = ProfileTemplate.New()
+	local past = ProfileTemplate.New().Season
+	past.SeasonId = stale.Season.SeasonId - 1
+	past.Pass = { XP = 0, Premium = true }
+	stale.Permanent.Slots = { { ClassId = "Warrior", Key = 1, Season = past } }
+	check("A pass from an earlier season does not count", not Quests.Pass(stale).Premium)
 
 	local counts = Consumables.Count(s, "PetFood")
 	Premium.Buy(s, "BoostBundle")

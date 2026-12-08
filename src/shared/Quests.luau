@@ -222,17 +222,23 @@ function Quests.Weekly(profile, now)
 	}
 end
 
--- Sunstones live in Permanent.Premium (see Shared/Premium, which requires this module, so it is written here directly)
-local function addSunstones(profile, amount)
-	local n = math.max(0, math.floor(amount or 0))
-	if n == 0 then
-		return
-	end
+-- Sunstones and the Premium Pass live in Permanent.Premium (see Shared/Premium, which requires this module, so it is
+-- written here directly)
+local function premiumAccount(profile)
 	local p = profile.Permanent.Premium
 	if p == nil then
 		p = { Sunstones = 0, Bought = {}, PacksBought = {} }
 		profile.Permanent.Premium = p
 	end
+	return p
+end
+
+local function addSunstones(profile, amount)
+	local n = math.max(0, math.floor(amount or 0))
+	if n == 0 then
+		return
+	end
+	local p = premiumAccount(profile)
 	p.Sunstones = (p.Sunstones or 0) + n
 end
 
@@ -302,6 +308,28 @@ local function passState(profile)
 	return pass
 end
 
+-- The Premium Pass covers every character of the account for one season (owner 2026-12-08): Permanent.Premium.PassSeason
+-- = the season it was bought in. Pass levels and claims stay per character. It used to be Season.Pass.Premium on the
+-- character that bought it: those flags are moved to the account here.
+local function ownsPremium(profile)
+	local current = profile.Season.SeasonId
+	local function adopt(season)
+		local pass = season and season.Pass
+		if pass and pass.Premium ~= nil then
+			if pass.Premium == true and season.SeasonId == current then
+				premiumAccount(profile).PassSeason = current
+			end
+			pass.Premium = nil
+		end
+	end
+	adopt(profile.Season)
+	for _, slot in ipairs(profile.Permanent.Slots or {}) do
+		adopt(slot.Season)
+	end
+	local p = profile.Permanent.Premium
+	return p ~= nil and p.PassSeason ~= nil and p.PassSeason == current
+end
+
 local function rewardRow(profile, r)
 	return { Gold = goldFor(profile, r.GoldClears or 0), Wishstones = r.Wishstones, Sunstones = r.Sunstones, Shards = r.Shards, SkillPicks = r.SkillPicks, Items = r.Items }
 end
@@ -320,13 +348,14 @@ function Quests.Pass(profile)
 	end
 	return {
 		Level = level, XP = pass.XP, XPInLevel = if level >= Config.Pass.MaxLevel then per else pass.XP % per, XPPerLevel = per,
-		MaxLevel = Config.Pass.MaxLevel, Premium = pass.Premium == true, Rows = rows,
+		MaxLevel = Config.Pass.MaxLevel, Premium = ownsPremium(profile), Rows = rows,
 	}
 end
 
--- Unlocks (or locks) the premium track. The real purchase calls this after a successful Robux purchase.
+-- Unlocks (or locks) the premium track for every character, this season.
 function Quests.SetPremium(profile, owned)
-	passState(profile).Premium = owned == true
+	ownsPremium(profile) -- clears flags from older saves, so "off" stays off
+	premiumAccount(profile).PassSeason = if owned == true then profile.Season.SeasonId else nil
 end
 
 -- track: "Free" (default) or "Premium"
@@ -339,7 +368,7 @@ function Quests.ClaimPass(profile, level, track)
 	if pass.XP // Config.Pass.XPPerLevel < level then
 		return false, "NotReached"
 	end
-	if premium and not pass.Premium then
+	if premium and not ownsPremium(profile) then
 		return false, "PremiumOnly"
 	end
 	local claimed = if premium then pass.PremiumClaimed else pass.Claimed

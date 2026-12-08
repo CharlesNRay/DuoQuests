@@ -87,18 +87,18 @@ return {
 		},
 		{
 			Id = "PremiumPass", Name = "Premium Season Pass", Limit = { Per = "Season", Count = 1 }, Cost = 400,
-			Text = "Unlocks the Premium reward track for this season's pass.",
+			Text = "Unlocks the Premium rewards on this season's pass for ALL your characters. Each one levels its own pass.",
 			Grants = { Premium = true },
 		},
 		{
 			Id = "PassMax", Name = "Pass Max-out", Limit = { Per = "Season", Count = 1 }, Cost = 700,
-			Text = "Instantly takes the Season Pass to level 30. Every reward is yours to claim (premium rewards need the Premium Pass).",
+			Text = "Instantly takes this character's Season Pass to level 30, ready to claim (premium rewards need the Premium Pass).",
 			Grants = { PassMax = true },
 		},
 		{
 			-- cheaper than PremiumPass (400) + PassMax (700) = 1100; gone once the player owns either half
 			Id = "PassBundle", Name = "Premium Pass + Max-out Deal", Tag = "SAVE 10%", Limit = { Per = "Season", Count = 1 }, Cost = 990,
-			Text = "The Premium Season Pass and the Pass Max-out together: every free and premium reward, ready to claim.",
+			Text = "The Premium Season Pass for all your characters, plus the Pass Max-out for this one: all its rewards, ready to claim.",
 			Grants = { Premium = true, PassMax = true },
 		},
 		{

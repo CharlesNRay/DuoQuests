@@ -328,8 +328,9 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   SAVE BUG FIXED: season pass claims were keyed by number, so claiming level 3 before 1 and 2 made the profile unsavable;
   now string keys (`Quests` claimLedger turns old saves over; claim 3 alone SEEN working). `fuzz.luau` checks saving every
   10 steps now (every 2000 missed it). Unused skill picks from a bought pack survive a season switch
-  (`Season.PaidSkillPicks`, `Config/Seasons.Carry`; tests only). Open for the owner: the Premium Season Pass is bought per
-  CHARACTER (`Season.Pass`), and the shop text does not say so.
+  (`Season.PaidSkillPicks`, `Config/Seasons.Carry`; tests only). The Premium Season Pass now covers the whole ACCOUNT for
+  the season (owner 2026-12-08; `Permanent.Premium.PassSeason`, old `Season.Pass.Premium` flags move over); pass levels, claims
+  and Pass Max-out stay per character, the shop text says so (tests only, NOT seen in Studio).
   NOT seen: the welcome card shrinking, boss card + level-up card on screen at once (moved apart), a real phone.
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
