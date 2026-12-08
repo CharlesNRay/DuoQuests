@@ -54,10 +54,16 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 Players.PlayerRemoving:Connect(function(player)
-	PartyService.OnPlayerLeaving(player) -- while the profile is still loaded
-	PlaytestService.Left(player, DataService.GetProfile(player))
-	GuildService.OnPlayerLeaving(player, DataService.GetProfile(player))
-	DataService.ReleaseProfile(player)
+	-- Each step on its own: an error in one must never skip the final save (the profile would stay locked to this
+	-- server, and the player could not join any other one until it closed).
+	local profile = DataService.GetProfile(player)
+	for _, step in ipairs({ { "Party", PartyService.OnPlayerLeaving }, { "Playtest", PlaytestService.Left }, { "Guild", GuildService.OnPlayerLeaving } }) do
+		local ok, err = pcall(step[2], player, profile)
+		if not ok then
+			warn(("[IdlePartyQuest] %s leave step failed for %s: %s"):format(step[1], player.Name, tostring(err)))
+		end
+	end
+	DataService.ReleaseProfile(player) -- last: the steps above still change the profile
 end)
 
 -- A new season can start while this server runs (Shared/SeasonClock). Profiles move into it when they load, so players

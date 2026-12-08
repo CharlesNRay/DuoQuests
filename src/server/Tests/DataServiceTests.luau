@@ -264,6 +264,27 @@ return function(modulesOverride)
 	local pd, reasond = D.Service.LoadProfile(leaver)
 	check("Leaving during the load: nothing is kept locked", pd == nil and reasond == "PlayerLeft" and stored["Player_501"] and stored["Player_501"].SessionLock == nil)
 
+	-- 11b. back on the same server while the last visit is still closing
+	local R = newServer("server-R")
+	local pr1, _, ur1 = R.Join(551)
+	pr1.Season.Level = 9
+	local early = nil
+	onWait = function()
+		early = R.Service.GetProfile(R.Players[551]) -- the new visit must not see the old session
+		pr1.Season.Level = 10 -- the last visit's leave steps still change it
+		R.Service.ReleaseProfile(ur1)
+	end
+	local pr2, reasonr, ur2 = R.Join(551)
+	check("A quick rejoin on the same server waits for the last visit's save", pr2 ~= nil and reasonr == nil and pr2 ~= pr1 and pr2.Season.Level == 10)
+	check("...and does not get the old session meanwhile", early == nil)
+	R.Service.ReleaseProfile(ur1)
+	check("...the old visit cannot close the new one", R.Service.GetProfile(ur2) == pr2 and stored["Player_551"].SessionLock ~= nil)
+	local stuckFrom = now
+	local pr3, reasonr3 = R.Join(551) -- the last visit never closes
+	check("...and if it never closes the player is told to rejoin", pr3 == nil and reasonr3 == "StillSaving" and now - stuckFrom < 90)
+	R.Service.ReleaseProfile(ur2)
+	check("...nothing stays locked", stored["Player_551"].SessionLock == nil)
+
 	-- 12. a well-played profile round-trips through the store unchanged
 	local E = newServer("server-E")
 	local pe, _, ue = E.Join(601)

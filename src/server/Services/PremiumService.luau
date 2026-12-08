@@ -66,12 +66,32 @@ function PremiumService.Grant(profile, productId, purchaseId)
 	return "Granted"
 end
 
--- Roblox restricts "paid random items" in some regions: true when this player may be offered them (fails closed).
-function PremiumService.PaidRandomAllowed(player)
-	local ok, info = pcall(function()
-		return PolicyService:GetPolicyInfoForPlayerAsync(player)
-	end)
-	return ok and info ~= nil and info.ArePaidRandomItemsRestricted == false
+-- Roblox restricts "paid random items" for some players (by region): the season pass items are not sold to them.
+-- Restricted until Roblox has answered, and for the visit when it never does (Studio: allowed, so they can be tested).
+function PremiumService.SyncPolicy(player, profile, onChanged)
+	if RunService:IsStudio() then
+		return
+	end
+	Premium.RestrictRandom(profile, true)
+	for attempt = 1, 4 do
+		local ok, info = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(player)
+		end)
+		if ok and info then
+			if info.ArePaidRandomItemsRestricted == false then
+				Premium.RestrictRandom(profile, false)
+				if onChanged and player.Parent then
+					onChanged(player)
+				end
+			end
+			return
+		end
+		warn(("[IdlePartyQuest] policy check failed for %s: %s"):format(player.Name, tostring(info)))
+		if player.Parent == nil then
+			return
+		end
+		task.wait(10 * attempt)
+	end
 end
 
 -- Matches the profile's passes to what Roblox says the player owns (ignores passes with no id yet): grants owned ones and,
@@ -104,9 +124,13 @@ end
 function PremiumService.Init(getProfile, saveNow, onGranted)
 	local function syncWhenReady(player)
 		task.spawn(function()
-			for _ = 1, 60 do
+			for _ = 1, 240 do -- (a slow load: a rejoin waits for the last visit's save)
+				if player.Parent == nil then
+					return
+				end
 				local profile = getProfile(player)
 				if profile then
+					task.spawn(PremiumService.SyncPolicy, player, profile, onGranted)
 					-- the first check runs after the first state was sent: push a fresh state when it changed
 					-- something (the VIP pet slot showed locked until the next refresh); retry a failed check
 					for attempt = 1, 3 do

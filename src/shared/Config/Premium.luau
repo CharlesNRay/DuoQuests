@@ -9,8 +9,8 @@
 	WHY THIS SPLIT: Roblox treats random rewards bought directly OR INDIRECTLY with Robux (gems, tickets, keys...) as "paid
 	random items", which are restricted in some regions and need odds shown. Sunstones therefore never buy wishes, tickets,
 	Wishstones or anything random. Every shop item below has FIXED contents, so it is the same for every player and region.
-	(The premium season pass track still contains wish tickets: for players Roblox flags as restricted, hide or swap those
-	rewards. TODO with PolicyService before launch.)
+	The season pass tracks do pay Wishstones and wish tickets, so the pass items (Premium, PassMax) are not sold to players
+	Roblox flags as restricted (PremiumService.SyncPolicy -> Premium.RestrictRandom).
 
 	  Packs    Robux -> Sunstones. ProductId is the Developer Product id (0 until it exists in the creator dashboard).
 	           FirstBonus: the first time a player buys that pack they get this many extra Sunstones.

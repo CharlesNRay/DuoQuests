@@ -27,7 +27,6 @@
 ]]
 
 local DataStoreService = game:GetService("DataStoreService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -46,6 +45,7 @@ local LOCK_TIMEOUT = 300 -- a lock older than this is treated as a crashed serve
 local MAX_ATTEMPTS = 3 -- DataStore call retries
 local LOCK_WAIT_ATTEMPTS = 6 -- how many times to wait for another server to release
 local LOCK_WAIT_SECONDS = 3
+local REJOIN_WAIT_SECONDS = 60 -- a rejoin on this server waits this long for the last visit's save
 
 -- Studio has an empty JobId; give it a stable name so locks still work.
 local SERVER_ID = if game.JobId ~= "" then game.JobId else "studio"
@@ -55,8 +55,9 @@ local DataService = {}
 local store = nil
 local useMemory = false
 local memory = {} -- used only when the real DataStore is unavailable in Studio
-local sessions = {} -- [userId] = { Data, Key, Saving, LockLost }
-local loading = {} -- [userId] = true while a load is in flight
+local sessions = {} -- [userId] = { Data, Key, Player, Saving, LockLost }
+local loading = {} -- [userId] = the Player whose load is in flight
+local releasing = {} -- [userId] = true while the last save of a visit is in flight
 local activeReleases = 0
 local initialized = false
 
@@ -195,8 +196,8 @@ local function saveSession(userId, session, release)
 	if lostLock then
 		session.LockLost = true
 		warn(("[DataService] Lost session lock for %d; discarding this server's copy"):format(userId))
-		local player = Players:GetPlayerByUserId(userId)
-		if player then
+		local player = session.Player -- (not by user id: they may have rejoined)
+		if player and player.Parent then
 			player:Kick("Your data was opened on another server. Please rejoin.")
 		end
 		return false
@@ -212,6 +213,7 @@ local function releaseUserId(userId)
 	end
 	sessions[userId] = nil -- no new reads or autosaves from here on
 	activeReleases += 1
+	releasing[userId] = true
 
 	local success, err = pcall(function()
 		while session.Saving do
@@ -224,7 +226,14 @@ local function releaseUserId(userId)
 		warn(("[DataService] Release failed for %d: %s"):format(userId, tostring(err)))
 	end
 
+	releasing[userId] = nil
 	activeReleases -= 1
+end
+
+-- The session of this very visit: after a quick rejoin the user id alone could name the last visit's.
+local function sessionOf(player)
+	local session = sessions[player.UserId]
+	return if session and session.Player == player then session else nil
 end
 
 function DataService.Init()
@@ -271,10 +280,23 @@ end
 -- nil plus a reason string. The caller should kick the player on nil.
 function DataService.LoadProfile(player)
 	local userId = player.UserId
-	if sessions[userId] or loading[userId] then
-		return if sessions[userId] then sessions[userId].Data else nil, "AlreadyLoading"
+	if sessionOf(player) or loading[userId] == player then
+		return if sessionOf(player) then sessionOf(player).Data else nil, "AlreadyLoading"
 	end
-	loading[userId] = true
+	-- Back on the same server before the last visit was saved and closed: wait for it. (Loading at once gave the player
+	-- the old session, which the end of the last visit then took away, or a save from before the last visit's end.)
+	local waited = 0
+	while sessions[userId] or loading[userId] or releasing[userId] do
+		if waited >= REJOIN_WAIT_SECONDS then
+			return nil, "StillSaving"
+		end
+		task.wait(0.25)
+		waited += 0.25
+	end
+	if waited > 0 and player.Parent == nil then
+		return nil, "PlayerLeft"
+	end
+	loading[userId] = player
 
 	local key = keyFor(userId)
 	local blocked = false
@@ -336,23 +358,23 @@ function DataService.LoadProfile(player)
 
 	-- Player may have left while we were loading.
 	if player.Parent == nil then
-		sessions[userId] = { Data = data, Key = key }
+		sessions[userId] = { Data = data, Key = key, Player = player }
 		releaseUserId(userId)
 		return nil, "PlayerLeft"
 	end
 
-	sessions[userId] = { Data = data, Key = key }
+	sessions[userId] = { Data = data, Key = key, Player = player }
 	return data
 end
 
 function DataService.GetProfile(player)
-	local session = sessions[player.UserId]
+	local session = sessionOf(player)
 	return if session then session.Data else nil
 end
 
 -- Saves a player's data right now (used after a Robux purchase, so a granted purchase is never lost). Returns true when saved.
 function DataService.SaveNow(player)
-	local session = sessions[player.UserId]
+	local session = sessionOf(player)
 	if not session then
 		return false
 	end
@@ -363,7 +385,9 @@ function DataService.SaveNow(player)
 end
 
 function DataService.ReleaseProfile(player)
-	releaseUserId(player.UserId)
+	if sessionOf(player) then
+		releaseUserId(player.UserId)
+	end
 end
 
 return DataService

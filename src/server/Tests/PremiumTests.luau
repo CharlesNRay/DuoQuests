@@ -189,6 +189,19 @@ return function(modulesOverride)
 	Quests.ClaimAllPass(sun)
 	check("A new season pays them again", Premium.Sunstones(sun) == 175 + 125)
 
+	-- players Roblox restricts from paid random items: nothing that brings wishes is sold
+	local region = ProfileTemplate.New()
+	Premium.AddSunstones(region, 5000)
+	Premium.RestrictRandom(region, true)
+	check("Restricted players are not offered the pass items", not listed(region, "PremiumPass") and not listed(region, "PassMax") and not listed(region, "PassBundle") and listed(region, "BoostBundle"))
+	check("...and cannot buy them", select(2, Premium.Buy(region, "PremiumPass")) == "NotInRegion" and select(2, Premium.Buy(region, "PassBundle")) == "NotInRegion" and Premium.Sunstones(region) == 5000)
+	for _, item in ipairs(Config.Items) do
+		local items = item.Grants.Items or {}
+		check(item.Id .. " holds no wish tickets", items.PetWish == nil and items.SkillWish == nil)
+	end
+	Premium.RestrictRandom(region, false)
+	check("...allowed again once Roblox says so", (Premium.Buy(region, "PremiumPass")))
+
 	-- older saves: the flag sat on the character that bought it
 	local old = ProfileTemplate.New()
 	local other = ProfileTemplate.New().Season

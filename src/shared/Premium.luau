@@ -13,7 +13,9 @@
 	  Premium.List(profile)                 -> { { Id, Name, Text, Cost, Tag, Bought, Max, Left, Affordable, Hidden } }
 	  Premium.Offer(profile)                -> the item row to pop up on screen now (the Subclass Pack at the subclass level) | nil
 	  Premium.DismissOffer(profile, itemId) -> true | false, "BadItem"   (after this the item is listed in the shop)
-	  Premium.Buy(profile, itemId)          -> true, { Item, Cost, Granted } | false, "BadItem" | "LimitReached" | "NotEnough"
+	  Premium.Buy(profile, itemId)          -> true, { Item, Cost, Granted } | false, "BadItem" | "NotInRegion" | "LimitReached" | "NotEnough"
+	  Premium.RestrictRandom(profile, on)   this visit only (not saved): Roblox restricts paid random items for this player, so
+	                                        nothing that brings wishes (the season pass items) is sold to them
 ]]
 
 local Config = require(script.Parent.Config.Premium)
@@ -33,6 +35,17 @@ end
 local packById = {}
 for _, pack in ipairs(Config.Packs) do
 	packById[pack.Id] = pack
+end
+
+local restricted = setmetatable({}, { __mode = "k" }) -- [profile] = true, set by PremiumService on join
+
+function Premium.RestrictRandom(profile, on)
+	restricted[profile] = if on then true else nil
+end
+
+-- the pass tracks pay Wishstones and wish tickets, so buying them is buying wishes indirectly
+local function blocked(profile, item)
+	return restricted[profile] == true and (item.Grants.Premium or item.Grants.PassMax) ~= nil
 end
 
 local function account(profile)
@@ -121,6 +134,9 @@ end
 
 -- is this item sold to this player right now? (separate from "shown in the shop": offers wait for their pop-up)
 local function available(profile, item)
+	if blocked(profile, item) then
+		return false
+	end
 	local g = item.Grants
 	local pass = Quests.Pass(profile)
 	if item.Offer == "Subclass" and profile.Season.Level < SUBCLASS_LEVEL then
@@ -213,6 +229,9 @@ function Premium.Buy(profile, itemId)
 	local item = itemById[itemId]
 	if not item then
 		return false, "BadItem"
+	end
+	if blocked(profile, item) then
+		return false, "NotInRegion"
 	end
 	local a = account(profile)
 	if item.Limit and boughtCount(profile, item) >= item.Limit.Count then

@@ -333,6 +333,10 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   and Pass Max-out stay per character, the premium track's 75 Sunstones pay once per account a season
   (`Permanent.Premium.PassSunstones`); the shop text says so (tests only, NOT seen in Studio).
   NOT seen: the welcome card shrinking, boss card + level-up card on screen at once (moved apart), a real phone.
+- **Rejoin + region rules 2026-12-08** (tests green, NOT seen live): a rejoin on the SAME server waits for the last visit's save
+  (`DataService` sessions belong to a Player, not a user id; "StillSaving" after 60 s); each leave step in Main runs in its own
+  pcall so the final save always happens. Season pass items (Premium Pass, Max-out, bundle) are not sold to players Roblox
+  restricts from paid random items (`PremiumService.SyncPolicy` -> `Premium.RestrictRandom`, until Roblox answers; off in Studio).
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
   Studio's play mode must be "Test" (in the window), not "Server & Clients".
