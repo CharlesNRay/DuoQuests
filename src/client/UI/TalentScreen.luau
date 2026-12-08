@@ -173,10 +173,12 @@ local function drawTree(parent, tree, info, call, extra, redraw, rows)
 			return table.concat(lines, "\n")
 		end)
 		tile.Activated:Connect(function()
+			-- touch screens have no hover: the first tap shows the talent in the info pane, the next one spends
+			local readFirst = Kit.Touch and extra.TalentSel ~= n.Id
 			extra.TalentSel = n.Id
 			if n.Options then
 				redraw() -- a choice opens in the info pane
-			elseif n.Rank < n.Max and not n.Why then
+			elseif n.Rank < n.Max and not n.Why and not readFirst then
 				call("SpendTalent", n.Id)
 			else
 				redraw()
@@ -196,7 +198,7 @@ local function drawInfo(pane, info, call, extra)
 		Kit.label({ Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 8), Text = "Talents", TextSize = 15, Font = Enum.Font.GothamBlack, Parent = pane })
 		Kit.label({
 			Size = UDim2.new(1, -16, 1, -36), Position = UDim2.fromOffset(8, 30), TextYAlignment = Enum.TextYAlignment.Top, TextSize = 12, TextColor3 = C.Dim,
-			Text = ("Click a talent to spend a point, right click to take one back. Rows open every %d points; your path tree opens after %d points in the class tree.\n\nCircle: a stat. Square: upgrades a kind of skill (damage, healing, buffs...), so it helps whichever ones you use. Gold rim: pick one of two (swap any time).\n\nReset is free."):format(info.GateEvery or 5, info.PathAt or 20),
+			Text = (if Kit.Touch then "Tap a talent to read it, tap it again (or +1) to spend a point; -1 takes one back." else "Click a talent to spend a point, right click to take one back.") .. (" Rows open every %d points; your path tree opens after %d points in the class tree.\n\nCircle: a stat. Square: upgrades a kind of skill (damage, healing, buffs...), so it helps whichever ones you use. Gold rim: pick one of two (swap any time).\n\nReset is free."):format(info.GateEvery or 5, info.PathAt or 20),
 			Parent = pane,
 		})
 		return
@@ -225,7 +227,7 @@ local function drawInfo(pane, info, call, extra)
 			Kit.label({ Size = UDim2.new(1, -40, 0, 34), Position = UDim2.fromOffset(36, 20), Text = o.Text, TextSize = 11, TextColor3 = C.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = b })
 			y += 62
 		end
-		line(if n.Rank > 0 then "Click the other option to swap (free)." else "Click an option to take it (1 point).", C.Dim, 30)
+		line((if Kit.Touch then "Tap " else "Click ") .. (if n.Rank > 0 then "the other option to swap (free)." else "an option to take it (1 point)."), C.Dim, 30)
 	else
 		if n.Now then line("Now: " .. n.Now, C.Good) end
 		if n.Next then line((if n.Rank > 0 then "Next: " else "Rank 1: ") .. n.Next) end

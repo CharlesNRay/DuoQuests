@@ -40,7 +40,7 @@ local function bestiary(area, state, extra, redraw)
 	local bonus = info.Bonus or {}
 	Kit.label({
 		Size = UDim2.new(1, -8, 0, 18), Position = UDim2.fromOffset(4, 0),
-		Text = ("A zone at ★★: its title and +0.5%% attack and health. Now +%s attack, +%s health (max %s). Hover a monster for its skills."):format(pct(bonus.Attack or 0), pct(bonus.MaxHealth or 0), pct(info.Cap or 0.1)),
+		Text = ("A zone at ★★: its title and +0.5%% attack and health. Now +%s attack, +%s health (max %s). %s a monster for its skills."):format(pct(bonus.Attack or 0), pct(bonus.MaxHealth or 0), pct(info.Cap or 0.1), if Kit.Touch then "Tap" else "Hover"),
 		TextSize = 11, TextColor3 = C.Dim, TextWrapped = true, Parent = area,
 	})
 	-- zones

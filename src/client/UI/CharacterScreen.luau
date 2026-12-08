@@ -122,7 +122,7 @@ local function radarChart(parent, size, position, base, baseColor, over, overNam
 	if over then
 		shape(over, Color3.new(1, 1, 1), 2, 0.1)
 	end
-	Kit.label({ Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 1, -6), Text = if overName then ("white: %s"):format(overName) elseif noHint then "" else "hover a path to compare", TextSize = 9, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = holder })
+	Kit.label({ Size = UDim2.new(1, 0, 0, 12), Position = UDim2.new(0, 0, 1, -6), Text = if overName then ("white: %s"):format(overName) elseif noHint then "" elseif Kit.Touch then "tap a path to compare" else "hover a path to compare", TextSize = 9, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = holder })
 	return holder
 end
 
@@ -223,20 +223,28 @@ function CharacterScreen.Character(container, state, call, extra)
 		Kit.frame({ Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = classColor, NoCorner = true, Parent = card })
 		Kit.label({ Size = UDim2.new(1, -10, 0, 18), Position = UDim2.fromOffset(6, 7), Text = path.Name, TextSize = 14, Font = Enum.Font.GothamBlack, TextColor3 = classColor, Parent = card })
 		Kit.label({ Size = UDim2.new(1, -10, 1, -26), Position = UDim2.fromOffset(6, 25), Text = path.Text or "", TextSize = 10, TextColor3 = C.Dim, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = card })
-		card.MouseEnter:Connect(function()
-			extra.HoverPath = path.Id
+		local function compare(id)
+			extra.HoverPath = id
 			if extra.RedrawStrengths then
 				extra.RedrawStrengths()
 			end
-		end)
-		card.MouseLeave:Connect(function()
-			if extra.HoverPath == path.Id then
-				extra.HoverPath = nil
-				if extra.RedrawStrengths then
-					extra.RedrawStrengths()
+		end
+		if Kit.Touch then -- no hover: a tap compares, a second tap clears it
+			card.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+					compare(if extra.HoverPath == path.Id then nil else path.Id)
 				end
-			end
-		end)
+			end)
+		else
+			card.MouseEnter:Connect(function()
+				compare(path.Id)
+			end)
+			card.MouseLeave:Connect(function()
+				if extra.HoverPath == path.Id then
+					compare(nil)
+				end
+			end)
+		end
 	end
 	Kit.label({ Size = UDim2.new(1, -156, 0, 30), Position = UDim2.fromOffset(12, 176), Text = ("<b>Weapon: %s</b>  %s"):format(selected.WeaponName or "?", selected.WeaponText or ""), RichText = true, TextSize = 11, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = details })
 	weaponView(details, selected.Id, UDim2.fromOffset(130, 130), UDim2.new(1, -140, 0, 8))

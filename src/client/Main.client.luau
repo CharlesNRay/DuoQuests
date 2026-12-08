@@ -1420,6 +1420,10 @@ tutorial.PlaceHint = function()
 	tutorial.Hint.Position = UDim2.fromOffset(x, 3)
 	tutorial.Hint.Size = UDim2.new(1, -x - 50, 0, 36)
 end
+if Kit.Touch then -- 12 is about 9 pixels on a small phone: as big as fits in the title bar
+	tutorial.Hint.TextScaled = true
+	Kit.new("UITextSizeConstraint", { MinTextSize = 8, MaxTextSize = 16, Parent = tutorial.Hint })
+end
 -- keep an open panel clear of the tutorial card as the card slides in/out or the screen resizes
 tutorial.Card:GetPropertyChangedSignal("Visible"):Connect(placePanel)
 root:GetPropertyChangedSignal("Size"):Connect(placePanel)

@@ -44,6 +44,8 @@ local lastDragEnd = 0
 
 -- Makes an icon tile clickable and draggable. onDrop(pointer) is called with the pointer in screen
 -- space when a drag ends; a click (no real movement) calls onClick.
+-- A finger on the skill list scrolls it and never drags: a swipe that ended on a slot would equip that skill (touch
+-- players tap a skill, then Equip). The equipped slots can be dragged with a finger too.
 local function attach(tile, def, selected, onClick, drag, makeGhost)
 	local stroke = tile:FindFirstChildOfClass("UIStroke")
 	if selected and stroke then
@@ -63,6 +65,10 @@ local function attach(tile, def, selected, onClick, drag, makeGhost)
 		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
 			return
 		end
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		if touch and tile:FindFirstAncestor("SkillPool") then
+			return
+		end
 		local function pointerOf(i)
 			return Vector2.new(i.Position.X, i.Position.Y) + GuiService:GetGuiInset()
 		end
@@ -72,8 +78,8 @@ local function attach(tile, def, selected, onClick, drag, makeGhost)
 		local uiScale = root and root:FindFirstChildOfClass("UIScale")
 		local moveConn, endConn
 		moveConn = UserInputService.InputChanged:Connect(function(i)
-			if i.UserInputType ~= Enum.UserInputType.MouseMovement and i.UserInputType ~= Enum.UserInputType.Touch then
-				return
+			if (touch and i ~= input) or (not touch and i.UserInputType ~= Enum.UserInputType.MouseMovement) then
+				return -- another finger (the movement stick) must not move or drop this one
 			end
 			local pointer = pointerOf(i)
 			if not ghost and root and (pointer - start).Magnitude > 8 then
@@ -93,7 +99,7 @@ local function attach(tile, def, selected, onClick, drag, makeGhost)
 			end
 		end)
 		endConn = UserInputService.InputEnded:Connect(function(i)
-			if i.UserInputType ~= Enum.UserInputType.MouseButton1 and i.UserInputType ~= Enum.UserInputType.Touch then
+			if (touch and i ~= input) or (not touch and i.UserInputType ~= Enum.UserInputType.MouseButton1) then
 				return
 			end
 			moveConn:Disconnect()
@@ -382,6 +388,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	end
 
 	local pool = Kit.new("ScrollingFrame", {
+		Name = "SkillPool", -- attach() looks for this name
 		Size = UDim2.new(1, 0, 1, -poolY), Position = UDim2.fromOffset(0, poolY), BackgroundColor3 = Color3.fromRGB(24, 27, 42), BorderSizePixel = 0,
 		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollingDirection = Enum.ScrollingDirection.Y, Parent = main,
 	})
@@ -428,7 +435,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 		end
 		return a < b
 	end)
-	section(if isPartner then "THEIR SKILLS  (drag onto a slot)" else "UNLOCKED  (drag onto a slot)")
+	section((if isPartner then "THEIR SKILLS" else "UNLOCKED") .. (if Kit.Touch then "  (tap one, then Equip)" else "  (drag onto a slot)"))
 	if #owned == 0 then
 		Kit.label({ Size = UDim2.new(1, 0, 0, 16), Text = "Everything they own is equipped", TextSize = 11, TextColor3 = C.Dim, LayoutOrder = nextOrder(), Parent = pool })
 	else
@@ -730,7 +737,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 			extra.SkillSel = { Slot = target }
 			save(equipped)
 		end).Position = UDim2.new(0, 8, 1, -50)
-		note(right, swapOut and ("Replaces " .. swapOut.DisplayName .. ". Or drag the icon onto any slot.") or "", -20, 18)
+		note(right, swapOut and ("Replaces " .. swapOut.DisplayName .. (if Kit.Touch then "." else ". Or drag the icon onto any slot.")) or "", -20, 18)
 	else
 		local picks = me.SkillPicks or 0
 		actionButton(right, ("Unlock with a pick  (%d)"):format(picks), 0, C.Up, function()

@@ -17,6 +17,8 @@ local Tutorial = require(ReplicatedStorage:WaitForChild("Shared").Tutorial)
 local C = Kit.Colors
 local GOLD = Color3.fromRGB(255, 196, 70)
 local WIDTH = 340
+local CARD_Y = 106
+local CARD_Y_WATCHING = 156 -- touch screens: the watching bar (Log / Hide HUD / Stop) sits under the party list, so the card goes below it
 
 local TutorialUI = {}
 TutorialUI.__index = TutorialUI
@@ -33,7 +35,7 @@ function TutorialUI.new(root, hud, call, getContext)
 	local self = setmetatable({ Hud = hud, Call = call, Opened_ = {}, Busy = false, Step = 0, Shown = false }, TutorialUI)
 
 	local card = Kit.frame({
-		Name = "Tutorial", Size = UDim2.fromOffset(WIDTH, 118), Position = UDim2.fromOffset(-WIDTH - 20, 106),
+		Name = "Tutorial", Size = UDim2.fromOffset(WIDTH, 118), Position = UDim2.fromOffset(-WIDTH - 20, CARD_Y),
 		BackgroundColor3 = Color3.fromRGB(16, 19, 32), BackgroundTransparency = 0.04, Visible = false, ZIndex = 20, Parent = root,
 	})
 	Kit.new("UIStroke", { Color = GOLD, Thickness = 1.2, Transparency = 0.55, Parent = card })
@@ -41,7 +43,7 @@ function TutorialUI.new(root, hud, call, getContext)
 	self.Card = card
 	self.StepLabel = Kit.label({ Size = UDim2.new(1, -110, 0, 16), Position = UDim2.fromOffset(14, 8), Text = "", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = GOLD, TextWrapped = false, TextStrokeTransparency = 1, ZIndex = 21, Parent = card })
 	self.SkipButton = Kit.new("TextButton", {
-		Size = UDim2.fromOffset(90, 16), Position = UDim2.new(1, -98, 0, 8), BackgroundTransparency = 1, Text = "Skip tutorial", TextSize = 12,
+		Size = UDim2.fromOffset(110, 26), Position = UDim2.new(1, -118, 0, 3), BackgroundTransparency = 1, Text = "Skip tutorial", TextSize = 12,
 		Font = Enum.Font.GothamMedium, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 22, Parent = card,
 	})
 	self.SkipButton.Activated:Connect(function()
@@ -199,15 +201,18 @@ function TutorialUI:_point(target)
 end
 
 function TutorialUI:_slide(show)
-	if self.Shown == show then
+	local watching = self.Hud.Watching
+	local y = if Kit.Touch and watching and watching.Visible then CARD_Y_WATCHING else CARD_Y
+	if self.Shown == show and (not show or self.CardY == y) then
 		return
 	end
 	self.Shown = show
+	self.CardY = y
 	if show then
 		self.Card.Visible = true
-		TweenService:Create(self.Card, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(8, 106) }):Play()
+		TweenService:Create(self.Card, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(8, y) }):Play()
 	else
-		local tween = TweenService:Create(self.Card, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(-WIDTH - 20, 106) })
+		local tween = TweenService:Create(self.Card, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(-WIDTH - 20, y) })
 		tween:Play()
 		tween.Completed:Connect(function()
 			if not self.Shown then
@@ -226,7 +231,7 @@ function TutorialUI:_hint(def, onTab, text)
 	hint.Visible = def ~= nil
 	if def then
 		if onTab then
-			text = if def.Kind == "equip" then "Tap Skills, then drag a new skill onto a slot." else ("Tap %s on the left."):format(def.Goal)
+			text = if def.Kind == "equip" then (if Kit.Touch then "Tap Skills, tap a new skill, then Equip." else "Tap Skills, then drag a new skill onto a slot.") else ("Tap %s on the left."):format(def.Goal)
 		end
 		hint.Text = ("Step %d: %s"):format(self.Step, text)
 		self.PlaceHint()
@@ -296,7 +301,8 @@ function TutorialUI:Update(state, hidden)
 	local onPage = def.Page ~= nil and self.Page ~= nil and self.Page() == def.Page -- at the place already: say what to do there
 	local button = if def.Target == "Go" then nil else targetOf(self.Hud, def.Target)
 	local covered = (def.Kind == "open" or def.Kind == "equip") and button ~= nil and self.Covers ~= nil and self.Covers(button)
-	local text = if onPage then def.PageText elseif covered then "Close this page. " .. def.Text else def.Text
+	local stepText = if Kit.Touch and def.TouchText then def.TouchText else def.Text
+	local text = if onPage then def.PageText elseif covered then "Close this page. " .. stepText else stepText
 	self.Body.Text = text
 	self.Next.Visible = def.Kind == "next" or (def.Go ~= nil and not onPage)
 	self.Next.Text = def.GoText or "Next"
