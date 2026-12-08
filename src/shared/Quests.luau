@@ -330,6 +330,34 @@ local function ownsPremium(profile)
 	return p ~= nil and p.PassSeason ~= nil and p.PassSeason == current
 end
 
+-- The premium track's Sunstones pay once per account each season (owner 2026-12-08: six characters would earn back more
+-- than the pass costs, and a remade character could claim them again). Permanent.Premium.PassSunstones =
+-- { Season, Paid = { ["10"] = true } }; a new ledger starts from what this season's characters already claimed.
+local function sunstonesPaid(profile)
+	local p = premiumAccount(profile)
+	local current = profile.Season.SeasonId
+	local ledger = p.PassSunstones
+	if ledger == nil or ledger.Season ~= current then
+		ledger = { Season = current, Paid = {} }
+		p.PassSunstones = ledger
+		local function count(season)
+			if season and season.SeasonId == current and season.Pass then
+				for level in pairs(claimLedger(season.Pass.PremiumClaimed)) do
+					local reward = Config.Pass.PremiumRewards[tonumber(level)]
+					if reward and reward.Sunstones then
+						ledger.Paid[level] = true
+					end
+				end
+			end
+		end
+		count(profile.Season)
+		for _, slot in ipairs(profile.Permanent.Slots or {}) do
+			count(slot.Season)
+		end
+	end
+	return ledger.Paid
+end
+
 local function rewardRow(profile, r)
 	return { Gold = goldFor(profile, r.GoldClears or 0), Wishstones = r.Wishstones, Sunstones = r.Sunstones, Shards = r.Shards, SkillPicks = r.SkillPicks, Items = r.Items }
 end
@@ -338,12 +366,17 @@ function Quests.Pass(profile)
 	local pass = passState(profile)
 	local per = Config.Pass.XPPerLevel
 	local level = math.min(Config.Pass.MaxLevel, pass.XP // per)
+	local paid = sunstonesPaid(profile)
 	local rows = {}
 	for l = 1, Config.Pass.MaxLevel do
+		local premiumReward = rewardRow(profile, Config.Pass.PremiumRewards[l])
+		if paid[tostring(l)] and not pass.PremiumClaimed[tostring(l)] then
+			premiumReward.Sunstones = nil -- another character had them
+		end
 		table.insert(rows, {
 			Level = l, Reached = level >= l, Claimed = pass.Claimed[tostring(l)] == true,
 			Reward = rewardRow(profile, Config.Pass.Rewards[l]),
-			PremiumReward = rewardRow(profile, Config.Pass.PremiumRewards[l]), PremiumClaimed = pass.PremiumClaimed[tostring(l)] == true,
+			PremiumReward = premiumReward, PremiumClaimed = pass.PremiumClaimed[tostring(l)] == true,
 		})
 	end
 	return {
@@ -376,9 +409,17 @@ function Quests.ClaimPass(profile, level, track)
 		return false, "AlreadyClaimed"
 	end
 	local r = (if premium then Config.Pass.PremiumRewards else Config.Pass.Rewards)[level]
+	local sunstones = r.Sunstones or 0
+	if premium and sunstones > 0 then
+		local paid = sunstonesPaid(profile)
+		if paid[tostring(level)] then
+			sunstones = 0
+		end
+		paid[tostring(level)] = true
+	end
 	claimed[tostring(level)] = true
 	local c = profile.Season.Currencies
-	local reward = { Gold = goldFor(profile, r.GoldClears or 0), Wishstones = r.Wishstones or 0, Sunstones = r.Sunstones or 0, Shards = r.Shards or 0, SkillPicks = r.SkillPicks or 0, Items = r.Items }
+	local reward = { Gold = goldFor(profile, r.GoldClears or 0), Wishstones = r.Wishstones or 0, Sunstones = sunstones, Shards = r.Shards or 0, SkillPicks = r.SkillPicks or 0, Items = r.Items }
 	addSunstones(profile, reward.Sunstones)
 	c.Gold += reward.Gold
 	c.Wishstones = (c.Wishstones or 0) + reward.Wishstones

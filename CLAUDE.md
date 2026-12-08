@@ -330,7 +330,8 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   10 steps now (every 2000 missed it). Unused skill picks from a bought pack survive a season switch
   (`Season.PaidSkillPicks`, `Config/Seasons.Carry`; tests only). The Premium Season Pass now covers the whole ACCOUNT for
   the season (owner 2026-12-08; `Permanent.Premium.PassSeason`, old `Season.Pass.Premium` flags move over); pass levels, claims
-  and Pass Max-out stay per character, the shop text says so (tests only, NOT seen in Studio).
+  and Pass Max-out stay per character, the premium track's 75 Sunstones pay once per account a season
+  (`Permanent.Premium.PassSunstones`); the shop text says so (tests only, NOT seen in Studio).
   NOT seen: the welcome card shrinking, boss card + level-up card on screen at once (moved apart), a real phone.
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.

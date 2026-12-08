@@ -14,7 +14,8 @@
 
 	SEASON PASS: gaining Pass XP (quests, clearing stages) raises the pass level; each level has a reward to claim.
 	It resets with the season. Two tracks: Free (everyone) and Premium (bought once a season for the whole account:
-	Permanent.Premium.PassSeason; levels and claims are per character).
+	Permanent.Premium.PassSeason; levels and claims are per character, but the premium
+	track's Sunstones pay once per account each season).
 
 	  Pass.MaxLevel, Pass.XPPerLevel
 	  Pass.PerClear / PerFrontier / PerBoss     Pass XP from stage clears (frontier and boss stack with the clear)

@@ -156,6 +156,39 @@ return function(modulesOverride)
 	check("Deleting the character that bought it keeps the pass", Characters.Delete(b3, 1) and Quests.Pass(b3).Premium)
 	m.SeasonRollover.Apply(b3, b3.Season.SeasonId + 1, 1)
 	check("A new season needs a new Premium Pass", not Quests.Pass(b3).Premium and listed(b3, "PremiumPass"))
+	-- the premium track's Sunstones pay once per account each season
+	local sun = ProfileTemplate.New()
+	Characters.Create(sun, "Warrior")
+	Characters.Create(sun, "Cleric")
+	Characters.Select(sun, 1)
+	Quests.SetPremium(sun, true)
+	local full = m.QuestConfig.Pass.MaxLevel * m.QuestConfig.Pass.XPPerLevel
+	Quests.AddPassXP(sun, full)
+	Quests.ClaimPass(sun, 10, "Premium")
+	check("The first character gets the premium Sunstones", Premium.Sunstones(sun) == 15 and Quests.Pass(sun).Rows[10].PremiumReward.Sunstones == 15)
+	Characters.Select(sun, 2)
+	Quests.AddPassXP(sun, full)
+	local row10, row20 = Quests.Pass(sun).Rows[10], Quests.Pass(sun).Rows[20]
+	check("Another character is only shown the ones still unpaid", row10.PremiumReward.Sunstones == nil and not row10.PremiumClaimed and row20.PremiumReward.Sunstones == 20)
+	local stones = sun.Season.Currencies.Wishstones or 0
+	local okSun, got = Quests.ClaimPass(sun, 10, "Premium")
+	check("...and still gets the rest of that level", okSun and got.Sunstones == 0 and Premium.Sunstones(sun) == 15 and sun.Season.Currencies.Wishstones > stones)
+	Quests.ClaimAllPass(sun)
+	check("...the unpaid ones and its own free track's 50", Premium.Sunstones(sun) == 75 + 50)
+	Characters.Delete(sun, 1)
+	Characters.Create(sun, "Warrior")
+	Characters.Select(sun, 2)
+	Quests.AddPassXP(sun, full)
+	Quests.ClaimAllPass(sun)
+	check("A remade character gets no premium Sunstones again", Premium.Sunstones(sun) == 125 + 50)
+	sun.Permanent.Premium.PassSunstones = nil -- a save from before the ledger, with levels already claimed
+	check("An older save's claims count as paid", Quests.Pass(sun).Premium and sun.Permanent.Premium.PassSunstones.Paid["30"] == true and sun.Permanent.Premium.PassSunstones.Paid["9"] == nil)
+	m.SeasonRollover.Apply(sun, sun.Season.SeasonId + 1, 1)
+	Quests.SetPremium(sun, true)
+	Quests.AddPassXP(sun, full)
+	Quests.ClaimAllPass(sun)
+	check("A new season pays them again", Premium.Sunstones(sun) == 175 + 125)
+
 	-- older saves: the flag sat on the character that bought it
 	local old = ProfileTemplate.New()
 	local other = ProfileTemplate.New().Season

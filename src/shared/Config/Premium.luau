@@ -87,7 +87,7 @@ return {
 		},
 		{
 			Id = "PremiumPass", Name = "Premium Season Pass", Limit = { Per = "Season", Count = 1 }, Cost = 400,
-			Text = "Unlocks the Premium rewards on this season's pass for ALL your characters. Each one levels its own pass.",
+			Text = "Unlocks the Premium rewards on this season's pass for ALL your characters. Each one levels its own pass; the Premium Sunstones pay once per account.",
 			Grants = { Premium = true },
 		},
 		{
