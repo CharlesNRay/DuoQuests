@@ -420,6 +420,12 @@ function Arenas:Apply(snapshot)
 	end
 end
 
+-- a phone (a tablet has room for everything)
+local function smallTouch()
+	local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1920, 1080)
+	return Kit.Touch and math.min(view.X, view.Y) <= 500
+end
+
 -- The battle card as a fixed panel on the screen (owner 2026-11-24: the floating card was hard to read zoomed in or
 -- out). Main calls Arenas:Focus(slot) with the fight you watch or the lot you stand at; that lot's world card hides
 -- while its panel shows.
@@ -431,7 +437,7 @@ function Arenas:SetScreenParent(parent)
 	f.Size = UDim2.fromOffset(CARD_W, HEAD_H + COLS_H + 4 * ROW_H + 10)
 	f.Visible = false
 	f.ZIndex = 5
-	Instance.new("UIScale", f).Scale = 0.82
+	Instance.new("UIScale", f).Scale = if smallTouch() then 0.6 else 0.82 -- on a phone it must end above the menu dock
 	-- owner 2026-11-29: a player can hide the card (this button, or Settings > Battle card); OnCardHidden saves it
 	local hide = Instance.new("TextButton")
 	hide.Name = "HideCard"
@@ -470,7 +476,8 @@ function Arenas:Focus(slot)
 	if not self.Screen then
 		return
 	end
-	if arena and arena.Party and not self.CardHidden then
+	-- a phone: not for your own fight, the HUD's party list shows the same heroes and the card covered the dock (2026-12-08)
+	if arena and arena.Party and not self.CardHidden and not (slot == self.Mine and smallTouch()) then
 		fillCard(self.Screen, arena.Party, arena.ZoneDef)
 		self.Screen.Frame.Visible = true
 	else

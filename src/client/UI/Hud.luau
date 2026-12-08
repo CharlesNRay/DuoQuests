@@ -113,6 +113,7 @@ function Hud.new(root)
 		self.Scales[layer] = Kit.new("UIScale", { Scale = 1, Parent = layer })
 	end
 	function self:SetScale(scale)
+		self.Scale = scale
 		for layer, uiScale in pairs(self.Scales) do
 			uiScale.Scale = scale
 			layer.Size = UDim2.fromScale(1 / scale, 1 / scale)
@@ -396,7 +397,8 @@ function Hud.new(root)
 		-- the small buttons under the map card go too, all but 📝 Feedback (owner 2026-11-24)
 		for key, button in pairs(self.Buttons) do
 			if button.Parent == self.Rails.mini then
-				button.Visible = not hidden or key == "Feedback"
+				-- touch screens: all of them while watching, the stage card's tide note needs their place (back on Stop)
+				button.Visible = if Kit.Touch then not compact else not hidden or key == "Feedback"
 			end
 		end
 		-- the skill bar sits above the menu dock; with the dock hidden it drops to the bottom edge
@@ -409,8 +411,9 @@ function Hud.new(root)
 		if compact then
 			TweenService:Create(self.CombatCard, info, { Position = UDim2.new(1, -200, 0, 8), Size = UDim2.fromOffset(192, 86) }):Play() -- the map card's width, clear of the currencies
 			TweenService:Create(self.Fight, info, { Position = UDim2.new(1, -194, 0, 100) }):Play()
-			-- bottom-left when the dock is hidden; on a touch screen with the dock showing, under the party list
-			local barAt = if hidden and not Kit.Touch then UDim2.new(0, 10, 1, -42) else UDim2.new(0, 10, 0, 132)
+			-- bottom-left when the dock is hidden; on a touch screen at the top, between the party list (228 wide at HUD
+			-- size 1) and the currencies (under the list it covered the last party rows and the tutorial card, 2026-12-08)
+			local barAt = if Kit.Touch then UDim2.new(0, 228 * (self.Scale or 1) + 8, 0, 10) else UDim2.new(0, 10, 1, -42)
 			TweenService:Create(self.Watching, info, { Position = barAt }):Play()
 		else
 			TweenService:Create(self.CombatCard, info, { Position = UDim2.new(0.5, -110, 0, 36), Size = UDim2.fromOffset(220, 86) }):Play()
@@ -425,6 +428,12 @@ function Hud.new(root)
 		self.OnMine = onMine
 		self.MineButton.Visible = onMine ~= nil
 		self.WatchText.Size = UDim2.new(1, if onMine then -346 else -280, 1, 0)
+		if Kit.Touch then -- a short bar of buttons: the log shows anyway, so ⚔ Mine takes its button's place
+			self.Watching.Size = UDim2.fromOffset(278, 32)
+			self.WatchText.Visible = false
+			self.LogButton.Visible = onMine == nil
+			self.MineButton.Position = UDim2.new(1, -258, 0, 3)
+		end
 		self.Combat.Visible = text ~= nil
 		self.BuffRow.Visible = text == nil
 		self.WatchText.Text = text or ""

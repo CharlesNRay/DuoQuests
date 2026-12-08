@@ -228,10 +228,18 @@ function LiveLog:SetOpen(open)
 	self.Toggle.Text = if open then "-" else "+"
 	-- with a bigger HUD (Settings) the log is drawn larger, so it gets fewer rows and stays clear of the
 	-- (also bigger) corner buttons above it
-	-- touch screens: the log sits higher and is shorter, so it never covers Roblox's jump button (bottom-right)
-	local lift = if Kit.Touch then 70 else 0
-	self.Frame.Position = UDim2.new(1, -10, 1, -78 - lift)
-	self.Frame.Size = UDim2.fromOffset(WIDTH, if open then math.max(BAR_H + 60, math.floor(OPEN_H / (self.HeightScale or 1) ^ 2) - lift) else BAR_H)
+	if Kit.Touch and self.Area then
+		-- touch screens: the space between the small HUD buttons and Roblox's jump button (bottom-right). A fixed place
+		-- covered Battle / Store / Quests / Settings at the phone HUD size (seen on an iPhone 7, 2026-12-08)
+		local top, bottom = self.Area()
+		local height = math.clamp(math.floor(bottom - top), BAR_H + 40, OPEN_H)
+		self.Frame.AnchorPoint = Vector2.new(1, 0)
+		self.Frame.Position = UDim2.new(1, -10, 0, math.floor(top))
+		self.Frame.Size = UDim2.fromOffset(WIDTH, if open then height else BAR_H)
+		return
+	end
+	self.Frame.Position = UDim2.new(1, -10, 1, -78)
+	self.Frame.Size = UDim2.fromOffset(WIDTH, if open then math.max(BAR_H + 60, math.floor(OPEN_H / (self.HeightScale or 1) ^ 2)) else BAR_H)
 end
 
 function LiveLog:Play(fight, delay)

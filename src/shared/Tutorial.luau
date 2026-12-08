@@ -35,6 +35,7 @@ Tutorial.Steps = {
 	{ Id = "Boss", Title = "Beat the boss!", Text = "Stage 10 is a boss. Win to get 10 pet wishes and 10 skill wishes.", Target = "Stage", Kind = "frontier", Goal = 11 },
 	-- after the boss (the wishes are paid when it falls): spend them, then learn you can watch the fight
 	{ Id = "Wish", Title = "Make your wishes", Text = "Your wishes are here! Visit the Wishing Tree for new pets and skills.", Target = "Go", Kind = "open", Goal = "SkillWish", Go = "Tree", GoText = "Take me there",
+		NearText = "You are at the tree. Press E to make a wish.", NearTouchText = "You are at the tree. Tap the hand: Make a wish.", -- standing at Go
 		Page = "Wish", PageText = "Tap Skill wishes, then Wish x10. New skills make you stronger." }, -- done by a skill wish, not by opening the tree: the Equip step needs a new skill
 	{ Id = "Equip", Title = "Equip your new skills", Text = "Wishes gave you new skills. Tap Hero, then Skills, and drag one onto a slot.", TouchText = "Wishes gave you new skills. Tap Hero, then Skills, tap a new skill and Equip it.", Target = "Hero", Kind = "equip" },
 	{ Id = "Watch", Title = "Watch your battle", Text = "Tap Arena to watch your team fight live. You can watch other parties too.", Target = "Home", Kind = "open", Goal = "Watch" },

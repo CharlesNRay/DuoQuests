@@ -99,6 +99,34 @@ local state
 local logLayer = Kit.frame({ Name = "LogLayer", Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, NoCorner = true, Parent = root })
 local logScale = Kit.new("UIScale", { Scale = 1, Parent = logLayer })
 local liveLog = LiveLog.new(logLayer, Screens.BuildLog, Screens.DamageMeter)
+-- touch screens: where the log may stand, top and bottom in its own units (LiveLog:SetOpen)
+liveLog.Area = function()
+	local unit = math.max(0.01, scale.Scale * hudScale)
+	local from = hud.Rails.mini
+	if hud.BuffRow.Visible and #hud.BuffChips > 0 then
+		from = hud.BuffRow -- running boosts sit under the buttons
+	end
+	if hud.Watching.Visible then -- the buttons are away: under the stage card, its timer and its tide note
+		from = if hud.TideChip.Visible then hud.TideChip else hud.Fight
+	end
+	local top = from.AbsolutePosition.Y + from.AbsoluteSize.Y - root.AbsolutePosition.Y
+	local view = gui.AbsoluteSize
+	-- Roblox's jump button starts 90 pixels above the bottom on a phone, 210 on a tablet
+	local jump = if math.min(view.X, view.Y) <= 500 then 90 else 210
+	return top / unit + 4, (view.Y - jump) / unit - 6
+end
+if Kit.Touch then -- these move with the HUD size, the screen and watching: the log follows
+	for _, part in ipairs({ hud.Rails.mini, hud.Fight, hud.TideChip }) do
+		for _, property in ipairs({ "AbsolutePosition", "AbsoluteSize" }) do
+			part:GetPropertyChangedSignal(property):Connect(function()
+				liveLog:SetOpen(liveLog.Open)
+			end)
+		end
+	end
+	hud.Watching:GetPropertyChangedSignal("Visible"):Connect(function()
+		liveLog:SetOpen(liveLog.Open)
+	end)
+end
 local fighting = false
 local arenas = Arenas.new(Players.LocalPlayer.UserId)
 
@@ -203,6 +231,12 @@ local closeBtn = Kit.button({ Size = UDim2.fromOffset(32, 32), Position = UDim2.
 	Kit.HideTip()
 end)
 closeBtn.UICorner.CornerRadius = UDim.new(0, 16)
+if Kit.Touch then
+	-- Roblox draws its jump button and stick over the page: they covered Equip and the gear lock (iPhone 7, 2026-12-08)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		game:GetService("GuiService").TouchControlsEnabled = not panel.Visible
+	end)
+end
 
 -- guild screens read through here (no redraw), actions go through call()
 function extra.Raw(action, ...)
@@ -1429,6 +1463,15 @@ tutorial.Card:GetPropertyChangedSignal("Visible"):Connect(placePanel)
 root:GetPropertyChangedSignal("Size"):Connect(placePanel)
 -- "Take me there" on a tutorial step: stop watching, then stand a few studs from that plaza spot, facing it
 -- (inside its prompt range, so the player only has to press the prompt)
+tutorial.At = function(spot) -- inside the Wishing Tree prompt's range (26, Battle/Hub) and not watching a fight
+	local character = Players.LocalPlayer.Character
+	if not (character and World.PlazaSpots[spot]) or BattleCamera.IsBattleView() then
+		return false
+	end
+	local x, z = World.PlazaPoint(spot)
+	local at = character:GetPivot().Position
+	return (Vector3.new(at.X, 0, at.Z) - Vector3.new(x, 0, z)).Magnitude <= 22
+end
 tutorial.GoTo = function(spot)
 	if not World.PlazaSpots[spot] then
 		return

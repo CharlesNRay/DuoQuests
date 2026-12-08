@@ -18,7 +18,6 @@ local C = Kit.Colors
 local GOLD = Color3.fromRGB(255, 196, 70)
 local WIDTH = 340
 local CARD_Y = 106
-local CARD_Y_WATCHING = 156 -- touch screens: the watching bar (Log / Hide HUD / Stop) sits under the party list, so the card goes below it
 
 local TutorialUI = {}
 TutorialUI.__index = TutorialUI
@@ -201,18 +200,15 @@ function TutorialUI:_point(target)
 end
 
 function TutorialUI:_slide(show)
-	local watching = self.Hud.Watching
-	local y = if Kit.Touch and watching and watching.Visible then CARD_Y_WATCHING else CARD_Y
-	if self.Shown == show and (not show or self.CardY == y) then
+	if self.Shown == show then
 		return
 	end
 	self.Shown = show
-	self.CardY = y
 	if show then
 		self.Card.Visible = true
-		TweenService:Create(self.Card, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(8, y) }):Play()
+		TweenService:Create(self.Card, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(8, CARD_Y) }):Play()
 	else
-		local tween = TweenService:Create(self.Card, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(-WIDTH - 20, y) })
+		local tween = TweenService:Create(self.Card, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(-WIDTH - 20, CARD_Y) })
 		tween:Play()
 		tween.Completed:Connect(function()
 			if not self.Shown then
@@ -303,8 +299,13 @@ function TutorialUI:Update(state, hidden)
 	local covered = (def.Kind == "open" or def.Kind == "equip") and button ~= nil and self.Covers ~= nil and self.Covers(button)
 	local stepText = if Kit.Touch and def.TouchText then def.TouchText else def.Text
 	local text = if onPage then def.PageText elseif covered then "Close this page. " .. stepText else stepText
+	-- standing at the place already: "Take me there" has nothing left to do, so say how to use the place
+	local near = def.Go ~= nil and def.NearText ~= nil and self.Page ~= nil and self.Page() == nil and self.At ~= nil and self.At(def.Go)
+	if near then
+		text = if Kit.Touch and def.NearTouchText then def.NearTouchText else def.NearText
+	end
 	self.Body.Text = text
-	self.Next.Visible = def.Kind == "next" or (def.Go ~= nil and not onPage)
+	self.Next.Visible = def.Kind == "next" or (def.Go ~= nil and not onPage and not near)
 	self.Next.Text = def.GoText or "Next"
 	local showBar = def.Kind == "frontier"
 	self.Bar.Visible, self.BarText.Visible = showBar, showBar
@@ -322,7 +323,7 @@ function TutorialUI:Update(state, hidden)
 	local tab = if def.Target == "Hero" and self.HeroTab then self.HeroTab(if def.Kind == "equip" then "Skills" else def.Goal) else nil
 	self.OnTab = tab ~= nil
 	self:_hint(if crowded then def else nil, tab ~= nil, text)
-	self:_point(if hidden then nil elseif tab then tab elseif onPage or covered then nil elseif def.Target == "Go" then self.Next else button)
+	self:_point(if hidden then nil elseif tab then tab elseif onPage or covered or near then nil elseif def.Target == "Go" then self.Next else button)
 end
 
 return TutorialUI
