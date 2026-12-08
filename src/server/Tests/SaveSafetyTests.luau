@@ -77,6 +77,21 @@ return function(modulesOverride)
 	check(("It is far under the 4 MB limit (%d characters)"):format(size), size < DS.LIMIT / 20)
 	check("A fresh profile is DataStore-safe", #DS.Problems(m.ProfileTemplate.New()) == 0)
 
+	-- season pass levels claimed out of order (they were keyed by number: level 3 without 1 and 2 broke every save)
+	if m.Quests then
+		local pp = m.ProfileTemplate.New()
+		m.Quests.AddPassXP(pp, 1e9)
+		m.Quests.SetPremium(pp, true)
+		m.Quests.ClaimPass(pp, 3)
+		m.Quests.ClaimPass(pp, 7, "Premium")
+		check("Pass levels claimed out of order can be saved", #DS.Problems(pp) == 0)
+		local rows = m.Quests.Pass(pp).Rows
+		check("...and only those count as claimed", rows[3].Claimed and not rows[1].Claimed and rows[7].PremiumClaimed and not rows[7].Claimed and select(2, m.Quests.ClaimPass(pp, 3)) == "AlreadyClaimed")
+		pp.Season.Pass.Claimed = { true, true } -- an older save
+		rows = m.Quests.Pass(pp).Rows
+		check("...an older save keeps its claims", rows[1].Claimed and rows[2].Claimed and not rows[3].Claimed and m.Quests.ClaimPass(pp, 9) == true and #DS.Problems(pp) == 0)
+	end
+
 	-- a busy guild record (stored in the IPQ_Guilds DataStore)
 	if m.Guilds then
 		local G = m.Guilds

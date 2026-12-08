@@ -357,7 +357,7 @@ for step = 1, STEPS do
 			print("PROBLEM step " .. step .. " " .. bad)
 		end
 	end
-	if step % 2000 == 0 then
+	if step % 10 == 0 then -- often: a gappy table can fill up and look fine again later (season pass claims did)
 		local issues = DataSafety.Problems(profile, 5)
 		for _, issue in ipairs(issues) do
 			if not problems[issue] then
@@ -365,6 +365,8 @@ for step = 1, STEPS do
 				print("UNSAVABLE step " .. step .. " " .. issue)
 			end
 		end
+	end
+	if step % 2000 == 0 then
 		-- top up so actions keep doing something
 		profile.Season.Currencies.Gold = math.max(profile.Season.Currencies.Gold, 1e11)
 	end

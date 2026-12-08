@@ -180,6 +180,7 @@ local function grant(profile, grants)
 	local season = profile.Season
 	if grants.SkillPicks then
 		season.Currencies.SkillPicks += grants.SkillPicks
+		season.PaidSkillPicks = (season.PaidSkillPicks or 0) + grants.SkillPicks -- unused ones are kept at a season switch
 		done.SkillPicks = grants.SkillPicks
 	end
 	for id, count in pairs(grants.Items or {}) do

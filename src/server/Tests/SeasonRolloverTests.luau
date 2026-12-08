@@ -12,7 +12,7 @@ local function loadModules(override)
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	return {
 		SeasonClock = require(Shared.SeasonClock), SeasonRollover = require(Shared.SeasonRollover), SeasonRewards = require(Shared.SeasonRewards),
-		ProfileTemplate = require(Shared.ProfileTemplate), Characters = require(Shared.Characters), Premium = require(Shared.Premium),
+		ProfileTemplate = require(Shared.ProfileTemplate), Characters = require(Shared.Characters), Premium = require(Shared.Premium), Economy = require(Shared.Economy), Skills = require(Shared.Skills),
 		Consumables = require(Shared.Consumables), DataSafety = require(Shared.Util.DataSafety), SeasonHistogram = require(Shared.SeasonHistogram),
 	}
 end
@@ -90,6 +90,27 @@ return function(modulesOverride)
 	check("Seen news is cleared", p.Permanent.SeasonNews == nil)
 	check("The rolled-over profile can be saved", #DS.Problems(p) == 0)
 	check("Switching characters still works", Characters.Select(p, mageSlot) == true and p.Season.ClassId == "Mage" and p.Season.SeasonId == newId)
+
+	-- skill picks from a bought pack are kept like the pack's items; earned ones restart with the season
+	local b = Template.New()
+	Characters.Create(b, "Warrior")
+	local bought, sid = nil, b.Season.SeasonId
+	Premium.AddSunstones(b, 500)
+	bought = Premium.Buy(b, "StarterPack") -- 2 picks
+	b.Season.Currencies.SkillPicks += 5
+	Roll.Apply(b, sid + 1, 1)
+	check("Unused skill picks that were paid for are kept, earned ones are not", bought == true and b.Season.Currencies.SkillPicks == 2)
+	Roll.Apply(b, sid + 2, 2)
+	check("...also over a second switch", b.Season.Currencies.SkillPicks == 2)
+	local E, left = m.Economy, 2
+	for _, id in ipairs(m.Skills.AllSkills("Warrior")) do
+		if left > 0 and E.UnlockAbilityWithPick(b, "Warrior", id) then
+			left -= 1
+		end
+	end
+	b.Season.Currencies.SkillPicks += 3
+	Roll.Apply(b, sid + 3, 3)
+	check("...and once used they are gone, whatever is earned later", left == 0 and b.Season.Currencies.SkillPicks == 0)
 
 	-- a claim after the switch goes straight into the new season
 	local q = Template.New()

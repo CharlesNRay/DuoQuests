@@ -86,6 +86,11 @@ local function fresh(old, seasonId)
 	if carry.WishPity and type(old.WishPity) == "table" then
 		new.WishPity = deepCopy(old.WishPity)
 	end
+	local picks = math.min(old.PaidSkillPicks or 0, old.Currencies and old.Currencies.SkillPicks or 0)
+	if carry.PaidSkillPicks and picks > 0 then
+		new.Currencies.SkillPicks = picks
+		new.PaidSkillPicks = picks
+	end
 	return new
 end
 

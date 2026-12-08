@@ -325,6 +325,11 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   SEASON SWITCH BUGS FIXED (`Party.EnsureSeason/RestartGhosts`, snapshots carry `SeasonId`): the first login of a season was
   paid away fights won by last season's heroes (a fresh hero got +48 levels; fix SEEN), an absent teammate's old ghost kept
   its level and the worn-down stage carried over (tests only). A teammate who has not logged in yet is a level 1 ghost.
+  SAVE BUG FIXED: season pass claims were keyed by number, so claiming level 3 before 1 and 2 made the profile unsavable;
+  now string keys (`Quests` claimLedger turns old saves over; claim 3 alone SEEN working). `fuzz.luau` checks saving every
+  10 steps now (every 2000 missed it). Unused skill picks from a bought pack survive a season switch
+  (`Season.PaidSkillPicks`, `Config/Seasons.Carry`; tests only). Open for the owner: the Premium Season Pass is bought per
+  CHARACTER (`Season.Pass`), and the shop text does not say so.
   NOT seen: the welcome card shrinking, boss card + level-up card on screen at once (moved apart), a real phone.
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.

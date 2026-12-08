@@ -88,6 +88,10 @@ function Economy.UnlockAbilityWithPick(profile, classId, abilityId)
 		return false, "NotEnough"
 	end
 	currencies.SkillPicks -= 1
+	local paid = profile.Season.PaidSkillPicks
+	if paid then -- earned picks are used up first, the bought ones last (those survive a season switch)
+		profile.Season.PaidSkillPicks = math.min(paid, currencies.SkillPicks)
+	end
 	profile.Season.OwnedAbilities[abilityId] = true
 	return true
 end

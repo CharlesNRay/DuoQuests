@@ -67,6 +67,7 @@ return {
 	Carry = {
 		Stash = true, -- unused consumables (tonics, elixirs, pet food, wish tickets)
 		BagUpgrades = true, -- bag size
+		PaidSkillPicks = true, -- unused skill picks from a bought pack (earned ones restart with the season)
 		WishPity = true, -- progress towards a guaranteed Epic/Legendary wish
 	},
 }

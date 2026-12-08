@@ -279,11 +279,27 @@ function Quests.ClaimWeeklyBonus(profile, now)
 	return true, Config.Weekly.BonusReward
 end
 
+-- claimed levels are keyed "3", not 3: number keys with gaps (level 3 claimed before 1 and 2) cannot be stored, so every
+-- save of that player failed (2026-12-08). Older saves are turned over here.
+local function claimLedger(old)
+	for k in pairs(old or {}) do
+		if type(k) == "number" then
+			local fixed = {}
+			for level, value in pairs(old) do
+				fixed[tostring(level)] = value
+			end
+			return fixed
+		end
+	end
+	return old or {}
+end
+
 local function passState(profile)
-	profile.Season.Pass = profile.Season.Pass or { XP = 0, Claimed = {} }
-	profile.Season.Pass.Claimed = profile.Season.Pass.Claimed or {}
-	profile.Season.Pass.PremiumClaimed = profile.Season.Pass.PremiumClaimed or {}
-	return profile.Season.Pass
+	profile.Season.Pass = profile.Season.Pass or { XP = 0 }
+	local pass = profile.Season.Pass
+	pass.Claimed = claimLedger(pass.Claimed)
+	pass.PremiumClaimed = claimLedger(pass.PremiumClaimed)
+	return pass
 end
 
 local function rewardRow(profile, r)
@@ -297,9 +313,9 @@ function Quests.Pass(profile)
 	local rows = {}
 	for l = 1, Config.Pass.MaxLevel do
 		table.insert(rows, {
-			Level = l, Reached = level >= l, Claimed = pass.Claimed[l] == true,
+			Level = l, Reached = level >= l, Claimed = pass.Claimed[tostring(l)] == true,
 			Reward = rewardRow(profile, Config.Pass.Rewards[l]),
-			PremiumReward = rewardRow(profile, Config.Pass.PremiumRewards[l]), PremiumClaimed = pass.PremiumClaimed[l] == true,
+			PremiumReward = rewardRow(profile, Config.Pass.PremiumRewards[l]), PremiumClaimed = pass.PremiumClaimed[tostring(l)] == true,
 		})
 	end
 	return {
@@ -327,11 +343,11 @@ function Quests.ClaimPass(profile, level, track)
 		return false, "PremiumOnly"
 	end
 	local claimed = if premium then pass.PremiumClaimed else pass.Claimed
-	if claimed[level] then
+	if claimed[tostring(level)] then
 		return false, "AlreadyClaimed"
 	end
 	local r = (if premium then Config.Pass.PremiumRewards else Config.Pass.Rewards)[level]
-	claimed[level] = true
+	claimed[tostring(level)] = true
 	local c = profile.Season.Currencies
 	local reward = { Gold = goldFor(profile, r.GoldClears or 0), Wishstones = r.Wishstones or 0, Sunstones = r.Sunstones or 0, Shards = r.Shards or 0, SkillPicks = r.SkillPicks or 0, Items = r.Items }
 	addSunstones(profile, reward.Sunstones)
