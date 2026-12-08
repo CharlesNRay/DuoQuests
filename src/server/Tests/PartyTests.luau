@@ -244,6 +244,36 @@ return function(modulesOverride)
 	sp.Stage, sp.Frontier = 9, 9
 	check("An older season never wipes a newer record", not Party.EnsureSeason(sp, 1) and sp.SeasonId == 2 and sp.Frontier == 9)
 
+	-- last season's heroes do not fight in the new one (Studio 2026-12-08: the first login after a switch was paid 4,438
+	-- away fights won by the old level 54 heroes, level 1 -> 49)
+	do
+		local oldW, oldC = newPlayers()
+		oldW.Season.Level, oldC.Season.Level = 60, 60
+		local switched = newParty(oldW, oldC, 1000)
+		switched.Stage, switched.Frontier = 40, 40
+		switched.BossWear = { Stage = 40, Losses = 50, Since = 1000 }
+		local later = 1000 + 12 * H
+		local newW = ProfileTemplate.New()
+		newW.Season = ProfileTemplate.NewSeasonData(2)
+		ProfileTemplate.GrantClassStarters(newW.Season, "Warrior")
+		local estimate = Party.OpenSession(switched, 2, WARRIOR_ID, "Warrior", newW, false, later)
+		local paid = Party.Claim(switched, WARRIOR_ID, newW)
+		check("The first login of a season is not paid for last season's heroes", estimate == nil and paid.Afk == nil and newW.Season.Level == 1)
+		local ghost = switched.Snapshots[tostring(CLERIC_ID)]
+		check("A teammate who has not logged in yet restarts as a level 1 ghost of the same class", ghost.Level == 1 and ghost.ClassId == "Cleric" and ghost.Name == "Cleric" and ghost.Frontier == 1 and next(ghost.Gear) == nil)
+		check("A new season clears the worn-down stage", switched.BossWear == nil)
+		local fight = Party.OnlineTick(switched, { { UserId = WARRIOR_ID, Name = "Warrior", Profile = newW } }, 5, later)
+		check("The party fights on with the restarted ghost", fight ~= nil)
+		Party.CloseSession(switched, WARRIOR_ID, "Warrior", newW, later + 100)
+		check("Away fights pay again once the season is being played", Party.OpenSession(switched, 2, WARRIOR_ID, "Warrior", newW, false, later + 100 + 6 * H) ~= nil)
+		check("A ghost of the running season keeps its level", (function()
+			newW.Season.Level = 12
+			Party.RefreshSnapshot(switched, WARRIOR_ID, "Warrior", newW, later)
+			Party.OpenSession(switched, 2, CLERIC_ID, "Cleric", oldC, true, later + 7 * H)
+			return switched.Snapshots[tostring(WARRIOR_ID)].Level == 12
+		end)())
+	end
+
 	-- A stronger player joining a weaker one carries them up.
 	local strong, weak = ProfileTemplate.New(), ProfileTemplate.New()
 	weak.Season.ClassId = "Cleric"

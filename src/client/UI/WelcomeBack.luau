@@ -61,7 +61,6 @@ function WelcomeBack.Show(root, claim, waiting)
 	open = card
 	Kit.new("UIStroke", { Color = C.Accent, Thickness = 2, Parent = card })
 	local scale = Kit.new("UIScale", { Scale = 0.6, Parent = card })
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 
 	Kit.label({ Size = UDim2.new(1, -20, 0, 30), Position = UDim2.fromOffset(10, 10), Text = "🌙 Welcome back!", TextSize = 24, Font = Enum.Font.GothamBlack, TextColor3 = C.Accent, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 61, Parent = card })
 	local intro
@@ -128,7 +127,15 @@ function WelcomeBack.Show(root, claim, waiting)
 			Kit.label({ Size = UDim2.new(1, -40, 0, 22), Position = UDim2.fromOffset(20, wy + (i - 1) * 24), Text = w[1] .. "  " .. w[2], TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, TextWrapped = true, ZIndex = 62, Parent = card })
 		end
 	end
-	card.Size = UDim2.fromOffset(400, wy + #waiting * 24 + 70)
+	local height = wy + #waiting * 24 + 70
+	card.Size = UDim2.fromOffset(400, height)
+	-- a long card (a new season: many lines) shrinks to the screen, about 400 units high: Nice! was cut off (2026-12-08)
+	local room = root.Size.Y.Offset - 16
+	local fits = if room > 0 then math.min(1, room / height) else 1
+	if height > room * 0.9 then
+		card.Position = UDim2.fromScale(0.5, 0.5)
+	end
+	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fits }):Play()
 
 	local foot = if afk and (afk.Seconds or 0) > 0 then ("Away %s. Away fights pay less the longer you are gone."):format(duration(afk.Seconds)) else ""
 	Kit.label({ Size = UDim2.new(1, -30, 0, 16), Position = UDim2.new(0, 15, 1, -62), Text = foot, TextSize = 11, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 61, Parent = card })

@@ -170,6 +170,7 @@ function PartyCore.SaveProgress(deps, mine, managed)
 		old.Host = { JobId = deps.ServerId, At = now }
 		if old.Rev ~= mine.Rev then
 			membershipChanged = true
+			Party.RestartGhosts(old)
 			return old -- keep the stored membership and progress; only refresh the host time
 		end
 		old.Stage = mine.Stage
@@ -193,6 +194,7 @@ function PartyCore.SaveProgress(deps, mine, managed)
 				old.Snapshots[key(userId)] = mine.Snapshots[key(userId)]
 			end
 		end
+		Party.RestartGhosts(old) -- an absent member's stored ghost from last season (not managed here) starts over too
 		return old
 	end)
 	if not ok then
@@ -297,7 +299,7 @@ function PartyCore.JoinByCode(deps, userId, name, profile, seasonId, code)
 			return nil
 		end
 		if old.SeasonId ~= seasonId then
-			Party.EnsureSeason(old, seasonId)
+			Party.EnsureSeason(old, seasonId, deps.Now())
 		end
 		Party.AddMember(old, userId, name, profile, deps.Now())
 		old.Rev = (old.Rev or 0) + 1

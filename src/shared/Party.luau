@@ -238,7 +238,7 @@ end
 
 -- A new season wipes the shared stage, not the party itself. Only forward: a record from a NEWER season (a Studio test
 -- season that reached a real store, or a server behind the schedule) is left alone rather than wiped back again.
-function Party.EnsureSeason(party, seasonId)
+function Party.EnsureSeason(party, seasonId, now)
 	if (party.SeasonId or 0) >= seasonId then
 		return false
 	end
@@ -252,6 +252,9 @@ function Party.EnsureSeason(party, seasonId)
 	party.Companions = nil
 	party.CharStash = nil -- characters restart with the season: nothing parked carries over
 	party.CatchFloor = nil
+	party.BossWear = nil -- the stage it was stuck on last season is not worn down in this one
+	party.LastActiveAt = now or party.LastActiveAt -- time away before the season's first login earns nothing
+	Party.RestartGhosts(party)
 	return true
 end
 
@@ -337,6 +340,7 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 		AttuneEdited = attuneEdited,
 		History = history,
 		SavedAt = now,
+		SeasonId = season.SeasonId, -- an older one restarts (Party.RestartGhosts)
 	}
 end
 
@@ -346,6 +350,23 @@ function Party.GhostLevels(snapshot)
 		return SkillProgress.WithBonus(SkillProgress.LevelsFor(snapshot.GhostLoadout, snapshot.SkillLevels), snapshot.SlotBonus)
 	end
 	return copyList(snapshot.SlotLevels or {})
+end
+
+-- Ghosts saved in an earlier season start over as level 1 heroes of their class, like their owner's character will at
+-- their next login (Shared/SeasonRollover). Before 2026-12-08 an absent teammate's old level 100+ ghost carried the party
+-- through the new season, and the first login was paid away fights the old heroes won. Changes party.Snapshots.
+-- The host only saves the snapshots of players it manages, so this also runs on the stored record (PartyCore).
+function Party.RestartGhosts(party)
+	local seasonId = party.SeasonId or 1
+	for memberKey, old in pairs(party.Snapshots) do
+		if (old.SeasonId or 1) < seasonId then -- snapshots saved before SeasonId existed are from season 1
+			local fresh = ProfileTemplate.New()
+			fresh.Season = ProfileTemplate.NewSeasonData(seasonId)
+			fresh.Season.ClassId = old.ClassId
+			ProfileTemplate.GrantClassStarters(fresh.Season, old.ClassId)
+			party.Snapshots[memberKey] = Party.MakeSnapshot(fresh, old.UserId, old.Name, nil, old.SavedAt)
+		end
+	end
 end
 
 function Party.RefreshSnapshot(party, userId, name, profile, now)
@@ -820,7 +841,8 @@ end
 -- gap). Returns the AFK estimate that was queued, or nil.
 function Party.OpenSession(party, seasonId, userId, name, profile, partnerOnline, now)
 	assert(isMember(party, userId), "Not a party member")
-	Party.EnsureSeason(party, seasonId)
+	Party.EnsureSeason(party, seasonId, now)
+	Party.RestartGhosts(party)
 
 	local estimate = nil
 	local gap = now - party.LastActiveAt
