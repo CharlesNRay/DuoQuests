@@ -11,7 +11,7 @@ return {
 	-- Player level --------------------------------------------------------
 	-- NumberScale makes every health / attack / defense number this many times bigger (heroes, enemies, gear, bosses) without
 	-- changing the balance: defense is scaled with it (see Simulation) and percentages stay percentages.
-	NumberScale = 100, -- was 10 (2026-11-25, owner: bigger health and damage numbers everywhere)
+	NumberScale = 10, -- 100 from 2026-11-25; back to 10 on 2026-12-09 (heroes stay forever: numbers must stay readable for years)
 	-- XPNumber does the same for experience (needed to level, earned per fight) so levels fly by in bigger numbers.
 	XPNumber = 20,
 	MaxLevel = 120,
@@ -24,7 +24,9 @@ return {
 	-- the XP a level costs is multiplied by Mult, read off these points (straight lines between them, flat past the ends).
 	-- (2026-12-03, owner: slow XP from level 30 on) the points from 35 up are 1.8x the old ones (old: 50 2.9, 70 4.4, 90 5.8,
 	-- 110 7); levels up to 30 are untouched. Sims with the 12-win loss hold: L40 5-6.9 h -> 6.9-8.3 h.
-	LevelPace = { { Level = 10, Mult = 1.7 }, { Level = 30, Mult = 0.75 }, { Level = 35, Mult = 2.32 }, { Level = 50, Mult = 5.22 }, { Level = 70, Mult = 7.92 }, { Level = 90, Mult = 10.44 }, { Level = 110, Mult = 12.6 } },
+	-- 2026-12-09 (heroes stay forever, owner: level 120 in 3 months is too fast): from 50 on levels cost far more (old: 70 7.92,
+	-- 90 10.44, 110 12.6); target L120 after ~5 months at 2 h a day (BALANCE.md "Long-term numbers").
+	LevelPace = { { Level = 10, Mult = 1.7 }, { Level = 30, Mult = 0.75 }, { Level = 35, Mult = 2.32 }, { Level = 50, Mult = 5.22 }, { Level = 70, Mult = 11 }, { Level = 90, Mult = 20 }, { Level = 110, Mult = 30 } },
 	-- Low-level heroes are weaker: Health, Attack and Defense from the class are multiplied by Start at level 1, rising in a straight
 	-- line to full strength at FullLevel. So the first stages cannot be skipped at a low level; you have to grow into them.
 	-- Gear carries progression: each level adds only LevelGrowth of a class's per-level stats, and flat gear stats (attack, health, defense)
@@ -53,7 +55,9 @@ return {
 	-- Gold per clear: Base * Growth^stage + PerStage * stage. It climbs fast on purpose: thousands early, millions later.
 	-- Past SlowFrom the growth per stage drops to LateGrowth (2026-11-27, owner OK): with 1.065 all the way, gold grew
 	-- ~250x from level 20 to 80 while everything gold buys has a fixed price, so late gold piled up (bot GOLD lines).
-	GoldCurve = { Base = 60, Growth = 1.065, PerStage = 8, SlowFrom = 40, LateGrowth = 1.035 },
+	-- 2026-12-09 (heroes stay forever, owner: no insane numbers): past FlatFrom gold grows in a straight line, FlatRate of
+	-- the stage-100 value a stage (stage 300 pays 5x stage 100, was 1,000x). Everything gold buys has a near-fixed price.
+	GoldCurve = { Base = 60, Growth = 1.065, PerStage = 8, SlowFrom = 40, LateGrowth = 1.035, FlatFrom = 100, FlatRate = 0.02 },
 	-- Gold, XP and shards per win are this much bigger since fights last longer (Config/Stages FightLength, 2026-11-25):
 	-- fewer fights an hour, the same pace per hour.
 	FightPay = 4.3, -- was 1.4; 2026-11-26 fights ~3.5x longer (about 3x fewer an hour)

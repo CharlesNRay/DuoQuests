@@ -23,6 +23,7 @@ local SEATS = ARGS[7] or m.Party.SEATS
 local doGear = not (MODE == "lazy" or MODE == "nogear")
 local doSkill = not (MODE == "lazy" or MODE == "noskill")
 local doPet = not (MODE == "lazy" or MODE == "nopet")
+local weekWear -- { sum of wear, frontier wins } since the last WEEK line
 local doGold = not (MODE == "lazy" or MODE == "nogold")
 local doTalent = not (MODE == "lazy" or MODE == "notalent") -- level-up talent points (2026-11-23)
 -- mode "tides" = full, with the season 2 mechanic Elemental Tides on (Tides.SimClock: week 1 starts at game hour 0);
@@ -505,7 +506,9 @@ local function run(classId, pathId, seedBase, goalLevel)
 			awayLoot.Days += 1
 			clock += away
 			if awayLoot.Days % 7 == 0 then
-				print(("WEEK	%s	%s	day %d	lv %d	frontier %d	paragon %d"):format(classId, pathId, awayLoot.Days, profile.Season.Level, profile.Season.HighestStage, profile.Season.Paragon and profile.Season.Paragon.Level or 0))
+				local en = m.Stages.NewEnemies(profile.Season.HighestStage)[1]
+				print(("WEEK	%s	%s	day %d	lv %d	frontier %d	paragon %d	gold %.3g	enemyHP %.3g	winwear %.2f	heroAtk %.3g	heroHP %.3g"):format(classId, pathId, awayLoot.Days, profile.Season.Level, profile.Season.HighestStage, profile.Season.Paragon and profile.Season.Paragon.Level or 0, profile.Season.Currencies.Gold, en and ((en.Stats and en.Stats.MaxHealth) or (en.BaseStats and en.BaseStats.MaxHealth) or en.MaxHealth or 0) or 0, if weekWear then weekWear[1] / weekWear[2] else 1, weekWear and weekWear[3] or 0, weekWear and weekWear[4] or 0))
+				weekWear = nil
 			end
 			dayOnline = 0
 			if doGear then equipGear(profile) end
@@ -594,6 +597,19 @@ local function run(classId, pathId, seedBase, goalLevel)
 			setup.Enemies = if TIDES then m.Tides.StageEnemies(stage, clock, wear) else m.Stages.NewEnemies(stage, wear)
 		end
 		local outcome = m.StageRunner.Run(team, stage, seed, ultimate, false, setup)
+		if outcome.Won and stage == bossWear.Frontier then -- WEEK line: how worn the frontier stages were when won
+			weekWear = weekWear or { 0, 0 }
+			weekWear[1] += wear
+			weekWear[2] += 1
+			if outcome.Sim then -- the strongest hit and the most health in the party (bot, companions)
+				for _, h in ipairs(outcome.Sim.Party) do
+					if h.Stats then
+						weekWear[3] = math.max(weekWear[3] or 0, h.Stats.Attack or 0)
+						weekWear[4] = math.max(weekWear[4] or 0, h.Stats.MaxHealth or 0)
+					end
+				end
+			end
+		end
 		m.Party.NoteBossResult(bossWear, stage, outcome.Won, clock)
 		gnote(profile, "Earn", profile.Season.Currencies.Gold - goldBefore)
 		do

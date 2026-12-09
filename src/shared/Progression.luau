@@ -113,8 +113,14 @@ end
 function Progression.GoldCurve(stage)
 	local c = Economy.GoldCurve
 	local early = math.min(stage, c.SlowFrom or stage)
-	local late = stage - early
-	return c.Base * c.Growth ^ early * (c.LateGrowth or c.Growth) ^ late + c.PerStage * stage
+	local flatFrom = math.max(early, c.FlatFrom or math.huge)
+	local late = math.min(stage, flatFrom) - early
+	local gold = c.Base * c.Growth ^ early * (c.LateGrowth or c.Growth) ^ late
+	-- past FlatFrom it grows in a straight line, FlatRate of the FlatFrom value a stage (long-term numbers stay readable)
+	if stage > flatFrom then
+		gold *= 1 + (c.FlatRate or 0) * (stage - flatFrom)
+	end
+	return gold + c.PerStage * stage
 end
 
 function Progression.ClearRewards(stage, isFrontier, bonuses)

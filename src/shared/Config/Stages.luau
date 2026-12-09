@@ -56,7 +56,9 @@ return {
 	-- 2026-12-05 (owner: nobody stuck more than a day or two; going past 200 is fine, zones loop): 2.2% from 100, the 8%
 	-- band from 185 gone. With the time wear (BossWear) 28-day runs end at 184-247, no stall over ~26 h (BALANCE.md
 	-- "No stage longer than a day").
-	LateGrowth = { Bands = { { From = 25, Rate = 0.018 }, { From = 70, Rate = 0.009 }, { From = 100, Rate = 0.022 } }, AttackShare = 0.5 },
+	-- 2026-12-09 (heroes stay forever, owner: no insane numbers): past 100 the 2.2% band outran every hero (late frontier
+	-- wins came at ~20% of the listed strength, the time wear did the work). Now 1% from 100, 0.6% from 200.
+	LateGrowth = { Bands = { { From = 25, Rate = 0.018 }, { From = 70, Rate = 0.009 }, { From = 100, Rate = 0.016 }, { From = 200, Rate = 0.012 } }, AttackShare = 0.5 },
 	-- Stage monsters: Health times more health and Attack times the attack. The same "who wins" (both sides take about
 	-- 1/Attack x Health longer to fall) but fights last long enough for heals, shields, buffs and debuffs to matter and to
 	-- be watched: at 1/1 frontier fights were over in 3-5 s and the heroes all fell (BALANCE.md "Fight length").

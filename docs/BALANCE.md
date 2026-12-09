@@ -936,3 +936,31 @@ Mean 139. Necromancer's 146 was a lucky seed (131 over three). Priest 132 sits w
 The one real outlier is Beastmaster, ~23 stages over the mean on every seed (PetDamage 1.1 is the owner's number:
 owner 2026-12-07: leave it). Crit chance: no path passes 86% permanent at L80 (Sharpshooter, Assassin), so nothing is
 wasted over 100% yet; Called Shot's +100% is a buff meant to force crits.
+
+## Long-term numbers (2026-12-09, heroes stay forever; owner: "no insane numbers", slower levels, rarer drops)
+
+Heroes are never wiped now, so numbers must stay readable for years. Before: past stage 100 enemies grew 2.2% a stage
+compounding (health got that x1.5), gear grows in a straight line, so late frontier wins came at ~20% of the listed
+enemy strength (the time wear did the work; bot `winwear` 0.2) and listed numbers ran to trillions (stage 300 enemy
+3.1T health, gold 2.5M a clear, 8e10 banked by day 175).
+
+Changes: `Economy.NumberScale` 100 -> 10 (display only; items store Power/Roll, not stats). `Stages.LateGrowth` 1.6%
+from 100 and 1.2% from 200 (was 2.2%). Gold past stage 100 grows in a straight line (`GoldCurve.FlatFrom/FlatRate`,
+stage 300 = 5x stage 100, was ~1000x). Legendary gear 5% at 70, 8% at 100, 15% at 200, 20% at 300 (was 25% / 50%).
+`LevelPace` 70: 11, 90: 20, 110: 30 (was 7.92 / 10.44 / 12.6); Ascension points cost twice as much with it.
+
+Tried 1% / 0.6%: heroes outgrew it (stage 460-490 by day 56, L120 by day 42-70).
+
+180-day bots (`DAYS=182 ONLINEH=2 abl.sh <tag> 121 casual <Path> companion`; WEEK lines now print winwear, heroAtk,
+heroHP; `tools/sim/runners/curve.luau` prints the curves):
+
+| Path | day 28 | day 56 | day 112 | L120 on day |
+|---|---|---|---|---|
+| Guardian | 198 | 274 | 352 | 91 |
+| Berserker | 230 | 290 | ~375 | 49 |
+| Pyromancer | 200 | 235 | 294 | 119 |
+| Assassin | 210 | 240 | 284 (L104) | >112 |
+
+Stage 300 enemy ~30B health (shows "30B"), heroes ~1M health and 15-100K attack late, gold stays in the tens of
+millions and gets spent. Past ~day 40 it is still about 1 stage a day on the time wear (wins at 23-50% strength).
+Open: Berserker reaches L120 far earlier than Assassin (frontier spread, a class balance question).

@@ -59,7 +59,7 @@ return function(modulesOverride)
 	check("Stages 1-20 are Common and Uncommon only", Gear.RarityWeights(5).Rare == 0 and Gear.RarityWeights(5).Uncommon > 0 and Gear.RarityWeights(18).Epic < 4)
 	check("Stages 20-40 give Uncommon and Rare with little Epic", w25.Uncommon > 0 and w25.Rare > 20 and w25.Epic > 0 and w25.Epic < 10 and w25.Legendary == 0)
 	check("Stage 50 is Rare/Epic with a hint of Legendary", w50.Epic > w50.Rare and w50.Legendary > 0 and w50.Common == 0)
-	check("Past stage 60 it is Epic and Legendary", w80.Epic + w80.Legendary > 95 and w80.Legendary > 25)
+	check("Past stage 60 it is mostly Epic, Legendary is rare", w80.Epic + w80.Legendary > 90 and w80.Legendary > 3 and w80.Legendary < 15)
 	check("Bosses always drop", Gear.RollDrop(10, false, 0, fixed(0.0, 0.0)) ~= nil)
 	check("Replays drop less often than the frontier", Gear.RollDrop(3, false, 0, fixed(0.15, 0.0, 0.0)) == nil and Gear.RollDrop(3, true, 0, fixed(0.15, 0.0, 0.0)) ~= nil)
 	local lucky = 0

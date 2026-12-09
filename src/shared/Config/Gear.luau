@@ -165,8 +165,11 @@ local Gear = {
 			{ Stage = 10, Weights = { Common = 60, Uncommon = 40 } },
 			{ Stage = 30, Weights = { Uncommon = 45, Rare = 50, Epic = 5 } },
 			{ Stage = 50, Weights = { Rare = 30, Epic = 65, Legendary = 5 } },
-			{ Stage = 70, Weights = { Epic = 75, Legendary = 25 } },
-			{ Stage = 100, Weights = { Epic = 50, Legendary = 50 } },
+			-- 2026-12-09 (owner: rarer things, long-term goals): Legendary is a find, not the norm (was 25% at 70, 50% from 100)
+			{ Stage = 70, Weights = { Rare = 10, Epic = 85, Legendary = 5 } },
+			{ Stage = 100, Weights = { Epic = 92, Legendary = 8 } },
+			{ Stage = 200, Weights = { Epic = 85, Legendary = 15 } },
+			{ Stage = 300, Weights = { Epic = 80, Legendary = 20 } },
 		},
 		-- each 0.1 of the ItemRarity passive bonus moves this much weight from Common
 		BonusShift = 60,
