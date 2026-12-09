@@ -326,10 +326,6 @@ local function buildState(player)
 		state.Party = party
 	end
 	state.LastClaim = PartyService.GetLastClaim(player)
-	local seasonDef = SeasonClock.Def(SeasonClock.CurrentId())
-	if seasonDef and seasonDef.EndsAt and seasonDef.EndsAt - os.time() < 7 * 86400 then -- the last week: what will not carry over
-		state.SeasonEnding = { EndsAt = seasonDef.EndsAt, Losing = SeasonRollover.Losing(profile) }
-	end
 	state.SeasonNews = profile.Permanent.SeasonNews -- the "new season" card (SeasonRollover), until SeenSeasonNews
 	return state
 end
@@ -1143,7 +1139,7 @@ function DEV_ACTIONS.NewSeason(profile, _, player)
 	SeasonResultsService.ReportNow(old, profile, player.UserId)
 	SeasonResultsService.Results(old) -- freeze it now, while it holds only this score
 	SeasonRollover.Apply(profile, newId, os.time())
-	-- re-enter the party: it follows the new season (Party.EnsureSeason: stage 1)
+	-- re-enter the party: it follows the new season (Party.EnsureSeason)
 	PartyService.OnPlayerLeaving(player)
 	PartyService.OnPlayerReady(player, profile)
 	return ("Season %d started (test, not saved). Season %d rewards are on the Season screen."):format(newId, old)

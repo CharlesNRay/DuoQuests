@@ -135,7 +135,7 @@ return function(modulesOverride)
 	local _, reread = PartyCore.Get(d, partyA.PartyId)
 	check("The host saves companions, the ultimate and the farm flag", reread.Companions ~= nil and reread.Companions[1].Name == "Mira" and reread.UltimateId == "Ult_Test" and reread.Farm == true and withCompanions.Companions ~= nil)
 
-	-- a ghost stored last season restarts in the store too, though this host does not manage its owner (2026-12-08)
+	-- a ghost stored last season moves into the new season in the store too, though this host does not manage its owner
 	do
 		local ds = deps("serverS")
 		local _, partyS = PartyCore.CreateSolo(ds, 4001, "Sol", player("Cleric"), 1)
@@ -147,7 +147,7 @@ return function(modulesOverride)
 		Party.EnsureSeason(mine, 2, clock.T)
 		PartyCore.SaveProgress(ds, mine, {})
 		local _, after = PartyCore.Get(ds, partyS.PartyId)
-		check("Last season's stored ghost restarts at level 1", after.SeasonId == 2 and after.Snapshots["4001"].Level == 1 and after.Snapshots["4001"].ClassId == "Cleric")
+		check("Last season's stored ghost keeps its hero in the new season", after.SeasonId == 2 and after.Snapshots["4001"].Level == 99 and after.Snapshots["4001"].SeasonId == 2 and after.Snapshots["4001"].ClassId == "Cleric")
 	end
 
 	-- Join codes --------------------------------------------------------------------------

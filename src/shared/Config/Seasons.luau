@@ -6,14 +6,14 @@
 	season starts on its date on every server without republishing: add the next season here ahead of time and publish
 	whenever. Keep seasons back to back (next StartsAt = previous EndsAt); a gap is an off-season where nothing scores.
 
-	When a season starts, a player's season data (level, gear, skills, currencies, frontier, talents...) is replaced on
-	their next join by fresh data (Shared/SeasonRollover); everything under Permanent stays (pets and their levels,
-	passes, Sunstones, cosmetics, titles, bestiary, mastery, guild, characters' classes). Players online at the switch
-	are asked to rejoin. Finished seasons' rewards are claimed on the Season screen.
+	Heroes stay forever (owner 2026-12-09, docs/PERMANENT_PLAN.md): a season is an event on top of the game (its boss,
+	mechanic, pass, board and prize). When a season starts, each character keeps everything except SeasonParts below
+	(Shared/SeasonRollover, on the next join). Players online at the switch are asked to rejoin. Finished seasons'
+	rewards are claimed on the Season screen.
 
 	NEVER change a season's Id once it has started (leaderboards and DataStores are keyed by it).
 
-	Carry: what a character keeps from its old season (unused items are often paid for: Starter Pack items, bag upgrades).
+	SeasonParts: the keys of a character's data (profile.Season) that start again with every season.
 ]]
 
 return {
@@ -64,11 +64,11 @@ return {
 	-- To schedule one, move it into Seasons above with real dates.
 	Drafts = {},
 
-	Carry = {
-		Stash = true, -- unused consumables (tonics, elixirs, pet food, wish tickets)
-		StashLeft = { GrandPetFood = true }, -- ... except these (owner 2026-12-08: no saved-up head start); ones from a bought pack stay
-		BagUpgrades = true, -- bag size
-		PaidSkillPicks = true, -- unused skill picks from a bought pack (earned ones restart with the season)
-		WishPity = true, -- progress towards a guaranteed Epic/Legendary wish
+	SeasonParts = {
+		"Pass", -- the season pass (levels and claims)
+		"Relics", -- the town relics are hidden again (TownLeisure)
+		"PremiumBought", -- "once a season" shop limits
+		"Bonds", "BondNames", -- season 1's mechanic (titles already won stay: they are account titles)
+		"Attune", -- season 2's mechanic (Tides attunement)
 	},
 }

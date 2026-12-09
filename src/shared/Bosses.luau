@@ -20,7 +20,7 @@
 	  Bosses.Hatch(profile, seasonId, cfg)          -> true, petId, "New" | "Copy" | "Shard" | false, reason ("NoEgg")
 	                                                (a pet you own already gives a copy, or a shard when it needs no more copies)
 	  A new season: Record settles the old row first. Whoever fought that boss gets every reward they had not claimed (it is
-	  always dead by the season's end): the egg hatches at once, the rest goes to SeasonMail, without cfg.NotPaidLate.
+	  always dead by the season's end): the egg hatches at once, the rest goes to SeasonMail.
 	  Permanent.SeasonBossPaid = { Items = true?, EggPet?, EggResult? } is for the new season card (SeasonRollover takes it)
 	  Bosses.SeasonCfg(seasonDef)                   -> Config.Season with the season's own boss (Config/Seasons Boss: Name, DefId, Look) on top
 ]]
@@ -241,9 +241,7 @@ local function settle(profile, record, seasonId)
 				egg = egg or rewards.Egg == true
 				gold += rewards.Gold or 0
 				for id, count in pairs(rewards.Items or {}) do
-					if not cfg.NotPaidLate[id] then
-						items[id] = (items[id] or 0) + count
-					end
+					items[id] = (items[id] or 0) + count
 				end
 			end
 		end

@@ -237,16 +237,15 @@ return function(modulesOverride)
 	-- Season reset
 	local sp = newParty(newPlayers())
 	sp.Stage, sp.Frontier = 40, 40
-	sp.Pending[tostring(WARRIOR_ID)] = { Gold = 5 }
+	sp.Pending[tostring(WARRIOR_ID)] = { Gold = 5, Bonds = { ["c:Mira"] = 3 } }
 	sp.Farm = true -- replaying an old stage when the season ends
-	check("A new season resets the shared stage but keeps the party", Party.EnsureSeason(sp, 2) and sp.Stage == 1 and sp.Frontier == 1 and next(sp.Pending) == nil and sp.PartyId == "party1" and #sp.Members == 2)
-	check("A new season stops last season's replay (no hold at stage 1)", sp.Farm == nil)
+	check("A new season keeps the party's stage and pending rewards (heroes stay forever)", Party.EnsureSeason(sp, 2) and sp.Stage == 40 and sp.Frontier == 40 and sp.Pending[tostring(WARRIOR_ID)].Gold == 5 and sp.PartyId == "party1" and #sp.Members == 2)
+	check("...only last season's bond XP waiting to be paid goes", sp.Pending[tostring(WARRIOR_ID)].Bonds == nil and sp.Farm == true)
 	check("The same season is left alone", not Party.EnsureSeason(sp, 2))
 	sp.Stage, sp.Frontier = 9, 9
 	check("An older season never wipes a newer record", not Party.EnsureSeason(sp, 1) and sp.SeasonId == 2 and sp.Frontier == 9)
 
-	-- last season's heroes do not fight in the new one (Studio 2026-12-08: the first login after a switch was paid 4,438
-	-- away fights won by the old level 54 heroes, level 1 -> 49)
+	-- a season switch: the heroes and the party carry on (heroes stay forever since 2026-12-09)
 	do
 		local oldW, oldC = newPlayers()
 		oldW.Season.Level, oldC.Season.Level = 60, 60
@@ -254,15 +253,15 @@ return function(modulesOverride)
 		switched.Stage, switched.Frontier = 40, 40
 		switched.BossWear = { Stage = 40, Losses = 50, Since = 1000 }
 		local later = 1000 + 12 * H
-		local newW = ProfileTemplate.New()
-		newW.Season = ProfileTemplate.NewSeasonData(2)
-		ProfileTemplate.GrantClassStarters(newW.Season, "Warrior")
+		local newW = oldW
+		newW.Season.SeasonId = 2 -- SeasonRollover moved the hero into season 2 on load
+		switched.Snapshots[tostring(CLERIC_ID)].Bonds = { ["c:Mira"] = 50 }
 		local estimate = Party.OpenSession(switched, 2, WARRIOR_ID, "Warrior", newW, false, later)
-		local paid = Party.Claim(switched, WARRIOR_ID, newW)
-		check("The first login of a season is not paid for last season's heroes", estimate == nil and paid.Afk == nil and newW.Season.Level == 1)
+		Party.Claim(switched, WARRIOR_ID, newW)
+		check("The first login of a season is paid for the time away as usual", estimate ~= nil and newW.Season.Level >= 60)
 		local ghost = switched.Snapshots[tostring(CLERIC_ID)]
-		check("A teammate who has not logged in yet restarts as a level 1 ghost of the same class", ghost.Level == 1 and ghost.ClassId == "Cleric" and ghost.Name == "Cleric" and ghost.Frontier == 1 and next(ghost.Gear) == nil)
-		check("A new season clears the worn-down stage", switched.BossWear == nil)
+		check("A teammate who has not logged in yet keeps their hero, without last season's bonds", ghost.Level == 60 and ghost.ClassId == "Cleric" and ghost.SeasonId == 2 and ghost.Bonds == nil)
+		check("A new season keeps the worn-down stage", switched.BossWear ~= nil)
 		local fight = Party.OnlineTick(switched, { { UserId = WARRIOR_ID, Name = "Warrior", Profile = newW } }, 5, later)
 		check("The party fights on with the restarted ghost", fight ~= nil)
 		Party.CloseSession(switched, WARRIOR_ID, "Warrior", newW, later + 100)

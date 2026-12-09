@@ -5,7 +5,7 @@
 	Config/Talents: level-up points (owner 2026-11-23: "when a player levels up i want the player to be able to do
 	something, spend points for each level up"). Every level past 1 gives PointsPerLevel talent points; each rank of a
 	talent costs one point. There are more ranks than points (8 talents x 10 ranks vs 39 points at level 40), so every
-	hero is a choice. Reset is free (try builds). Talents belong to the season, like levels.
+	hero is a choice. Reset is free (try builds). Talents belong to the hero, like levels.
 
 	  Defs[id] = { Name, Glyph, Stat, Mode ("Mul" | "Add" | "Party" | "Reward"), PerRank, MaxRank, Label, Unlock? }
 

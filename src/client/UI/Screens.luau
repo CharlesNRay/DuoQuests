@@ -91,7 +91,7 @@ function Screens.Skills(container, state, call)
 	-- subclass: pick a path when one is offered, otherwise show the chosen one
 	local SubclassRules = require(Shared.Subclasses)
 	if #(me.SubclassChoices or {}) > 0 then
-		Kit.label({ Size = UDim2.new(1, 0, 0, 22), Text = "Choose your path! This is permanent for the season.", TextColor3 = C.Accent, Font = Enum.Font.GothamBold, Parent = scroll })
+		Kit.label({ Size = UDim2.new(1, 0, 0, 22), Text = "Choose your path! This is permanent.", TextColor3 = C.Accent, Font = Enum.Font.GothamBold, Parent = scroll })
 		for _, choice in ipairs(me.SubclassChoices) do
 			local r = row(scroll, 92)
 			Kit.label({ Size = UDim2.new(1, -130, 0, 20), Position = UDim2.fromOffset(8, 4), Text = choice.Name, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, Parent = r })

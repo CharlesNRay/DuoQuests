@@ -110,9 +110,9 @@ return function(modulesOverride)
 	Party.OnlineTick(party, { { UserId = OWNER, Name = "Owner", Profile = profile } }, 12, 900)
 	check("When the partner leaves the seat is filled again", #party.Companions == 3)
 
-	-- a new season resets it
+	-- a new season keeps them (heroes stay forever since 2026-12-09)
 	Party.EnsureSeason(party, 2)
-	check("A new season clears the companions (they are rebuilt on the next fight)", party.Companions == nil)
+	check("A new season keeps the companions", party.Companions ~= nil and #party.Companions == 3)
 
 	print(("CompanionTests done: %d passed, %d failed"):format(passed, failed))
 end

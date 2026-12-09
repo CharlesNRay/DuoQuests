@@ -5,12 +5,12 @@
 	Defines the shape of a player profile. The profile has two clearly
 	separated sections:
 
-	  Permanent  - survives season resets (classes, pets, cosmetics, titles,
+	  Permanent  - the account (classes, pets, cosmetics, titles,
 	               achievements, Legacy Points and upgrades, season history)
-	  Season     - wiped at the start of every new season
+	  Season     - the active hero (the name is historical: heroes stay forever since
+	               2026-12-09; a new season only restarts Config/Seasons.SeasonParts)
 
-	Skills live in the Season section (skills are class-locked, and ownership,
-	loadouts and levels all reset each season):
+	Skills live in the Season section (skills are class-locked, per hero):
 	  OwnedAbilities { [abilityId] = true }  skills the player has unlocked
 	  Loadouts       { [classId] = { id, id, id, id } }  equipped skills per
 	                 class, in priority order (validate with Skills.ValidateLoadout)

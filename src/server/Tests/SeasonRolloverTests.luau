@@ -70,15 +70,19 @@ return function(modulesOverride)
 	check("A claim before the switch keeps its Wishstones aside", okClaim == true and carried > 0 and s.Currencies.Wishstones == 400)
 
 	check("Rollover is needed for an older season", ok1 and Roll.Needed(p, newId) and not Roll.Needed(p, oldId))
+	s.Pass = { XP = 5000, Claimed = { ["1"] = true } }
+	s.Relics = { Relic1 = true }
+	s.Bonds, s.BondNames = { ["c:Mira"] = 900 }, { ["c:Mira"] = "Mira" }
+	s.Attune = { Cleave = "Fire" }
+	s.PremiumBought = { PassMax = 1 }
 	local news = Roll.Apply(p, newId, 1234)
 	local n = p.Season
-	check("The active hero starts the new season at level 1, stage 1", n.SeasonId == newId and n.Level == 1 and n.HighestStage == 1)
-	check("...keeps its class and gets its starter skills", n.ClassId == "Warrior" and n.Loadouts.Warrior ~= nil and #n.Loadouts.Warrior > 0)
-	check("...gold, talents and subclass are gone", n.Currencies.Gold == 0 and next(n.Talents or {}) == nil and next(n.Subclasses) == nil)
-	check("...the season reward Wishstones arrive", n.Currencies.Wishstones == carried and p.Permanent.SeasonRewards.CarryWishstones == nil)
-	check("...unused items, bag size and wish pity are kept", Consumables.Count(p, "XPTonic") == 7 and n.Equipment.BagUpgrades == 3 and n.WishPity.Pet.Legendary == 33)
+	check("The active hero keeps everything: level, stage, gold, talents, path (heroes stay forever)", n.SeasonId == newId and n.Level == 80 and n.HighestStage == 150 and n.Currencies.Gold == 9e9 and n.Talents.Might == 10 and n.Subclasses.Warrior == "Guardian")
+	check("...items, bag size and wish pity too", Consumables.Count(p, "XPTonic") == 7 and n.Equipment.BagUpgrades == 3 and n.WishPity.Pet.Legendary == 33)
+	check("...the season reward Wishstones arrive on top", n.Currencies.Wishstones == 400 + carried and p.Permanent.SeasonRewards.CarryWishstones == nil)
+	check("Only the season's own parts start again: pass, relics, bonds, attunement, season shop limits", n.Pass == nil and n.Relics == nil and n.Bonds == nil and n.BondNames == nil and n.Attune == nil and n.PremiumBought == nil)
 	local mage = p.Permanent.Slots[mageSlot].Season
-	check("The other character starts over too", mage.SeasonId == newId and mage.Level == 1 and mage.ClassId == "Mage")
+	check("The other character moves into the season and keeps its level", mage.SeasonId == newId and mage.Level == 30 and mage.ClassId == "Mage")
 	check("Permanent things stay: pets and levels, Sunstones, cosmetics", p.Permanent.Pets.Crownling and p.Permanent.PetLevels.Crownling == 70 and Premium.Sunstones(p) >= 500 and p.Permanent.Cosmetics.Aura_Flame)
 	local history = p.Permanent.SeasonHistory[tostring(oldId)]
 	check("History keeps both characters and the reward standing", history and #history.Characters == 2 and history.Rank == 1)
@@ -101,7 +105,7 @@ return function(modulesOverride)
 	local q = fought({ p90 = true })
 	Roll.Apply(q, newId, 1)
 	check("Unclaimed boss rewards are paid at the switch", Consumables.Count(q, "PetWish") == 7 and Consumables.Count(q, "SkillWish") == 5 and Consumables.Count(q, "PowerElixir") == 2)
-	check("...without Pet Feasts, and not what was claimed before", Consumables.Count(q, "GrandPetFood") == 0 and Consumables.Count(q, "PetFood") == 0 and q.Season.Currencies.Gold == 0)
+	check("...Pet Feasts included, but not what was claimed before", Consumables.Count(q, "GrandPetFood") == 5 and Consumables.Count(q, "PetFood") == 0 and q.Season.Currencies.Gold == 0)
 	check("...the egg hatches and the card says so", q.Permanent.Pets[S.EggPet] == true and q.Permanent.SeasonNews.Boss.EggResult == "New" and q.Permanent.SeasonNews.Boss.Items == true)
 	check("...once", Roll.Apply(q, newId, 2) == nil and m.Bosses.Record(q, newId).Challenges == 0 and Consumables.Count(q, "PetWish") == 7)
 	check("...and the profile can be saved", #DS.Problems(q) == 0)
@@ -134,26 +138,12 @@ return function(modulesOverride)
 	check("The rolled-over profile can be saved", #DS.Problems(p) == 0)
 	check("Switching characters still works", Characters.Select(p, mageSlot) == true and p.Season.ClassId == "Mage" and p.Season.SeasonId == newId)
 
-	-- skill picks from a bought pack are kept like the pack's items; earned ones restart with the season
+	-- skill picks are kept, earned or bought
 	local b = Template.New()
 	Characters.Create(b, "Warrior")
-	local bought, sid = nil, b.Season.SeasonId
-	Premium.AddSunstones(b, 500)
-	bought = Premium.Buy(b, "StarterPack") -- 2 picks
 	b.Season.Currencies.SkillPicks += 5
-	Roll.Apply(b, sid + 1, 1)
-	check("Unused skill picks that were paid for are kept, earned ones are not", bought == true and b.Season.Currencies.SkillPicks == 2)
-	Roll.Apply(b, sid + 2, 2)
-	check("...also over a second switch", b.Season.Currencies.SkillPicks == 2)
-	local E, left = m.Economy, 2
-	for _, id in ipairs(m.Skills.AllSkills("Warrior")) do
-		if left > 0 and E.UnlockAbilityWithPick(b, "Warrior", id) then
-			left -= 1
-		end
-	end
-	b.Season.Currencies.SkillPicks += 3
-	Roll.Apply(b, sid + 3, 3)
-	check("...and once used they are gone, whatever is earned later", left == 0 and b.Season.Currencies.SkillPicks == 0)
+	Roll.Apply(b, b.Season.SeasonId + 1, 1)
+	check("Unused skill picks are kept", b.Season.Currencies.SkillPicks == 5)
 
 	-- a claim after the switch goes straight into the new season
 	local q = Template.New()
@@ -231,7 +221,7 @@ return function(modulesOverride)
 		check("Histogram: on the next join they move up once", total() == 1 and shared[40] == 1 and player.Permanent.SeasonHist.Score == 40)
 	end
 
-	-- Pet Feasts do not carry over, except ones from a bought pack (owner 2026-12-08)
+	-- every item is kept now, Pet Feasts too, on every hero
 	do
 		local f = Template.New()
 		local _, a = Characters.Create(f, "Warrior")
@@ -239,23 +229,11 @@ return function(modulesOverride)
 		Characters.Select(f, b)
 		Consumables.Grant(f, "GrandPetFood", 4)
 		Characters.Select(f, a)
-		Premium.AddSunstones(f, 500)
-		check("The Starter Pack is bought", Premium.Buy(f, "StarterPack") == true and Consumables.Count(f, "GrandPetFood") == 3)
-		f.Permanent.Pets.Crownling = true
-		Consumables.Use(f, "GrandPetFood", 1000, "Crownling")
-		Consumables.Use(f, "GrandPetFood", 1000, "Crownling") -- one pack feast left
 		Consumables.Grant(f, "GrandPetFood", 6)
-		Consumables.Grant(f, "PetWish", 2)
-		local losing = Roll.Losing(f)
-		check("The warning counts every hero's feasts, not pack ones or other items", losing.GrandPetFood == 10 and losing.PetWish == nil and losing.XPTonic == nil)
-		local nextId = f.Season.SeasonId + 1
-		Roll.Apply(f, nextId, 1234)
-		check("Only the unused pack feast is kept", Consumables.Count(f, "GrandPetFood") == 1 and Consumables.Count(f, "PetWish") == 2 and Consumables.Count(f, "XPTonic") == 5)
-		check("Nothing left to lose after the switch", next(Roll.Losing(f)) == nil)
-		Roll.Apply(f, nextId + 1, 1235)
-		check("It is still kept a season later", Consumables.Count(f, "GrandPetFood") == 1)
+		Roll.Apply(f, f.Season.SeasonId + 1, 1234)
+		check("Pet Feasts are kept at a switch", Consumables.Count(f, "GrandPetFood") == 6)
 		Characters.Select(f, b)
-		check("The other hero's feasts are gone too", Consumables.Count(f, "GrandPetFood") == 0)
+		check("...on the other hero too", Consumables.Count(f, "GrandPetFood") == 4 and #DS.Problems(f) == 0)
 	end
 
 	print(("SeasonRolloverTests done: %d passed, %d failed"):format(passed, failed))

@@ -2,7 +2,7 @@
 	PathScreen (ModuleScript): Hero > Path (owner 2026-12-06: the path changes skills, passives, talents and stats, so it
 	belongs on the Hero page, not inside Skills). Shows the path chain so far, then the next choice: one card per path
 	with its strengths chart (Config/PathRatings), what it adds, what it closes and its stat changes. Picking takes two
-	clicks (it is permanent for the season). Before the level, the cards show as a preview.
+	clicks (it is permanent). Before the level, the cards show as a preview.
 
 	  PathScreen.Path(container, state, call, extra)    extra.PathConfirm = the path id waiting for its second click
 ]]
@@ -86,7 +86,7 @@ function PathScreen.Path(container, state, call, extra)
 		for _, d in ipairs(Subclasses.Chain(current)) do
 			table.insert(lines, ("<b>%s</b> (level %d)\n%s\n%s\nSkills: %s"):format(d.DisplayName, d.UnlockLevel or 0, d.Description or "", Kit.tint(Subclasses.Describe(d.Id), C.Dim), names(d.Skills or {}, abilityName)))
 		end
-		Kit.label({ Size = UDim2.new(1, -170, 1, -16), Position = UDim2.fromOffset(10, 8), RichText = true, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = table.concat(lines, "\n\n") .. "\n\n" .. Kit.tint("Your full path is chosen for this season.", C.Good), Parent = card })
+		Kit.label({ Size = UDim2.new(1, -170, 1, -16), Position = UDim2.fromOffset(10, 8), RichText = true, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = table.concat(lines, "\n\n") .. "\n\n" .. Kit.tint("Your full path is chosen.", C.Good), Parent = card })
 		local tier1 = Subclasses.Chain(current)[1]
 		if tier1 and PathRatings.Ratings[tier1.Id] then
 			CharacterScreen.Radar(card, 140, UDim2.new(1, -150, 0, 10), PathRatings.Ratings[tier1.Id], color, nil, nil, true)
@@ -96,7 +96,7 @@ function PathScreen.Path(container, state, call, extra)
 
 	local unlock = nextChoices[1].UnlockLevel or 30
 	local open = level >= unlock
-	local note = if open then "★ Choose your path - permanent this season. It changes your skills, passives, talent tree and stats."
+	local note = if open then "★ Choose your path - it is permanent. It changes your skills, passives, talent tree and stats."
 		else ("Preview: you choose at level %d (you are level %d)."):format(unlock, level)
 	Kit.label({ Size = UDim2.new(1, 0, 0, 16), Text = note, TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = if open then C.Accent else C.Dim, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Parent = body })
 	local n = #nextChoices
@@ -118,7 +118,7 @@ function PathScreen.Path(container, state, call, extra)
 		Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, RichText = true, TextSize = 11, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = text, Parent = scroll })
 		if open then
 			local confirming = extra.PathConfirm == def.Id
-			Kit.button({ Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 1, -40), Text = if confirming then ("Confirm %s (permanent this season)"):format(def.DisplayName) else ("Choose %s"):format(def.DisplayName), TextSize = 13,
+			Kit.button({ Size = UDim2.new(1, -16, 0, 32), Position = UDim2.new(0, 8, 1, -40), Text = if confirming then ("Confirm %s (permanent)"):format(def.DisplayName) else ("Choose %s"):format(def.DisplayName), TextSize = 13,
 				BackgroundColor3 = if confirming then C.Good else C.Accent, TextColor3 = DARK, Parent = card }, function()
 				if confirming then
 					extra.PathConfirm = nil

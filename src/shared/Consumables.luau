@@ -44,11 +44,6 @@ function Consumables.Grant(profile, id, count)
 		return false, "Unknown"
 	end
 	local s = stash(profile)
-	-- Season.PaidItems = how many of them came from a bought pack (Premium): used ones are forgotten before more arrive
-	local paid = profile.Season.PaidItems
-	if paid and paid[id] then
-		paid[id] = math.min(paid[id], s[id] or 0)
-	end
 	s[id] = (s[id] or 0) + math.max(1, math.floor(count or 1))
 	return true
 end

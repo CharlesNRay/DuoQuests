@@ -55,7 +55,7 @@ return {
 		},
 		GrandPetFood = {
 			Id = "GrandPetFood", DisplayName = "Pet Feast", Kind = "PetFood", Glyph = "🍗", Rarity = "Rare", PetXP = 10000,
-			Description = "10000 pet XP (shard progress if the pet is at your level). Unused ones are removed at season end, except ones from packs.",
+			Description = "10000 pet XP (shard progress if the pet is at your level).",
 			Price = { Base = 34200, PerStage = 0 }, Drop = 6,
 		},
 		PetWish = {

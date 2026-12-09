@@ -1340,19 +1340,11 @@ function extra.CheckWelcome()
 		if state.Player.Daily and state.Player.Daily.CanClaim then
 			table.insert(waiting, { "🎁", "Your daily chest is ready on the plaza" })
 		end
-		-- the last week of a season: items that will not carry over (SeasonRollover.Losing)
-		local ending = state.SeasonEnding
-		for id, count in pairs(ending and ending.Losing or {}) do
-			local def = require(Shared.Config.Consumables).Defs[id]
-			local days = math.ceil((ending.EndsAt - os.time()) / 86400)
-			local when = if days <= 0 then "the season is over" elseif days == 1 then "gone in 1 day" else ("gone in %d days"):format(days)
-			table.insert(waiting, { "⏳", ("Use your %s%s (%d): %s"):format(def and def.DisplayName or id, if count == 1 then "" else "s", count, when) })
-		end
 		-- a new season started since the last visit (SeasonRollover): say so once, with last season's characters
 		local news = state.SeasonNews
 		if type(news) == "table" then
 			for _, row in ipairs(news.Characters or {}) do
-				table.insert(waiting, 1, { "📜", ("Last season: %s, level %d, stage %d"):format(tostring(row.ClassId), row.Level or 1, row.HighestStage or 1) })
+				table.insert(waiting, 1, { "📜", ("Season %d: %s reached level %d, stage %d"):format(news.From or 0, tostring(row.ClassId), row.Level or 1, row.HighestStage or 1) })
 			end
 			table.insert(waiting, 1, { "🎖", ("Season %d rewards: open the Season screen"):format(news.From or 0), function()
 				if extra.OpenSeason then
@@ -1367,9 +1359,9 @@ function extra.CheckWelcome()
 					table.insert(waiting, 1, { "🥚", Screens.EggText(news.Boss.EggPet, news.Boss.EggResult) })
 				end
 			end
-			table.insert(waiting, 1, { "🐱", "Pets, passes and collections are kept" })
-			table.insert(waiting, 1, { "🏆", ("Season %d has begun! Heroes restart at level 1"):format(news.To or 0) })
-			Celebrate.Show(root, ("SEASON %d BEGINS!"):format(news.To or 0), "A fresh start for every hero", Color3.fromRGB(255, 214, 90))
+			table.insert(waiting, 1, { "🐱", "Your heroes keep everything: a new boss, pass and season board start" })
+			table.insert(waiting, 1, { "🏆", ("Season %d has begun!"):format(news.To or 0) })
+			Celebrate.Show(root, ("SEASON %d BEGINS!"):format(news.To or 0), "A new season boss, pass and prize", Color3.fromRGB(255, 214, 90))
 			task.spawn(function()
 				if not call("SeenSeasonNews") then -- refused when another call went out at the same moment (seen 2026-12-07)
 					task.wait(1)

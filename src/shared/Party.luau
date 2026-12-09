@@ -258,24 +258,19 @@ function Party.Partner(party, userId)
 	return Party.Others(party, userId)[1]
 end
 
--- A new season wipes the shared stage, not the party itself. Only forward: a record from a NEWER season (a Studio test
--- season that reached a real store, or a server behind the schedule) is left alone rather than wiped back again.
-function Party.EnsureSeason(party, seasonId, now)
+-- A new season keeps the party's stage, frontier and companions (heroes stay forever since 2026-12-09); only the
+-- season's own parts go: bond XP still waiting to be paid. Only forward: a record from a NEWER season (a Studio test
+-- season that reached a real store, or a server behind the schedule) is left alone.
+function Party.EnsureSeason(party, seasonId, _now)
 	if (party.SeasonId or 0) >= seasonId then
 		return false
 	end
 	party.SeasonId = seasonId
-	party.Stage = 1
-	party.Frontier = 1
-	party.Pending = {}
-	party.Farm = nil -- a replay picked last season must not hold the new season at stage 1 (seen 2026-11-28)
-	party.HoldWins = nil
-	party.Companion = nil
-	party.Companions = nil
-	party.CharStash = nil -- characters restart with the season: nothing parked carries over
-	party.CatchFloor = nil
-	party.BossWear = nil -- the stage it was stuck on last season is not worn down in this one
-	party.LastActiveAt = now or party.LastActiveAt -- time away before the season's first login earns nothing
+	for _, pending in pairs(party.Pending or {}) do
+		if type(pending) == "table" then
+			pending.Bonds = nil
+		end
+	end
 	Party.RestartGhosts(party)
 	return true
 end
@@ -362,7 +357,7 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 		AttuneEdited = attuneEdited,
 		History = history,
 		SavedAt = now,
-		SeasonId = season.SeasonId, -- an older one restarts (Party.RestartGhosts)
+		SeasonId = season.SeasonId, -- an older one drops last season's mechanic data (Party.RestartGhosts)
 	}
 end
 
@@ -374,19 +369,17 @@ function Party.GhostLevels(snapshot)
 	return copyList(snapshot.SlotLevels or {})
 end
 
--- Ghosts saved in an earlier season start over as level 1 heroes of their class, like their owner's character will at
--- their next login (Shared/SeasonRollover). Before 2026-12-08 an absent teammate's old level 100+ ghost carried the party
--- through the new season, and the first login was paid away fights the old heroes won. Changes party.Snapshots.
--- The host only saves the snapshots of players it manages, so this also runs on the stored record (PartyCore).
+-- Ghosts saved in an earlier season move into the party's season: the hero is kept (heroes stay forever since
+-- 2026-12-09), like their owner's character at their next login (Shared/SeasonRollover); only last season's mechanic
+-- data goes (bonds, Tides attunement). Changes party.Snapshots. The host only saves the snapshots of players it
+-- manages, so this also runs on the stored record (PartyCore).
 function Party.RestartGhosts(party)
 	local seasonId = party.SeasonId or 1
-	for memberKey, old in pairs(party.Snapshots) do
+	for _, old in pairs(party.Snapshots) do
 		if (old.SeasonId or 1) < seasonId then -- snapshots saved before SeasonId existed are from season 1
-			local fresh = ProfileTemplate.New()
-			fresh.Season = ProfileTemplate.NewSeasonData(seasonId)
-			fresh.Season.ClassId = old.ClassId
-			ProfileTemplate.GrantClassStarters(fresh.Season, old.ClassId)
-			party.Snapshots[memberKey] = Party.MakeSnapshot(fresh, old.UserId, old.Name, nil, old.SavedAt)
+			old.SeasonId = seasonId
+			old.Bonds = nil
+			old.GhostAttune, old.AttuneEdited = nil, nil
 		end
 	end
 end

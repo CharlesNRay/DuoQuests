@@ -79,8 +79,6 @@ return {
 			{ Id = "p10", Pct = 0.10, Name = "10% health", Rewards = { Items = { SkillWish = 3, PetWish = 3 } } },
 			{ Id = "dead", Pct = 0, Name = "Defeated", Rewards = { Egg = true, Items = { GrandPetFood = 3 } } }, -- no wishes (owner 2026-12-08)
 		},
-		-- rewards nobody claimed are paid when the next season starts, without these: no free Pet Feasts for a head start (owner)
-		NotPaidLate = { GrandPetFood = true },
 		EggPet = "Colossling",
 	},
 }

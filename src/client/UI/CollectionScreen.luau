@@ -118,7 +118,7 @@ local function mastery(area, state)
 	end
 	Kit.label({
 		Size = UDim2.new(1, -8, 0, 30), Position = UDim2.fromOffset(4, 0),
-		Text = ("Each class has its own mastery, kept every season. XP: new stage +%d, first boss kill of the season +%d, a dungeon's first full clear of the day +%d. Every %d levels: +%s attack, health and defense for that class (max level %d)."):format(info.XP.Frontier, info.XP.Boss, info.XP.Dungeon, info.PerkEvery, pct(info.PerkValue), info.MaxLevel),
+		Text = ("Each class has its own mastery, kept every season. XP: new stage +%d, first kill of a boss +%d, a dungeon's first full clear of the day +%d. Every %d levels: +%s attack, health and defense for that class (max level %d)."):format(info.XP.Frontier, info.XP.Boss, info.XP.Dungeon, info.PerkEvery, pct(info.PerkValue), info.MaxLevel),
 		TextSize = 11, TextColor3 = C.Dim, TextWrapped = true, Parent = area,
 	})
 	local grid = Kit.frame({ Size = UDim2.new(1, -4, 1, -38), Position = UDim2.fromOffset(0, 36), BackgroundTransparency = 1, NoCorner = true, Parent = area })

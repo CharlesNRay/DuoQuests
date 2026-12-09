@@ -471,7 +471,7 @@ function MainMenu:Render(state)
 				-- confirm: the card turns into a warning with Delete / Cancel
 				local cover = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(40, 12, 14), BackgroundTransparency = 0.05, ZIndex = 66, Parent = card })
 				Kit.label({ Size = UDim2.new(1, -28, 0, 60), Position = UDim2.fromOffset(14, 30), Text = ("Delete this %s?\nLevel %d, stage %d"):format(class.Name, entry.Level, entry.HighestStage), TextSize = 17, Font = Enum.Font.GothamBold, TextColor3 = BAD, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 67, Parent = cover })
-				Kit.label({ Size = UDim2.new(1, -28, 0, 52), Position = UDim2.fromOffset(14, 96), Text = "Its level, gear, skills and progress this season are gone for good. Pets, Sunstones, cosmetics and titles stay.", TextSize = 12, TextWrapped = true, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 67, Parent = cover })
+				Kit.label({ Size = UDim2.new(1, -28, 0, 52), Position = UDim2.fromOffset(14, 96), Text = "Its level, gear, skills and progress are gone for good. Pets, Sunstones, cosmetics and titles stay.", TextSize = 12, TextWrapped = true, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 67, Parent = cover })
 				Kit.button({ Name = "ConfirmDelete", Size = UDim2.new(0.5, -18, 0, 40), Position = UDim2.new(0, 14, 1, -54), Text = "DELETE", BackgroundColor3 = BAD, TextColor3 = Color3.new(1, 1, 1), TextSize = 15, ZIndex = 67, Parent = cover }, function()
 					self.Deleting = nil
 					local ok, reason = self.Call("DeleteCharacter", entry.Slot)

@@ -4,8 +4,8 @@
 
 	Equipment drops from stages. Seven item types (worn in eight slots), three rarities (same ones as skills,
 	see Config/Rarities). An item remembers the stage it dropped at (its Power),
-	so a drop from stage 40 beats the same rarity from stage 5. Gear is
-	SEASONAL: it lives in Season.Equipment and resets with the season.
+	so a drop from stage 40 beats the same rarity from stage 5. Gear
+	belongs to the hero: it lives in Season.Equipment.
 
 	  Slots        display order; each gives one flat stat bonus
 	  Names        item names by slot and rarity
