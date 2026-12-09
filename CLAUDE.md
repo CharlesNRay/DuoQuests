@@ -361,6 +361,17 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
 - **Pet Feasts do not carry over 2026-12-08** (tests green; NOT seen in Studio): `Config/Seasons.Carry.StashLeft` lists consumables
   removed at a season switch (now only `GrandPetFood`); unused ones from a bought pack stay (`Season.PaidItems`). Last week of a
   season: the welcome card warns (`state.SeasonEnding`, `SeasonRollover.Losing`).
+- **Heroes stay forever + numbers + wish shop + season points 2026-12-09** (tests green, 62 suites; plan docs/PERMANENT_PLAN.md):
+  a new season no longer wipes heroes or parties (only the pass, relics, shop limits and the mechanic restart; SEEN in Studio:
+  season card, levels kept). Numbers rework: `NumberScale` 10, slower levels past 50 (`Economy.LevelPace`), flat late gold
+  (`GoldCurve.FlatFrom`), gentler enemy curve past 100 (`Stages.LateGrowth` bands), rarer Legendary gear; 180-day bot runs
+  in BALANCE.md "Long-term numbers" (`runners/curve.luau` prints the curves). Wish tickets in the Premium shop (1 / 10 Pet
+  or Skill Wishes, placeholder prices, odds shown via `Premium.OddsText`, hidden where Roblox restricts paid random items,
+  `Premium.IsRandom`), listed first, "◆ Buy wishes" at the Wishing Tree (SEEN). Season board = SEASON POINTS
+  (`Shared/SeasonPoints`, `Config/Seasons.Points`, `Permanent.SeasonPoints`): daily quests, weekly quests, new stages,
+  season boss challenges; 400 a day + 730 a week (weekly) per account; class boards = points earned as that class;
+  `Config/SeasonRewards.MinScore` 20. Stage and Level boards are all-time (`Leaderboard_All_<cat>`, AllTime categories).
+  SEEN in Studio: Season screen points line + help text. NOT seen: the Ranks screen tabs, a live season's boards.
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
   Studio's play mode must be "Test" (in the window), not "Server & Clients".
