@@ -692,6 +692,13 @@ local HERO_PAGES = {
 	{ "Hero", "🧙 Hero" }, { "Gear", "⚔️ Gear" }, { "Pets", "🐱 Pets" }, { "Skills", "📘 Skills" },
 	{ "Talents", "✨ Talents" }, { "Ascension", "⭐ Ascension" }, { "Path", "🧭 Path" },
 }
+-- open the Store on the Premium shop (the Wishing Tree's "Buy" button)
+function extra.OpenPremiumShop()
+	extra.PremiumTab = "Shop"
+	extra.PremiumMsg = nil
+	extra.StoreTab = "Premium"
+	open("Store", "Store", true)
+end
 -- open the Hero page at one of its tabs (tutorial, level-up cards, a "path waiting" hint)
 function extra.OpenHero(page)
 	extra.HeroPage = page

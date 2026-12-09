@@ -2,8 +2,8 @@
 	PremiumScreen (ModuleScript): the Premium shop.
 	  PremiumScreen.Premium(container, state, call, extra)    extra.PremiumTab = "Shop" | "Sunstones"
 
-	Shop tab: spend Sunstones (orange) on fixed-content items. Sunstones tab: buy Sunstones with Robux (Developer Products).
-	Sunstones never buy wishes, tickets or Wishstones.
+	Shop tab: spend Sunstones (orange) on items. Wish ticket rows show their odds (item.OddsText) before purchase and are
+	hidden for players Roblox restricts from paid random items. Sunstones tab: buy Sunstones with Robux (Developer Products).
 ]]
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -33,14 +33,18 @@ local function shopTab(area, state, call, extra, redraw)
 	local me = state.Player
 	local scroll = listFrame(area)
 	local balance = me.Sunstones or 0
-	Kit.label({ Size = UDim2.new(1, -8, 0, 18), Text = ("You have 🔶 %s Sunstones. Everything here has fixed contents - nothing random."):format(commas(balance)), TextSize = 12, TextColor3 = ORANGE, Parent = scroll })
+	Kit.label({ Size = UDim2.new(1, -8, 0, 18), Text = ("You have 🔶 %s Sunstones. Wish rows show their odds."):format(commas(balance)), TextSize = 12, TextColor3 = ORANGE, Parent = scroll })
 	if extra.PremiumMsg then
 		Kit.label({ Size = UDim2.new(1, -8, 0, 18), Text = extra.PremiumMsg, TextSize = 12, TextColor3 = GOOD, Parent = scroll })
 	end
 	for _, item in ipairs(me.PremiumShop or {}) do
 		if not item.Hidden then
 			local soldOut = item.Left ~= nil and item.Left <= 0
-			local row = Kit.frame({ Size = UDim2.new(1, -8, 0, 70), BackgroundColor3 = C.PanelLight, Parent = scroll })
+			local oddsH = if item.OddsText then 30 else 0
+			local row = Kit.frame({ Size = UDim2.new(1, -8, 0, 70 + oddsH), BackgroundColor3 = C.PanelLight, Parent = scroll })
+			if item.OddsText then
+				Kit.label({ Size = UDim2.new(1, -170, 0, 28), Position = UDim2.fromOffset(10, 68), Text = item.OddsText, TextSize = 10, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Text, Parent = row })
+			end
 			local nameLabel = Kit.label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(10, 4), Text = item.Name .. (if item.Tag and not soldOut then ("   [" .. item.Tag .. "]") else ""), TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = if soldOut then C.Dim else ORANGE, Parent = row })
 			Kit.label({ Size = UDim2.new(1, -170, 0, 32), Position = UDim2.fromOffset(10, 24), Text = item.Text, TextSize = 11, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Dim, Parent = row })
 			local limit = if item.Max then (if item.Per == "Account" then ("Once per account (%d/%d)"):format(item.Bought, item.Max) else ("%d/%d this season"):format(item.Bought, item.Max)) else "Unlimited"

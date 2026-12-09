@@ -6,11 +6,12 @@
 	  Wishstones (blue)  the wishing currency. EARNED ONLY (stage clears, quests, pass, daily). Never sold for Robux.
 	  Sunstones  (orange) the premium currency. Bought with Robux (Packs below) and spent in the Premium shop (Items below).
 
-	WHY THIS SPLIT: Roblox treats random rewards bought directly OR INDIRECTLY with Robux (gems, tickets, keys...) as "paid
-	random items", which are restricted in some regions and need odds shown. Sunstones therefore never buy wishes, tickets,
-	Wishstones or anything random. Every shop item below has FIXED contents, so it is the same for every player and region.
-	The season pass tracks do pay Wishstones and wish tickets, so the pass items (Premium, PassMax) are not sold to players
-	Roblox flags as restricted (PremiumService.SyncPolicy -> Premium.RestrictRandom).
+	PAID RANDOM ITEMS: Roblox treats random rewards bought directly OR INDIRECTLY with Robux (gems, tickets, keys...) as
+	"paid random items": they need their odds shown before purchase and are not allowed for players in some regions.
+	Since 2026-12-09 (owner: sell wishes, a main earner) the shop sells wish tickets (Odds = "Pet" | "Skill": the row
+	shows the odds and pity from Config/Wishing). Anything that brings wishes (wish tickets, and the season pass items:
+	their tracks pay Wishstones and tickets) is hidden from and refused to players Roblox flags as restricted
+	(PremiumService.SyncPolicy -> Premium.RestrictRandom; restricted until Roblox answers). Wishstones are never sold.
 
 	  Packs    Robux -> Sunstones. ProductId is the Developer Product id (0 until it exists in the creator dashboard).
 	           FirstBonus: the first time a player buys that pack they get this many extra Sunstones.
@@ -100,6 +101,28 @@ return {
 			Id = "PassBundle", Name = "Premium Pass + Max-out Deal", Tag = "SAVE 10%", Limit = { Per = "Season", Count = 1 }, Cost = 990,
 			Text = "The Premium Season Pass for all your characters, plus the Pass Max-out for this one: all its rewards, ready to claim.",
 			Grants = { Premium = true, PassMax = true },
+		},
+		-- Wish tickets (2026-12-09). PLACEHOLDER prices (~1 Robux a Sunstone): a pet wish ~60 R$, a skill wish ~45 R$;
+		-- 10 at once saves 10%. Odds = which wish's odds the row shows (Shared/Premium oddsText).
+		{
+			Id = "PetWish10", Name = "10 Pet Wishes", Tag = "SAVE 10%", Limit = nil, Cost = 540, Odds = "Pet",
+			Text = "10 Pet Wish tickets for either pet banner at the Wishing Tree.",
+			Grants = { Items = { PetWish = 10 } },
+		},
+		{
+			Id = "PetWish1", Name = "Pet Wish", Limit = nil, Cost = 60, Odds = "Pet",
+			Text = "1 Pet Wish ticket for either pet banner at the Wishing Tree.",
+			Grants = { Items = { PetWish = 1 } },
+		},
+		{
+			Id = "SkillWish10", Name = "10 Skill Wishes", Tag = "SAVE 10%", Limit = nil, Cost = 400, Odds = "Skill",
+			Text = "10 Skill Wish tickets for the Arcane Wish at the Wishing Tree.",
+			Grants = { Items = { SkillWish = 10 } },
+		},
+		{
+			Id = "SkillWish1", Name = "Skill Wish", Limit = nil, Cost = 45, Odds = "Skill",
+			Text = "1 Skill Wish ticket for the Arcane Wish at the Wishing Tree.",
+			Grants = { Items = { SkillWish = 1 } },
 		},
 		{
 			Id = "BagPack", Name = "Bag Expansion", Limit = { Per = "Season", Count = 4 }, Cost = 60,

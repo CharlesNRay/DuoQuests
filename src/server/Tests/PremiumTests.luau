@@ -54,10 +54,10 @@ return function(modulesOverride)
 		local g = item.Grants
 		if g.Wishstones or g.Tickets then clean = false end
 		for id in pairs(g.Items or {}) do
-			if id == "PetWish" or id == "SkillWish" then clean = false end
+			if (id == "PetWish" or id == "SkillWish") and not item.Odds then clean = false end
 		end
 	end
-	check("No shop item grants Wishstones or wish tickets", clean)
+	check("No shop item grants Wishstones, wish tickets only with their odds shown", clean)
 
 	-- buying
 	local s = ProfileTemplate.New()
@@ -195,12 +195,30 @@ return function(modulesOverride)
 	Premium.RestrictRandom(region, true)
 	check("Restricted players are not offered the pass items", not listed(region, "PremiumPass") and not listed(region, "PassMax") and not listed(region, "PassBundle") and listed(region, "BoostBundle"))
 	check("...and cannot buy them", select(2, Premium.Buy(region, "PremiumPass")) == "NotInRegion" and select(2, Premium.Buy(region, "PassBundle")) == "NotInRegion" and Premium.Sunstones(region) == 5000)
+	check("Restricted players are not offered wish tickets", not listed(region, "PetWish10") and not listed(region, "SkillWish1"))
+	check("...and cannot buy them", select(2, Premium.Buy(region, "PetWish1")) == "NotInRegion" and Premium.Sunstones(region) == 5000)
 	for _, item in ipairs(Config.Items) do
 		local items = item.Grants.Items or {}
-		check(item.Id .. " holds no wish tickets", items.PetWish == nil and items.SkillWish == nil)
+		if items.PetWish or items.SkillWish then
+			check(item.Id .. " brings wishes, so it shows odds and counts as random", item.Odds ~= nil and Premium.IsRandom(item))
+		end
 	end
 	Premium.RestrictRandom(region, false)
 	check("...allowed again once Roblox says so", (Premium.Buy(region, "PremiumPass")))
+
+	-- wish tickets (2026-12-09): odds shown before purchase, tickets land in the stash
+	local buyer = ProfileTemplate.New()
+	Premium.AddSunstones(buyer, 1000)
+	local rows = {}
+	for _, row in ipairs(Premium.List(buyer)) do
+		rows[row.Id] = row
+	end
+	check("Wish rows show the odds", rows.PetWish10.OddsText ~= nil and rows.PetWish10.OddsText:find("Legendary 4%%", 1) ~= nil and rows.SkillWish1.OddsText:find("Rare 62%%", 1) ~= nil and rows.BoostBundle.OddsText == nil)
+	check("Pet odds name the Legendary pity", rows.PetWish1.OddsText:find("Legendary every 90", 1, true) ~= nil)
+	local before = buyer.Season.Stash.PetWish or 0
+	check("10 Pet Wishes can be bought", (Premium.Buy(buyer, "PetWish10")))
+	check("...and give 10 tickets for 540", (buyer.Season.Stash.PetWish or 0) == before + 10 and Premium.Sunstones(buyer) == 460)
+	check("...again and again (no limit)", (Premium.Buy(buyer, "SkillWish10")) and Premium.Sunstones(buyer) == 60 and select(2, Premium.Buy(buyer, "PetWish10")) == "NotEnough")
 
 	-- older saves: the flag sat on the character that bought it
 	local old = ProfileTemplate.New()

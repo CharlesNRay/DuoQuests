@@ -3,7 +3,8 @@
 	Location: ReplicatedStorage > Shared > Premium
 
 	The orange premium currency (Sunstones) and the Premium shop. Sunstones are bought with Robux (the server's receipt handler
-	calls Premium.AddPack) and spent here on fixed-content items; they never buy wishes or tickets (see Config/Premium).
+	calls Premium.AddPack) and spent here. Wish tickets are sold with their odds shown (row OddsText) and never to players
+	Roblox restricts from paid random items (see Config/Premium).
 
 	  Premium.Sunstones(profile)            -> balance (permanent: survives seasons)
 	  Premium.AddSunstones(profile, n)
@@ -15,7 +16,7 @@
 	  Premium.DismissOffer(profile, itemId) -> true | false, "BadItem"   (after this the item is listed in the shop)
 	  Premium.Buy(profile, itemId)          -> true, { Item, Cost, Granted } | false, "BadItem" | "NotInRegion" | "LimitReached" | "NotEnough"
 	  Premium.RestrictRandom(profile, on)   this visit only (not saved): Roblox restricts paid random items for this player, so
-	                                        nothing that brings wishes (the season pass items) is sold to them
+	                                        nothing that brings wishes (wish tickets, the season pass items) is sold to them
 ]]
 
 local Config = require(script.Parent.Config.Premium)
@@ -25,6 +26,8 @@ local Quests = require(script.Parent.Quests)
 local Gear = require(script.Parent.Gear)
 local GearConfig = require(script.Parent.Config.Gear)
 local SubclassConfig = require(script.Parent.Config.Subclasses)
+local WishConfig = require(script.Parent.Config.Wishing)
+local ConsumableConfig = require(script.Parent.Config.Consumables)
 
 local Premium = {}
 
@@ -43,9 +46,47 @@ function Premium.RestrictRandom(profile, on)
 	restricted[profile] = if on then true else nil
 end
 
--- the pass tracks pay Wishstones and wish tickets, so buying them is buying wishes indirectly
+-- does this item bring anything random? Wish tickets, and the pass tracks (they pay Wishstones and wish tickets)
+function Premium.IsRandom(item)
+	if item.Odds or item.Grants.Premium or item.Grants.PassMax then
+		return true
+	end
+	for id in pairs(item.Grants.Items or {}) do
+		local def = ConsumableConfig.Defs[id]
+		if def and def.Kind == "Ticket" then
+			return true
+		end
+	end
+	return false
+end
+
 local function blocked(profile, item)
-	return restricted[profile] == true and (item.Grants.Premium or item.Grants.PassMax) ~= nil
+	return restricted[profile] == true and Premium.IsRandom(item)
+end
+
+-- the odds a wish ticket row shows before purchase (Roblox: paid random items must show their odds)
+local ODDS_ORDER = { "Legendary", "Epic", "Rare", "Common" }
+function Premium.OddsText(kind)
+	local tier = WishConfig.Tiers[kind] and WishConfig.Tiers[kind][1]
+	if not tier then
+		return nil
+	end
+	local total = 0
+	for _, w in pairs(tier.Odds) do
+		total += w
+	end
+	local parts = {}
+	for _, rarity in ipairs(ODDS_ORDER) do
+		local w = tier.Odds[rarity]
+		if w and w > 0 then
+			table.insert(parts, ("%s %g%%"):format(rarity, math.floor(w / total * 1000 + 0.5) / 10))
+		end
+	end
+	local pity = ("Rare or better at least every %d wishes, Epic or better every %d"):format(WishConfig.PityRare, WishConfig.PityEpic)
+	if kind == "Pet" and WishConfig.PityLegendary then
+		pity ..= (", Legendary every %d (one of the banner's two featured pets)"):format(WishConfig.PityLegendary)
+	end
+	return ("Odds per wish: %s. %s."):format(table.concat(parts, ", "), pity)
 end
 
 local function account(profile)
@@ -186,6 +227,7 @@ function Premium.List(profile)
 		table.insert(rows, {
 			Id = item.Id, Name = item.Name, Text = item.Text, Cost = item.Cost, Tag = item.Tag, Bought = bought, Max = max, Left = left,
 			Per = item.Limit and item.Limit.Per or nil, Affordable = balance >= item.Cost, Hidden = hidden,
+			OddsText = if item.Odds then Premium.OddsText(item.Odds) else nil,
 		})
 	end
 	return rows

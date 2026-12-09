@@ -1218,12 +1218,26 @@ function Screens.Wish(container, state, call, extra)
 		end)
 	end
 	local pay = extra.WishPay or "Ticket"
-	Kit.label({ Size = UDim2.fromOffset(120, 28), Position = UDim2.fromOffset(280, 0), Text = "Pay with:", TextSize = 12, TextColor3 = C.Dim, Parent = container })
+	Kit.label({ Size = UDim2.fromOffset(40, 28), Position = UDim2.fromOffset(272, 0), Text = "Pay:", TextSize = 12, TextColor3 = C.Dim, Parent = container })
 	for index, method in ipairs({ "Ticket", "Currency" }) do
 		local text = if method == "Ticket" then ("%s tickets (%d)"):format(kind, info.Tickets) else ("%s (%d)"):format(info.CurrencyName, info.Currency)
-		Kit.button({ Size = UDim2.fromOffset(110, 28), Position = UDim2.fromOffset(336 + (index - 1) * 116, 0), Text = text, TextSize = 12, TextWrapped = false, BackgroundColor3 = if method == pay then C.Up else C.Panel, Parent = container }, function()
+		Kit.button({ Size = UDim2.fromOffset(110, 28), Position = UDim2.fromOffset(306 + (index - 1) * 116, 0), Text = text, TextSize = 12, TextWrapped = false, BackgroundColor3 = if method == pay then C.Up else C.Panel, Parent = container }, function()
 			extra.WishPay = method
 			redraw()
+		end)
+	end
+
+	-- more wish tickets in the Premium shop (2026-12-09), only when the shop sells them to this player (not in regions
+	-- that restrict paid random items: those rows come back Hidden)
+	local sells = false
+	for _, row in ipairs(state.Player.PremiumShop or {}) do
+		if row.OddsText and not row.Hidden then
+			sells = true
+		end
+	end
+	if sells and extra.OpenPremiumShop then
+		Kit.button({ Size = UDim2.new(1, -544, 0, 28), Position = UDim2.fromOffset(544, 0), Text = "🔶 Buy wishes", TextSize = 12, TextWrapped = false, BackgroundColor3 = Color3.fromRGB(255, 165, 70), TextColor3 = Color3.fromRGB(40, 24, 6), Parent = container }, function()
+			extra.OpenPremiumShop()
 		end)
 	end
 
