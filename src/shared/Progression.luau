@@ -262,6 +262,15 @@ function Progression.ApplyClear(profile, stage, rand)
 	end
 
 	if isFrontier then
+		-- a character switched into a party far ahead of it (Party.SwitchCharacter) jumps there with its first win: the
+		-- stages it never cleared leave no map rewards (2026-12-08: one win at stage 100 paid ~100 stages of them, wishes
+		-- included, again for every new character)
+		if stage > season.HighestStage then
+			season.StageClaims = season.StageClaims or {}
+			for skipped = season.HighestStage, stage - 1 do
+				season.StageClaims[tostring(skipped)] = true
+			end
+		end
 		season.HighestStage = stage + 1
 	end
 	local tutorialReward = Tutorial.PayIfSkipped(profile) -- a skipped tutorial still pays when the first boss falls

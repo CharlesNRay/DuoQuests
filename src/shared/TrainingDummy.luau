@@ -3,7 +3,7 @@
 	hits an unkillable dummy for Seconds; the result is the damage per second of each hero. No rewards: it is a tool.
 	The dummy has no Defense and does not fight back, so the number is your raw output.
 
-	  TrainingDummy.Run(members, frontier, seed)   members as StageRunner.NewParty takes them
+	  TrainingDummy.Run(members, frontier, seed, ultimateId?)   members as StageRunner.NewParty takes them
 	      -> { Seconds, Total (DPS), Rows = { { Id, Name, Damage, DPS } } }
 	  TrainingDummy.Record(profile, total)          -> best so far (kept in Season.DummyBest)
 ]]
@@ -14,9 +14,9 @@ local TrainingDummy = {}
 
 TrainingDummy.Seconds = 20
 
-function TrainingDummy.Run(members, frontier, seed)
+function TrainingDummy.Run(members, frontier, seed, ultimateId)
 	local dummy = StatCalc.NewEnemy("dummy", "TrainingDummy", 1)
-	local ultimate = StageRunner.UltimateFor(members, frontier or 1, nil)
+	local ultimate = StageRunner.UltimateFor(members, frontier or 1, ultimateId)
 	local outcome = StageRunner.Run(members, math.max(1, frontier or 1), seed, ultimate, true, { Enemies = { dummy }, MaxSeconds = TrainingDummy.Seconds })
 	local byId, names = {}, {}
 	for _, entry in ipairs(outcome.Roster or {}) do

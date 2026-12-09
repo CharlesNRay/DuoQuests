@@ -19,6 +19,7 @@ local function loadModules(override)
 		Progression = require(Shared.Progression),
 		OfflineConfig = require(Shared.Config.Offline),
 		Gear = require(Shared.Gear),
+		StageRewards = require(Shared.StageRewards),
 	}
 end
 
@@ -362,6 +363,26 @@ return function(modulesOverride)
 		local was = Party.HeldSlot(fresh, uid, newbie)
 		check("A ghost of a deleted character is not the new one's", was == "gone" and Party.SwitchCharacter(fresh, uid, was, 7, newbie))
 		check("... so the new character is not caught up", Party.Claim(fresh, uid, newbie).CatchUp.Stages == 0 and newbie.Season.Level == 1)
+
+		-- a new character switched into a party far ahead: one win there must not open the map rewards of every stage before
+		local StageRewards = m.StageRewards
+		local alt = ProfileTemplate.New()
+		alt.Season.ClassId = "Mage"
+		ProfileTemplate.GrantClassStarters(alt.Season, "Mage")
+		Progression.ApplyClear(alt, 1)
+		Progression.ApplyClear(alt, 50)
+		check("A jump ahead leaves only the won stages' map rewards", alt.Season.HighestStage == 51 and StageRewards.ReadyCount(alt) == 2
+			and StageRewards.Status(alt, 1) == "Ready" and StageRewards.Status(alt, 50) == "Ready" and StageRewards.Status(alt, 10) == "Claimed")
+
+		-- leaving takes everything the party kept for that member, and nothing of the others'
+		local pair = Party.NewOpen("leave", 2, 555, 1000, 1)
+		pair.Members = { 555, 5551 }
+		pair.Chars = { ["555"] = 1, ["5551"] = 2 }
+		pair.CatchFloor = { ["555"] = 40 }
+		pair.CharStash = { ["555:1"] = {}, ["5551:1"] = {} }
+		Party.RemoveMember(pair, 555)
+		check("Leaving clears the member's character records only", pair.Chars["555"] == nil and pair.Chars["5551"] == 2 and pair.CatchFloor == nil
+			and pair.CharStash["555:1"] == nil and pair.CharStash["5551:1"] ~= nil)
 	end
 
 	-- a hold after a loss retries the frontier on its own after AUTO_RETRY_WINS wins (owner 2026-11-28 playtest)

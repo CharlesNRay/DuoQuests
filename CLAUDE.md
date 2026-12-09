@@ -350,6 +350,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   World boss tiers use the stage each fight was fought at (`Bosses.BetterFight`; a new alt got every tier). Unhatched season egg
   hatches at the switch. `Util/TextCut` (never half a character) and RemoteArgs refuses invalid UTF-8: one such string made a
   guild or the playtest log unsavable. `GuildServiceTests` runs both real services headless with slow and failing stores.
+- **Season boss payout + map reward exploit 2026-12-08** (tests green, 62 suites; NOT seen in Studio or live): owner: season boss
+  "Defeated" = egg + 3 Pet Feasts, no wishes. Unclaimed season boss rewards are paid at the season switch to everyone who fought it
+  enough (`Bosses.settle` via `Bosses.Record`), WITHOUT Pet Feasts (`Config/Bosses.Season.NotPaidLate`: no head start); the egg hatches
+  then. A repeat egg gives a pet copy (or a shard when maxed). `Shared/SeasonMail` (`Permanent.SeasonMail`) holds what last season
+  owes until a hero is active (prize Wishstones were lost if the last-played hero had been deleted). EXPLOIT FIXED: a new hero
+  switched into a party far ahead got every earlier stage's map rewards after one win, again per new hero (`Progression.ApplyClear`
+  marks skipped stages claimed). Guild weekly mission "Run dungeons or expeditions" was never counted; dungeons and the training
+  dummy ignored the picked party ultimate; leaving a party clears `Chars/CatchFloor/CharStash`; no gifts to a guild mate without a hero.
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
   Studio's play mode must be "Test" (in the window), not "Server & Clients".

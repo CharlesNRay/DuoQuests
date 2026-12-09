@@ -11,7 +11,7 @@
 	  * Permanent.SeasonHistory["<old id>"].Characters = { { ClassId, Level, HighestStage, SubclassId } } (kept forever)
 	  * Wishstones won from a season's rewards while the player was still in that season wait in
 	    Permanent.SeasonRewards.CarryWishstones and arrive in the new season (SeasonRewards.Claim puts them there)
-	  * Permanent.SeasonNews = { From, To, At, Characters } for the "new season" card (cleared by SeasonRollover.SeenNews)
+	  * Permanent.SeasonNews = { From, To, At, Characters, Boss? } for the "new season" card (cleared by SeasonRollover.SeenNews)
 
 	  SeasonRollover.Needed(profile, seasonId)     -> true when any character is in an older season
 	  SeasonRollover.Apply(profile, seasonId, now) -> the news table, or nil when nothing changed
@@ -20,6 +20,8 @@
 
 local Config = require(script.Parent.Config.Seasons)
 local ProfileTemplate = require(script.Parent.ProfileTemplate)
+local Bosses = require(script.Parent.Bosses)
+local SeasonMail = require(script.Parent.SeasonMail)
 
 local SeasonRollover = {}
 
@@ -134,11 +136,13 @@ function SeasonRollover.Apply(profile, seasonId, now)
 	-- season prize Wishstones that were claimed before the switch
 	local rewards = perm.SeasonRewards
 	if rewards and (rewards.CarryWishstones or 0) > 0 then
-		local currencies = profile.Season.Currencies
-		currencies.Wishstones = (currencies.Wishstones or 0) + rewards.CarryWishstones
+		SeasonMail.Add(profile, seasonId, { Wishstones = rewards.CarryWishstones })
 		rewards.CarryWishstones = nil
 	end
-	local news = { From = from or 0, To = seasonId, At = now or os.time(), Characters = rows }
+	Bosses.Record(profile, seasonId) -- the old season boss: unclaimed rewards are paid, the egg hatches
+	local news = { From = from or 0, To = seasonId, At = now or os.time(), Characters = rows, Boss = perm.SeasonBossPaid }
+	perm.SeasonBossPaid = nil
+	SeasonMail.Deliver(profile) -- no hero in play: it waits until one is picked (Characters.Select)
 	if #rows > 0 then
 		perm.SeasonNews = news
 	end

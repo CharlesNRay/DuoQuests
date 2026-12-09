@@ -74,6 +74,13 @@ return function(modulesOverride)
 	local ok1, r1 = Activities.RunDungeon(strong, team, "Crypt", 3, now, false)
 	local ok2, r2 = Activities.RunDungeon(strong, team, "Crypt", 3, now, false)
 	check("The first full clear of the day pays the daily bonus, the next does not", ok1 and r1.Full and r1.Daily == true and ok2 and r2.Daily == false and Activities.Of(strong, now).Daily.Crypt == true)
+	strong.Permanent.Guild, strong.Permanent.GuildPending = { Id = "g" }, nil
+	Activities.Of(strong, now + 86400)
+	Activities.RunDungeon(strong, team, "Crypt", 3, now + 86400, false)
+	Activities.StartExpedition(strong, "Scout", now)
+	Activities.CollectExpedition(strong, now + 1e6)
+	check("Dungeons and expeditions count for the guild mission", strong.Permanent.GuildPending.Dungeon == 2)
+	strong.Permanent.Activities.Day, strong.Permanent.Activities.Daily = math.floor(now / 86400), { Crypt = true }
 	check("The daily bonus comes back the next day", Activities.Of(strong, now + 86400).Daily.Crypt == nil)
 	crypt.Stage = realStage
 

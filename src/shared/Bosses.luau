@@ -17,7 +17,11 @@
 	  Bosses.RecordBest(profile, seasonId, damage)  -> the amount added to the boss's health loss (only a new personal best counts, and only the improvement)
 	  Bosses.Claimable(profile, seasonId, cfg, fraction)  -> thresholds crossed, not yet claimed, if you contributed
 	  Bosses.Claim(profile, seasonId, cfg, thresholdId, fraction, stage) -> true, lines | false, reason
-	  Bosses.Hatch(profile, seasonId, cfg)          -> true, petId | false, reason ("NoEgg")
+	  Bosses.Hatch(profile, seasonId, cfg)          -> true, petId, "New" | "Copy" | "Shard" | false, reason ("NoEgg")
+	                                                (a pet you own already gives a copy, or a shard when it needs no more copies)
+	  A new season: Record settles the old row first. Whoever fought that boss gets every reward they had not claimed (it is
+	  always dead by the season's end): the egg hatches at once, the rest goes to SeasonMail, without cfg.NotPaidLate.
+	  Permanent.SeasonBossPaid = { Items = true?, EggPet?, EggResult? } is for the new season card (SeasonRollover takes it)
 	  Bosses.SeasonCfg(seasonDef)                   -> Config.Season with the season's own boss (Config/Seasons Boss: Name, DefId, Look) on top
 ]]
 
@@ -28,6 +32,8 @@ local Stages = require(script.Parent.Stages)
 local Consumables = require(script.Parent.Consumables)
 local ConsumableConfig = require(script.Parent.Config.Consumables)
 local Gear = require(script.Parent.Gear)
+local Pets = require(script.Parent.Pets)
+local SeasonMail = require(script.Parent.SeasonMail)
 
 local Bosses = {}
 
@@ -213,17 +219,58 @@ function Bosses.SeasonCrossed(cfg, fraction)
 	return crossed
 end
 
+local function hatchEgg(profile, petId)
+	local perm = profile.Permanent
+	perm.Pets = perm.Pets or {}
+	if perm.Pets[petId] then
+		return (Pets.AddDuplicate(profile, petId)) -- "Copy" | "Shard" (a second egg gave nothing)
+	end
+	perm.Pets[petId] = true
+	return "New"
+end
+
+-- the season of `record` is over: pay what its player earned and did not claim
+local function settle(profile, record, seasonId)
+	local cfg = Bosses.SeasonCfg(SeasonConfig.Seasons[record.SeasonId])
+	local egg = record.Egg == true
+	local gold, items = 0, {}
+	if (record.Challenges or 0) >= cfg.MinContribution then
+		for _, threshold in ipairs(cfg.Thresholds) do
+			if not (record.Claimed or {})[threshold.Id] then
+				local rewards = threshold.Rewards
+				egg = egg or rewards.Egg == true
+				gold += rewards.Gold or 0
+				for id, count in pairs(rewards.Items or {}) do
+					if not cfg.NotPaidLate[id] then
+						items[id] = (items[id] or 0) + count
+					end
+				end
+			end
+		end
+	end
+	local any = gold > 0 or next(items) ~= nil
+	if any then
+		SeasonMail.Add(profile, seasonId, { Gold = gold, Items = items })
+	end
+	if any or egg then
+		local paid = { Items = any }
+		if egg then
+			paid.EggPet, paid.EggResult = cfg.EggPet, hatchEgg(profile, cfg.EggPet)
+		end
+		profile.Permanent.SeasonBossPaid = paid
+	end
+end
+
 function Bosses.Record(profile, seasonId)
 	local perm = profile.Permanent
 	local record = perm.SeasonBoss
 	if record == nil or record.SeasonId ~= seasonId then
-		if record and record.Egg then -- an egg nobody hatched before the season ended hatches now (it was lost)
-			local cfg = Bosses.SeasonCfg(SeasonConfig.Seasons[record.SeasonId])
-			perm.Pets = perm.Pets or {}
-			perm.Pets[cfg.EggPet] = true
-		end
+		local old = record
 		record = { SeasonId = seasonId, Best = 0, Challenges = 0, Claimed = {}, Egg = false, Hatched = false }
 		perm.SeasonBoss = record
+		if old and (old.SeasonId or 0) < seasonId then
+			settle(profile, old, seasonId)
+		end
 	end
 	return record
 end
@@ -292,9 +339,7 @@ function Bosses.Hatch(profile, seasonId, cfg)
 	end
 	record.Egg = false
 	record.Hatched = true
-	profile.Permanent.Pets = profile.Permanent.Pets or {}
-	profile.Permanent.Pets[cfg.EggPet] = true
-	return true, cfg.EggPet
+	return true, cfg.EggPet, hatchEgg(profile, cfg.EggPet)
 end
 
 return Bosses

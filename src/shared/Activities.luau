@@ -219,13 +219,13 @@ local function countWaves(events)
 	return n
 end
 
-function Activities.FightDungeon(members, dungeon, seed, record)
+function Activities.FightDungeon(members, dungeon, seed, record, ultimateId)
 	local first, waves, seconds = Activities.BuildDungeon(dungeon)
 	local frontier = 0
 	for _, m in ipairs(members) do
 		frontier = math.max(frontier, if m.Profile then m.Profile.Season.HighestStage else 0)
 	end
-	local ultimate = StageRunner.UltimateFor(members, math.max(frontier, dungeon.Stage), nil)
+	local ultimate = StageRunner.UltimateFor(members, math.max(frontier, dungeon.Stage), ultimateId)
 	local outcome = StageRunner.Run(members, dungeon.Stage, seed, ultimate, true, { Enemies = first, Waves = waves, MaxSeconds = seconds })
 	local beaten = countWaves(outcome.Events)
 	if outcome.Won then
@@ -331,7 +331,8 @@ function Activities.RewardText(rewards)
 	return table.concat(parts, ", ")
 end
 
-function Activities.RunDungeon(profile, members, id, seed, now, record)
+-- ultimateId: the ultimate the party picked (nil: the first one its classes have)
+function Activities.RunDungeon(profile, members, id, seed, now, record, ultimateId)
 	local dungeon = dungeonOf(id)
 	if not dungeon then
 		return false, "BadArgs"
@@ -349,7 +350,7 @@ function Activities.RunDungeon(profile, members, id, seed, now, record)
 	for _, member in ipairs(members) do
 		table.insert(copies, if member.Profile then { Id = member.Id, Name = member.Name, Profile = TableUtil.DeepCopy(member.Profile) } else member)
 	end
-	local cleared, outcome = Activities.FightDungeon(copies, dungeon, seed, record)
+	local cleared, outcome = Activities.FightDungeon(copies, dungeon, seed, record, ultimateId)
 	local fight = if record then { Roster = outcome.Roster, Events = outcome.Events, Duration = outcome.Duration, Won = outcome.Won } else nil
 	local floors = dungeon.Waves + 1
 	local full = cleared == floors
@@ -357,6 +358,7 @@ function Activities.RunDungeon(profile, members, id, seed, now, record)
 	if cleared > 0 then
 		lines = Bosses.GrantRewards(profile, chestFor(dungeon, cleared, full), dungeon.Stage)
 		Quests.Record(profile, "Strike", 1, now)
+		Quests.Record(profile, "Dungeon", 1, now) -- guild weekly mission (nothing counted it until 2026-12-08)
 	end
 	-- (a full clear dropped a rune stone until 2026-12-01; runes are gold rolls at the Rune Carver now)
 	if fight and fight.Events then -- the bestiary counts dungeon kills too
@@ -398,6 +400,7 @@ function Activities.CollectExpedition(profile, now)
 	end
 	local def = expeditionOf(e.Id)
 	profile.Season.Expedition = nil
+	Quests.Record(profile, "Dungeon", 1, now)
 	local frontier = profile.Season.HighestStage
 	return true, Bosses.GrantRewards(profile, Activities.ExpeditionRewards(def, frontier), frontier)
 end

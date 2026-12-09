@@ -1351,6 +1351,14 @@ function extra.CheckWelcome()
 					extra.OpenSeason()
 				end
 			end })
+			if type(news.Boss) == "table" then -- season boss rewards they had not claimed (Bosses settle)
+				if news.Boss.Items then
+					table.insert(waiting, 1, { "🗿", "Unclaimed season boss rewards: paid to your hero" })
+				end
+				if news.Boss.EggPet then
+					table.insert(waiting, 1, { "🥚", Screens.EggText(news.Boss.EggPet, news.Boss.EggResult) })
+				end
+			end
 			table.insert(waiting, 1, { "🐱", "Pets, passes and collections are kept" })
 			table.insert(waiting, 1, { "🏆", ("Season %d has begun! Heroes restart at level 1"):format(news.To or 0) })
 			Celebrate.Show(root, ("SEASON %d BEGINS!"):format(news.To or 0), "A fresh start for every hero", Color3.fromRGB(255, 214, 90))

@@ -213,7 +213,8 @@ local function giftTargets(player, profile)
 	if myGuild then
 		for _, other in ipairs(Players:GetPlayers()) do
 			local theirs = other ~= player and not seen[other.UserId] and DataService.GetProfile(other)
-			if theirs and theirs.Permanent.Guild and theirs.Permanent.Guild.Id == myGuild then
+			-- someone on the main menu with no hero (the last one deleted) has no bag: the gift would be lost
+			if theirs and theirs.Permanent.Guild and theirs.Permanent.Guild.Id == myGuild and Characters.Active(theirs) > 0 then
 				table.insert(out, { UserId = other.UserId, Name = other.DisplayName, Via = "Guild" })
 			end
 		end
@@ -630,7 +631,7 @@ function handlers.DungeonRun(player, profile, id)
 	for _, mate in ipairs(PartyService.GetTeamSnapshots(player)) do
 		table.insert(members, { Id = mate.Id, Name = mate.Name, Snapshot = mate.Snapshot })
 	end
-	local ok, result = Activities.RunDungeon(profile, members, id, math.random(1, 1e9), os.time(), true)
+	local ok, result = Activities.RunDungeon(profile, members, id, math.random(1, 1e9), os.time(), true, PartyService.UltimateIdOf(player))
 	if ok then
 		local fight = result.Fight
 		result.Fight = nil
@@ -666,11 +667,12 @@ function handlers.BossClaim(player, profile, thresholdId)
 end
 
 function handlers.BossHatch(player, profile)
-	local ok, data = BossService.Hatch(player, profile)
-	if ok then
-		afterBuildChange(player)
+	local ok, petId, result = BossService.Hatch(player, profile)
+	if not ok then
+		return false, petId
 	end
-	return ok, data
+	afterBuildChange(player)
+	return true, { Pet = petId, Result = result }
 end
 
 function handlers.UnlockSkillWithPick(player, profile, abilityId)
@@ -1901,7 +1903,7 @@ function handlers.TrainDummy(player, profile)
 	for _, mate in ipairs(PartyService.GetTeamSnapshots(player)) do
 		table.insert(members, mate)
 	end
-	local result = TrainingDummy.Run(members, profile.Season.HighestStage or 1, math.random(1, 1000000))
+	local result = TrainingDummy.Run(members, profile.Season.HighestStage or 1, math.random(1, 1000000), PartyService.UltimateIdOf(player))
 	result.Best = TrainingDummy.Record(profile, result.Total)
 	return true, result
 end

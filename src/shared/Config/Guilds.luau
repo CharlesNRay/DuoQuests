@@ -57,7 +57,7 @@ return {
 
 	-- Mission goal = PerMember x active members (at least MinGoal). Rewards: every member who contributed claims
 	-- Gold (clears' worth), Wishstones and Marks; the guild earns Points when the bar fills, more for bigger guilds.
-	-- Events are the Quests events plus "Raid" (guild raid attempts) and "Dungeon" (expedition runs).
+	-- Events are the Quests events plus "Raid" (guild raid attempts) and "Dungeon" (dungeon runs and expeditions brought home).
 	Missions = {
 		-- Daily (owner 2026-12-01: simple): the same four every day, everyday things everyone does
 		Daily = {
@@ -85,7 +85,7 @@ return {
 				{ Id = "wWish", Event = "Wish", PerMember = 15, MinGoal = 40, Text = "Make wishes at the Tree" },
 				{ Id = "wGear", Event = "Gear", PerMember = 20, MinGoal = 40, Text = "Find gear" },
 				{ Id = "wRaid", Event = "Raid", PerMember = 6, MinGoal = 12, Text = "Strike the guild raid boss" },
-				{ Id = "wDungeon", Event = "Dungeon", PerMember = 5, MinGoal = 10, Text = "Run expeditions" },
+				{ Id = "wDungeon", Event = "Dungeon", PerMember = 5, MinGoal = 10, Text = "Run dungeons or expeditions" },
 			},
 		},
 		PointsPerMember = 0.1, -- points are multiplied by (1 + this x active members)

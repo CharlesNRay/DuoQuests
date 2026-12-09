@@ -2006,7 +2006,7 @@ function Screens.Boss(container, state, call, extra)
 		if s.Egg then
 			Kit.button({ Size = UDim2.new(1, -16, 0, 32), Position = UDim2.fromOffset(8, 166), Text = "🥚 Hatch the Season Boss Egg", TextSize = 13, BackgroundColor3 = C.Up, Parent = left }, function()
 				local ok, data = call("BossHatch")
-				extra.BossMsg = if ok then ("It hatched: " .. tostring(data) .. "! Find it in Pets.") else ("Could not hatch: " .. tostring(data))
+				extra.BossMsg = if ok then Screens.EggText(data.Pet, data.Result) else ("Could not hatch: " .. tostring(data))
 				refresh()
 			end)
 		end
@@ -2027,5 +2027,16 @@ function Screens.Boss(container, state, call, extra)
 	end
 end
 
+-- what a season boss egg gave (Bosses.Hatch); short: it is also one line of the welcome card
+function Screens.EggText(petId, result)
+	local def = require(Shared.Config.Pets).Defs[petId]
+	local name = def and def.DisplayName or tostring(petId)
+	if result == "Copy" then
+		return ("Boss egg: another %s (a copy to rank it up)"):format(name)
+	elseif result == "Shard" then
+		return ("Boss egg: %s is full, +1 %s pet shard"):format(name, def and def.Rarity or "")
+	end
+	return ("Boss egg hatched: %s! See Hero > Pets"):format(name)
+end
 
 return Screens

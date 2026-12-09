@@ -13,7 +13,7 @@ local function loadModules(override)
 	return {
 		SeasonClock = require(Shared.SeasonClock), SeasonRollover = require(Shared.SeasonRollover), SeasonRewards = require(Shared.SeasonRewards),
 		ProfileTemplate = require(Shared.ProfileTemplate), Characters = require(Shared.Characters), Premium = require(Shared.Premium), Economy = require(Shared.Economy), Skills = require(Shared.Skills),
-		Consumables = require(Shared.Consumables), DataSafety = require(Shared.Util.DataSafety), SeasonHistogram = require(Shared.SeasonHistogram),
+		Consumables = require(Shared.Consumables), DataSafety = require(Shared.Util.DataSafety), SeasonHistogram = require(Shared.SeasonHistogram), Bosses = require(Shared.Bosses), BossConfig = require(Shared.Config.Bosses),
 	}
 end
 
@@ -86,6 +86,49 @@ return function(modulesOverride)
 	check("The news card data is there", news and news.From == oldId and news.To == newId and p.Permanent.SeasonNews ~= nil and #p.Permanent.SeasonNews.Characters == 2)
 	check("A second rollover does nothing", Roll.Apply(p, newId, 9999) == nil and p.Permanent.SeasonHistory[tostring(oldId)].Characters[3] == nil)
 	check("The rolled-over profile with its news card can be saved", #DS.Problems(p) == 0)
+
+	-- season boss rewards nobody claimed
+	local S = m.BossConfig.Season
+	local function fought(claimed, challenges)
+		local q = Template.New()
+		local _, slot = Characters.Create(q, "Warrior")
+		Characters.Select(q, slot)
+		q.Season.SeasonId = oldId
+		q.Season.HighestStage = 50
+		q.Permanent.SeasonBoss = { SeasonId = oldId, Best = 5, Challenges = challenges or 1, Claimed = claimed, Egg = false, Hatched = false }
+		return q
+	end
+	local q = fought({ p90 = true })
+	Roll.Apply(q, newId, 1)
+	check("Unclaimed boss rewards are paid at the switch", Consumables.Count(q, "PetWish") == 7 and Consumables.Count(q, "SkillWish") == 5 and Consumables.Count(q, "PowerElixir") == 2)
+	check("...without Pet Feasts, and not what was claimed before", Consumables.Count(q, "GrandPetFood") == 0 and Consumables.Count(q, "PetFood") == 0 and q.Season.Currencies.Gold == 0)
+	check("...the egg hatches and the card says so", q.Permanent.Pets[S.EggPet] == true and q.Permanent.SeasonNews.Boss.EggResult == "New" and q.Permanent.SeasonNews.Boss.Items == true)
+	check("...once", Roll.Apply(q, newId, 2) == nil and m.Bosses.Record(q, newId).Challenges == 0 and Consumables.Count(q, "PetWish") == 7)
+	check("...and the profile can be saved", #DS.Problems(q) == 0)
+	q = fought({}, 0)
+	Roll.Apply(q, newId, 1)
+	check("Nobody is paid for a boss they never fought", Consumables.Count(q, "PetWish") == 0 and q.Permanent.Pets[S.EggPet] == nil and q.Permanent.SeasonNews.Boss == nil)
+	q = fought({ p90 = true, p75 = true, p50 = true, p25 = true, p10 = true, dead = true })
+	q.Permanent.Pets[S.EggPet] = true
+	Roll.Apply(q, newId, 1)
+	check("Everything claimed and hatched: nothing more", q.Permanent.SeasonNews.Boss == nil and (q.Permanent.PetCopies or {})[S.EggPet] == nil)
+	-- the boss page opened after the switch, before the player was asked to rejoin
+	q = fought({})
+	m.Bosses.Record(q, newId)
+	Characters.Select(q, 1)
+	check("Nothing is paid into the old season", q.Season.Currencies.Gold == 0 and Consumables.Count(q, "PetWish") == 0 and #DS.Problems(q) == 0)
+	Roll.Apply(q, newId, 1)
+	check("...it arrives with the new one", q.Season.Currencies.Gold == 24000 and Consumables.Count(q, "PetWish") == 7 and q.Permanent.SeasonNews.Boss ~= nil and q.Permanent.SeasonBossPaid == nil)
+	-- the last-played hero was deleted: nothing is in play at the switch
+	q = fought({})
+	Characters.Create(q, "Mage")
+	Characters.Delete(q, 1)
+	q.Season.SeasonId, q.Permanent.Slots[1].Season.SeasonId = oldId, oldId
+	q.Permanent.SeasonRewards = { Claimed = {}, CarryWishstones = 60 }
+	Roll.Apply(q, newId, 1)
+	Characters.Select(q, 1)
+	check("With no hero in play it waits for the next one picked", Consumables.Count(q, "PetWish") == 7 and q.Season.Currencies.Wishstones == 60 and q.Season.ClassId == "Mage" and q.Permanent.SeasonMail == nil)
+
 	Roll.SeenNews(p)
 	check("Seen news is cleared", p.Permanent.SeasonNews == nil)
 	check("The rolled-over profile can be saved", #DS.Problems(p) == 0)

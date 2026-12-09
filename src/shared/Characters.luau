@@ -32,6 +32,7 @@ local SeasonClock = require(script.Parent.SeasonClock)
 local Character = require(script.Parent.Character)
 local Gear = require(script.Parent.Gear)
 local Passes = require(script.Parent.Passes)
+local SeasonMail = require(script.Parent.SeasonMail)
 
 local Characters = {}
 
@@ -180,6 +181,7 @@ function Characters.Select(profile, slot)
 	c.UseAvatar = true -- heroes wear the player's own Roblox avatar
 	Gear.EnsureStarter(profile) -- every character owns a weapon
 	Gear.FillEmpty(profile) -- empty slots take the best fitting piece from the bag
+	SeasonMail.Deliver(profile) -- what last season still owed them
 	return true
 end
 

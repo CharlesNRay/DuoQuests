@@ -212,8 +212,30 @@ function Party.RemoveMember(party, userId)
 			break
 		end
 	end
-	party.Snapshots[key(userId)] = nil
-	party.Pending[key(userId)] = nil
+	local k = key(userId)
+	party.Snapshots[k] = nil
+	party.Pending[k] = nil
+	-- what SwitchCharacter kept for them: left behind, a member who came back was taken for a switched character and
+	-- missed the stages the party cleared while they were away
+	if party.Chars then
+		party.Chars[k] = nil
+	end
+	if party.CatchFloor then
+		party.CatchFloor[k] = nil
+		if next(party.CatchFloor) == nil then
+			party.CatchFloor = nil
+		end
+	end
+	if party.CharStash then
+		for stashKey in pairs(party.CharStash) do
+			if stashKey:sub(1, #k + 1) == k .. ":" then
+				party.CharStash[stashKey] = nil
+			end
+		end
+		if next(party.CharStash) == nil then
+			party.CharStash = nil
+		end
+	end
 	return #party.Members
 end
 

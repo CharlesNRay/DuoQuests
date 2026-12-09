@@ -107,6 +107,10 @@ return function(modulesOverride)
 	Bosses.Record(late, 1).Egg = true
 	late.Permanent.Pets[S.EggPet] = nil
 	check("An unhatched egg hatches when the next season starts", Bosses.Record(late, 2).Egg == false and late.Permanent.Pets[S.EggPet] == true)
+	check("Defeating it gives no wishes", S.Thresholds[6].Rewards.Items.PetWish == nil and S.Thresholds[6].Rewards.Items.SkillWish == nil)
+	Bosses.Record(r, 1).Egg = true
+	local _, _, again = Bosses.Hatch(r, 1, S)
+	check("A second egg gives a copy of the pet", again == "Copy" and r.Permanent.PetCopies[S.EggPet] == 1)
 	check("A new season resets the record", Bosses.Record(r, 2).Challenges == 0 and next(Bosses.Record(r, 2).Claimed) == nil)
 
 	-- the world boss: each fight is measured at the frontier it was fought with

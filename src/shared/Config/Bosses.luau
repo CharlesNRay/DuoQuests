@@ -77,8 +77,10 @@ return {
 			{ Id = "p50", Pct = 0.50, Name = "Half health", Rewards = { Items = { SkillWish = 2, PetWish = 1, PowerElixir = 2 } } },
 			{ Id = "p25", Pct = 0.25, Name = "25% health", Rewards = { Items = { PetWish = 2, GrandPetFood = 2, HasteDraught = 2 } } },
 			{ Id = "p10", Pct = 0.10, Name = "10% health", Rewards = { Items = { SkillWish = 3, PetWish = 3 } } },
-			{ Id = "dead", Pct = 0, Name = "Defeated", Rewards = { Egg = true, Items = { PetWish = 3, SkillWish = 3, GrandPetFood = 3 } } },
+			{ Id = "dead", Pct = 0, Name = "Defeated", Rewards = { Egg = true, Items = { GrandPetFood = 3 } } }, -- no wishes (owner 2026-12-08)
 		},
+		-- rewards nobody claimed are paid when the next season starts, without these: no free Pet Feasts for a head start (owner)
+		NotPaidLate = { GrandPetFood = true },
 		EggPet = "Colossling",
 	},
 }
