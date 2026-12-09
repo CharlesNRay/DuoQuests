@@ -326,6 +326,10 @@ local function buildState(player)
 		state.Party = party
 	end
 	state.LastClaim = PartyService.GetLastClaim(player)
+	local seasonDef = SeasonClock.Def(SeasonClock.CurrentId())
+	if seasonDef and seasonDef.EndsAt and seasonDef.EndsAt - os.time() < 7 * 86400 then -- the last week: what will not carry over
+		state.SeasonEnding = { EndsAt = seasonDef.EndsAt, Losing = SeasonRollover.Losing(profile) }
+	end
 	state.SeasonNews = profile.Permanent.SeasonNews -- the "new season" card (SeasonRollover), until SeenSeasonNews
 	return state
 end

@@ -231,5 +231,32 @@ return function(modulesOverride)
 		check("Histogram: on the next join they move up once", total() == 1 and shared[40] == 1 and player.Permanent.SeasonHist.Score == 40)
 	end
 
+	-- Pet Feasts do not carry over, except ones from a bought pack (owner 2026-12-08)
+	do
+		local f = Template.New()
+		local _, a = Characters.Create(f, "Warrior")
+		local _, b = Characters.Create(f, "Mage")
+		Characters.Select(f, b)
+		Consumables.Grant(f, "GrandPetFood", 4)
+		Characters.Select(f, a)
+		Premium.AddSunstones(f, 500)
+		check("The Starter Pack is bought", Premium.Buy(f, "StarterPack") == true and Consumables.Count(f, "GrandPetFood") == 3)
+		f.Permanent.Pets.Crownling = true
+		Consumables.Use(f, "GrandPetFood", 1000, "Crownling")
+		Consumables.Use(f, "GrandPetFood", 1000, "Crownling") -- one pack feast left
+		Consumables.Grant(f, "GrandPetFood", 6)
+		Consumables.Grant(f, "PetWish", 2)
+		local losing = Roll.Losing(f)
+		check("The warning counts every hero's feasts, not pack ones or other items", losing.GrandPetFood == 10 and losing.PetWish == nil and losing.XPTonic == nil)
+		local nextId = f.Season.SeasonId + 1
+		Roll.Apply(f, nextId, 1234)
+		check("Only the unused pack feast is kept", Consumables.Count(f, "GrandPetFood") == 1 and Consumables.Count(f, "PetWish") == 2 and Consumables.Count(f, "XPTonic") == 5)
+		check("Nothing left to lose after the switch", next(Roll.Losing(f)) == nil)
+		Roll.Apply(f, nextId + 1, 1235)
+		check("It is still kept a season later", Consumables.Count(f, "GrandPetFood") == 1)
+		Characters.Select(f, b)
+		check("The other hero's feasts are gone too", Consumables.Count(f, "GrandPetFood") == 0)
+	end
+
 	print(("SeasonRolloverTests done: %d passed, %d failed"):format(passed, failed))
 end

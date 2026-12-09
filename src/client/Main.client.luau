@@ -1340,6 +1340,14 @@ function extra.CheckWelcome()
 		if state.Player.Daily and state.Player.Daily.CanClaim then
 			table.insert(waiting, { "🎁", "Your daily chest is ready on the plaza" })
 		end
+		-- the last week of a season: items that will not carry over (SeasonRollover.Losing)
+		local ending = state.SeasonEnding
+		for id, count in pairs(ending and ending.Losing or {}) do
+			local def = require(Shared.Config.Consumables).Defs[id]
+			local days = math.ceil((ending.EndsAt - os.time()) / 86400)
+			local when = if days <= 0 then "the season is over" elseif days == 1 then "gone in 1 day" else ("gone in %d days"):format(days)
+			table.insert(waiting, { "⏳", ("Use your %s%s (%d): %s"):format(def and def.DisplayName or id, if count == 1 then "" else "s", count, when) })
+		end
 		-- a new season started since the last visit (SeasonRollover): say so once, with last season's characters
 		local news = state.SeasonNews
 		if type(news) == "table" then

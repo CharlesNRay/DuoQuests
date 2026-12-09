@@ -201,6 +201,8 @@ local function grant(profile, grants)
 	end
 	for id, count in pairs(grants.Items or {}) do
 		Consumables.Grant(profile, id, count)
+		season.PaidItems = season.PaidItems or {}
+		season.PaidItems[id] = (season.PaidItems[id] or 0) + count -- unused ones are kept at a season switch
 	end
 	done.Items = grants.Items
 	if grants.PassMax then

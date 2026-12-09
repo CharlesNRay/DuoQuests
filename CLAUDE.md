@@ -358,6 +358,9 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   switched into a party far ahead got every earlier stage's map rewards after one win, again per new hero (`Progression.ApplyClear`
   marks skipped stages claimed). Guild weekly mission "Run dungeons or expeditions" was never counted; dungeons and the training
   dummy ignored the picked party ultimate; leaving a party clears `Chars/CatchFloor/CharStash`; no gifts to a guild mate without a hero.
+- **Pet Feasts do not carry over 2026-12-08** (tests green; NOT seen in Studio): `Config/Seasons.Carry.StashLeft` lists consumables
+  removed at a season switch (now only `GrandPetFood`); unused ones from a bought pack stay (`Season.PaidItems`). Last week of a
+  season: the welcome card warns (`state.SeasonEnding`, `SeasonRollover.Losing`).
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
   Studio's play mode must be "Test" (in the window), not "Server & Clients".

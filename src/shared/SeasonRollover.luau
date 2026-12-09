@@ -15,6 +15,7 @@
 
 	  SeasonRollover.Needed(profile, seasonId)     -> true when any character is in an older season
 	  SeasonRollover.Apply(profile, seasonId, now) -> the news table, or nil when nothing changed
+	  SeasonRollover.Losing(profile)               -> { [itemId] = count } the next switch will remove, over all characters
 	  SeasonRollover.SeenNews(profile)             -- the card was shown
 ]]
 
@@ -72,6 +73,28 @@ function SeasonRollover.Needed(profile, seasonId)
 	return false
 end
 
+-- How many of an item a character keeps: all, or only the ones from a bought pack (Config/Seasons Carry.StashLeft)
+local function kept(old, id, count)
+	if not (Config.Carry.StashLeft or {})[id] then
+		return count
+	end
+	return math.min(count, old.PaidItems and old.PaidItems[id] or 0)
+end
+
+function SeasonRollover.Losing(profile)
+	local out = {}
+	for _, entry in ipairs(seasons(profile)) do
+		local s = entry.get()
+		for id, count in pairs(type(s) == "table" and s.Stash or {}) do
+			local lost = count - kept(s, id, count)
+			if lost > 0 then
+				out[id] = (out[id] or 0) + lost
+			end
+		end
+	end
+	return out
+end
+
 -- Fresh season data for one character, with what it carries over.
 local function fresh(old, seasonId)
 	local classId = old.ClassId or "Warrior"
@@ -80,7 +103,13 @@ local function fresh(old, seasonId)
 	ProfileTemplate.GrantClassStarters(new, classId)
 	local carry = Config.Carry or {}
 	if carry.Stash and type(old.Stash) == "table" then
-		new.Stash = deepCopy(old.Stash)
+		for id, count in pairs(old.Stash) do
+			local keep = kept(old, id, count)
+			if keep > 0 then
+				new.Stash[id] = keep
+			end
+		end
+		new.PaidItems = deepCopy(old.PaidItems)
 	end
 	if carry.BagUpgrades and old.Equipment and old.Equipment.BagUpgrades then
 		new.Equipment.BagUpgrades = old.Equipment.BagUpgrades

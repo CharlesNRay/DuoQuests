@@ -66,6 +66,7 @@ return {
 
 	Carry = {
 		Stash = true, -- unused consumables (tonics, elixirs, pet food, wish tickets)
+		StashLeft = { GrandPetFood = true }, -- ... except these (owner 2026-12-08: no saved-up head start); ones from a bought pack stay
 		BagUpgrades = true, -- bag size
 		PaidSkillPicks = true, -- unused skill picks from a bought pack (earned ones restart with the season)
 		WishPity = true, -- progress towards a guaranteed Epic/Legendary wish
