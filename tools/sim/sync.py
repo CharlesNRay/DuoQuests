@@ -32,7 +32,11 @@ def factory(name, params):
     s = open(SRC + "/server/Services/" + name + ".luau", encoding="utf-8").read()
     s = re.sub(r'require\(Shared\.(\w+)\.(\w+)\)', r'require("./\1/\2")', s)
     s = re.sub(r'require\((?:Shared|script\.Parent)\.(\w+)\)', r'require("./\1")', s)
+    if "DataService" in params:  # handed in by the test
+        s = s.replace('require("./DataService")', "DataService")
     open(os.path.join(OUT, name + "Sim.luau"), "w", encoding="utf-8", newline="").write(
         "return function(" + params + ")\n" + s + "\nend\n")
 factory("DataService", "game, task, warn, os")
 factory("PartyService", "game, task, warn, os, print")  # PartyServiceTests: several players at once
+factory("GuildService", "game, task, warn, os")  # GuildServiceTests: failing and slow DataStore calls
+factory("SeasonResultsService", "game, task, warn, os, DataService")

@@ -14,6 +14,7 @@
 
 local Config = require(script.Parent.Config.Guilds)
 local Bosses = require(script.Parent.Bosses)
+local TextCut = require(script.Parent.Util.TextCut)
 
 local Guilds = {}
 Guilds.Config = Config
@@ -306,7 +307,7 @@ function Guilds.SetInfo(g, byId, info)
 		return false, "NotAllowed"
 	end
 	if info.Desc ~= nil then
-		g.Desc = tostring(info.Desc):sub(1, Config.DescMax)
+		g.Desc = TextCut(tostring(info.Desc), Config.DescMax)
 	end
 	if info.Open ~= nil then
 		g.Open = info.Open == true
@@ -327,7 +328,7 @@ function Guilds.Chat(g, byId, text, now)
 	if m == nil then
 		return false, "NotInGuild"
 	end
-	text = tostring(text or ""):sub(1, Config.ChatMax)
+	text = TextCut(tostring(text or ""), Config.ChatMax)
 	if text:match("^%s*$") then
 		return false, "Empty"
 	end
@@ -413,7 +414,7 @@ function Guilds.UpgradeCost(id, level)
 end
 
 -- Only the leader spends points (that is the point of the role). Reasons: "NotAllowed" "BadUpgrade" "MaxLevel" "NotEnoughPoints"
-function Guilds.Buy(g, byId, id)
+function Guilds.Buy(g, byId, id, now)
 	if Guilds.Rank(g, byId) ~= "Leader" then
 		return false, "NotAllowed"
 	end
@@ -431,7 +432,7 @@ function Guilds.Buy(g, byId, id)
 	end
 	g.Points -= cost
 	g.Upgrades[id] = level + 1
-	Guilds.Log(g, 0, def.Name .. " reached level " .. (level + 1) .. ".")
+	Guilds.Log(g, now or 0, def.Name .. " reached level " .. (level + 1) .. ".")
 	return true, level + 1
 end
 

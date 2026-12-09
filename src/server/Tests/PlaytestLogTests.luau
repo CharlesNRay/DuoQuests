@@ -88,6 +88,8 @@ return function(modulesOverride)
 	end
 	check(("A full day of long notes is far under the DataStore limit (%d)"):format(DS.Size(big)), DS.Size(big) < DS.LIMIT / 20)
 	check("Topics", #L.Topics == 4)
+	local cutWhere = L.Entry("Feedback", { Topic = "Bug", Text = string.rep("é", 400), Where = "x" .. string.rep("é", 60) }, now)
+	check("Long text is never cut inside a character", utf8.len(cutWhere.Where) ~= nil and utf8.len(cutWhere.Text) ~= nil)
 
 	print(("PlaytestLogTests done: %d passed, %d failed"):format(passed, failed))
 end

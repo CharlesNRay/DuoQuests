@@ -21,7 +21,7 @@ local REASONS = {
 	Inappropriate = "That text was filtered.", NotEnoughGold = "Not enough gold.", LevelTooLow = "Your level is too low.",
 	Full = "That guild is full.", NoAttempts = "No battles left today.", Defeated = "The boss is already down.",
 	NotEnoughMarks = "Not enough Guild Marks.", TooFast = "Wait a moment before sending another message.", ChatOff = "Chat is turned off for your account.", Empty = "Type a message first.", LeaderCannotLeave = "Hand over leadership first.", Unavailable = "Guild service is busy, try again.",
-	AlreadyInGuild = "You are already in a guild.", NotDone = "Not finished yet.", NoShare = "You did not help with that one.",
+	AlreadyInGuild = "You are already in a guild.", TheyHaveGuild = "They are already in a guild.", NoGuild = "That guild no longer exists.", NotDone = "Not finished yet.", NoShare = "You did not help with that one.",
 }
 
 local function span(seconds)

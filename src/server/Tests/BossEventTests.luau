@@ -103,7 +103,35 @@ return function(modulesOverride)
 	check("Death claim gives an egg", Bosses.Claim(r, 1, S, "dead", 0, 5) == true and Bosses.Record(r, 1).Egg == true)
 	local ok, pet = Bosses.Hatch(r, 1, S)
 	check("The egg hatches into the baby boss", ok == true and pet == S.EggPet and r.Permanent.Pets[S.EggPet] == true and Bosses.Record(r, 1).Egg == false)
+	local late = ProfileTemplate.New()
+	Bosses.Record(late, 1).Egg = true
+	late.Permanent.Pets[S.EggPet] = nil
+	check("An unhatched egg hatches when the next season starts", Bosses.Record(late, 2).Egg == false and late.Permanent.Pets[S.EggPet] == true)
 	check("A new season resets the record", Bosses.Record(r, 2).Challenges == 0 and next(Bosses.Record(r, 2).Claimed) == nil)
+
+	-- the world boss: each fight is measured at the frontier it was fought with
+	local main = Bosses.BetterFight(nil, Bosses.DamageScale(80) * 2, 80)
+	check("Clearing stages or changing character does not change a fight's tiers", #Bosses.TiersReached(Cfg.World, main.Damage, main.Frontier) == 1)
+	check("A weaker fight for its stage is not the best one", Bosses.BetterFight(main, Bosses.DamageScale(1) * 1.5, 1) == main)
+	check("A better fight for its stage is", Bosses.BetterFight(main, Bosses.DamageScale(1) * 6.5, 1).Frontier == 1)
+
+	-- the season boss's shared damage
+	local SharedTotal = m.SharedTotal
+	local stored = 100
+	local function add(n)
+		stored += n
+		return stored
+	end
+	local t = SharedTotal.new(100)
+	t:Add(50)
+	check("Failed write: the damage is kept", t:Sync(function() error("502") end) == false and t:Value() == 150 and stored == 100)
+	local inner
+	t:Sync(function(n)
+		check("While writing, it still counts once", t:Value() == 150)
+		inner = t:Sync(add) -- the server closes in the middle of a write
+		return add(n)
+	end)
+	check("Two writes at once add the damage once", inner == true and stored == 150 and t:Value() == 150)
 
 	print(("BossEventTests done: %d passed, %d failed"):format(passed, failed))
 end

@@ -33,6 +33,7 @@ local Bosses = {}
 
 -- Each season can bring its own season boss: Config/Seasons [id].Boss overrides Name, DefId and Look (2026-11-27)
 local BossConfig = require(script.Parent.Config.Bosses)
+local SeasonConfig = require(script.Parent.Config.Seasons)
 function Bosses.SeasonCfg(seasonDef)
 	local over = seasonDef and seasonDef.Boss
 	if not over then
@@ -131,6 +132,16 @@ function Bosses.TiersReached(cfg, damage, frontier)
 	return reached
 end
 
+-- The better of two world boss fights, each measured at the frontier it was fought with: { Damage, Frontier }. (The tiers
+-- used the frontier at the END of the event: clearing stages meanwhile took reached tiers away, and switching to a new
+-- character turned the main hero's damage into every tier.)
+function Bosses.BetterFight(old, damage, frontier)
+	if old and old.Damage / Bosses.DamageScale(old.Frontier) >= damage / Bosses.DamageScale(frontier) then
+		return old
+	end
+	return { Damage = damage, Frontier = frontier }
+end
+
 function Bosses.GrantRewards(profile, rewards, stage)
 	local lines = {}
 	if rewards.Gold then
@@ -206,6 +217,11 @@ function Bosses.Record(profile, seasonId)
 	local perm = profile.Permanent
 	local record = perm.SeasonBoss
 	if record == nil or record.SeasonId ~= seasonId then
+		if record and record.Egg then -- an egg nobody hatched before the season ended hatches now (it was lost)
+			local cfg = Bosses.SeasonCfg(SeasonConfig.Seasons[record.SeasonId])
+			perm.Pets = perm.Pets or {}
+			perm.Pets[cfg.EggPet] = true
+		end
 		record = { SeasonId = seasonId, Best = 0, Challenges = 0, Claimed = {}, Egg = false, Hatched = false }
 		perm.SeasonBoss = record
 	end

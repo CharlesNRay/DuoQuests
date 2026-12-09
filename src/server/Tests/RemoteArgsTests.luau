@@ -46,6 +46,8 @@ return function(modulesOverride)
 		big[i] = i
 	end
 	check("huge tables are refused", RemoteArgs.Safe(big) == false)
+	check("accents and emoji pass", RemoteArgs.Safe("héllo 🎁") == true)
+	check("broken text is refused", RemoteArgs.Safe("abc\255") == false and RemoteArgs.Safe({ Desc = "\195" }) == false)
 
 	-- defence in depth: the shop itself never turns Gold into NaN
 	local profile = m.ProfileTemplate.New()

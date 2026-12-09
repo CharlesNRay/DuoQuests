@@ -111,8 +111,11 @@ local function nameOf(userId)
 	local ok, result = pcall(function()
 		return Players:GetNameFromUserIdAsync(userId)
 	end)
-	names[userId] = if ok then result else "Player " .. tostring(userId)
-	return names[userId]
+	if ok then
+		names[userId] = result
+		return result
+	end
+	return "Player " .. tostring(userId) -- not remembered: the next refresh asks again
 end
 
 local function writeScore(categoryId, userId, value)

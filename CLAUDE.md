@@ -341,6 +341,15 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   time per party (`PartyService` withPartyLock). Fixed: two members pressing Play together got two copies (one never fought);
   a teammate joining undid up to 30 s of wins; quitting while the party loaded left a player "online" for good; a leaver's
   last ghost was never saved. `PartyServiceTests` runs the real PartyService headless with slow DataStore calls.
+- **Guild, boss and season result bugs 2026-12-08** (tests green, 62 suites; NOT seen in Studio or live): a DataStore read that FAILS
+  is not "nothing there": `GuildService` read/fetch return value, ok (a failed read threw members out of their guild and took
+  guilds off the list), `guildOf` checks membership in the guild itself (players could end up in two guilds; dropped members
+  could not be invited). Contributions leave `GuildPending` before the write. Raid tiers 2+ fight the boss on the screen.
+  `SeasonResultsService.Results` fixes nothing unless every read and the save worked, 90 s after the end (one failed read
+  would have fixed a season with no Top % brackets for good). Season boss damage = `Util/SharedTotal` (failed writes were lost).
+  World boss tiers use the stage each fight was fought at (`Bosses.BetterFight`; a new alt got every tier). Unhatched season egg
+  hatches at the switch. `Util/TextCut` (never half a character) and RemoteArgs refuses invalid UTF-8: one such string made a
+  guild or the playtest log unsavable. `GuildServiceTests` runs both real services headless with slow and failing stores.
 - **Screen control with the owner's video on 2026-12-07**: it minimizes apps that are not granted on EVERY monitor: ask for
   Chrome too. `open_application` starts a second Studio (splash on the main monitor): never use it while Studio is open.
   Studio's play mode must be "Test" (in the window), not "Server & Clients".

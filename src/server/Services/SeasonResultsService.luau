@@ -38,6 +38,7 @@ local DataService = require(script.Parent.DataService)
 local SeasonResultsService = {}
 
 local REPORT_SECONDS = 60
+local FREEZE_DELAY = 90 -- seconds after a season's end before its results are fixed (other servers' last writes land first)
 
 local useMemory = false
 local initialized = false
@@ -157,6 +158,7 @@ local function flushHistogram(seasonId)
 	end
 end
 
+-- nil when it could not be read: an empty count would leave every player without a Top % bracket
 local function readHistogram(seasonId)
 	local out, total = {}, 0
 	if inMemory() then
@@ -181,6 +183,7 @@ local function readHistogram(seasonId)
 		end
 	elseif not ok then
 		warn("[SeasonResultsService] histogram read failed: " .. tostring(h))
+		return nil, 0
 	end
 	return out, total
 end
@@ -222,6 +225,9 @@ end
 
 local function build(seasonId)
 	local histogram, total = readHistogram(seasonId)
+	if histogram == nil then
+		return nil
+	end
 	local results = { Total = total, Histogram = histogram, ClassTop = {} }
 	results.Top = topOf(if inMemory() then mem(seasonId).Stage else stageStore(seasonId), Config.TopKept)
 	if results.Top == nil then
@@ -264,30 +270,39 @@ function SeasonResultsService.Results(seasonId)
 		return nil
 	end
 	local memoryMode = inMemory()
+	if not memoryMode and not SeasonClock.Ended(seasonId, os.time() - FREEZE_DELAY) then
+		return nil
+	end
 	local store = if memoryMode then nil else DataStoreService:GetDataStore(STORE_PREFIX .. "SeasonResults")
 	local key = "S" .. seasonId
+	-- DataStore keys are strings: turn them back into numbers
+	local function unpackSaved(saved)
+		local results = { Total = saved.Total, Histogram = {}, Top = {}, ClassTop = {} }
+		for k, v in pairs(saved.Histogram) do
+			results.Histogram[tonumber(k)] = v
+		end
+		for k, v in pairs(saved.Top) do
+			results.Top[tonumber(k)] = v
+		end
+		for classId, ranks in pairs(saved.ClassTop) do
+			results.ClassTop[classId] = {}
+			for k, v in pairs(ranks) do
+				results.ClassTop[classId][tonumber(k)] = v
+			end
+		end
+		return results
+	end
 	if memoryMode then
 		frozen[seasonId] = memoryFinal[seasonId]
 	else
 		local ok, saved = pcall(function()
 			return store:GetAsync(key)
 		end)
-		if ok and type(saved) == "table" then
-			-- DataStore keys are strings: turn them back into numbers
-			local results = { Total = saved.Total, Histogram = {}, Top = {}, ClassTop = {} }
-			for k, v in pairs(saved.Histogram) do
-				results.Histogram[tonumber(k)] = v
-			end
-			for k, v in pairs(saved.Top) do
-				results.Top[tonumber(k)] = v
-			end
-			for classId, ranks in pairs(saved.ClassTop) do
-				results.ClassTop[classId] = {}
-				for k, v in pairs(ranks) do
-					results.ClassTop[classId][tonumber(k)] = v
-				end
-			end
-			frozen[seasonId] = results
+		if not ok then
+			return nil -- they may be fixed already: ask again later
+		end
+		if type(saved) == "table" then
+			frozen[seasonId] = unpackSaved(saved)
 		end
 	end
 	if frozen[seasonId] then
@@ -298,8 +313,8 @@ function SeasonResultsService.Results(seasonId)
 	if results == nil then
 		return nil
 	end
-	frozen[seasonId] = results
 	if memoryMode then
+		frozen[seasonId] = results
 		memoryFinal[seasonId] = results
 	else
 		local function strKeys(map)
@@ -313,9 +328,11 @@ function SeasonResultsService.Results(seasonId)
 		for classId, ranks in pairs(results.ClassTop) do
 			saveable.ClassTop[classId] = strKeys(ranks)
 		end
+		local stored = nil
 		local ok, err = pcall(function()
 			-- the first server to finish wins; later ones adopt what is stored
 			store:UpdateAsync(key, function(old)
+				stored = old
 				if old ~= nil then
 					return nil
 				end
@@ -323,14 +340,17 @@ function SeasonResultsService.Results(seasonId)
 			end)
 		end)
 		if not ok then
+			-- not used either: another server could fix different ones, and rewards are paid from these
 			warn("[SeasonResultsService] could not save frozen results: " .. tostring(err))
+			return nil
 		end
+		frozen[seasonId] = if type(stored) == "table" then unpackSaved(stored) else results
 	end
-	return results
+	return frozen[seasonId]
 end
 
 -- The player's score and class for a finished season come from the stored boards, not from the profile
--- (the profile's seasonal part is replaced when the next season starts).
+-- (the profile's seasonal part is replaced when the next season starts). nil when the score could not be read.
 function SeasonResultsService.InfoFor(userId, seasonId, results, profile)
 	local score = 0
 	if inMemory() then
@@ -339,7 +359,11 @@ function SeasonResultsService.InfoFor(userId, seasonId, results, profile)
 		local ok, value = pcall(function()
 			return stageStore(seasonId):GetAsync(tostring(userId))
 		end)
-		score = (ok and tonumber(value)) or 0
+		if not ok then
+			warn("[SeasonResultsService] score read failed: " .. tostring(value))
+			return nil
+		end
+		score = tonumber(value) or 0
 	end
 	-- the class where the player placed best (or their current class when they placed in none)
 	local classId, bestRank = profile.Season.ClassId, nil

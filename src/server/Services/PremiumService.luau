@@ -94,6 +94,10 @@ function PremiumService.SyncPolicy(player, profile, onChanged)
 	end
 end
 
+-- Passes bought during this visit: Roblox can keep answering "not owned" for a while (it remembers the answer it gave at
+-- the join), and a check that was still retrying took a pass away that had just been paid for.
+local boughtNow = setmetatable({}, { __mode = "k" }) -- [player] = { [passId] = true }
+
 -- Matches the profile's passes to what Roblox says the player owns (ignores passes with no id yet): grants owned ones and,
 -- in the live game, removes ones the player no longer owns (a refund). Studio keeps them: test purchases and the
 -- Test cheats toggles are not real ownership. A failed check changes nothing.
@@ -112,7 +116,7 @@ function PremiumService.SyncPasses(player, profile)
 			elseif owns and not Passes.Has(profile, id) then
 				Passes.Grant(profile, id)
 				changed = true
-			elseif owns == false and live and Passes.Has(profile, id) then
+			elseif owns == false and live and Passes.Has(profile, id) and not (boughtNow[player] and boughtNow[player][id]) then
 				Passes.Revoke(profile, id)
 				changed = true
 			end
@@ -159,6 +163,10 @@ function PremiumService.Init(getProfile, saveNow, onGranted)
 		end
 		local profile = getProfile(player)
 		for id, def in pairs(Config.Passes) do
+			if def.GamePassId == gamePassId then
+				boughtNow[player] = boughtNow[player] or {}
+				boughtNow[player][id] = true
+			end
 			if profile and def.GamePassId == gamePassId then
 				Passes.Grant(profile, id)
 				saveNow(player)

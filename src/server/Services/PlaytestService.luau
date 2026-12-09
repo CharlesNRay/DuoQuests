@@ -132,6 +132,12 @@ function PlaytestService.Init()
 			add(PlaytestLog.Entry("Session", { UserId = userId, Name = visit.Name, Minutes = (os.time() - visit.Start) / 60, LevelFrom = visit.Level, StageFrom = visit.Stage, Level = visit.Level, Stage = visit.Stage, Extra = "server closed" }, os.time()))
 		end
 		visits = {}
+		for _ = 1, 50 do -- a write already running would make flush return at once and lose these
+			if not flushing then
+				break
+			end
+			task.wait(0.1)
+		end
 		pcall(flush)
 	end)
 end

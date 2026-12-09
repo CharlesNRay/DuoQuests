@@ -29,6 +29,7 @@ local World = require(Shared.World)
 local Quests = require(Shared.Quests)
 local Cfg = require(Shared.Config.Bosses)
 local SeasonClock = require(Shared.SeasonClock)
+local SharedTotal = require(Shared.Util.SharedTotal)
 
 local BossService = {}
 
@@ -41,14 +42,14 @@ local worldModel, colossusModel, hpLabel
 local rng = Random.new()
 
 -- world boss state ----------------------------------------------------------------------------------
-local world = { Active = false, StartsAt = 0, EndsAt = 0, Totals = {}, Strikes = {}, LastStrike = {}, Frontier = {} } -- Totals = each player's best fight
+local world = { Active = false, StartsAt = 0, EndsAt = 0, Best = {}, Strikes = {}, LastStrike = {} } -- Best = each player's best fight { Damage, Frontier }
 
 local function firstSpawn() return IS_STUDIO and WORLD.StudioFirstSpawn or WORLD.FirstSpawnSeconds end
 local function interval() return IS_STUDIO and WORLD.StudioInterval or WORLD.IntervalSeconds end
 local function duration() return IS_STUDIO and WORLD.StudioDuration or WORLD.DurationSeconds end
 
 -- season boss state ---------------------------------------------------------------------------------
-local season = { GlobalDamage = 0, Pending = 0 }
+local season = SharedTotal.new() -- the damage of every server; a new season starts a new one
 local lastSeasonChallenge = {}
 local store
 
@@ -59,7 +60,7 @@ local function seasonId()
 	local id = SeasonClock.CurrentId()
 	if id ~= seasonIdNow then
 		seasonIdNow = id
-		season.GlobalDamage, season.Pending = 0, 0 -- the sync loop reads the new season's shared total
+		season = SharedTotal.new() -- the sync loop reads the new season's shared total; a write still running ends in the old one
 		if rebuildSeasonBoss then
 			task.defer(rebuildSeasonBoss)
 		end
@@ -299,7 +300,7 @@ local function seasonNow()
 end
 
 local function seasonHealth()
-	return Bosses.SeasonHealth(SEASON, season.GlobalDamage + season.Pending, seasonNow(), seasonInfo().StartsAt, seasonInfo().EndsAt)
+	return Bosses.SeasonHealth(SEASON, season:Value(), seasonNow(), seasonInfo().StartsAt, seasonInfo().EndsAt)
 end
 
 local function refreshColossus()
@@ -317,22 +318,21 @@ local function refreshColossus()
 end
 
 local function syncSeason()
-	local delta = season.Pending
-	if store then
-		local ok, result = pcall(function()
-			return store:UpdateAsync("S" .. seasonId(), function(old)
-				return (old or 0) + delta
-			end)
-		end)
-		if ok and type(result) == "number" then
-			season.GlobalDamage = result
-			season.Pending -= delta
-			return
-		end
+	local key = "S" .. seasonId() -- first: at a season switch this replaces `season`
+	if not store then
+		return -- Studio: the damage waits on this server and still counts (SharedTotal:Value)
 	end
-	-- Studio / failure: keep it local so the loop still works
-	season.GlobalDamage += delta
-	season.Pending -= delta
+	local ok, err = season:Sync(function(delta)
+		if delta == 0 then
+			return store:GetAsync(key) or 0 -- nothing to add: every idle server wrote this one key every 20 s
+		end
+		return store:UpdateAsync(key, function(old)
+			return (old or 0) + delta
+		end)
+	end)
+	if not ok then
+		warn("[BossService] season boss damage not written yet: " .. tostring(err)) -- it waits for the next try
+	end
 end
 
 -- World boss loop -----------------------------------------------------------------------------------
@@ -341,7 +341,7 @@ local function startWorldEvent()
 	world.Active = true
 	world.StartsAt = os.time()
 	world.EndsAt = world.StartsAt + duration()
-	world.Totals, world.Strikes, world.LastStrike, world.Frontier = {}, {}, {}, {}
+	world.Best, world.Strikes, world.LastStrike = {}, {}, {}
 	if worldModel then
 		worldModel.Parent = workspace
 	end
@@ -353,19 +353,19 @@ local function endWorldEvent()
 	if worldModel then
 		worldModel.Parent = nil
 	end
-	for userId, damage in pairs(world.Totals) do
+	for userId, best in pairs(world.Best) do
 		local player = Players:GetPlayerByUserId(userId)
 		local profile = player and getProfile(player)
 		if profile then
 			local frontier = profile.Season.HighestStage
-			local tiers = Bosses.TiersReached(WORLD, damage, frontier)
+			local tiers = Bosses.TiersReached(WORLD, best.Damage, best.Frontier) -- as it was when they fought
 			local lines = {}
 			for _, tier in ipairs(tiers) do
 				for _, line in ipairs(Bosses.GrantRewards(profile, tier.Rewards, frontier)) do
 					table.insert(lines, line)
 				end
 			end
-			push:FireClient(player, "BossEvent", { Kind = "WorldEnd", Damage = damage, Tiers = #tiers, Lines = lines })
+			push:FireClient(player, "BossEvent", { Kind = "WorldEnd", Damage = best.Damage, Tiers = #tiers, Lines = lines })
 		end
 	end
 	push:FireAllClients("BossEvent", { Kind = "WorldGone" })
@@ -385,19 +385,18 @@ end
 
 function BossService.GetState(player, profile)
 	local now = os.time()
-	local frontier = profile.Season.HighestStage
-	local my = world.Totals[player.UserId] or 0
+	local my = world.Best[player.UserId]
 	local sinceStrike = os.clock() - (world.LastStrike[player.UserId] or -1e9)
 	local worldState = {
 		Name = WORLD.Name,
 		Active = world.Active,
 		EndsIn = world.Active and math.max(0, world.EndsAt - now) or 0,
 		NextIn = (not world.Active) and math.max(0, (world.NextAt or now) - now) or 0,
-		Damage = my, -- your best fight
+		Damage = my and my.Damage or 0, -- your best fight
 		Challenges = world.Strikes[player.UserId] or 0,
 		CooldownLeft = math.max(0, math.ceil(WORLD.ChallengeCooldown - sinceStrike)),
 		Tiers = describeTiers(profile),
-		Reached = #Bosses.TiersReached(WORLD, my, frontier),
+		Reached = if my then #Bosses.TiersReached(WORLD, my.Damage, my.Frontier) else 0,
 	}
 
 	local hp, fraction = seasonHealth()
@@ -463,8 +462,9 @@ function BossService.Challenge(player, profile, which, team)
 		world.Strikes[userId] = (world.Strikes[userId] or 0) + 1
 		local damage, fight = runFight(profile, player, WORLD, frontier, team)
 		Quests.Record(profile, "Strike", 1)
-		world.Totals[userId] = math.max(world.Totals[userId] or 0, damage) -- only your best fight counts
-		return true, { Damage = damage, Best = world.Totals[userId], Total = world.Totals[userId], Reached = #Bosses.TiersReached(WORLD, world.Totals[userId], frontier), Fight = fight, Label = WORLD.Name }
+		local best = Bosses.BetterFight(world.Best[userId], damage, frontier) -- only your best fight counts
+		world.Best[userId] = best
+		return true, { Damage = damage, Best = best.Damage, Total = best.Damage, Reached = #Bosses.TiersReached(WORLD, best.Damage, best.Frontier), Fight = fight, Label = WORLD.Name }
 	elseif which == "Season" then
 		local _, fraction = seasonHealth()
 		if fraction <= 0 then
@@ -478,7 +478,7 @@ function BossService.Challenge(player, profile, which, team)
 		Quests.Record(profile, "Strike", 1)
 		-- only a new personal best moves the boss, and only by the improvement
 		local gain = Bosses.RecordBest(profile, seasonId(), math.floor(damage))
-		season.Pending += gain
+		season:Add(gain)
 		refreshColossus()
 		local _, after = seasonHealth()
 		local record = Bosses.Record(profile, seasonId())
@@ -527,16 +527,14 @@ function BossService.Init(pushRemote, profileGetter)
 		local ok, value = pcall(function()
 			return store:GetAsync("S" .. seasonId())
 		end)
-		season.GlobalDamage = ok and type(value) == "number" and value or 0
+		season = SharedTotal.new(if ok and type(value) == "number" then value else 0)
 	end
 	refreshColossus()
 
 	task.spawn(function() -- season sync
 		while true do
 			task.wait(SEASON.SyncSeconds)
-			if season.Pending ~= 0 or store then
-				syncSeason()
-			end
+			syncSeason()
 			refreshColossus()
 		end
 	end)
@@ -555,7 +553,7 @@ function BossService.Init(pushRemote, profileGetter)
 	end)
 
 	game:BindToClose(function()
-		if season.Pending ~= 0 then
+		if season.Waiting ~= 0 then
 			syncSeason()
 		end
 	end)

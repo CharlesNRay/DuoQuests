@@ -36,6 +36,7 @@ local Quests = require(Shared.Quests)
 local Progression = require(Shared.Progression)
 local TableUtil = require(Shared.Util.TableUtil)
 local Power = require(Shared.Power)
+local TextCut = require(Shared.Util.TextCut)
 
 local GuildService = {}
 
@@ -85,14 +86,26 @@ local function mutate(key, fn)
 	return outcome
 end
 
+-- Returns value, ok. ok = false: the store could not be read, which is NOT the same as "there is nothing" (a failed read
+-- threw members out of their guild and took guilds off the list).
 local function read(key)
 	if store then
-		local ok, value = pcall(function()
-			return store:GetAsync(key)
-		end)
-		return if ok then value else nil
+		local ok, value
+		for attempt = 1, 2 do
+			ok, value = pcall(function()
+				return store:GetAsync(key)
+			end)
+			if ok then
+				return value, true
+			end
+			if attempt == 1 then
+				task.wait(0.5)
+			end
+		end
+		warn("[GuildService] read " .. key .. ": " .. tostring(value))
+		return nil, false
 	end
-	return if mem[key] ~= nil then TableUtil.DeepCopy(mem[key]) else nil
+	return if mem[key] ~= nil then TableUtil.DeepCopy(mem[key]) else nil, true
 end
 
 local function remove(key)
@@ -105,27 +118,51 @@ local function remove(key)
 	end
 end
 
+-- Returns guild, ok (ok = false: could not be read; the guild is then the last copy seen, or nil)
 local function fetch(id, force)
 	local c = cache[id]
 	if c and not force and os.clock() - c.At < CACHE_SECONDS then
-		return c.Guild
+		return c.Guild, true
 	end
-	local g = read("G_" .. id)
+	local g, ok = read("G_" .. id)
+	if not ok then
+		return c and c.Guild or nil, false
+	end
 	if g then
 		cache[id] = { Guild = g, At = os.clock() }
 	else
 		cache[id] = nil
 	end
-	return g
+	return g, true
+end
+
+-- The guild a player is in, checked in the guild itself: U_<userId> alone can be out of date (dropped for being away, or
+-- a write that failed). Returns id | nil, ok.
+local function guildOf(userId)
+	local id, ok = read("U_" .. userId)
+	if not ok then
+		return nil, false
+	end
+	if type(id) ~= "string" then
+		return nil, true
+	end
+	local g, readable = fetch(id, true)
+	if not readable then
+		return nil, false
+	end
+	return if g and g.Members[tostring(userId)] then id else nil, true
 end
 
 -- run a change on a guild; outcome = { true, data } | { false, reason }
 local function change(id, fn)
+	local latest
 	local outcome = mutate("G_" .. id, function(g)
-		if g == nil then
+		latest = nil
+		if g == nil or g.Disbanded then -- (a deleted guild could still be joined from an old list)
 			return nil, { false, "NoGuild" }
 		end
 		local new, result = fn(g)
+		latest = new
 		if new == nil then
 			return nil, result
 		end
@@ -134,7 +171,7 @@ local function change(id, fn)
 	if outcome == nil then
 		return false, "Unavailable"
 	end
-	cache[id] = nil
+	cache[id] = if latest then { Guild = latest, At = os.clock() } else nil -- what was just written, no second read needed
 	if outcome[1] then
 		dirty[id] = true
 	end
@@ -222,10 +259,17 @@ local function flushDirectory()
 	local rows = {}
 	for _, id in ipairs(ids) do
 		dirty[id] = nil
-		local g = read("G_" .. id)
-		rows[id] = if g and not g.Disbanded then summaryRow(g) else false
+		local g, ok = read("G_" .. id)
+		if ok then
+			rows[id] = if g and not g.Disbanded then summaryRow(g) else false
+		else
+			dirty[id] = true -- could not be read: try again next time
+		end
 	end
-	mutate("Directory", function(dir)
+	if next(rows) == nil then
+		return
+	end
+	local written = mutate("Directory", function(dir)
 		dir = dir or { List = {} }
 		for id, row in pairs(rows) do
 			dir.List[id] = if row then row else nil
@@ -246,6 +290,11 @@ local function flushDirectory()
 		end
 		return dir, { true }
 	end)
+	if written == nil then
+		for id in pairs(rows) do
+			dirty[id] = true
+		end
+	end
 end
 
 local tidyEmpty -- (below) deletes a guild that has been empty a day
@@ -298,32 +347,33 @@ local function stateFor(player, profile, g)
 end
 
 -- Opens (or refreshes) your guild: touches your "last seen", rolls days/weeks over and checks leader succession.
+-- Returns guild | nil, ok (ok = false: the store could not be read, nothing was changed).
 local function refresh(player, profile, force)
 	local pointer = profile.Permanent.Guild
 	if pointer == nil then
 		-- approved from another server? the user pointer tells
-		local id = read("U_" .. player.UserId)
-		if type(id) == "string" then
-			local g = fetch(id, true)
-			if g and g.Members[tostring(player.UserId)] then
-				sync(player, profile, g)
-				pointer = profile.Permanent.Guild
-			end
+		local id, known = guildOf(player.UserId)
+		if id then
+			sync(player, profile, (fetch(id)))
+			pointer = profile.Permanent.Guild
 		end
 		if pointer == nil then
-			return nil
+			return nil, known
 		end
 	end
 	local now = os.time()
-	local g = fetch(pointer.Id)
+	local g, readable = fetch(pointer.Id)
 	if g == nil then
+		if not readable then
+			return nil, false
+		end
 		sync(player, profile, nil)
-		return nil
+		return nil, true
 	end
 	local me = g.Members[tostring(player.UserId)]
 	if me == nil then
 		sync(player, profile, nil)
-		return nil
+		return nil, true
 	end
 	local stale = force or now - me.LastSeen > TOUCH_SECONDS or g.Missions.Day ~= math.floor(now / Config.Day)
 		or not g.Raid or g.Raid.Week ~= (math.floor(now / Config.Day) + 3) // 7
@@ -336,25 +386,28 @@ local function refresh(player, profile, force)
 			return doc, { true, doc }
 		end)
 		if ok then
-			g = fetch(pointer.Id, true) or fresh
+			g = fresh
 		end
 	end
 	if g and g.Members[tostring(player.UserId)] then
 		sync(player, profile, g)
 		lastTouch[player.UserId] = os.clock()
-		return g
+		return g, true
 	end
 	sync(player, profile, nil)
-	return nil
+	return nil, true
 end
 
 function GuildService.State(player, profile)
-	local g = refresh(player, profile, false)
+	local g, ok = refresh(player, profile, false)
+	if not ok then
+		return false, "Unavailable"
+	end
 	return true, stateFor(player, profile, g)
 end
 
 local function reply(player, profile, ok, extra)
-	local g = if profile.Permanent.Guild then fetch(profile.Permanent.Guild.Id, true) else nil
+	local g = if profile.Permanent.Guild then (fetch(profile.Permanent.Guild.Id)) else nil
 	if g then
 		sync(player, profile, g)
 	end
@@ -368,6 +421,23 @@ local function reply(player, profile, ok, extra)
 end
 
 ---------------------------------------------------------------- actions
+-- Founding and joining: nil when the player is free to, else the reason. A guild may have accepted them a moment ago
+-- (from another server), which their profile does not know yet: they ended up a member of two guilds.
+local function notFree(player, profile)
+	if profile.Permanent.Guild then
+		return "AlreadyInGuild"
+	end
+	local id, ok = guildOf(player.UserId)
+	if not ok then
+		return "Unavailable"
+	end
+	if id then
+		sync(player, profile, (fetch(id)))
+		return "AlreadyInGuild"
+	end
+	return nil
+end
+
 function GuildService.Create(player, profile, name, tag, open)
 	if profile.Permanent.Guild then
 		return false, "AlreadyInGuild"
@@ -403,6 +473,10 @@ function GuildService.Create(player, profile, name, tag, open)
 	if filtered(cleanTag, player) ~= cleanTag then -- the tag shows beside members' names too (it was not filtered)
 		return false, "Inappropriate"
 	end
+	local taken = notFree(player, profile)
+	if taken then
+		return false, taken
+	end
 	local id = HttpService:GenerateGUID(false):gsub("-", ""):sub(1, 10)
 	local claim = mutate("N_" .. cleanName:lower():gsub(" ", "_"), function(old)
 		if old ~= nil then
@@ -416,22 +490,27 @@ function GuildService.Create(player, profile, name, tag, open)
 	local g = Guilds.New(id, cleanName, cleanTag, player.UserId, info(player, profile), os.time())
 	g.Open = open ~= false
 	Guilds.Roll(g, os.time())
-	mutate("G_" .. id, function() return g, { true } end)
+	if mutate("G_" .. id, function() return g, { true } end) == nil then
+		remove("N_" .. cleanName:lower():gsub(" ", "_")) -- not saved: free the name, take no gold
+		return false, "Unavailable"
+	end
 	mutate("U_" .. player.UserId, function() return id, { true } end)
 	profile.Season.Currencies.Gold -= Config.CreateGold
 	made.N += 1
 	dirty[id] = true
 	cache[id] = nil
-	sync(player, profile, fetch(id, true))
+	cache[id] = { Guild = g, At = os.clock() }
+	sync(player, profile, g)
 	return reply(player, profile, true)
 end
 
 function GuildService.Join(player, profile, id)
-	if profile.Permanent.Guild then
-		return false, "AlreadyInGuild"
-	end
 	if type(id) ~= "string" or #id > 20 then
 		return false, "BadArgs"
+	end
+	local taken = notFree(player, profile)
+	if taken then
+		return false, taken
 	end
 	local ok, result = change(id, function(g)
 		local good, what = Guilds.Join(g, player.UserId, info(player, profile), os.time())
@@ -446,8 +525,7 @@ function GuildService.Join(player, profile, id)
 	if result == "Joined" then
 		mutate("U_" .. player.UserId, function() return id, { true } end)
 		remove("I_" .. player.UserId)
-		dirty[id] = true
-		sync(player, profile, fetch(id, true))
+		sync(player, profile, (fetch(id)))
 	end
 	return reply(player, profile, true, { Joined = result })
 end
@@ -466,10 +544,14 @@ function GuildService.Invite(player, profile, targetUserId)
 	if not g or not Guilds.CanInvite(g, player.UserId) then
 		return false, "NotAllowed"
 	end
-	if read("U_" .. targetUserId) ~= nil then
-		return false, "AlreadyInGuild"
+	local theirs, known = guildOf(targetUserId)
+	if not known then
+		return false, "Unavailable"
 	end
-	mutate("I_" .. targetUserId, function(old)
+	if theirs then
+		return false, "TheyHaveGuild"
+	end
+	local sent = mutate("I_" .. targetUserId, function(old)
 		local list = { { GuildId = id, Name = g.Name, Tag = g.Tag, By = player.Name, At = os.time() } }
 		for _, inv in ipairs(type(old) == "table" and old or {}) do
 			if inv.GuildId ~= id and #list < Config.MaxInvites then
@@ -478,6 +560,9 @@ function GuildService.Invite(player, profile, targetUserId)
 		end
 		return list, { true }
 	end)
+	if sent == nil then
+		return false, "Unavailable"
+	end
 	tell(targetUserId, ("🛡 %s invited you to the guild %s [%s]. Answer in Guild."):format(player.Name, g.Name, g.Tag))
 	return reply(player, profile, true)
 end
@@ -486,26 +571,35 @@ function GuildService.AnswerInvite(player, profile, guildId, accept)
 	if type(guildId) ~= "string" then
 		return false, "BadArgs"
 	end
-	local found = nil
-	mutate("I_" .. player.UserId, function(old)
-		local list = {}
-		for _, inv in ipairs(type(old) == "table" and old or {}) do
-			if inv.GuildId == guildId then
-				found = inv
-			else
-				table.insert(list, inv)
-			end
-		end
-		return list, { true }
-	end)
+	local invites, readable = read("I_" .. player.UserId)
+	if not readable then
+		return false, "Unavailable"
+	end
+	local found = false
+	for _, inv in ipairs(type(invites) == "table" and invites or {}) do
+		found = found or inv.GuildId == guildId
+	end
 	if not found then
 		return false, "NoInvite"
 	end
+	local function drop()
+		mutate("I_" .. player.UserId, function(old)
+			local list = {}
+			for _, inv in ipairs(type(old) == "table" and old or {}) do
+				if inv.GuildId ~= guildId then
+					table.insert(list, inv)
+				end
+			end
+			return list, { true }
+		end)
+	end
 	if not accept then
+		drop()
 		return reply(player, profile, true)
 	end
-	if profile.Permanent.Guild then
-		return false, "AlreadyInGuild"
+	local taken = notFree(player, profile)
+	if taken then
+		return false, taken
 	end
 	local ok, result = change(guildId, function(g)
 		local good, why = Guilds.AddMember(g, player.UserId, info(player, profile), os.time()) -- an invite skips the requirements
@@ -515,12 +609,14 @@ function GuildService.AnswerInvite(player, profile, guildId, accept)
 		return g, { true }
 	end)
 	if not ok then
+		if result == "NoGuild" then
+			drop() -- the guild is gone; a full guild or a busy store keeps the invite for another try
+		end
 		return false, result
 	end
 	mutate("U_" .. player.UserId, function() return guildId, { true } end)
 	remove("I_" .. player.UserId)
-	dirty[guildId] = true
-	sync(player, profile, fetch(guildId, true))
+	sync(player, profile, (fetch(guildId)))
 	return reply(player, profile, true)
 end
 
@@ -596,7 +692,7 @@ end
 -- an empty guild past Config.EmptyDays: delete it and free its name (called lazily from Search)
 function tidyEmpty(id)
 	local name = nil
-	change(id, function(g)
+	local _, why = change(id, function(g)
 		if Guilds.Expired(g, os.time()) and not g.Disbanded then
 			g.Disbanded = true
 			name = g.Name
@@ -608,6 +704,8 @@ function tidyEmpty(id)
 		remove("N_" .. name:lower():gsub(" ", "_"))
 		dirty[id] = true
 		cache[id] = nil
+	elseif why == "NoGuild" then
+		dirty[id] = true -- deleted before, but still on the list
 	end
 end
 
@@ -642,10 +740,17 @@ function GuildService.Kick(player, profile, userId)
 	if type(userId) ~= "number" then
 		return false, "BadArgs"
 	end
+	local id = myId(profile)
 	local ok, data = onMember(player, profile, "Kick", userId, os.time())
 	if ok then
-		mutate("U_" .. userId, function() return nil, { true } end)
-		remove("U_" .. userId)
+		if read("U_" .. userId) == id then
+			remove("U_" .. userId)
+		end
+		local target = Players:GetPlayerByUserId(userId)
+		local theirs = target and getProfile(target)
+		if theirs and theirs.Permanent.Guild and theirs.Permanent.Guild.Id == id then
+			sync(target, theirs, nil) -- on another server: at their next Flush
+		end
 	end
 	return ok, data
 end
@@ -668,9 +773,21 @@ function GuildService.Approve(player, profile, userId, accept)
 	if type(userId) ~= "number" then
 		return false, "BadArgs"
 	end
+	local id = myId(profile)
+	if accept == true and id then
+		-- they may have asked several guilds, and another one was quicker
+		local theirs, known = guildOf(userId)
+		if not known then
+			return false, "Unavailable"
+		end
+		if theirs and theirs ~= id then
+			local dropped, why = onMember(player, profile, "Approve", userId, false, os.time())
+			return false, if dropped then "TheyHaveGuild" else why
+		end
+	end
 	local ok, data = onMember(player, profile, "Approve", userId, accept == true, os.time())
 	if ok and accept == true then
-		mutate("U_" .. userId, function() return profile.Permanent.Guild.Id, { true } end)
+		mutate("U_" .. userId, function() return id, { true } end)
 	end
 	return ok, data
 end
@@ -681,7 +798,7 @@ function GuildService.SetInfo(player, profile, fields)
 	end
 	local desc = nil
 	if fields.Desc ~= nil then
-		desc = filtered(tostring(fields.Desc):sub(1, Config.DescMax), player)
+		desc = filtered(TextCut(tostring(fields.Desc), Config.DescMax), player)
 		if desc == nil then
 			return false, "Inappropriate"
 		end
@@ -694,7 +811,7 @@ function GuildService.Chat(player, profile, text)
 	if type(text) ~= "string" then
 		return false, "BadArgs"
 	end
-	text = text:gsub("[%c]", " "):match("^%s*(.-)%s*$"):sub(1, Config.ChatMax)
+	text = TextCut(text:gsub("[%c]", " "):match("^%s*(.-)%s*$"), Config.ChatMax)
 	if text == "" then
 		return false, "Empty"
 	end
@@ -720,7 +837,7 @@ function GuildService.Buy(player, profile, upgradeId)
 	if type(upgradeId) ~= "string" then
 		return false, "BadArgs"
 	end
-	return onMember(player, profile, "Buy", upgradeId)
+	return onMember(player, profile, "Buy", upgradeId, os.time())
 end
 
 function GuildService.ClaimMission(player, profile, kind, index)
@@ -764,12 +881,7 @@ function GuildService.RaidChallenge(player, profile, team, playFight)
 	if Guilds.RaidAttempts(g, player.UserId, now) <= 0 then
 		return false, "NoAttempts"
 	end
-	local boss
-	for _, b in ipairs(Config.Raid.Bosses) do
-		if b.Id == g.Raid.BossId then
-			boss = b
-		end
-	end
+	local boss = Guilds.RaidTierBoss(g.Raid) -- the one on the screen (every tier fought the week's first boss)
 	if boss == nil then
 		return false, "NoRaid"
 	end
@@ -845,9 +957,11 @@ function GuildService.Flush(player, profile, force)
 		return
 	end
 	lastFlush[player.UserId] = os.clock()
+	-- taken out before the write: a second send meanwhile (a mission claim, leaving) counted the same things twice
 	local sent = table.clone(pending)
+	table.clear(pending)
 	local now = os.time()
-	local ok = change(pointer.Id, function(g)
+	local ok, why = change(pointer.Id, function(g)
 		if g.Members[tostring(player.UserId)] == nil then
 			return nil, { false, "NotMember" }
 		end
@@ -858,11 +972,18 @@ function GuildService.Flush(player, profile, force)
 		Guilds.CheckSuccession(g, now)
 		return g, { true }
 	end)
-	if ok then
-		for event, amount in pairs(sent) do
-			local left = (pending[event] or 0) - amount
-			pending[event] = if left > 0 then left else nil
-		end
+	local guild = profile.Permanent.Guild
+	if ok or guild == nil or guild.Id ~= pointer.Id then
+		return
+	end
+	if why == "NotMember" or why == "NoGuild" then
+		sync(player, profile, nil) -- removed meanwhile (they kept the guild's buffs until their next visit)
+		return
+	end
+	local queue = profile.Permanent.GuildPending or {} -- not written: it waits for the next send
+	profile.Permanent.GuildPending = queue
+	for event, amount in pairs(sent) do
+		queue[event] = (queue[event] or 0) + amount
 	end
 end
 
@@ -893,10 +1014,16 @@ function GuildService.Init(profileGetter, changedCallback)
 			for _, player in ipairs(Players:GetPlayers()) do
 				local profile = getProfile(player)
 				if profile and profile.Permanent.Guild then
-					GuildService.Flush(player, profile, false)
+					local ok, err = pcall(GuildService.Flush, player, profile, false)
+					if not ok then
+						warn("[GuildService] send failed: " .. tostring(err)) -- one error must not stop this loop for everyone
+					end
 				end
 			end
-			flushDirectory()
+			local ok, err = pcall(flushDirectory)
+			if not ok then
+				warn("[GuildService] guild list: " .. tostring(err))
+			end
 		end
 	end)
 	game:BindToClose(function()
@@ -906,6 +1033,7 @@ function GuildService.Init(profileGetter, changedCallback)
 				GuildService.Flush(player, profile, true)
 			end
 		end
+		flushDirectory()
 	end)
 end
 

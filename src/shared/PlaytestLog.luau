@@ -20,6 +20,8 @@
 	  PlaytestLog.Key(kind, day)                   -> DataStore key ("Feedback:20500", "Errors:20500", "Sessions:20500")
 	  PlaytestLog.Topics                           -> { "Bug", "Confusing", "Idea", "Fun" }
 ]]
+local TextCut = require(script.Parent.Util.TextCut)
+
 local PlaytestLog = {}
 
 PlaytestLog.Topics = { "Bug", "Confusing", "Idea", "Fun" }
@@ -45,12 +47,7 @@ function PlaytestLog.Clean(text, max)
 	end
 	max = max or PlaytestLog.MAX_TEXT
 	if #text > max then
-		-- do not cut a multi-byte character in half
-		local cut = max
-		while cut > 0 and utf8.len(text:sub(1, cut)) == nil do
-			cut -= 1
-		end
-		text = text:sub(1, cut) .. "…"
+		text = TextCut(text, max) .. "…" -- never half a character
 	end
 	return text
 end
@@ -80,7 +77,7 @@ function PlaytestLog.Entry(kind, info, now)
 		entry.UserId = info.UserId
 	end
 	if type(info.Name) == "string" then
-		entry.Name = info.Name:sub(1, 40)
+		entry.Name = TextCut(info.Name, 40)
 	end
 	entry.Level = num(info.Level)
 	entry.Stage = num(info.Stage)
@@ -88,7 +85,7 @@ function PlaytestLog.Entry(kind, info, now)
 		entry.Class = info.Class:sub(1, 20)
 	end
 	if type(info.Where) == "string" then
-		entry.Where = info.Where:sub(1, 60)
+		entry.Where = TextCut(info.Where, 60)
 	end
 	if kind == "Feedback" then
 		entry.Topic = if TOPIC[info.Topic] then info.Topic else "Idea"
@@ -171,7 +168,7 @@ function PlaytestLog.SessionText(info)
 	end
 	local text = ("played %d min, level %s, stage %s"):format(minutes, span(info.LevelFrom, info.Level), span(info.StageFrom, info.Stage))
 	if type(info.Extra) == "string" and info.Extra ~= "" then
-		text ..= ", " .. info.Extra:sub(1, 120)
+		text ..= ", " .. TextCut(info.Extra, 120)
 	end
 	return text
 end

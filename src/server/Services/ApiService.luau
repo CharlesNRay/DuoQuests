@@ -965,7 +965,7 @@ function handlers.Gift(player, profile, targetUserId, itemId, count)
 	local ok, result = Gifts.Give(profile, targetProfile, itemId, count, os.time())
 	if ok and pushRemote then
 		local def = Consumables.Defs[itemId]
-		pushRemote:FireClient(target, "Gift", { From = player.DisplayName, Item = def and def.DisplayName or itemId, Glyph = def and def.Glyph or "🎁", Count = count })
+		pushRemote:FireClient(target, "Gift", { From = player.DisplayName, Item = def and def.DisplayName or itemId, Glyph = def and def.Glyph or "🎁", Count = math.floor(count or 0) })
 	end
 	return ok, result
 end
@@ -1307,8 +1307,8 @@ function handlers.GetSeasonRewards(player, profile)
 			local final = SeasonResultsService.Results(id)
 			if final then
 				local info = SeasonResultsService.InfoFor(player.UserId, id, final, profile)
-				local standing = SeasonRewards.Standing(final, info)
-				if standing.Ranked then
+				local standing = info and SeasonRewards.Standing(final, info)
+				if standing and standing.Ranked then
 					local reward = SeasonRewards.Reward(standing, id)
 					table.insert(out.Pending, { SeasonId = id, Name = def.Name, Standing = describe(standing), Reward = reward })
 				end
@@ -1338,6 +1338,9 @@ function handlers.ClaimSeasonRewards(player, profile, seasonId)
 		return false, "Unavailable"
 	end
 	local info = SeasonResultsService.InfoFor(player.UserId, seasonId, final, profile)
+	if not info then
+		return false, "Unavailable"
+	end
 	local ok, reward = SeasonRewards.Claim(profile, seasonId, final, info)
 	if ok then
 		ApiService.ApplyLook(player, profile) -- new titles may be worn straight away

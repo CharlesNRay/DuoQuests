@@ -28,7 +28,7 @@ require("./BossTests")(m)
 m.Wishing = require("./Wishing") m.Abilities = require("./Config/Abilities")
 require("./WishingTests")(m)
 
-m.Bosses = require("./Bosses") m.BossConfig = require("./Config/Bosses")
+m.Bosses = require("./Bosses") m.BossConfig = require("./Config/Bosses") m.SharedTotal = require("./Util/SharedTotal")
 require("./BossEventTests")(m)
 
 m.Quests = require("./Quests") m.QuestConfig = require("./Config/Quests")
@@ -140,3 +140,6 @@ require("./PathSplitTests")(m)
 
 m.PartyServiceSim = require("./PartyServiceSim") m.Characters = m.Characters or require("./Characters")
 require("./PartyServiceTests")(m)
+
+m.GuildServiceSim = require("./GuildServiceSim") m.SeasonResultsServiceSim = require("./SeasonResultsServiceSim") m.DataStoresConfig = require("./Config/DataStores") m.SeasonClock = m.SeasonClock or require("./SeasonClock")
+require("./GuildServiceTests")(m)
