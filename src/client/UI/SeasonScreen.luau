@@ -79,12 +79,13 @@ function SeasonScreen.Season(container, state, call, extra)
 
 	-- title row: the season and a "?" that explains how rewards add up
 	local live = data.Live or {}
+	local pts = data.Points or {}
 	local days = math.max(0, math.ceil(((data.Season.EndsAt or 0) - os.time()) / 86400))
 	local head = Kit.frame({ Size = UDim2.new(1, -8, 0, 30), BackgroundTransparency = 1, NoCorner = true, Parent = scroll })
 	Kit.label({ Size = UDim2.new(1, -44, 1, 0), Text = ("%s  -  ends in %d day%s"):format(data.Season.Name ~= "" and data.Season.Name or "This season", days, days == 1 and "" or "s"), TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, Parent = head })
 	local help = Kit.button({ Name = "HelpIcon", Size = UDim2.fromOffset(28, 28), Position = UDim2.new(1, -30, 0, 1), Text = "?", TextSize = 16, BackgroundColor3 = C.PanelLight, Parent = head })
 	Kit.corner(14).Parent = help
-	local helpText = ("<b>How season rewards work</b>\nRewards are cumulative: you earn your Top %% bracket, plus every rank row at or above your rank (rank 1 earns all of them), plus your class bracket on top.\nRanking is your furthest stage this season (stage %d or higher counts). Everything is paid in Sunstones, Wishstones, pets and cosmetics - earned, never random."):format(data.MinStage)
+	local helpText = ("<b>How season rewards work</b>\nRewards are cumulative: you earn your Top %% bracket, plus every rank row at or above your rank (rank 1 earns all of them), plus your class bracket on top.\nRanking is your season points: daily quests (%d each, %d for all three), weekly quests, new stages (%d each) and season boss challenges (%d each), up to %d a day, so everyone who plays daily can climb. %d points to be ranked. Your stage and level go on the all-time boards. Everything is paid in Sunstones, Wishstones, pets and cosmetics - earned, never random."):format(pts.Quest or 0, pts.QuestBonus or 0, pts.Frontier or 0, pts.SeasonBoss or 0, pts.DailyCap or 0, data.MinScore or 0)
 	Kit.Hover(help, function()
 		return helpText
 	end)
@@ -100,7 +101,7 @@ function SeasonScreen.Season(container, state, call, extra)
 	end
 	local mine
 	if live.Ranked then
-		local bits = { ("Furthest stage %d"):format(live.Score), ("%s of %s players"):format(live.Percentile or "?", commas(live.Players or 0)) }
+		local bits = { ("%s season points"):format(commas(live.Score)), ("%s of %s players"):format(live.Percentile or "?", commas(live.Players or 0)) }
 		if live.Rank then
 			table.insert(bits, "overall rank #" .. live.Rank)
 		end
@@ -108,11 +109,11 @@ function SeasonScreen.Season(container, state, call, extra)
 			table.insert(bits, ("rank #%d as %s"):format(live.ClassRank, live.ClassId))
 		end
 		mine = table.concat(bits, "  -  ") .. ("  -  about 🔶 %s now"):format(commas(live.Projected or 0))
-	elseif (live.Score or 1) >= (data.MinStage or 1) then
+	elseif (live.Score or 1) >= (data.MinScore or 1) then
 		-- high enough, but the shared brackets are only updated about once a minute (SeasonResultsService)
-		mine = ("Furthest stage %d - you will show up in the brackets within a few minutes."):format(live.Score or 1)
+		mine = ("%s season points - you will show up in the brackets within a few minutes."):format(commas(live.Score or 0))
 	else
-		mine = ("Reach stage %d to be ranked (you are on stage %d)."):format(data.MinStage, live.Score or 1)
+		mine = ("Earn %d season points to be ranked (you have %d; today %d / %d)."):format(data.MinScore or 0, live.Score or 0, pts.Today or 0, pts.DailyCap or 0)
 	end
 	local card = Kit.frame({ Size = UDim2.new(1, -8, 0, 28), BackgroundColor3 = C.Panel, Parent = scroll })
 	Kit.label({ Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(10, 0), Text = mine, TextSize = 12, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = BLUE, Parent = card })

@@ -683,12 +683,12 @@ function Screens.Errands(container, state, call)
 end
 
 -- Ranks --------------------------------------------------------------------
--- extra.Board = reply of GetLeaderboard, extra.BoardCategory = "Stage"|"Level"|"Class_<class>",
+-- extra.Board = reply of GetLeaderboard, extra.BoardCategory = "Points"|"Stage"|"Level"|"Class_<class>",
 -- extra.ShowBoard(categoryId) switches tabs.
 function Screens.Ranks(container, _, _, extra)
 	local Leaderboards = require(Shared.Leaderboards)
 	local scroll = list(container)
-	-- three tabs per row: Furthest stage, Highest level, then one per class
+	-- three tabs per row: Season points, All-time stage, All-time level, then one per class (season points as it)
 	local PER_ROW = 3
 	local tabs
 	for index, category in ipairs(Leaderboards.Categories) do
@@ -1221,7 +1221,7 @@ function Screens.Wish(container, state, call, extra)
 	Kit.label({ Size = UDim2.fromOffset(40, 28), Position = UDim2.fromOffset(272, 0), Text = "Pay:", TextSize = 12, TextColor3 = C.Dim, Parent = container })
 	for index, method in ipairs({ "Ticket", "Currency" }) do
 		local text = if method == "Ticket" then ("%s tickets (%d)"):format(kind, info.Tickets) else ("%s (%d)"):format(info.CurrencyName, info.Currency)
-		Kit.button({ Size = UDim2.fromOffset(110, 28), Position = UDim2.fromOffset(306 + (index - 1) * 116, 0), Text = text, TextSize = 12, TextWrapped = false, BackgroundColor3 = if method == pay then C.Up else C.Panel, Parent = container }, function()
+		Kit.button({ Size = UDim2.fromOffset(102, 28), Position = UDim2.fromOffset(306 + (index - 1) * 106, 0), Text = text, TextSize = 12, TextWrapped = false, BackgroundColor3 = if method == pay then C.Up else C.Panel, Parent = container }, function()
 			extra.WishPay = method
 			redraw()
 		end)
@@ -1236,7 +1236,7 @@ function Screens.Wish(container, state, call, extra)
 		end
 	end
 	if sells and extra.OpenPremiumShop then
-		Kit.button({ Size = UDim2.new(1, -544, 0, 28), Position = UDim2.fromOffset(544, 0), Text = "🔶 Buy wishes", TextSize = 12, TextWrapped = false, BackgroundColor3 = Color3.fromRGB(255, 165, 70), TextColor3 = Color3.fromRGB(40, 24, 6), Parent = container }, function()
+		Kit.button({ Size = UDim2.new(1, -520, 0, 28), Position = UDim2.fromOffset(520, 0), Text = "◆ Buy wishes", TextSize = 12, TextWrapped = false, BackgroundColor3 = Color3.fromRGB(255, 165, 70), TextColor3 = Color3.fromRGB(40, 24, 6), Parent = container }, function()
 			extra.OpenPremiumShop()
 		end)
 	end

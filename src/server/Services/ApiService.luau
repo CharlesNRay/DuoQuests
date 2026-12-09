@@ -17,7 +17,7 @@
 	  EquipPassives(ids)
 	  LevelPassiveSlot(slotIndex)
 	  SetUltimate(ultimateId)           the party's ultimate (either member)
-	  GetLeaderboard(categoryId)        top rows + your own score, "Stage" or "Level"
+	  GetLeaderboard(categoryId)        top rows + your own score, "Points", "Stage", "Level" or "Class_<class>"
 	  GetSeasonRewards()                brackets, your live standing, and finished seasons' rewards waiting to be claimed
 	  ClaimSeasonRewards(seasonId)      collect a finished season's reward (once)
 	  ChooseClass(classId)   the class picker (once); starts auto-combat. Older: CreateCharacter(name, classId, look, useAvatar) / UpdateCharacter(look, useAvatar) / RenameCharacter(name)   the character creator (once; look free; rename costs Sunstones)
@@ -106,6 +106,8 @@ local CodeList = require(script.Parent.Parent.Data.CodeList) -- server only: cli
 local CosmeticConfig = require(Shared.Config.Cosmetics)
 local SeasonRewardConfig = require(Shared.Config.SeasonRewards)
 local SeasonClock = require(Shared.SeasonClock)
+local SeasonPoints = require(Shared.SeasonPoints)
+local SeasonConfig = require(Shared.Config.Seasons)
 local SeasonRollover = require(Shared.SeasonRollover)
 local SeasonResultsService = require(script.Parent.SeasonResultsService)
 local RemoteArgs = require(Shared.Util.RemoteArgs)
@@ -1290,10 +1292,13 @@ end
 
 function handlers.GetSeasonRewards(player, profile)
 	local seasonId = SeasonClock.CurrentId()
-	local out = { Brackets = SeasonRewards.Brackets(seasonId), MinStage = SeasonRewardConfig.MinStage, Pending = {} }
+	local out = { Brackets = SeasonRewards.Brackets(seasonId), MinScore = SeasonRewardConfig.MinScore, Pending = {} }
 	local season = SeasonClock.Def(seasonId)
 	out.Season = { Id = seasonId, Name = season and season.Name or "", EndsAt = season and season.EndsAt or 0 }
-	local score = math.max(0, math.floor(profile.Season.HighestStage))
+	local score = SeasonPoints.Get(profile, seasonId)
+	local today, cap = SeasonPoints.Today(profile)
+	local p = SeasonConfig.Points
+	out.Points = { Today = today, DailyCap = cap, Quest = p.Quest, QuestBonus = p.QuestBonus, Frontier = p.Frontier, SeasonBoss = p.SeasonBoss }
 	local results = liveResults()
 	if results then
 		local standing = SeasonRewards.Standing(results, { UserId = player.UserId, Score = score, ClassId = profile.Season.ClassId })

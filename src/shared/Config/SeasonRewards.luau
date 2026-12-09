@@ -6,7 +6,8 @@
 	best also get RANK rewards on top; the best of each class get CLASS rewards on top.
 	The three layers add together.
 
-	Ranking score: furthest stage reached that season (Leaderboards "Stage").
+	Ranking score: season points earned that season (Shared/SeasonPoints, Leaderboards "Points"; was the furthest stage
+	until heroes stayed forever, 2026-12-09).
 	Sunstones here are EARNED (never random), so they do not touch the paid-random-item rules.
 
 	All numbers are first guesses for tuning. For scale: Premium Pass = 400 Sunstones. The #1 player who is also the best of a class
@@ -14,8 +15,9 @@
 ]]
 
 return {
-	-- Needs at least this stage to be ranked at all (stops empty alt accounts filling the 100% bracket).
-	MinStage = 3,
+	-- Needs at least this many season points to be ranked at all (stops empty alt accounts filling the 100% bracket).
+	-- Since 2026-12-09 the score is season points (Shared/SeasonPoints), not the furthest stage.
+	MinScore = 20,
 
 	-- Everyone ranked gets the first row whose Top (share of ranked players, 0-1) covers them.
 	-- Top 10%, 20%, ... 100%: nobody is left out.

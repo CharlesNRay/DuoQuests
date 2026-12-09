@@ -32,7 +32,12 @@ return function(modulesOverride)
 		end
 	end
 
-	-- 1000 ranked players: 100 each at stages 3..12
+	-- the rules do not care what the score counts (season points since 2026-12-09): these cases use small scores, so
+	-- the minimum is set to 3 while they run
+	local realMin = Config.MinScore
+	check("Being ranked needs some season points", realMin >= 1)
+	Config.MinScore = 3
+	-- 1000 ranked players: 100 each at scores 3..12
 	local results = { Total = 1000, Histogram = {}, Top = {}, ClassTop = { Warrior = {}, Mage = {} } }
 	for stage = 3, 12 do
 		results.Histogram[stage] = 100
@@ -47,7 +52,7 @@ return function(modulesOverride)
 	results.ClassTop.Warrior[77] = 2
 	results.ClassTop.Mage[22] = 1
 
-	check("Below the minimum stage is unranked", SR.Percent(results, Config.MinStage - 1) == nil)
+	check("Below the minimum stage is unranked", SR.Percent(results, Config.MinScore - 1) == nil)
 	check("Best score is the top 10% (ties share a place)", math.abs(SR.Percent(results, 12) - 0.1) < 1e-9)
 	check("Worst ranked score is the top 100%", math.abs(SR.Percent(results, 3) - 1) < 1e-9)
 	check("A score between groups sits with the tighter tie group", math.abs(SR.Percent(results, 7) - 0.6) < 1e-9)
@@ -166,6 +171,7 @@ return function(modulesOverride)
 	local rank50 = SR.Reward(SR.Standing({ Total = 1000, Histogram = { [12] = 1000 }, Top = { [1] = 30 }, ClassTop = {} }, { UserId = 1, Score = 12, ClassId = "Cleric" }))
 	check("Rank 21-50 gets a cosmetic and a title as well as Sunstones", #rank50.Cosmetics == 1 and #rank50.Titles == 1 and rank50.Sunstones > 0)
 
+	Config.MinScore = realMin
 	print(("SeasonRewardsTests done: %d passed, %d failed"):format(passed, failed))
 	return failed == 0
 end

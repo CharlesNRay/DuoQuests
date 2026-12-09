@@ -280,8 +280,8 @@ return function(m)
 	local prefix = m.DataStoresConfig.Prefix
 	newStore(prefix .. "SeasonHist_S1")
 	stores[prefix .. "SeasonHist_S1"].h = { ["40"] = 9, ["80"] = 1 }
-	newStore(prefix .. "Leaderboard_S1_Stage")
-	stores[prefix .. "Leaderboard_S1_Stage"]["1"] = 80
+	newStore(prefix .. "Leaderboard_S1_Points")
+	stores[prefix .. "Leaderboard_S1_Points"]["1"] = 80
 	local function newResults()
 		return m.SeasonResultsServiceSim(fakeGame, fakeTask, function() end, fakeOs, { GetProfile = getProfile })
 	end

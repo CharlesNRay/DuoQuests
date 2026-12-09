@@ -4,11 +4,12 @@
 
 	Collects what the end-of-season rewards need (see Shared/SeasonRewards) and freezes it when a season ends.
 
-	While a season runs, every minute this server reports its players' furthest stage:
-	  * the per-class OrderedDataStores (Leaderboard_S<season>_Class_<class>) and the overall Stage board are written by
-	    LeaderboardService (same stores); this service only reads them
-	  * a histogram DataStore (SeasonHist_S<season>, key "h") counts players per stage, for the Top 10%..100% brackets
-	  (the overall Top 50 comes from the existing Leaderboard_S<season>_Stage board)
+	While a season runs, every minute this server reports its players' SEASON POINTS (Shared/SeasonPoints; it was the
+	furthest stage until heroes stayed forever, 2026-12-09):
+	  * the per-class OrderedDataStores (Leaderboard_S<season>_Class_<class>, points earned as that class) and the overall
+	    Points board are written by LeaderboardService (same stores); this service only reads them
+	  * a histogram DataStore (SeasonHist_S<season>, key "h") counts players per score, for the Top 10%..100% brackets
+	  (the overall Top 50 comes from the Leaderboard_S<season>_Points board)
 	When a season is over, the first call to Results(seasonId) freezes everything into DataStore "SeasonResults", so every
 	server and every later login sees the same final numbers.
 
@@ -32,6 +33,7 @@ local SeasonClock = require(Shared.SeasonClock)
 local SeasonHistogram = require(Shared.SeasonHistogram)
 local Config = require(Shared.Config.SeasonRewards)
 local Classes = require(Shared.Config.Classes)
+local SeasonPoints = require(Shared.SeasonPoints)
 
 local DataService = require(script.Parent.DataService)
 
@@ -45,7 +47,7 @@ local initialized = false
 -- Each PLAYER counts once in the histogram (Shared/SeasonHistogram: the counted score lives in their save).
 local inflightBy = {} -- [seasonId] = { [userId] = { Profile, Score } }
 local pendingBy = {} -- [seasonId] = { [score] = change not yet saved }
--- Studio fallback (and every test season started by the Studio cheat): memory[seasonId] = { Hist, Stage, Class }
+-- Studio fallback (and every test season started by the Studio cheat): memory[seasonId] = { Hist, Points, Class }
 local memory = {}
 local memoryFinal = {} -- [seasonId] = frozen results kept in memory
 local frozen = {} -- [seasonId] = results
@@ -59,7 +61,7 @@ end
 local function mem(seasonId)
 	local m = memory[seasonId]
 	if m == nil then
-		m = { Hist = {}, Stage = {}, Class = {} }
+		m = { Hist = {}, Points = {}, Class = {} }
 		memory[seasonId] = m
 	end
 	return m
@@ -79,8 +81,8 @@ function SeasonResultsService.Ended(seasonId)
 	return SeasonClock.Ended(seasonId)
 end
 
-local function stageStore(seasonId)
-	return DataStoreService:GetOrderedDataStore((STORE_PREFIX .. "Leaderboard_S%d_Stage"):format(seasonId))
+local function pointsStore(seasonId)
+	return DataStoreService:GetOrderedDataStore((STORE_PREFIX .. "Leaderboard_S%d_Points"):format(seasonId))
 end
 local function classStore(seasonId, classId)
 	return DataStoreService:GetOrderedDataStore((STORE_PREFIX .. "Leaderboard_S%d_Class_%s"):format(seasonId, classId))
@@ -98,15 +100,20 @@ end
 
 -- Report one player's current numbers: the histogram move (and, in memory mode, the boards LeaderboardService keeps
 -- for real stores).
-local function report(seasonId, profile, userId, score, classId)
-	local ranked = score >= Config.MinStage
+local function report(seasonId, profile, userId, score)
+	local ranked = score >= Config.MinScore
 	if ranked and inMemory() then
 		local m = mem(seasonId)
-		bump(m.Stage, userId, score)
-		m.Class[classId] = m.Class[classId] or {}
-		bump(m.Class[classId], userId, score)
+		bump(m.Points, userId, score)
+		for classId in pairs(Classes) do
+			local classScore = SeasonPoints.ForClass(profile, seasonId, classId)
+			if classScore > 0 then
+				m.Class[classId] = m.Class[classId] or {}
+				bump(m.Class[classId], userId, classScore)
+			end
+		end
 	end
-	SeasonHistogram.Move(pendingOf(seasonId), inflightOf(seasonId), profile, seasonId, userId, score, Config.MinStage)
+	SeasonHistogram.Move(pendingOf(seasonId), inflightOf(seasonId), profile, seasonId, userId, score, Config.MinScore)
 end
 
 -- a player who left during the write has had their last save: their moves are undone instead (SeasonHistogram.Commit)
@@ -229,7 +236,7 @@ local function build(seasonId)
 		return nil
 	end
 	local results = { Total = total, Histogram = histogram, ClassTop = {} }
-	results.Top = topOf(if inMemory() then mem(seasonId).Stage else stageStore(seasonId), Config.TopKept)
+	results.Top = topOf(if inMemory() then mem(seasonId).Points else pointsStore(seasonId), Config.TopKept)
 	if results.Top == nil then
 		return nil
 	end
@@ -354,10 +361,10 @@ end
 function SeasonResultsService.InfoFor(userId, seasonId, results, profile)
 	local score = 0
 	if inMemory() then
-		score = mem(seasonId).Stage[userId] or 0
+		score = mem(seasonId).Points[userId] or 0
 	else
 		local ok, value = pcall(function()
-			return stageStore(seasonId):GetAsync(tostring(userId))
+			return pointsStore(seasonId):GetAsync(tostring(userId))
 		end)
 		if not ok then
 			warn("[SeasonResultsService] score read failed: " .. tostring(value))
@@ -381,7 +388,7 @@ function SeasonResultsService.ReportNow(seasonId, profile, userId)
 	-- test seasons start a fresh memory histogram, so the player's real counted score must not hide this one
 	local saved = profile.Permanent.SeasonHist
 	profile.Permanent.SeasonHist = nil
-	report(seasonId, profile, userId, math.max(0, math.floor(profile.Season.HighestStage)), profile.Season.ClassId)
+	report(seasonId, profile, userId, SeasonPoints.Get(profile, seasonId))
 	flushHistogram(seasonId)
 	profile.Permanent.SeasonHist = saved
 end
@@ -408,7 +415,7 @@ function SeasonResultsService.Init()
 				for _, player in ipairs(Players:GetPlayers()) do
 					local profile = DataService.GetProfile(player)
 					if profile and profile.Season.SeasonId == seasonId and profile.Permanent.Character and profile.Permanent.Character.Created then
-						local ok, err = pcall(report, seasonId, profile, player.UserId, math.max(0, math.floor(profile.Season.HighestStage)), profile.Season.ClassId)
+						local ok, err = pcall(report, seasonId, profile, player.UserId, SeasonPoints.Get(profile, seasonId))
 						if not ok then
 							warn("[SeasonResultsService] report failed: " .. tostring(err))
 						end

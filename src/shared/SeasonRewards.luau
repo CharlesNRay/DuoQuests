@@ -33,7 +33,7 @@ local SeasonClock = require(script.Parent.SeasonClock)
 local SeasonRewards = {}
 
 local function ranked(score)
-	return type(score) == "number" and score >= Config.MinStage
+	return type(score) == "number" and score >= Config.MinScore
 end
 
 function SeasonRewards.Percent(results, score)
@@ -262,7 +262,7 @@ local function extrasOf(row, classWord)
 end
 
 function SeasonRewards.Brackets(seasonId)
-	local out = { Percentiles = {}, Ranks = {}, ClassRanks = {}, MinStage = Config.MinStage, Stack = Config.StackRanks }
+	local out = { Percentiles = {}, Ranks = {}, ClassRanks = {}, MinScore = Config.MinScore, Stack = Config.StackRanks }
 	local prize = seasonPrize(seasonId)
 	for _, row in ipairs(Config.Percentiles) do
 		local extras = extrasOf(row, "class")

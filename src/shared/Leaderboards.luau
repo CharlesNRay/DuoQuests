@@ -4,7 +4,7 @@
 
 	Pure ranking rules; the server service stores and fetches the numbers.
 
-	  Leaderboards.Categories           list of { Id, Name, Unit, Class? } (Class set on the per-class boards, Id "Class_<class>")
+	  Leaderboards.Categories           list of { Id, Name, Unit, Class?, AllTime? } (Class set on the per-class boards, Id "Class_<class>")
 	  Leaderboards.ScoreFor(categoryId, profile)   -> whole number
 	  Leaderboards.Rank(entries, limit)  entries: { { UserId, Name, Value } }
 	                                     -> sorted rows { Rank, UserId, Name, Value }
@@ -14,22 +14,25 @@
 	  Leaderboards.PositionOf(rows, userId)  -> rank or nil
 	  Leaderboards.Format(categoryId, value) -> "Stage 42" / "Level 17"
 
-	Categories are SEASONAL: stored per season, so a new season starts a fresh
-	board. Legacy / all-time boards can be added later as extra categories.
+	Heroes stay forever (2026-12-09), so the SEASON boards rank season points (Shared/SeasonPoints): "Points" overall and
+	one per class (points earned while playing it); they are stored per season and are the season reward boards.
+	Furthest stage and highest level are ALL-TIME boards (AllTime = true: one store forever, no prize).
 ]]
 
 local Classes = require(script.Parent.Config.Classes)
+local SeasonPoints = require(script.Parent.SeasonPoints)
 
 local Leaderboards = {}
 
 Leaderboards.Categories = {
-	{ Id = "Stage", Name = "Furthest stage", Unit = "Stage" },
-	{ Id = "Level", Name = "Highest level", Unit = "Level" },
+	{ Id = "Points", Name = "Season points", Unit = "Points" },
+	{ Id = "Stage", Name = "All-time stage", Unit = "Stage", AllTime = true },
+	{ Id = "Level", Name = "All-time level", Unit = "Level", AllTime = true },
 }
 
 -- One board per class, made from Config/Classes: adding a class there adds its board (and its tab) with no other change.
 -- A class with Locked = true (not playable yet) gets its board when the flag is removed.
--- The score is the furthest stage while playing that class (a player who changes class moves to the new class's board).
+-- The score is the season points earned while playing that class (Shared/SeasonPoints ByClass).
 -- Store names are "Leaderboard_S<season>_Class_<class>", the same boards the season rewards read (see SeasonResultsService).
 local classIds = {}
 for classId, def in pairs(Classes) do
@@ -39,10 +42,13 @@ for classId, def in pairs(Classes) do
 end
 table.sort(classIds)
 for _, classId in ipairs(classIds) do
-	table.insert(Leaderboards.Categories, { Id = "Class_" .. classId, Name = classId, Unit = "Stage", Class = classId })
+	table.insert(Leaderboards.Categories, { Id = "Class_" .. classId, Name = classId, Unit = "Points", Class = classId })
 end
 
 local SCORERS = {
+	Points = function(profile)
+		return SeasonPoints.Get(profile, profile.Season.SeasonId)
+	end,
 	Stage = function(profile)
 		return profile.Season.HighestStage
 	end,
@@ -54,12 +60,18 @@ local SCORERS = {
 for _, category in ipairs(Leaderboards.Categories) do
 	if category.Class then
 		SCORERS[category.Id] = function(profile)
-			if profile.Season.ClassId ~= category.Class then
-				return 0
-			end
-			return profile.Season.HighestStage
+			return SeasonPoints.ForClass(profile, profile.Season.SeasonId, category.Class)
 		end
 	end
+end
+
+function Leaderboards.Category(categoryId)
+	for _, category in ipairs(Leaderboards.Categories) do
+		if category.Id == categoryId then
+			return category
+		end
+	end
+	return nil
 end
 
 function Leaderboards.IsCategory(categoryId)
@@ -111,6 +123,9 @@ end
 function Leaderboards.Format(categoryId, value)
 	for _, category in ipairs(Leaderboards.Categories) do
 		if category.Id == categoryId then
+			if category.Unit == "Points" then
+				return ("%d points"):format(value)
+			end
 			return ("%s %d"):format(category.Unit, value)
 		end
 	end

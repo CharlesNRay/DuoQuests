@@ -754,7 +754,7 @@ local function shopOpen(name, label)
 end
 Hub.Build({
 	Map = function() open("Map", "World Map", true) end,
-	Ranks = function() showBoard(extra.BoardCategory or "Stage") end,
+	Ranks = function() showBoard(extra.BoardCategory or "Points") end,
 	Season = function() extra.OpenSeason() end,
 	Daily = function() open("Daily", "Daily Login", true) end,
 	Merchant = function() shopOpen("Merchant", "Merchant - sell gear") end,

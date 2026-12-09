@@ -2,8 +2,9 @@
 	LeaderboardService (ModuleScript)
 	Location: ServerScriptService > Server > Services > LeaderboardService
 
-	Season leaderboards (see Shared/Leaderboards for the rules). Scores live in
-	OrderedDataStores, one per season and category, so every server shares one
+	Leaderboards (see Shared/Leaderboards for the rules). Scores live in
+	OrderedDataStores, one per season and category (all-time categories: one
+	store forever, "Leaderboard_All_<category>"), so every server shares one
 	board. Every minute this server writes the scores of its players (only when
 	they went up, and not after the season ended) and reads up to
 	READS_PER_REFRESH boards in turn (GetSortedAsync budget), so each board's
@@ -65,6 +66,10 @@ end
 local cleared = {} -- [categoryId .. ":" .. userId] = true once the hidden player's stored entry was removed
 
 local function storeName(seasonId, categoryId)
+	local category = Leaderboards.Category(categoryId)
+	if category and category.AllTime then
+		return STORE_PREFIX .. "Leaderboard_All_" .. categoryId
+	end
 	return (STORE_PREFIX .. "Leaderboard_S%d_%s"):format(seasonId, categoryId)
 end
 
@@ -172,9 +177,10 @@ local function refresh()
 	-- after a season's end the boards are final (the season rewards read them); a new season gets new boards
 	local open = not SeasonClock.Ended(seasonId)
 	local categories = Leaderboards.Categories
-	if open then
+	do
 		for _, category in ipairs(categories) do
 			local id = category.Id
+			local writable = open or category.AllTime -- all-time boards keep counting between seasons
 			written[id] = written[id] or {}
 			for _, player in ipairs(Players:GetPlayers()) do
 				local profile = DataService.GetProfile(player)
@@ -193,7 +199,7 @@ local function refresh()
 							end)
 						end
 					end
-				elseif profile and profile.Season.SeasonId == seasonId then
+				elseif writable and profile and (category.AllTime or profile.Season.SeasonId == seasonId) then
 					local score = Leaderboards.ScoreFor(id, profile)
 					if (written[id][player.UserId] or 0) < score then
 						if writeScore(id, player.UserId, score) then

@@ -19,6 +19,7 @@
 
 local Config = require(script.Parent.Config.Quests)
 local Consumables = require(script.Parent.Consumables)
+local SeasonPoints = require(script.Parent.SeasonPoints)
 
 local Quests = {}
 
@@ -138,6 +139,7 @@ function Quests.Record(profile, event, amount, now)
 		Quests.AddPassXP(profile, pass.PerClear)
 	elseif event == "Frontier" then
 		Quests.AddPassXP(profile, pass.PerFrontier)
+		SeasonPoints.Add(profile, "Frontier", amount, now)
 	elseif event == "Boss" then
 		Quests.AddPassXP(profile, pass.PerBoss)
 	end
@@ -179,6 +181,7 @@ function Quests.ClaimQuest(profile, index, now)
 	c.Gold += reward.Gold
 	c.Wishstones = (c.Wishstones or 0) + reward.Wishstones
 	Quests.AddPassXP(profile, reward.PassXP)
+	SeasonPoints.Add(profile, "Quest", 1, now)
 	return true, reward
 end
 
@@ -199,6 +202,7 @@ function Quests.ClaimBonus(profile, now)
 		Consumables.Grant(profile, id, count)
 	end
 	Quests.AddPassXP(profile, reward.PassXP)
+	SeasonPoints.Add(profile, "QuestBonus", 1, now)
 	return true, reward
 end
 
@@ -269,6 +273,7 @@ function Quests.ClaimWeekly(profile, index, now)
 	end
 	w.Claimed[quest.Id] = true
 	payWeekly(profile, Config.Weekly.QuestReward)
+	SeasonPoints.Add(profile, "Weekly", 1, now)
 	return true, Config.Weekly.QuestReward
 end
 
@@ -282,6 +287,7 @@ function Quests.ClaimWeeklyBonus(profile, now)
 	end
 	w.BonusClaimed = true
 	payWeekly(profile, Config.Weekly.BonusReward)
+	SeasonPoints.Add(profile, "WeeklyBonus", 1, now)
 	return true, Config.Weekly.BonusReward
 end
 

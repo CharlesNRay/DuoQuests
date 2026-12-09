@@ -71,4 +71,21 @@ return {
 		"Bonds", "BondNames", -- season 1's mechanic (titles already won stay: they are account titles)
 		"Attune", -- season 2's mechanic (Tides attunement)
 	},
+
+	-- Season points (2026-12-09, heroes stay forever): the season board, Top % brackets and prize rank these, not the
+	-- furthest stage (a hero from an old season would win every season). Account-wide (Permanent.SeasonPoints), from
+	-- season activities only, at most DailyCap a day (UTC) so a newcomer who plays every day can reach the top 20%.
+	-- Weekly quest rewards skip the daily cap and have their own WeeklyCap per account (weekly quests are per hero, so
+	-- alts would add up). Bought pass levels pay nothing.
+	Points = {
+		DailyCap = 400,
+		WeeklyCap = 730, -- 4 weekly quests + their bonus, once per account a week
+		Quest = 40, -- each daily quest claimed
+		QuestBonus = 60, -- all three daily quests claimed
+		Weekly = 120, -- each weekly quest claimed (WeeklyCap, not DailyCap)
+		WeeklyBonus = 250, -- all weekly quests claimed (WeeklyCap, not DailyCap)
+		Frontier = 3, -- each new stage cleared
+		SeasonBoss = 30, -- each season boss challenge
+		-- (the least points to be ranked: Config/SeasonRewards.MinScore)
+	},
 }
