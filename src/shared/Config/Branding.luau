@@ -8,5 +8,5 @@
 ]]
 
 return {
-	LogoImage = "",
+	LogoImage = "rbxassetid://135719042027867",
 }
