@@ -27,15 +27,18 @@ function LiveLog:SetHeightScale(scale)
 end
 
 function LiveLog.new(parent, buildLog, buildMeter)
-	local self = setmetatable({ BuildLog = buildLog, BuildMeter = buildMeter, Mode = "Damage", Lines = {}, Times = {}, Shown = 0, Open = true }, LiveLog)
+	local self = setmetatable({ BuildLog = buildLog, BuildMeter = buildMeter, Mode = "Damage", Lines = {}, Times = {}, Shown = 0, Open = not Kit.Touch }, LiveLog) -- phones start it minimized: it covers the boss bar (owner 2026-12-12)
 	local frame = Kit.frame({
 		Name = "LiveLog", Size = UDim2.fromOffset(WIDTH, OPEN_H), AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -10, 1, -78), BackgroundColor3 = Color3.fromRGB(14, 16, 28), BackgroundTransparency = 0.2,
 		Visible = false, ZIndex = 3, Parent = parent,
 	})
+	if Kit.Touch then -- a tap anywhere on the title bar opens or minimizes it (the "-" / "+" button is small for a thumb)
+		Kit.button({ Size = UDim2.new(1, 0, 0, BAR_H), Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Parent = frame }, function() self:SetOpen(not self.Open) end)
+	end
 	Kit.label({ Size = UDim2.new(1, -150, 0, BAR_H), Position = UDim2.fromOffset(8, 0), Text = "Combat", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = C.Dim, TextWrapped = false, Parent = frame })
 	local toggle = Kit.button({
-		Size = UDim2.fromOffset(26, 18), Position = UDim2.new(1, -32, 0, 3), Text = "-", TextSize = 16, BackgroundColor3 = C.PanelLight, Parent = frame,
+		Size = if Kit.Touch then UDim2.fromOffset(32, BAR_H - 2) else UDim2.fromOffset(26, 18), Position = if Kit.Touch then UDim2.new(1, -36, 0, 1) else UDim2.new(1, -32, 0, 3), Text = "-", TextSize = 16, BackgroundColor3 = C.PanelLight, Parent = frame,
 	}, function() self:SetOpen(not self.Open) end)
 	local scroll = Kit.new("ScrollingFrame", {
 		Size = UDim2.new(1, -8, 1, -BAR_H - 4), Position = UDim2.fromOffset(4, BAR_H), BackgroundTransparency = 1, BorderSizePixel = 0,
