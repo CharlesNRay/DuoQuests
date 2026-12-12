@@ -25,7 +25,7 @@ return function(modulesOverride)
 	local Template = m.ProfileTemplate
 
 	-- one clock for every fake server (os.time); task.wait moves it on
-	local now = 1800000000
+	local now = 1798000000
 	local fakeOs = setmetatable({ time = function() return math.floor(now) end }, { __index = os })
 	local onWait = nil -- a test can make something happen "meanwhile" (another server finishing its save)
 	local fakeTask = {
