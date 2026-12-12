@@ -23,7 +23,9 @@ return {
 			Name = "Unbroken",
 			-- unix seconds; the season boss withers in the last stretch so it dies near EndsAt
 			StartsAt = 1797181200, -- 2026-12-13 12:00 PM Eastern: early access launch (owner 2026-12-12); progress resets at the official launch
-			EndsAt = 1799600400, -- 4 weeks later (2027-01-10 12:00 PM Eastern)
+			EndsAt = 1800810000, -- 2027-01-24: a 2 week BUFFER. Early access runs 4 weeks (to 2027-01-10); the OFFICIAL launch publishes new dates
+			-- (Season 1 = 2027-01-10 12:00 PM ET -> 2027-02-07 = 1799600400 -> 1802019600, Season 2 = 2027-02-07 -> 2027-03-07) and the new
+			-- DataStore Prefix, so nothing ends or switches before it (owner 2026-12-12)
 			-- The season's own mechanic (docs/SEASONS.md): "Bonds" (Config/Bonds) or "None".
 			Mechanic = "Bonds",
 			-- the season boss for this season (Bosses.SeasonCfg puts it over Config/Bosses Season): the giant who breaks
@@ -39,8 +41,8 @@ return {
 			Id = 2,
 			Name = "Tidebreak",
 			-- picked by the owner 2026-11-28; back to back with season 1 (placeholder dates like season 1's: set real ones before launch)
-			StartsAt = 1799600400, -- = season 1 EndsAt (2027-01-10)
-			EndsAt = 1802019600, -- 4 weeks later (2027-02-07)
+			StartsAt = 1800810000, -- = season 1 EndsAt (2027-01-24); re-dated at the official launch (see Season 1)
+			EndsAt = 1803229200, -- 4 weeks later (2027-02-21)
 			-- every week one element rises (Config/Tides): its zones are tougher and pay double gold; every zone's
 			-- monsters carry an element and players attune skills against them (docs/SEASONS.md)
 			Mechanic = "Tides",
