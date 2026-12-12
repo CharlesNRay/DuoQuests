@@ -740,7 +740,25 @@ function handlers.EquipPet(player, profile, petId)
 	return ok, reason
 end
 
--- VIP second pet slot (petId "" empties it)
+function handlers.UnequipPet(player, profile, petId)
+	if type(petId) ~= "string" then
+		return false, "BadArgs"
+	end
+	local ok, reason = Pets.Unequip(profile, petId)
+	if ok then
+		afterBuildChange(player)
+	end
+	return ok, reason
+end
+
+function handlers.FavoritePet(_, profile, petId, on)
+	if type(petId) ~= "string" or type(on) ~= "boolean" then
+		return false, "BadArgs"
+	end
+	return Pets.SetFavorite(profile, petId, on)
+end
+
+-- VIP second pet slot (petId "" empties it); the client no longer uses it (Equip fills slot 2 by itself)
 function handlers.EquipSecondPet(player, profile, petId)
 	if type(petId) ~= "string" then
 		return false, "BadArgs"
@@ -1154,7 +1172,7 @@ function DEV_ACTIONS.FreshAccount(profile)
 	end
 	local perm = profile.Permanent
 	Pets.Account(profile) -- folds pet levels an old save kept in Season into the account first
-	for _, key in ipairs({ "PetLevels", "PetXP", "PetRanks", "PetCopies", "PetShards", "PetFoodOverflow", "PetGear", "ActivePet", "SecondPet" }) do
+	for _, key in ipairs({ "PetLevels", "PetXP", "PetRanks", "PetCopies", "PetShards", "PetFoodOverflow", "PetGear", "ActivePet", "SecondPet", "PetFavorites" }) do
 		perm[key] = nil
 	end
 	perm.Pets = {}

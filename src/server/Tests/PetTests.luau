@@ -202,13 +202,42 @@ return function(modulesOverride)
 	check("A second pet adds its stat bonuses", Pets.EquipSecond(vp, "Foxling") == true and Pets.Second(vp) == "Foxling" and #Pets.SecondMods(vp) == #Pets.Mods("Foxling", Pets.Level(vp, "Foxling"), Pets.Rank(vp, "Foxling")) and #Pets.SecondMods(vp) > 0)
 	local vsnap = m.Party.MakeSnapshot(vp, 7, "V", nil, 0)
 	check("A ghost snapshot keeps the second pet's bonuses", #vsnap.CollectionMods == #Pets.Collection(vp).Mods + #Pets.SecondMods(vp))
-	Pets.Equip(vp, "Foxling")
-	check("Making the second pet the main one empties the second slot", Pets.Second(vp) == nil and (Pets.Active(vp)) == "Foxling")
+	check("Equipping a pet that is already worn changes nothing", select(2, Pets.Equip(vp, "Foxling")) == 2 and Pets.Second(vp) == "Foxling" and (Pets.Active(vp)) == "Slimey")
 	Pets.EquipSecond(vp, "Slimey")
 	check("Clearing the second slot works", Pets.EquipSecond(vp, "") == true and Pets.Second(vp) == nil)
 	vp.Permanent.Passes = {}
 	Pets.EquipSecond(vp, nil)
 	check("Losing VIP switches the second pet off", Pets.Second(vp) == nil and #Pets.SecondMods(vp) == 0)
+
+	-- equip / unequip / favorites (owner 2026-12-12) ----------------------------------------------------
+	local ep = ProfileTemplate.New()
+	ep.Permanent.Pets = { Slimey = true, Foxling = true, Chirpy = true }
+	local first = Pets.Active(ep)
+	check("Unequip takes the worn pet off and leaves no pet", first ~= nil and Pets.Unequip(ep, first) == true and Pets.Active(ep) == nil)
+	check("Taking every pet off sticks (no fallback to the first owned pet)", Pets.Active(ep) == nil and #Pets.List(ep) > 0 and (function() for _, r in ipairs(Pets.List(ep)) do if r.Slot then return false end end return true end)())
+	check("Unequipping a pet that is not worn is refused", select(2, Pets.Unequip(ep, "Foxling")) == "NotEquipped")
+	check("Equip fills the empty main slot", select(2, Pets.Equip(ep, "Foxling")) == 1 and Pets.Active(ep) == "Foxling")
+	check("Without a second slot a new pet replaces the main one", select(2, Pets.Equip(ep, "Chirpy")) == 1 and Pets.Active(ep) == "Chirpy" and Pets.Second(ep) == nil)
+	ep.Permanent.Passes = { VIP = true }
+	check("With the second slot the next pet goes there by itself", select(2, Pets.Equip(ep, "Foxling")) == 2 and Pets.Second(ep) == "Foxling" and Pets.Active(ep) == "Chirpy")
+	check("With both slots full a new pet replaces the last slot", select(2, Pets.Equip(ep, "Slimey")) == 2 and Pets.Second(ep) == "Slimey" and Pets.Active(ep) == "Chirpy")
+	local rows = {}
+	for _, row in ipairs(Pets.List(ep)) do
+		rows[row.Id] = row
+	end
+	check("The list says which slot a pet is worn in", rows.Chirpy.Slot == 1 and rows.Chirpy.Active and rows.Slimey.Slot == 2 and rows.Foxling.Slot == nil)
+	check("Taking the main pet off moves the second one up", Pets.Unequip(ep, "Chirpy") == true and Pets.Active(ep) == "Slimey" and Pets.Second(ep) == nil)
+	check("Both pets can be taken off", Pets.Unequip(ep, "Slimey") == true and Pets.Active(ep) == nil and Pets.Second(ep) == nil)
+	check("Favorites need an owned pet", select(2, Pets.SetFavorite(ep, "Mossback", true)) == "NotOwned" and select(2, Pets.SetFavorite(ep, "Nope", true)) == "UnknownPet")
+	check("A pet can be favorited and un-favorited", Pets.SetFavorite(ep, "Foxling", true) == true and Pets.IsFavorite(ep, "Foxling") and not Pets.IsFavorite(ep, "Chirpy") and Pets.SetFavorite(ep, "Foxling", false) == true and not Pets.IsFavorite(ep, "Foxling"))
+	Pets.SetFavorite(ep, "Chirpy", true)
+	local fav
+	for _, row in ipairs(Pets.List(ep)) do
+		if row.Id == "Chirpy" then
+			fav = row.Favorite
+		end
+	end
+	check("The list carries the favorite mark", fav == true)
 
 	-- food for a pet at its cap turns into pet shard progress (2026-11-22)
 	local fp = m.ProfileTemplate.New()

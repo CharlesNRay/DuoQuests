@@ -432,3 +432,9 @@ two paths of 3 skills, a season prize pet (Arcanix, Skyhawk, Shadowcat, Spiritli
 - A character is just a class with its own season progress. Up to 2 per player (Characters.MAX). Permanent.Slots/ActiveSlot; profile.Season is always the active character's season, the other is stashed in its slot. Old profiles migrate into slot 1.
 - Server: MakeCharacter(classId), PlayCharacter(slot) (spawns, joins party; switching mid-session re-joins the party and is refused while a partner is online: LeavePartyFirst).
 - Not yet done: delete character, per-character names, Studio visual check, switching while partnered.
+
+## Ideas for later
+
+- **Lot decorations (owner 2026-12-12, not started):** players decorate their battle lot in their own way. Open questions: what
+  kinds (fences, flower beds, banners, statues, pet houses, lights), how they are earned (shop, wishes, dungeons, season
+  prizes), how many pieces a lot holds, whether other players see them (they should: lots face the Homes street).

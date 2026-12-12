@@ -13,15 +13,17 @@
 	  Pets.Mods(petId, level)               -> list of { Stat, Mode, Value } for StatCalc
 	  Pets.Describe(petId, level)           -> short text, e.g. "+5% Max Health"
 	  Pets.GrantForClear(profile, stage)    -> list of pet ids newly received
-	  Pets.Equip(profile, petId)            reasons: "UnknownPet", "NotOwned"
+	  Pets.Equip(profile, petId)            first free slot, else replaces the last slot; reasons: "UnknownPet", "NotOwned"
+	  Pets.Unequip(profile, petId)          takes a worn pet off (both slots can be empty); reason "NotEquipped"
+	  Pets.SetFavorite / IsFavorite         the favorite mark (Permanent.PetFavorites), listed after the worn pets
 	  Pets.Rank / Pets.Copies / Pets.AddDuplicate / Pets.RankUp   duplicates bank as copies; the player ranks a pet up by hand
 	  Pets.Shards / BuyWithShards / Condense   copies beyond max rank become rarity shards; 30 buy a pet, 10 condense into the next rarity
 	  Pets.Collection(profile)              -> { Points, Percent, Mods }  a small permanent stat bonus for the pets you have collected and ranked
 	  Pets.SkillId(petId)                   the pet's own skill (cast by its owner; level = rank)
 	  Pets.List(profile)                    -> rows for the UI (owned or not)
 
-	The equipped pet is Season.ActivePet when it is still owned; otherwise the
-	first owned pet in Config order, so a new season never leaves you petless.
+	The equipped pet is Permanent.ActivePet when it is still owned; when it was never set, the first owned pet in Config
+	order, so a new player is never petless. ActivePet = "" means the player took every pet off on purpose.
 ]]
 
 local Config = require(script.Parent.Config.Pets)
@@ -81,6 +83,9 @@ end
 
 function Pets.Active(profile)
 	local active = account(profile).ActivePet
+	if active == "" then
+		return nil -- the player took every pet off on purpose (Pets.Unequip): no fallback to "the first pet you own"
+	end
 	if type(active) == "string" and Config.Defs[active] and owned(profile, active) then
 		return active, Pets.Level(profile, active), Pets.Rank(profile, active)
 	end
@@ -329,6 +334,9 @@ function Pets.GrantForClear(profile, stage)
 	return gained
 end
 
+-- Equip a pet (owner 2026-12-12): it goes to the first free slot (slot 1 = the main pet, slot 2 = the second pet when the
+-- player has that slot). With every slot taken it replaces the LAST slot (slot 2, or slot 1 when there is only one).
+-- Equipping a pet that is already worn does nothing. Returns true, slot.
 function Pets.Equip(profile, petId)
 	if type(petId) ~= "string" or Config.Defs[petId] == nil then
 		return false, "UnknownPet"
@@ -337,10 +345,61 @@ function Pets.Equip(profile, petId)
 		return false, "NotOwned"
 	end
 	local acc = account(profile)
-	acc.ActivePet = petId
-	if acc.SecondPet == petId then
-		acc.SecondPet = nil -- a pet cannot fill both slots
+	local main = Pets.Active(profile)
+	local second = Pets.Second(profile)
+	if petId == main then
+		return true, 1
+	elseif petId == second then
+		return true, 2
 	end
+	if main == nil then
+		acc.ActivePet = petId
+		return true, 1
+	end
+	if Pets.HasSecondSlot(profile) then
+		acc.SecondPet = petId -- the free second slot, or the replaced last slot
+		return true, 2
+	end
+	acc.ActivePet = petId
+	acc.SecondPet = nil
+	return true, 1
+end
+
+-- Take a worn pet off. Taking the main pet off moves the second pet up, so the slots stay packed; both can be empty.
+function Pets.Unequip(profile, petId)
+	if type(petId) ~= "string" then
+		return false, "UnknownPet"
+	end
+	local acc = account(profile)
+	local main = Pets.Active(profile)
+	local second = Pets.Second(profile)
+	if petId == main then
+		acc.ActivePet = second or ""
+		acc.SecondPet = nil
+		return true
+	elseif petId == second then
+		acc.SecondPet = nil
+		return true
+	end
+	return false, "NotEquipped"
+end
+
+-- Favorites (owner 2026-12-12): a mark the player sets; they list right after the worn pets.
+function Pets.IsFavorite(profile, petId)
+	local favs = account(profile).PetFavorites
+	return favs ~= nil and favs[petId] == true
+end
+
+function Pets.SetFavorite(profile, petId, on)
+	if type(petId) ~= "string" or Config.Defs[petId] == nil then
+		return false, "UnknownPet"
+	end
+	if not owned(profile, petId) then
+		return false, "NotOwned"
+	end
+	local acc = account(profile)
+	acc.PetFavorites = acc.PetFavorites or {}
+	acc.PetFavorites[petId] = if on == true then true else nil
 	return true
 end
 
@@ -437,6 +496,7 @@ end
 
 function Pets.List(profile)
 	local activeId = Pets.Active(profile)
+	local secondId = Pets.Second(profile)
 	local rows = {}
 	for _, petId in ipairs(Config.Order) do
 		local def = Config.Defs[petId]
@@ -453,6 +513,8 @@ function Pets.List(profile)
 			Level = level,
 			MaxLevel = Pets.LevelCap(profile),
 			Active = petId == activeId,
+			Slot = if petId == activeId then 1 elseif petId == secondId then 2 else nil, -- worn in slot 1 / 2
+			Favorite = Pets.IsFavorite(profile, petId),
 			Text = Pets.Describe(petId, level, rank),
 			Rank = rank,
 			MaxRank = Config.MaxRank,

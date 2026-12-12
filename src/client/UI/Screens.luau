@@ -837,8 +837,13 @@ function Screens.Pets(container, state, call, extra)
 		if a.Owned ~= b.Owned then
 			return a.Owned
 		end
-		if a.Active ~= b.Active then
-			return a.Active == true
+		-- worn pets first (slot 1, then 2), then the favorites (owner 2026-12-12), then rarity and name
+		local slotA, slotB = a.Slot or 9, b.Slot or 9
+		if slotA ~= slotB then
+			return slotA < slotB
+		end
+		if (a.Favorite == true) ~= (b.Favorite == true) then
+			return a.Favorite == true
 		end
 		if rankOf[a.Rarity] ~= rankOf[b.Rarity] then
 			return rankOf[a.Rarity] > rankOf[b.Rarity]
@@ -900,7 +905,7 @@ function Screens.Pets(container, state, call, extra)
 				Screens.Pets(container, state, call, extra)
 			end
 		end)
-		Kit.new("UIStroke", { Color = if pet.Active then C.Accent else color, Thickness = if isSel or pet.Active then 3 else 1.5, Transparency = if pet.Owned then 0 else 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
+		Kit.new("UIStroke", { Color = if pet.Slot then C.Accent else color, Thickness = if isSel or pet.Slot then 3 else 1.5, Transparency = if pet.Owned then 0 else 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
 		-- red dot: a rank up is ready, or the pet is new this visit (Main heroDots)
 		local isNew = extra.NewPets ~= nil and extra.NewPets[pet.Id] == true
 		if pet.Owned and (isNew or ((pet.Rank or 1) < (pet.MaxRank or 1) and (pet.Copies or 0) >= (pet.RankCost or 1))) then
@@ -913,10 +918,14 @@ function Screens.Pets(container, state, call, extra)
 			Icons.Pet(card, pet.Id, { Size = UDim2.fromOffset(46, 46), Position = UDim2.new(0.5, -23, 0, 6) })
 			Kit.label({ Size = UDim2.new(1, -4, 0, 14), Position = UDim2.fromOffset(2, 54), Text = pet.Name, TextSize = 11, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color, Parent = card })
 			Kit.label({ Size = UDim2.new(1, -4, 0, 12), Position = UDim2.fromOffset(2, 70), Text = ("Lv %d  %s"):format(pet.Level, string.rep("★", pet.Rank or 1)), TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = card })
-			if pet.Active then
+			if pet.Slot == 1 then
 				Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.fromOffset(3, 2), Text = "✅", TextSize = 11, TextColor3 = C.Accent, Parent = card })
-			elseif pet.Id == state.Player.SecondPet then
+			elseif pet.Slot == 2 then
 				Kit.label({ Size = UDim2.fromOffset(26, 14), Position = UDim2.fromOffset(3, 2), Text = "2nd", TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, Parent = card })
+			end
+			if pet.Favorite then
+				-- the favorite mark sits beside the worn mark (or in the corner when the pet is not worn)
+				Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.fromOffset(if pet.Slot == 2 then 30 elseif pet.Slot == 1 then 20 else 3, 2), Text = "❤️", TextSize = 11, Parent = card })
 			end
 			if (pet.RankCost or 1) <= (pet.Copies or 0) and (pet.Rank or 1) < (pet.MaxRank or 1) then
 				Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.new(1, -19, 0, 2), Text = "▲", TextSize = 12, TextColor3 = Color3.fromRGB(130, 235, 150), Parent = card })
@@ -937,29 +946,31 @@ function Screens.Pets(container, state, call, extra)
 	local pet = selected
 	local color = Kit.rarityColor(pet.Rarity)
 	Icons.Pet(detail, pet.Id, { Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(10, 10) })
-	Kit.label({ Size = UDim2.new(1, -78, 0, 22), Position = UDim2.fromOffset(72, 10), Text = pet.Name, TextSize = 17, Font = Enum.Font.GothamBold, TextColor3 = color, Parent = detail })
-	Kit.label({ Size = UDim2.new(1, -78, 0, 16), Position = UDim2.fromOffset(72, 32), Text = ("%s  |  Lv %d / %d"):format(pet.Rarity, pet.Level, pet.MaxLevel), TextSize = 12, TextColor3 = C.Dim, Parent = detail })
-	Kit.label({ Size = UDim2.new(1, -78, 0, 16), Position = UDim2.fromOffset(72, 48), Text = string.rep("★", pet.Rank or 1) .. string.rep("☆", (pet.MaxRank or 1) - (pet.Rank or 1)), TextSize = 13, TextColor3 = C.Accent, Parent = detail })
-	-- VIP second pet slot: a support pet whose stat bonuses count too (only the main pet fights)
-	if not pet.Active then
-		local vip = state.Player.HasSecondPetSlot == true
-		local isSecond = pet.Id == state.Player.SecondPet
-		local second = Kit.button({
-			Size = UDim2.fromOffset(84, 22), Position = UDim2.new(1, -92, 0, 70),
-			Text = if not vip then "🔒 2nd slot" elseif isSecond then "Remove 2nd" else "Set 2nd", TextSize = 11,
-			BackgroundColor3 = if vip and not isSecond then C.Accent else C.PanelLight, TextColor3 = if vip and not isSecond then Color3.fromRGB(30, 24, 10) else C.Dim, Parent = detail,
-		}, function()
-			if vip then
-				call("EquipSecondPet", if isSecond then "" else pet.Id)
-			end
-		end)
-		Kit.Hover(second, function()
-			if state.Player.SecondPetFights then
-				return "Beastmaster: your second pet fights beside your main pet, and its stat bonuses count too."
-			end
-			return if vip then "Second pet slot: this pet's stat bonuses count too. Only your main pet fights (a Beastmaster's second pet fights too)." else "VIP: a second pet slot. Its stat bonuses count too (only your main pet fights). Beastmasters get the slot free."
-		end)
-	end
+	Kit.label({ Size = UDim2.new(1, -172, 0, 22), Position = UDim2.fromOffset(72, 10), Text = pet.Name, TextSize = 17, Font = Enum.Font.GothamBold, TextColor3 = color, Parent = detail })
+	Kit.label({ Size = UDim2.new(1, -172, 0, 16), Position = UDim2.fromOffset(72, 32), Text = ("%s  |  Lv %d / %d"):format(pet.Rarity, pet.Level, pet.MaxLevel), TextSize = 12, TextColor3 = C.Dim, Parent = detail })
+	Kit.label({ Size = UDim2.new(1, -172, 0, 16), Position = UDim2.fromOffset(72, 48), Text = string.rep("★", pet.Rank or 1) .. string.rep("☆", (pet.MaxRank or 1) - (pet.Rank or 1)), TextSize = 13, TextColor3 = C.Accent, Parent = detail })
+	-- Favorite toggle (owner 2026-12-12): favorites list right after the worn pets and carry a heart
+	local favBtn = Kit.button({
+		Size = UDim2.fromOffset(84, 22), Position = UDim2.new(1, -92, 0, 10),
+		Text = if pet.Favorite then "❤️ Favorite" else "🤍 Favorite", TextSize = 11,
+		BackgroundColor3 = if pet.Favorite then C.Accent else C.PanelLight, TextColor3 = if pet.Favorite then Color3.fromRGB(30, 24, 10) else C.Text, Parent = detail,
+	}, function()
+		call("FavoritePet", pet.Id, not pet.Favorite)
+	end)
+	Kit.Hover(favBtn, function()
+		return "Favorite pets get a heart and are listed right after the pets you are wearing."
+	end)
+	-- the slots are a note, not a button: Equip fills the first free slot by itself
+	local slotNote = Kit.label({
+		Size = UDim2.fromOffset(84, 16), Position = UDim2.new(1, -92, 0, 34), TextSize = 10, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center,
+		Text = if state.Player.HasSecondPetSlot == true then "2 pet slots" else "🔒 2nd slot", Parent = detail,
+	})
+	Kit.Hover(slotNote, function()
+		if state.Player.SecondPetFights then
+			return "Beastmaster: two pet slots. Both pets fight, and both count for your stats."
+		end
+		return if state.Player.HasSecondPetSlot == true then "Two pet slots: Equip fills the free one. With both full, it replaces slot 2. Only your first pet fights (a Beastmaster's second pet fights too)." else "VIP: a second pet slot. Its stat bonuses count too (only your first pet fights). Beastmasters get the slot free."
+	end)
 	Kit.label({ Size = UDim2.new(1, -20, 0, 18), Position = UDim2.fromOffset(10, 70), Text = ("IP %s"):format(NumberFormat.Short(Power.Pet(pet.Id, pet.Level, pet.Rank))), TextSize = 14, Font = Enum.Font.GothamBold, Parent = detail })
 	-- the description and pet skill scroll in the space between the IP line and the buttons, so nothing hides behind them
 	local info = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -14, 1, -148), Position = UDim2.fromOffset(10, 90), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, Parent = detail })
@@ -978,10 +989,15 @@ function Screens.Pets(container, state, call, extra)
 		end
 	end)
 	rankBtn.Active = canRank
-	Kit.button({ Size = UDim2.new(0.5, -14, 0, 28), Position = UDim2.new(0.5, 4, 1, -36), Text = if pet.Active then "Equipped" else "Equip", TextSize = 13, BackgroundColor3 = if pet.Active then C.PanelLight else C.Accent, TextColor3 = if pet.Active then C.Dim else Color3.fromRGB(30, 24, 10), Parent = detail }, function()
-		if not pet.Active then
-			call("EquipPet", pet.Id)
+	local worn = pet.Slot ~= nil
+	local equipBtn = Kit.button({ Size = UDim2.new(0.5, -14, 0, 28), Position = UDim2.new(0.5, 4, 1, -36), Text = if worn then "Unequip" else "Equip", TextSize = 13, BackgroundColor3 = if worn then C.PanelLight else C.Accent, TextColor3 = if worn then C.Text else Color3.fromRGB(30, 24, 10), Parent = detail }, function()
+		call(if worn then "UnequipPet" else "EquipPet", pet.Id)
+	end)
+	Kit.Hover(equipBtn, function()
+		if worn then
+			return "Take this pet off. You can wear no pet at all."
 		end
+		return if state.Player.HasSecondPetSlot == true then "Wear this pet in the free slot. With both slots full it replaces slot 2." else "Wear this pet (it replaces the one you wear now)."
 	end)
 end
 

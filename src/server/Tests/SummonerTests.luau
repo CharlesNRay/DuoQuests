@@ -12,7 +12,7 @@ return function(modulesOverride)
 		local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 		m = {
 			Abilities = require(Shared.Config.Abilities), Minions = require(Shared.Config.Minions), Simulation = require(Shared.Combat.Simulation),
-			StatCalc = require(Shared.Combat.StatCalc), Classes = require(Shared.Config.Classes), PassiveConfig = require(Shared.Config.Passives),
+			StatCalc = require(Shared.Combat.StatCalc), Classes = require(Shared.Config.Classes), PassiveConfig = require(Shared.Config.Passives), EconomyConfig = require(Shared.Config.Economy),
 		}
 	end
 	local Abilities, Minions, Simulation, StatCalc = m.Abilities, m.Minions, m.Simulation, m.StatCalc
@@ -192,7 +192,7 @@ return function(modulesOverride)
 
 	-- spirit guardian heals allies by itself
 	sim, hero = fight({ "GuardianSpirit" }, function(h, foe)
-		foe.Stats.Attack = 90
+		foe.Stats.Attack = 90 * m.EconomyConfig.NumberScale / 10 -- written for NumberScale 10
 		foe.Stats.AttackSpeed = 1
 		h.Stats.AttackSpeed = 0.0001
 	end, 15)

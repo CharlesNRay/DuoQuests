@@ -964,3 +964,13 @@ heroHP; `tools/sim/runners/curve.luau` prints the curves):
 Stage 300 enemy ~30B health (shows "30B"), heroes ~1M health and 15-100K attack late, gold stays in the tens of
 millions and gets spent. Past ~day 40 it is still about 1 stage a day on the time wear (wins at 23-50% strength).
 Open: Berserker reaches L120 far earlier than Assassin (frontier spread, a class balance question).
+
+## Smaller numbers (2026-12-12, owner: "millions at stage 112, bring the numbers down")
+
+`Economy.NumberScale` 10 -> 1 (every health / attack / defense number 10x smaller; defense K, bosses and gear follow the
+scale, so it is balance-neutral on paper). Checked with the bot, `abl.sh ... 40 full <Class> companion`, 6 seeds each:
+Warrior L40 at 7.5 h / stage 52 (before 7.9 h / 56), Mage 8.6 h / 56 (before 8.4 h / 56): inside the run-to-run noise.
+Stage 112 enemies are now ~12M health (was ~120M), stage 1 ~1.9K. Not lowered further: below 1 the early hits round to
+tiny integers (damage is rounded, min 1). Late health stays in the millions because fights are long (`FightLength`);
+shrinking it more means changing that ratio, not the scale. Two tests had NumberScale 10 baked in (BossTests blow,
+SummonerTests spirit mend): now relative to the scale. Not re-run: the 12-path roster and the 180-day bots.

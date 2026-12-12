@@ -14,6 +14,7 @@ return function(modulesOverride)
 		StatCalc = require(Shared.Combat.StatCalc),
 		Stages = require(Shared.Stages),
 		StageRunner = require(Shared.StageRunner),
+		EconomyConfig = require(Shared.Config.Economy),
 		Entity = require(Shared.Combat.Entity),
 		Enemies = require(Shared.Config.Enemies),
 	}
@@ -96,7 +97,7 @@ return function(modulesOverride)
 			break
 		end
 	end
-	check("The blow hits far harder than a normal attack", heavy >= 3 * 12 - 1)
+	check("The blow hits far harder than a normal attack", heavy >= (3 * 12 - 1) * m.EconomyConfig.NumberScale / 10) -- the 12 was written for NumberScale 10
 
 	-- summons
 	local slime = fightBoss("SlimeKing", 30)

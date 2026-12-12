@@ -11,7 +11,7 @@ return {
 	-- Player level --------------------------------------------------------
 	-- NumberScale makes every health / attack / defense number this many times bigger (heroes, enemies, gear, bosses) without
 	-- changing the balance: defense is scaled with it (see Simulation) and percentages stay percentages.
-	NumberScale = 10, -- 100 from 2026-11-25; back to 10 on 2026-12-09 (heroes stay forever: numbers must stay readable for years)
+	NumberScale = 1, -- 100 from 2026-11-25; 10 on 2026-12-09; 1 on 2026-12-12 (owner: millions at stage 112 are too big). Balance-neutral: Warrior/Mage L40 in the same hours and stages at 10 and at 1 (6 seeds each, BALANCE.md "Smaller numbers")
 	-- XPNumber does the same for experience (needed to level, earned per fight) so levels fly by in bigger numbers.
 	XPNumber = 20,
 	MaxLevel = 120,

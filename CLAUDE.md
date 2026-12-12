@@ -425,6 +425,15 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (VIP, slots 149/299 R$ ids 2102236400 / 2122342542) are owned by the Roblox account, nothing to restore. Wish bundles 1/10/50 (10% / 20% off).
   Launch checklist (2027-01-10): Prefix -> "IPQL_" (once), Season 1/2 dates re-set (above), Redeem on / Record off, pass icons uploaded.
   Roblox policy on re-granting after a reset NOT confirmed from official docs: owner to check. Pass icons: `branding/passes/`.
+- **Smaller numbers + pet slots 2026-12-12** (tests green, 63 suites; NOT seen in Studio): `Economy.NumberScale` 1 (was 10;
+  stage 112 enemies ~12M health instead of ~120M; BALANCE.md "Smaller numbers": L40 Warrior/Mage unchanged in 6 seeds).
+  Pets: `Pets.Equip` fills slot 1, then slot 2 (VIP / Beastmaster), then replaces the LAST slot; `Pets.Unequip` (handler
+  `UnequipPet`, both slots can be empty: `Permanent.ActivePet = ""`, taking the main off moves the second up); favorites
+  (`Pets.SetFavorite`, handler `FavoritePet`, `Permanent.PetFavorites`): Pets screen sorts worn, favorites, rarity, name;
+  rows carry `Slot` / `Favorite`; the "Set 2nd" button is gone (a "2 pet slots" note), Equip says Unequip on a worn pet.
+  Owner asked for: publish after changes once checked (Studio publish needs the owner at the keyboard, else remind).
+  Owner idea (later): lot decorations (docs/ROADMAP.md "Ideas for later"). If Roblox does not allow re-granting purchases
+  after the reset, the early access progress has to be KEPT (no new Prefix): decide before 2027-01-10.
 - **Studio test mute**: Workspace attribute `StudioMute = true` (Edit mode, command bar) silences all game sound in Studio
   (owner asked: no sound while Claude tests). Set it before test runs, clear it (nil) before Ctrl+S.
 
