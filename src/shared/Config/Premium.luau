@@ -62,8 +62,13 @@ return {
 	},
 
 	Items = {
-		-- Wish tickets (2026-12-09), listed first (owner: a main earner). PLACEHOLDER prices (~1 Robux a Sunstone): a pet wish ~60 R$, a skill wish ~45 R$;
-		-- 10 at once saves 10%. Odds = which wish's odds the row shows (Shared/Premium oddsText).
+		-- Wish tickets (2026-12-09), listed first (owner: a main earner). PRICES SET (owner 2026-12-12; ~1 Robux a Sunstone): a pet wish 60, a skill wish 45;
+		-- 10 at once saves 10%, 50 at once saves 20%. Odds = which wish's odds the row shows (Shared/Premium oddsText).
+		{
+			Id = "PetWish50", Name = "50 Pet Wishes", Tag = "SAVE 20%", Limit = nil, Cost = 2400, Odds = "Pet",
+			Text = "50 Pet Wish tickets for either pet banner at the Wishing Tree.",
+			Grants = { Items = { PetWish = 50 } },
+		},
 		{
 			Id = "PetWish10", Name = "10 Pet Wishes", Tag = "SAVE 10%", Limit = nil, Cost = 540, Odds = "Pet",
 			Text = "10 Pet Wish tickets for either pet banner at the Wishing Tree.",
@@ -75,7 +80,12 @@ return {
 			Grants = { Items = { PetWish = 1 } },
 		},
 		{
-			Id = "SkillWish10", Name = "10 Skill Wishes", Tag = "SAVE 10%", Limit = nil, Cost = 400, Odds = "Skill",
+			Id = "SkillWish50", Name = "50 Skill Wishes", Tag = "SAVE 20%", Limit = nil, Cost = 1800, Odds = "Skill",
+			Text = "50 Skill Wish tickets for the Arcane Wish at the Wishing Tree.",
+			Grants = { Items = { SkillWish = 50 } },
+		},
+		{
+			Id = "SkillWish10", Name = "10 Skill Wishes", Tag = "SAVE 10%", Limit = nil, Cost = 405, Odds = "Skill",
 			Text = "10 Skill Wish tickets for the Arcane Wish at the Wishing Tree.",
 			Grants = { Items = { SkillWish = 10 } },
 		},

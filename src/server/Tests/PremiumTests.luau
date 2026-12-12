@@ -218,7 +218,7 @@ return function(modulesOverride)
 	local before = buyer.Season.Stash.PetWish or 0
 	check("10 Pet Wishes can be bought", (Premium.Buy(buyer, "PetWish10")))
 	check("...and give 10 tickets for 540", (buyer.Season.Stash.PetWish or 0) == before + 10 and Premium.Sunstones(buyer) == 460)
-	check("...again and again (no limit)", (Premium.Buy(buyer, "SkillWish10")) and Premium.Sunstones(buyer) == 60 and select(2, Premium.Buy(buyer, "PetWish10")) == "NotEnough")
+	check("...again and again (no limit)", (Premium.Buy(buyer, "SkillWish10")) and Premium.Sunstones(buyer) == 55 and select(2, Premium.Buy(buyer, "PetWish10")) == "NotEnough")
 
 	-- older saves: the flag sat on the character that bought it
 	local old = ProfileTemplate.New()
