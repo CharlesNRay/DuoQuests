@@ -412,6 +412,17 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Necromancer, Guardian) fine; Necromancer lost 46x at the stage 30 boss (for the post-tree balance pass).
 - **Studio check queued for tonight (owner 2026-11-28)**: DONE 2026-11-30 except the one-at-a-time boss arena banner, the
   loss-hold auto retry after 12 wins and pet jitter (see Join requests entry).
+- **Early access + refund ledger 2026-12-12** (tests green, 63 suites; NOT seen in Studio): early access starts Sun 2026-12-13
+  12:00 PM ET (`Config/Seasons` S1 4 weeks, S2 after; test clock in DataServiceTests moved inside S1). Progress resets at the OFFICIAL
+  launch (new `Config/DataStores.Prefix`), but Robux purchases are kept: `Shared/EarlyAccess` + `Services/EarlyAccessService` write
+  every Sunstone pack bought (and the Sunstone-bought Premium Season Pass) to DataStore `IPQ_EarlyAccess` (NOT prefixed, survives the
+  reset; Studio = memory) BEFORE granting (a failed write = NotProcessedYet). At launch set `Config/Premium.EarlyAccess.Redeem = true`
+  and `Record = false`: each player's first load pays the ledger once (Sunstones = what each pack gave, or what the same Robux buys at
+  today's pack if more, plus the first bonus; the pass comes back and its price comes out of the refund; `Permanent.EarlyAccessClaimed`
+  + ledger `Claimed` stop a second payout). Packs are on sale (`PacksForSale = true`), shop shows the early access notice. Game passes
+  (VIP, slots 149/299 R$ ids 2102236400 / 2122342542) are owned by the Roblox account, nothing to restore. Wish bundles 1/10/50 (10% / 20% off).
+  Launch checklist: Prefix -> "IPQL_" (once), Season 1 dates re-set to the official launch, Redeem on / Record off, pass icons uploaded.
+  Roblox policy on re-granting after a reset NOT confirmed from official docs: owner to check. Pass icons: `branding/passes/`.
 - **Studio test mute**: Workspace attribute `StudioMute = true` (Edit mode, command bar) silences all game sound in Studio
   (owner asked: no sound while Claude tests). Set it before test runs, clear it (nil) before Ctrl+S.
 
