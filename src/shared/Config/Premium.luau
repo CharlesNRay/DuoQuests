@@ -44,7 +44,7 @@ return {
 		-- owner 2026-12-01: more slots for more Robux. Sold after the first slot pass (the menu offers the next one you lack);
 		-- GamePassId 0 = "coming soon" until the owner makes the pass in the Creator Dashboard
 		CharacterSlots2 = {
-			Id = "CharacterSlots2", Name = "Even More Character Slots", Robux = 299, GamePassId = 0,
+			Id = "CharacterSlots2", Name = "Even More Character Slots", Robux = 299, GamePassId = 2122342542,
 			Text = "2 more character slots (6 in all, one for every class), each with its own level, gear and progress.",
 			Perks = { CharacterSlots = 2 },
 		},
