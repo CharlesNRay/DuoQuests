@@ -9,6 +9,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Kit = require(script.Parent.Kit)
+local PremiumConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Premium)
 local C = Kit.Colors
 
 local ORANGE = Color3.fromRGB(255, 165, 70)
@@ -46,7 +47,7 @@ local function shopTab(area, state, call, extra, redraw)
 				Kit.label({ Size = UDim2.new(1, -170, 0, 28), Position = UDim2.fromOffset(10, 68), Text = item.OddsText, TextSize = 10, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Text, Parent = row })
 			end
 			local nameLabel = Kit.label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(10, 4), Text = item.Name .. (if item.Tag and not soldOut then ("   [" .. item.Tag .. "]") else ""), TextSize = 14, Font = Enum.Font.GothamBold, TextColor3 = if soldOut then C.Dim else ORANGE, Parent = row })
-			Kit.label({ Size = UDim2.new(1, -170, 0, 32), Position = UDim2.fromOffset(10, 24), Text = item.Text, TextSize = 11, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Dim, Parent = row })
+			Kit.label({ Size = UDim2.new(1, -170, 0, 32), Position = UDim2.fromOffset(10, 24), Text = item.Text .. (if item.Id == "PremiumPass" and PremiumConfig.EarlyAccess and PremiumConfig.EarlyAccess.Record then "  (Given back at launch.)" else ""), TextSize = 11, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Dim, Parent = row })
 			local limit = if item.Max then (if item.Per == "Account" then ("Once per account (%d/%d)"):format(item.Bought, item.Max) else ("%d/%d this season"):format(item.Bought, item.Max)) else "Unlimited"
 			Kit.label({ Size = UDim2.new(1, -170, 0, 14), Position = UDim2.fromOffset(10, 54), Text = limit, TextSize = 10, TextColor3 = C.Dim, Parent = row })
 			local can = item.Affordable and not soldOut
@@ -88,6 +89,9 @@ local function packsTab(area, state, call, extra, redraw)
 	local me = state.Player
 	local scroll = listFrame(area)
 	Kit.label({ Size = UDim2.new(1, -8, 0, 18), Text = "Sunstones are bought with Robux. The first time you buy each pack you get double.", TextSize = 12, TextColor3 = ORANGE, Parent = scroll })
+	if PremiumConfig.EarlyAccess and PremiumConfig.EarlyAccess.Record then
+		Kit.label({ Size = UDim2.new(1, -8, 0, 44), Text = PremiumConfig.EarlyAccess.Notice, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Font = Enum.Font.GothamBold, TextColor3 = GOOD, Parent = scroll })
+	end
 	for _, pass in ipairs(me.Passes or {}) do
 		local row = Kit.frame({ Size = UDim2.new(1, -8, 0, 66), BackgroundColor3 = C.PanelLight, Parent = scroll })
 		Kit.new("UIStroke", { Color = C.Accent, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = row })

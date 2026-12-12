@@ -266,6 +266,31 @@ local function grant(profile, grants)
 	return done
 end
 
+-- Gives a shop item without taking Sunstones (the early access refund gives the season pass back this way). It counts
+-- against the item's limit like a purchase. true, or false, "BadItem" | "LimitReached"
+function Premium.GrantFree(profile, itemId)
+	local item = itemById[itemId]
+	if not item then
+		return false, "BadItem"
+	end
+	local a = account(profile)
+	if item.Limit and boughtCount(profile, item) >= item.Limit.Count then
+		return false, "LimitReached"
+	end
+	if not available(profile, item) then
+		return false, "LimitReached"
+	end
+	if item.Limit then
+		if item.Limit.Per == "Account" then
+			a.Bought[item.Id] = (a.Bought[item.Id] or 0) + 1
+		else
+			local sb = seasonBought(profile)
+			sb[item.Id] = (sb[item.Id] or 0) + 1
+		end
+	end
+	return true, { Item = item.Name, Granted = grant(profile, item.Grants) }
+end
+
 function Premium.Buy(profile, itemId)
 	local item = itemById[itemId]
 	if not item then

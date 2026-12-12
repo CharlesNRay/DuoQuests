@@ -143,3 +143,6 @@ require("./PartyServiceTests")(m)
 
 m.GuildServiceSim = require("./GuildServiceSim") m.SeasonResultsServiceSim = require("./SeasonResultsServiceSim") m.DataStoresConfig = require("./Config/DataStores") m.SeasonClock = m.SeasonClock or require("./SeasonClock")
 require("./GuildServiceTests")(m)
+
+m.EarlyAccess = require("./EarlyAccess") m.Quests = m.Quests or require("./Quests")
+require("./EarlyAccessTests")(m)

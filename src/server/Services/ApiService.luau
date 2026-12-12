@@ -1240,6 +1240,12 @@ function handlers.BuyPremium(player, profile, itemId)
 	end
 	local ok, data = Premium.Buy(profile, itemId)
 	if ok then
+		if itemId == "PremiumPass" then
+			-- early access: remember the pass (kept through the launch reset, given back at launch)
+			task.spawn(function()
+				require(script.Parent.EarlyAccessService).RecordPass(player.UserId)
+			end)
+		end
 		afterBuildChange(player)
 	end
 	return ok, data

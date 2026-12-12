@@ -50,10 +50,17 @@ return {
 		},
 	},
 
-	-- PLAYTEST (owner 2026-11-28): Sunstones live in the save, and the saves are wiped at launch (Config/DataStores
-	-- Prefix), so a tester's bought Sunstones would be lost. false = the packs show "not during the playtest" and cannot
-	-- be bought (a purchase already made is still granted). Set true at launch.
-	PacksForSale = false,
+	-- EARLY ACCESS (owner 2026-12-12): the run that starts 2026-12-13 resets at the official launch (Config/DataStores Prefix),
+	-- but Robux purchases are kept in a ledger (Shared/EarlyAccess, Services/EarlyAccessService) and given back then.
+	--   Record: write every Sunstone pack bought with Robux, and the Premium Season Pass bought with Sunstones, to the ledger.
+	--   Redeem: at the OFFICIAL launch set this true (with the new Prefix): each player's first load pays the ledger out once.
+	-- If a pack is bought while Record is false it is NOT remembered: keep Record true for as long as packs are on sale.
+	EarlyAccess = {
+		Record = true,
+		Redeem = false,
+		Notice = "EARLY ACCESS: progress resets at launch. Sunstones you buy now, and a Season Pass bought with them, are given back at launch.",
+	},
+	PacksForSale = true,
 	Packs = {
 		{ Id = "Sun1", Name = "Handful of Sunstones", Sunstones = 80, Robux = 79, FirstBonus = 80, ProductId = 3735896385 },
 		{ Id = "Sun2", Name = "Pouch of Sunstones", Sunstones = 420, Robux = 399, FirstBonus = 420, ProductId = 3735896525 },

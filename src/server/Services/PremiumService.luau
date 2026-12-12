@@ -20,6 +20,7 @@ local Config = require(Shared.Config.Premium)
 local Premium = require(Shared.Premium)
 local Passes = require(Shared.Passes)
 local PolicyService = game:GetService("PolicyService")
+local EarlyAccessService = require(script.Parent.EarlyAccessService)
 
 local PremiumService = {}
 
@@ -134,6 +135,12 @@ function PremiumService.Init(getProfile, saveNow, onGranted)
 				end
 				local profile = getProfile(player)
 				if profile then
+					task.spawn(function() -- launch: pay out the early access ledger once (Config/Premium.EarlyAccess.Redeem)
+						local paid = EarlyAccessService.Redeem(player, profile, saveNow)
+						if paid and onGranted and player.Parent then
+							onGranted(player)
+						end
+					end)
 					task.spawn(PremiumService.SyncPolicy, player, profile, onGranted)
 					-- the first check runs after the first state was sent: push a fresh state when it changed
 					-- something (the VIP pet slot showed locked until the next refresh); retry a failed check
@@ -184,6 +191,19 @@ function PremiumService.Init(getProfile, saveNow, onGranted)
 		local profile = getProfile(player)
 		if not profile then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		-- early access: write the purchase to the ledger FIRST (it survives the launch reset); if that fails nothing is granted
+		-- yet and Roblox asks again. A purchase that is already granted on this save (a retry) is in the ledger already.
+		local pack = packByProduct[receipt.ProductId]
+		if pack and Config.EarlyAccess.Record then
+			local account = profile.Permanent.Premium
+			local seen = account and account.Receipts and account.Receipts[tostring(receipt.PurchaseId)]
+			if not seen then
+				local firstTime = not (account and account.PacksBought and account.PacksBought[pack.Id])
+				if not EarlyAccessService.RecordPack(receipt.PlayerId, receipt.PurchaseId, pack, if firstTime then pack.FirstBonus else 0) then
+					return Enum.ProductPurchaseDecision.NotProcessedYet
+				end
+			end
 		end
 		local result = PremiumService.Grant(profile, receipt.ProductId, receipt.PurchaseId)
 		if result ~= "Granted" then
