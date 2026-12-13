@@ -204,7 +204,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	end
 	for index, name in ipairs({ "Skills", "Passives" }) do
 		local on = name == focus
-		local b = Kit.button({ Size = UDim2.fromOffset(86, 24), Position = UDim2.new(1, -(2 - index + 1) * 90 + 4, 0, 0), Text = (if name == "Skills" then "⚔ " else "✨ ") .. name, TextSize = 12, BackgroundColor3 = if on then C.Accent else C.Panel, TextColor3 = if on then Color3.fromRGB(30, 24, 10) else C.Text, Parent = container }, function()
+		local b = Kit.button({ Size = UDim2.fromOffset(86, 24), Position = UDim2.new(1, -(2 - index + 1) * 90 + 4, 0, 0), Text = (if name == "Skills" then "📘 " else "✨ ") .. name, TextSize = 12, BackgroundColor3 = if on then C.Accent else C.Panel, TextColor3 = if on then Color3.fromRGB(30, 24, 10) else C.Text, Parent = container }, function()
 			extra.SkillsFocus = name
 			extra.SkillSel = if name == "Skills" then { Slot = 1 } else { PSlot = 1 }
 			extra.SkillsScrollTop = true
