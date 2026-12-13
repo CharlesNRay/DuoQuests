@@ -946,23 +946,23 @@ function Screens.Pets(container, state, call, extra)
 	local pet = selected
 	local color = Kit.rarityColor(pet.Rarity)
 	Icons.Pet(detail, pet.Id, { Size = UDim2.fromOffset(54, 54), Position = UDim2.fromOffset(10, 10) })
-	Kit.label({ Size = UDim2.new(1, -172, 0, 22), Position = UDim2.fromOffset(72, 10), Text = pet.Name, TextSize = 17, Font = Enum.Font.GothamBold, TextColor3 = color, Parent = detail })
-	Kit.label({ Size = UDim2.new(1, -172, 0, 16), Position = UDim2.fromOffset(72, 32), Text = ("%s  |  Lv %d / %d"):format(pet.Rarity, pet.Level, pet.MaxLevel), TextSize = 12, TextColor3 = C.Dim, Parent = detail })
-	Kit.label({ Size = UDim2.new(1, -172, 0, 16), Position = UDim2.fromOffset(72, 48), Text = string.rep("★", pet.Rank or 1) .. string.rep("☆", (pet.MaxRank or 1) - (pet.Rank or 1)), TextSize = 13, TextColor3 = C.Accent, Parent = detail })
+	Kit.label({ Size = UDim2.new(1, -114, 0, 22), Position = UDim2.fromOffset(72, 10), Text = pet.Name, TextSize = 17, Font = Enum.Font.GothamBold, TextColor3 = color, Parent = detail })
+	Kit.label({ Size = UDim2.new(1, -78, 0, 16), Position = UDim2.fromOffset(72, 32), Text = ("%s  |  Lv %d / %d"):format(pet.Rarity, pet.Level, pet.MaxLevel), TextSize = 12, TextColor3 = C.Dim, Parent = detail })
+	Kit.label({ Size = UDim2.new(1, -170, 0, 16), Position = UDim2.fromOffset(72, 48), Text = string.rep("★", pet.Rank or 1) .. string.rep("☆", (pet.MaxRank or 1) - (pet.Rank or 1)), TextSize = 13, TextColor3 = C.Accent, Parent = detail })
 	-- Favorite toggle (owner 2026-12-12): favorites list right after the worn pets and carry a heart
 	local favBtn = Kit.button({
-		Size = UDim2.fromOffset(84, 22), Position = UDim2.new(1, -92, 0, 10),
-		Text = if pet.Favorite then "❤️ Favorite" else "🤍 Favorite", TextSize = 11,
+		Size = UDim2.fromOffset(26, 22), Position = UDim2.new(1, -34, 0, 8),
+		Text = if pet.Favorite then "❤️" else "🤍", TextSize = 13,
 		BackgroundColor3 = if pet.Favorite then C.Accent else C.PanelLight, TextColor3 = if pet.Favorite then Color3.fromRGB(30, 24, 10) else C.Text, Parent = detail,
 	}, function()
 		call("FavoritePet", pet.Id, not pet.Favorite)
 	end)
 	Kit.Hover(favBtn, function()
-		return "Favorite pets get a heart and are listed right after the pets you are wearing."
+		return if pet.Favorite then "Favorite (click to remove). Favorites get a heart and are listed right after the pets you are wearing." else "Mark as a favorite: it gets a heart and is listed right after the pets you are wearing."
 	end)
 	-- the slots are a note, not a button: Equip fills the first free slot by itself
 	local slotNote = Kit.label({
-		Size = UDim2.fromOffset(84, 16), Position = UDim2.new(1, -92, 0, 34), TextSize = 10, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.fromOffset(84, 16), Position = UDim2.new(1, -92, 0, 50), TextSize = 10, TextColor3 = C.Dim, TextXAlignment = Enum.TextXAlignment.Center,
 		Text = if state.Player.HasSecondPetSlot == true then "2 pet slots" else "🔒 2nd slot", Parent = detail,
 	})
 	Kit.Hover(slotNote, function()
