@@ -42,6 +42,7 @@ CosmeticsVisuals.Init()
 local World = require(Shared.World)
 local Zones = require(Shared.Zones)
 local Arenas = require(script.Parent.Battle.Arenas)
+local Replay = require(script.Parent.Battle.Replay)
 local Hub = require(script.Parent.Battle.Hub)
 local Town = require(script.Parent.Battle.Town)
 local Sound = require(script.Parent.Sound)
@@ -368,6 +369,8 @@ local function redraw()
 		if state.Player.Settings and state.Player.Settings.HideErrands then
 			Town.SetErrandsHidden(true)
 		end
+		Replay.HideAllyNumbers = state.Player.Settings ~= nil and state.Player.Settings.HideAllyNumbers == true
+		Replay.HidePetNumbers = state.Player.Settings ~= nil and state.Player.Settings.HidePetNumbers == true
 		local saved = state.Player.Settings and tonumber(state.Player.Settings.HudScale)
 		if saved and extra.SetHudScale then
 			extra.SetHudScale(saved)
@@ -1081,6 +1084,8 @@ end
 extra.SaveSettings = function(values)
 	values.HideBattleCard = arenas.CardHidden == true
 	values.HideErrands = Town.ErrandsHidden == true
+	values.HideAllyNumbers = Replay.HideAllyNumbers == true
+	values.HidePetNumbers = Replay.HidePetNumbers == true
 	task.spawn(function()
 		api:InvokeServer("SaveSettings", values)
 	end)

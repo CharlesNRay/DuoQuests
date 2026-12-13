@@ -2074,6 +2074,8 @@ function handlers.SaveSettings(_, profile, values)
 	end
 	clean.HideBattleCard = if values.HideBattleCard == true then true else nil -- Settings > Battle card
 	clean.HideErrands = if values.HideErrands == true then true else nil -- Settings > Town tasks (tracker + ! markers)
+	clean.HideAllyNumbers = if values.HideAllyNumbers == true then true else nil -- Settings > Battle numbers
+	clean.HidePetNumbers = if values.HidePetNumbers == true then true else nil
 	profile.Permanent.Settings = clean
 	return true
 end

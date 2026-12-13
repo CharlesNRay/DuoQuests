@@ -34,6 +34,10 @@ local TideLook = require(script.Parent.TideLook) -- season mechanic Tides: monst
 local Sound = require(script.Parent.Parent.Sound)
 
 local Replay = {}
+-- Settings > Battle numbers: hide other heroes' (allies', companions') damage numbers and/or pet damage numbers.
+-- Your own hero's numbers always show; the hits still land, only the pop-ups go.
+Replay.HideAllyNumbers = false
+Replay.HidePetNumbers = false
 Replay.__index = Replay
 
 local INTRO = 0.8 -- seconds for monsters to run in before the first blow
@@ -631,6 +635,9 @@ function Replay:_event(e)
 			if isPet then
 				text = "🐾" .. text
 			end
+		end
+		if not onHero and owner and ((isPet and Replay.HidePetNumbers) or (not isPet and not owner.Mine and Replay.HideAllyNumbers)) then
+			return -- hidden by the player's settings (damage still counts everywhere else)
 		end
 		if e.TideHit == "Strong" then -- season mechanic Tides: an attuned skill against the element it beats (or a
 			text ..= "▲" -- monster against a hero attuned to an element it beats)

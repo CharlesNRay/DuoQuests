@@ -109,6 +109,29 @@ function SettingsScreen.Settings(container, state, _, extra)
 		toggle.BackgroundColor3 = if extra.BattleCardHidden() then C.PanelLight else C.Accent
 		toggle.TextColor3 = if extra.BattleCardHidden() then C.Text else C.Bg
 	end
+	-- battle numbers (owner 2026-12-13): hide the damage pop-ups of allies and of pets
+	local Replay = require(script.Parent.Parent.Battle.Replay)
+	for _, opt in ipairs({
+		{ Field = "HideAllyNumbers", Label = "Ally damage numbers", Hint = "Other heroes' and companions' hits in fights" },
+		{ Field = "HidePetNumbers", Label = "Pet damage numbers", Hint = "Pet hits in fights (yours and your allies')" },
+	}) do
+		local numRow = Kit.frame({ Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = C.PanelLight, Parent = list })
+		Kit.label({ Size = UDim2.fromOffset(190, 20), Position = UDim2.fromOffset(10, 2), Text = opt.Label, TextSize = 15, Font = Enum.Font.GothamBold, Parent = numRow })
+		Kit.label({ Size = UDim2.fromOffset(300, 16), Position = UDim2.fromOffset(10, 21), Text = opt.Hint, TextSize = 11, TextColor3 = C.Dim, Parent = numRow })
+		local numToggle
+		local function paintNum()
+			local hidden = Replay[opt.Field] == true
+			numToggle.Text = if hidden then "Hidden" else "Shown"
+			numToggle.BackgroundColor3 = if hidden then C.PanelLight else C.Accent
+			numToggle.TextColor3 = if hidden then C.Text else C.Bg
+		end
+		numToggle = Kit.button({ Size = UDim2.fromOffset(98, 34), Position = UDim2.new(1, -116, 0.5, -17), Text = "", Parent = numRow }, function()
+			Replay[opt.Field] = not (Replay[opt.Field] == true)
+			paintNum()
+			save()
+		end)
+		paintNum()
+	end
 	-- town tasks (owner 2026-12-01): the errand tracker and the ! / ? markers over townsfolk
 	if extra.SetErrandsHidden then
 		local taskRow = Kit.frame({ Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = C.PanelLight, Parent = list })
