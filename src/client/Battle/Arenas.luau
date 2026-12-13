@@ -513,7 +513,7 @@ function Arenas:_othersFighting()
 end
 
 -- Draw a fight in a slot. Others' fights are skipped when you are far away, or when enough of them already play.
-function Arenas:Play(slot, info, onDone)
+function Arenas:Play(slot, info, onDone, offset)
 	local arena = self:_get(slot)
 	if slot ~= self.Mine and (distanceTo(arena.Scene.Origin) > WATCH_DISTANCE or (not arena.Fighting and self:_othersFighting() >= othersCap())) then
 		if onDone then
@@ -533,8 +533,14 @@ function Arenas:Play(slot, info, onDone)
 		if onDone then
 			onDone()
 		end
-	end)
+	end, offset)
 	self:_wireClicks(arena)
+end
+
+-- true while the arena at this slot is playing a fight (a late client uses it to join the one in progress)
+function Arenas:IsFighting(slot)
+	local arena = slot and self.BySlot[slot]
+	return arena ~= nil and arena.Fighting == true
 end
 
 return Arenas

@@ -424,6 +424,23 @@ function handlers.WatchLot(player, _, slot)
 	return true
 end
 
+-- The fight each party is playing now, so a client that missed its start (still loading, or the lot was out of range)
+-- can join it part-way instead of watching the party walk until the next one.
+local currentFights = {} -- [partyId] = { Arena = payload, At = os.clock() }
+
+function handlers.CurrentFight(player)
+	local partyId = PartyService.PartyIdOf(player)
+	local cur = partyId and currentFights[partyId]
+	if not cur then
+		return true, nil
+	end
+	local elapsed = os.clock() - cur.At
+	if elapsed >= (cur.Arena.Duration or 0) - 1 then
+		return true, nil
+	end
+	return true, { Arena = cur.Arena, Elapsed = elapsed }
+end
+
 local function seesLot(player, slot)
 	if slot == nil then
 		return false
@@ -2101,7 +2118,7 @@ function ApiService.Init()
 	api.OnServerInvoke = function(player, action, ...)
 		local now = os.clock()
 		-- cheap read-only calls are not throttled, so a refresh right after an action is never refused
-		local readOnly = action == "GetState" or action == "BossState" or action == "GuildState" or action == "GuildSearch" or action == "GetWorld" or action == "ReportError" or action == "WatchLot" -- ReportError has its own limit
+		local readOnly = action == "GetState" or action == "BossState" or action == "GuildState" or action == "GuildSearch" or action == "GetWorld" or action == "ReportError" or action == "WatchLot" or action == "CurrentFight" -- ReportError has its own limit
 		if not readOnly then
 			if lastCall[player.UserId] and now - lastCall[player.UserId] < MIN_INTERVAL then
 				return false, "TooFast"
@@ -2198,6 +2215,7 @@ function ApiService.Init()
 		end
 		local slot = WorldService.SlotOf(record.PartyId)
 		local arena = { Slot = slot, PartyId = record.PartyId, Stage = outcome.Stage, Won = outcome.Won, Duration = outcome.Duration, Roster = outcome.Roster, Events = events }
+		currentFights[record.PartyId] = { Arena = arena, At = os.clock() }
 		for _, other in ipairs(Players:GetPlayers()) do
 			if not isMember[other.UserId] and seesLot(other, slot) then
 				push:FireClient(other, "ArenaFight", arena)

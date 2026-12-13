@@ -439,7 +439,10 @@ local function safely(fn, ...)
 	end
 end
 
-function Replay:Play(info, onDone)
+-- offset: seconds into the fight when the client joins it late (it missed the push): monsters stand at their places,
+-- what already happened only updates health, deaths and spawns, the rest plays on from there
+function Replay:Play(info, onDone, offset)
+	offset = math.max(offset or 0, 0)
 	self.Spawned = 0
 	self.SpawnedMinions = 0
 	self.Formation = {}
@@ -504,6 +507,11 @@ function Replay:Play(info, onDone)
 	self:_layout() -- (heroes were placed as they were listed; monsters have not arrived yet)
 	for _, actor in pairs(self.Enemies) do
 		actor:Place((actor.HomeX or 10) + 30, actor.HomeZ or 0)
+		if offset > 0 then
+			actor.Arrived = true
+			actor:Place(actor.HomeX or 10, actor.HomeZ or 0)
+			continue
+		end
 		task.spawn(function()
 			local startX, endX = actor.X, actor.HomeX or 10
 			local t0 = os.clock()
@@ -520,7 +528,7 @@ function Replay:Play(info, onDone)
 	self:_setWalking(false)
 
 	local function later(t, fn)
-		task.delay(INTRO + t, function()
+		task.delay(math.max((if offset > 0 then 0 else INTRO) + t - offset, 0), function()
 			if self.Token == token then
 				fn()
 			end
@@ -528,9 +536,20 @@ function Replay:Play(info, onDone)
 	end
 
 	for _, e in ipairs(info.Events) do
-		later(e.T, function()
-			self:_event(e)
-		end)
+		if e.T < offset then
+			if e.Type == "Spawn" or e.Type == "Death" then
+				self:_event(e)
+			elseif (e.Type == "Damage" or e.Type == "Heal") and e.TargetHealth then
+				local target = actorFor(self, e.Target)
+				if target then
+					target:SetHealth(e.TargetHealth)
+				end
+			end
+		else
+			later(e.T, function()
+				self:_event(e)
+			end)
+		end
 	end
 
 	later(info.Duration + 0.1, function()
@@ -545,7 +564,7 @@ function Replay:Play(info, onDone)
 		end
 	end)
 	-- fight over: walk on toward the next one
-	task.delay(INTRO + info.Duration + 0.4, function()
+	task.delay(math.max((if offset > 0 then 0 else INTRO) + info.Duration + 0.4 - offset, 0), function()
 		if self.Token == token then
 			self:_setWalking(true)
 		end

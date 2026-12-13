@@ -1146,6 +1146,23 @@ local function showInvite(info)
 	task.delay(60, close)
 end
 
+-- A fight this client never got the start of (it was still loading, or out of range): join it part-way. Without this the
+-- party just walked until the next fight began, up to a few minutes on boss stages.
+task.spawn(function()
+	while true do
+		task.wait(4)
+		local slot = arenas:MySlot()
+		if slot and not fighting and not arenas:IsFighting(slot) then
+			local ok, ran, cur = pcall(function()
+				return api:InvokeServer("CurrentFight")
+			end)
+			if ok and ran and cur and cur.Arena and cur.Elapsed and not fighting and not arenas:IsFighting(slot) then
+				arenas:Play(cur.Arena.Slot or slot, cur.Arena, nil, cur.Elapsed)
+			end
+		end
+	end
+end)
+
 push.OnClientEvent:Connect(function(kind, info)
 	if kind == "PartyInvite" then
 		showInvite(info)
