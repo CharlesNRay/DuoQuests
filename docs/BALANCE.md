@@ -974,3 +974,10 @@ Stage 112 enemies are now ~12M health (was ~120M), stage 1 ~1.9K. Not lowered fu
 tiny integers (damage is rounded, min 1). Late health stays in the millions because fights are long (`FightLength`);
 shrinking it more means changing that ratio, not the scale. Two tests had NumberScale 10 baked in (BossTests blow,
 SummonerTests spirit mend): now relative to the scale. Not re-run: the 12-path roster and the 180-day bots.
+
+## Roster check at L80, NumberScale 1 (2026-12-12, one seed per path, companion)
+Frontier at L80 (hours to L80): SpiritCaller 126 (117 h), Sharpshooter 136 (88), Pyromancer 141 (108), Beastmaster 147 (141),
+Duelist 148 (130), Priest 150 (83), Assassin 160 (155), Berserker 160 (130), FrostWeaver 160 (119), Templar 162 (66),
+Necromancer 170 (237), Guardian 172 (88). Stage spread is tight (126-172, was 101-237 on 2026-12-03). The spread is in HOURS:
+Necromancer 237 h vs Templar 66 h to L80 (3.6x), Assassin 155, Beastmaster 141. Single seeds are noisy (a path can swing
++-30% between seeds): re-run Necromancer / Assassin / Templar with 3 seeds before touching anything. Nothing changed.
