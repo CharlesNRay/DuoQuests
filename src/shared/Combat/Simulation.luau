@@ -102,6 +102,8 @@ local STAT_DEFAULTS = {
 	CritMultiplier = 1.5,
 	DamageDealt = 1,
 	PetDamage = 1,
+	DotDamage = 1, -- talents: damage over time (poison, bleed, burn...) the entity's statuses deal
+	DebuffPower = 1, -- talents: debuffs the entity casts on enemies are this much stronger (DebuffDuration: Add, default 0)
 	PetSkillPower = 1, -- pet gear: only the pet's SKILL hits (not its strike) are multiplied
 	MagicalDamageDealt = 1,
 	PhysicalDamageDealt = 1,
@@ -280,13 +282,25 @@ Simulation.Effects = {
 
 	ApplyStatus = function(sim, castCtx, effect)
 		for _, target in ipairs(sim:ResolveTargets(castCtx, effect.Target)) do
+			local duration = AbilityStats.Value(castCtx.Ability, effect, "Duration", castCtx.Level)
+			local strength = AbilityStats.Strength(castCtx.Ability, effect, castCtx.Level)
+			if target.Team ~= castCtx.Caster.Team then -- a debuff on an enemy: the caster's talents make it last longer / hit harder
+				local longer = sim:GetStat(castCtx.Caster, "DebuffDuration")
+				local stronger = sim:GetStat(castCtx.Caster, "DebuffPower")
+				if duration and longer ~= 0 then
+					duration *= 1 + longer
+				end
+				if stronger ~= 1 then
+					strength = (strength or 1) * stronger
+				end
+			end
 			sim:ApplyStatus(
 				target,
 				effect.Status,
-				AbilityStats.Value(castCtx.Ability, effect, "Duration", castCtx.Level),
+				duration,
 				castCtx.Caster,
 				nil,
-				AbilityStats.Strength(castCtx.Ability, effect, castCtx.Level),
+				strength,
 				effect.Stacks
 			)
 		end
@@ -1476,8 +1490,10 @@ function Simulation:_tickTimers(entity)
 				local source = (status.Source and self:_entityById(status.Source)) or entity
 				local stacks = status.Stacks or 1
 				local tick = self:GetStat(source, "Attack") * dot.Multiplier * (status.Strength or 1) * stacks
+				local dotBonus = self:GetStat(source, "DotDamage")
+				tick *= dotBonus
 				if dot.PercentMaxHealth then
-					tick += percentDamage(self, source, entity, dot.PercentMaxHealth * stacks * (status.Strength or 1), (dot.PercentCap or 0.3) * stacks)
+					tick += percentDamage(self, source, entity, dot.PercentMaxHealth * stacks * (status.Strength or 1), (dot.PercentCap or 0.3) * stacks) * dotBonus
 				end
 				self:DealDamage(source, entity, tick, {
 					Tag = dot.Tag or status.Id, DamageType = dot.DamageType or "Magical", Element = dot.Element, Dot = true,

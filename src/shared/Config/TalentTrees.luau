@@ -113,12 +113,13 @@ return {
 				{ Id = "Rogue.strike", Row = 3, Col = 0, Parent = "Rogue.keen", Name = "Strike", Kind = "Choice", Max = 1, Options = { { Name = "Opportunist", Icon = "Stunned", Effects = { { Stat = "DamageDealt", Mode = "Mul", PerRank = 0.08 } } }, { Name = "Ambusher", Icon = "Shadowed", Effects = { { Stat = "OpeningStrike", Mode = "Add", PerRank = 0.3 } } } } },
 				{ Id = "Rogue.fan", Row = 3, Col = 1, Parent = "Rogue.poison", Name = "More Knives", Kind = "Skill", Icon = "FanOfKnives", Max = 3, Effects = { { Skill = "FanOfKnives", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Rogue.hardy", Row = 3, Col = 2, Parent = "Rogue.agile", Name = "Toughened", Kind = "Stat", Icon = "Vitality", Max = 5, Effects = { { Stat = "MaxHealth", Mode = "Mul", PerRank = 0.02 } } },
-				{ Id = "Rogue.tox", Row = 4, Col = 0, Parent = "Rogue.strike", Name = "Toxins", Kind = "Stat", Icon = "Poisoned", Max = 5, Effects = { { Stat = "DamageDealt", Mode = "Mul", PerRank = 0.016 } } },
+				{ Id = "Rogue.tox", Row = 4, Col = 0, Parent = "Rogue.strike", Name = "Toxins", Kind = "Stat", Icon = "Poisoned", Max = 5, Effects = { { Stat = "DotDamage", Mode = "Mul", PerRank = 0.04 } } },
 				{ Id = "Rogue.evis", Row = 4, Col = 1, Parent = "Rogue.fan", Name = "Gut", Kind = "Skill", Icon = "Eviscerate", Max = 3, Effects = { { Skill = "Eviscerate", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Rogue.escape", Row = 4, Col = 2, Parent = "Rogue.hardy", Name = "Escape", Kind = "Choice", Max = 1, Options = { { Name = "Evasion", Icon = "Evasive", Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.07 } } }, { Name = "Cheat Death", Icon = "LastStand", Effects = { { Stat = "MaxHealth", Mode = "Mul", PerRank = 0.1 } } } } },
 				{ Id = "Rogue.shadows", Row = 5, Col = 0, Parent = "Rogue.tox", Name = "Shadows", Kind = "Stat", Icon = "Marked", Max = 5, Effects = { { Stat = "BackRowDamage", Mode = "Add", PerRank = 0.02 } } },
 				{ Id = "Rogue.hands", Row = 5, Col = 2, Parent = "Rogue.escape", Name = "Quick Hands", Kind = "Stat", Icon = "QuickHands", Max = 5, Effects = { { Stat = "Haste", Mode = "Add", PerRank = 0.015 } } },
 				{ Id = "Rogue.capR", Row = 6, Col = 1, Parent = "Rogue.evis", Name = "Blademaster", Kind = "Capstone", Max = 1, Options = { { Name = "Deadly Brew", Icon = "Cursed", Effects = { { Skill = "PoisonBlade", Boost = "Strength", PerRank = 0.5 } } }, { Name = "Blade Master", Icon = "Opened", Effects = { { Skill = "Eviscerate", Boost = "Power", PerRank = 0.3 } } } } },
+				{ Id = "Rogue.lasting", Row = 5, Col = 1, Parent = "Rogue.evis", Name = "Lingering Venom", Kind = "Stat", Icon = "Poisoned", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Summoner = {
@@ -139,6 +140,7 @@ return {
 				{ Id = "Summoner.command", Row = 5, Col = 0, Parent = "Summoner.pact", Name = "Commander", Kind = "Stat", Icon = "Rallied", Max = 5, Effects = { { Stat = "MinionPower", Mode = "Add", PerRank = 0.02 } } },
 				{ Id = "Summoner.twin", Row = 5, Col = 2, Parent = "Summoner.linger", Name = "Imp Pair", Kind = "Skill", Icon = "SummonImp", Max = 1, Effects = { { Skill = "SummonImp", Boost = "Count", PerRank = 1 } } },
 				{ Id = "Summoner.capU", Row = 6, Col = 1, Parent = "Summoner.soul", Name = "Soulbinder", Kind = "Capstone", Max = 1, Options = { { Name = "Master Summoner", Icon = "CallTitan", Effects = { { Stat = "MinionPower", Mode = "Add", PerRank = 0.2 } } }, { Name = "Soulbinder", Icon = "Frenzied", Effects = { { Stat = "Attack", Mode = "Mul", PerRank = 0.08 }, { Stat = "MinionPower", Mode = "Add", PerRank = 0.08 } } } } },
+				{ Id = "Summoner.lasting", Row = 5, Col = 1, Parent = "Summoner.soul", Name = "Withering Curse", Kind = "Stat", Icon = "Cursed", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 	},
@@ -162,6 +164,7 @@ return {
 				{ Id = "Sharpshooter.stance", Row = 5, Col = 0, Parent = "Sharpshooter.open", Name = "Stance", Kind = "Choice", Max = 1, Options = { { Name = "Patience", Icon = "Nested", Effects = { { Stat = "DamageDealt", Mode = "Mul", PerRank = 0.06 } } }, { Name = "Kite", Icon = "Evasive", Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.08 } } } } },
 				{ Id = "Sharpshooter.marks", Row = 5, Col = 2, Parent = "Sharpshooter.nest", Name = "Marksman", Kind = "Stat", Icon = "Lethality", Max = 5, Effects = { { Stat = "CritMultiplier", Mode = "Add", PerRank = 0.04 } } },
 				{ Id = "Sharpshooter.capS", Row = 6, Col = 1, Parent = "Sharpshooter.head", Name = "Sharpshooter's Mark", Kind = "Capstone", Max = 1, Options = { { Name = "Deadeye", Icon = "DeadEye", Effects = { { Stat = "CritChance", Mode = "Add", PerRank = 0.05 }, { Stat = "CritMultiplier", Mode = "Add", PerRank = 0.2 } } }, { Name = "Hail of Arrows", Icon = "Volley", Effects = { { Stat = "PhysicalDamageDealt", Mode = "Mul", PerRank = 0.1 } } } } },
+				{ Id = "Sharpshooter.lasting", Row = 5, Col = 1, Parent = "Sharpshooter.head", Name = "Patient Hunter", Kind = "Stat", Icon = "Marked", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Beastmaster = {
@@ -183,6 +186,7 @@ return {
 				{ Id = "Beastmaster.bond", Row = 5, Col = 0, Parent = "Beastmaster.stamp", Name = "Bond", Kind = "Choice", Max = 1, Options = { { Name = "Guardian Bond", Icon = "Aegis", Effects = { { Stat = "MaxHealth", Mode = "Mul", PerRank = 0.08 }, { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.04 } } }, { Name = "Blood Frenzy", Icon = "Frenzied", Effects = { { Stat = "PetHaste", Mode = "Add", PerRank = 0.2 } } } } },
 				{ Id = "Beastmaster.fur", Row = 5, Col = 2, Parent = "Beastmaster.howl", Name = "Thick Fur", Kind = "Stat", Icon = "Stalwart", Max = 5, Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.02 } } },
 				{ Id = "Beastmaster.capB", Row = 6, Col = 1, Parent = "Beastmaster.guard", Name = "Call of the Wild", Kind = "Capstone", Max = 1, Options = { { Name = "Apex Predator", Icon = "PackTakedown", Effects = { { Stat = "PetDamage", Mode = "Mul", PerRank = 0.2 } } }, { Name = "Spirit of the Wild", Icon = "NaturesBond", Effects = { { Stat = "PetLifesteal", Mode = "Add", PerRank = 0.05 }, { Stat = "HealingDealt", Mode = "Mul", PerRank = 0.1 } } } } },
+				{ Id = "Beastmaster.lasting", Row = 5, Col = 1, Parent = "Beastmaster.guard", Name = "Relentless Hunt", Kind = "Stat", Icon = "Hunted", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Berserker = {
@@ -192,7 +196,7 @@ return {
 				{ Id = "Berserker.blood", Row = 1, Col = 0, Name = "Bloodlust", Kind = "Stat", Icon = "Bloodlust", Max = 5, Effects = { { Stat = "Lifesteal", Mode = "Add", PerRank = 0.005 } } },
 				{ Id = "Berserker.rstrike", Row = 1, Col = 1, Name = "Open Veins", Kind = "Skill", Icon = "RagingStrike", Max = 3, Effects = { { Skill = "RagingStrike", Boost = "Strength", PerRank = 0.1 } } },
 				{ Id = "Berserker.fury", Row = 1, Col = 2, Name = "Fury", Kind = "Stat", Icon = "Fury", Max = 5, Effects = { { Stat = "AttackSpeed", Mode = "Mul", PerRank = 0.015 } } },
-				{ Id = "Berserker.wounds", Row = 2, Col = 0, Parent = "Berserker.blood", Name = "Deep Wounds", Kind = "Stat", Icon = "Bleeding", Max = 5, Effects = { { Stat = "DamageDealt", Mode = "Mul", PerRank = 0.02 } } },
+				{ Id = "Berserker.wounds", Row = 2, Col = 0, Parent = "Berserker.blood", Name = "Deep Wounds", Kind = "Stat", Icon = "Bleeding", Max = 5, Effects = { { Stat = "DotDamage", Mode = "Mul", PerRank = 0.05 } } },
 				{ Id = "Berserker.cleave", Row = 2, Col = 1, Parent = "Berserker.rstrike", Name = "Broad Cleave", Kind = "Skill", Icon = "Cleave", Max = 3, Effects = { { Skill = "Cleave", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Berserker.mist", Row = 2, Col = 2, Parent = "Berserker.fury", Name = "Red Mist", Kind = "Stat", Icon = "Enraged", Max = 5, Effects = { { Stat = "Attack", Mode = "Mul", PerRank = 0.01 } } },
 				{ Id = "Berserker.thirst", Row = 3, Col = 0, Parent = "Berserker.wounds", Name = "Deep Thirst", Kind = "Skill", Icon = "Bloodthirst", Max = 3, Effects = { { Skill = "Bloodthirst", Boost = "Power", PerRank = 0.1 } } },
@@ -204,6 +208,7 @@ return {
 				{ Id = "Berserker.survive", Row = 5, Col = 0, Parent = "Berserker.exec", Name = "Survival", Kind = "Choice", Max = 1, Options = { { Name = "Undying", Icon = "LastStand", Effects = { { Stat = "Lifesteal", Mode = "Add", PerRank = 0.04 } } }, { Name = "Thirst", Icon = "Vampirism", Effects = { { Stat = "Lifesteal", Mode = "Add", PerRank = 0.03 }, { Stat = "HealingTaken", Mode = "Mul", PerRank = 0.1 } } } } },
 				{ Id = "Berserker.wrath", Row = 5, Col = 2, Parent = "Berserker.brage", Name = "Wrath", Kind = "Stat", Icon = "Wrath", Max = 5, Effects = { { Stat = "CritMultiplier", Mode = "Add", PerRank = 0.04 } } },
 				{ Id = "Berserker.capB", Row = 6, Col = 1, Parent = "Berserker.estrike", Name = "Avatar", Kind = "Capstone", Max = 1, Options = { { Name = "Avatar of Rage", Icon = "Raging", Effects = { { Stat = "Attack", Mode = "Mul", PerRank = 0.1 }, { Stat = "AttackSpeed", Mode = "Mul", PerRank = 0.05 } } }, { Name = "Warlord", Icon = "SkullSplitter", Effects = { { Skill = "ExecutionerStrike", Boost = "Power", PerRank = 0.3 } } } } },
+				{ Id = "Berserker.lasting", Row = 5, Col = 1, Parent = "Berserker.estrike", Name = "Bleed Out", Kind = "Stat", Icon = "Bleeding", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Guardian = {
@@ -225,6 +230,7 @@ return {
 				{ Id = "Guardian.wallc", Row = 5, Col = 0, Parent = "Guardian.warden", Name = "Wall", Kind = "Choice", Max = 1, Options = { { Name = "Immovable", Icon = "Fortified", Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.06 } } }, { Name = "Last Rites", Icon = "GuardianAngel", Effects = { { Skill = "Intervene", Boost = "Power", PerRank = 0.3 } } } } },
 				{ Id = "Guardian.bast", Row = 5, Col = 2, Parent = "Guardian.unsh", Name = "Dig In", Kind = "Skill", Icon = "LastBastion", Max = 2, Effects = { { Skill = "LastBastion", Boost = "Duration", PerRank = 1 } } },
 				{ Id = "Guardian.capG", Row = 6, Col = 1, Parent = "Guardian.bulw", Name = "Bastion", Kind = "Capstone", Max = 1, Options = { { Name = "Unbreakable", Icon = "UnbreakableVow", Effects = { { Skill = "UnbreakableVow", Boost = "Duration", PerRank = 2 }, { Skill = "LastBastion", Boost = "Duration", PerRank = 2 } } }, { Name = "Aegis", Icon = "Aegis", Effects = { { Stat = "MaxHealth", Mode = "Mul", PerRank = 0.12 }, { Stat = "Defense", Mode = "Mul", PerRank = 0.08 } } } } },
+				{ Id = "Guardian.lasting", Row = 5, Col = 1, Parent = "Guardian.bulw", Name = "Lasting Taunt", Kind = "Stat", Icon = "Exposed", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Priest = {
@@ -267,6 +273,7 @@ return {
 				{ Id = "Templar.lightc", Row = 5, Col = 0, Parent = "Templar.rfury", Name = "Light", Kind = "Choice", Max = 1, Options = { { Name = "Seal of Light", Icon = "SealOfLight", Effects = { { Skill = "SealOfLight", Boost = "Power", PerRank = 0.4 } } }, { Name = "Holy Shield", Icon = "Shield", Effects = { { Skill = "RighteousFury", Boost = "Duration", PerRank = 2 }, { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.04 } } } } },
 				{ Id = "Templar.edge", Row = 5, Col = 2, Parent = "Templar.crusader", Name = "Light's Edge", Kind = "Stat", Icon = "Blessed", Max = 5, Effects = { { Stat = "CritMultiplier", Mode = "Add", PerRank = 0.05 } } },
 				{ Id = "Templar.capT", Row = 6, Col = 1, Parent = "Templar.hwrath", Name = "Crusade", Kind = "Capstone", Max = 1, Options = { { Name = "Divine Storm", Icon = "DivineStorm", Effects = { { Skill = "DivineStorm", Boost = "Power", PerRank = 0.3 } } }, { Name = "Avenger", Icon = "DivineSmite", Effects = { { Skill = "DivineSmite", Boost = "Cooldown", PerRank = 0.3 } } } } },
+				{ Id = "Templar.lasting", Row = 5, Col = 1, Parent = "Templar.hwrath", Name = "Lasting Judgment", Kind = "Stat", Icon = "Consecrated", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		FrostWeaver = {
@@ -288,6 +295,7 @@ return {
 				{ Id = "FrostWeaver.ice", Row = 5, Col = 0, Parent = "FrostWeaver.farmor", Name = "Ice", Kind = "Choice", Max = 1, Options = { { Name = "Ice Skin", Icon = "IronSkin", Effects = { { Stat = "Defense", Mode = "Mul", PerRank = 0.12 } } }, { Name = "Cold Blood", Icon = "ColdBlood", Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.08 } } } } },
 				{ Id = "FrostWeaver.glacier", Row = 5, Col = 2, Parent = "FrostWeaver.dfreeze", Name = "Avalanche Fall", Kind = "Skill", Icon = "Glacier", Max = 3, Effects = { { Skill = "Glacier", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "FrostWeaver.capF", Row = 6, Col = 1, Parent = "FrostWeaver.shatter", Name = "Winter", Kind = "Capstone", Max = 1, Options = { { Name = "Absolute Zero", Icon = "Frozen", Effects = { { Skill = "Shatter", Boost = "Power", PerRank = 0.4 }, { Skill = "DeepFreeze", Boost = "Duration", PerRank = 1 } } }, { Name = "Endless Winter", Icon = "ColdSnap", Effects = { { Stat = "AttackSpeed", Mode = "Mul", PerRank = 0.1 } } } } },
+				{ Id = "FrostWeaver.lasting", Row = 5, Col = 1, Parent = "FrostWeaver.shatter", Name = "Deep Chill", Kind = "Stat", Icon = "Chilled", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Pyromancer = {
@@ -297,7 +305,7 @@ return {
 				{ Id = "Pyromancer.kindle", Row = 1, Col = 0, Name = "Kindling", Kind = "Stat", Icon = "Kindling", Max = 5, Effects = { { Stat = "MagicalDamageDealt", Mode = "Mul", PerRank = 0.02 } } },
 				{ Id = "Pyromancer.scorch", Row = 1, Col = 1, Name = "Searing Touch", Kind = "Skill", Icon = "Scorch", Max = 3, Effects = { { Skill = "Scorch", Boost = "Strength", PerRank = 0.1 } } },
 				{ Id = "Pyromancer.ign", Row = 1, Col = 2, Name = "Ignition", Kind = "Stat", Icon = "Ignition", Max = 5, Effects = { { Stat = "CritChance", Mode = "Add", PerRank = 0.01 } } },
-				{ Id = "Pyromancer.wild", Row = 2, Col = 0, Parent = "Pyromancer.kindle", Name = "Wildfire", Kind = "Stat", Icon = "Wildfire", Max = 5, Effects = { { Stat = "MagicalDamageDealt", Mode = "Mul", PerRank = 0.016 } } },
+				{ Id = "Pyromancer.wild", Row = 2, Col = 0, Parent = "Pyromancer.kindle", Name = "Wildfire", Kind = "Stat", Icon = "Wildfire", Max = 5, Effects = { { Stat = "DotDamage", Mode = "Mul", PerRank = 0.04 } } },
 				{ Id = "Pyromancer.ignite", Row = 2, Col = 1, Parent = "Pyromancer.scorch", Name = "Blaze", Kind = "Skill", Icon = "Ignite", Max = 3, Effects = { { Skill = "Ignite", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Pyromancer.heat", Row = 2, Col = 2, Parent = "Pyromancer.ign", Name = "Heatwave", Kind = "Stat", Icon = "Heatwave", Max = 5, Effects = { { Stat = "CritMultiplier", Mode = "Add", PerRank = 0.05 } } },
 				{ Id = "Pyromancer.wave", Row = 3, Col = 0, Parent = "Pyromancer.wild", Name = "Rolling Flames", Kind = "Skill", Icon = "FlameWave", Max = 2, Effects = { { Skill = "FlameWave", Boost = "Strength", PerRank = 0.15 } } },
@@ -309,6 +317,7 @@ return {
 				{ Id = "Pyromancer.blaze", Row = 5, Col = 0, Parent = "Pyromancer.bomb", Name = "Blaze", Kind = "Choice", Max = 1, Options = { { Name = "Inferno", Icon = "Inferno", Effects = { { Skill = "Inferno", Boost = "Power", PerRank = 0.3 } } }, { Name = "Firewalker", Icon = "Shield", Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.08 } } } } },
 				{ Id = "Pyromancer.sear", Row = 5, Col = 2, Parent = "Pyromancer.phoenix", Name = "Searing Heat", Kind = "Stat", Icon = "Reckless", Max = 5, Effects = { { Stat = "DamageDealt", Mode = "Mul", PerRank = 0.015 } } },
 				{ Id = "Pyromancer.capY", Row = 6, Col = 1, Parent = "Pyromancer.pyro", Name = "Firelord", Kind = "Capstone", Max = 1, Options = { { Name = "Firestorm", Icon = "Firestorm", Effects = { { Skill = "Firestorm", Boost = "Power", PerRank = 0.3 } } }, { Name = "Rebirth", Icon = "Rallied", Effects = { { Stat = "MaxHealth", Mode = "Mul", PerRank = 0.12 }, { Stat = "HealingTaken", Mode = "Mul", PerRank = 0.1 } } } } },
+				{ Id = "Pyromancer.lasting", Row = 5, Col = 1, Parent = "Pyromancer.pyro", Name = "Smoldering", Kind = "Stat", Icon = "Burning", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Duelist = {
@@ -330,6 +339,7 @@ return {
 				{ Id = "Duelist.guard", Row = 5, Col = 0, Parent = "Duelist.parry", Name = "Guard", Kind = "Choice", Max = 1, Options = { { Name = "Bladeguard", Icon = "Fortified", Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.08 } } }, { Name = "Sidestep", Icon = "Evasive", Effects = { { Skill = "Parry", Boost = "Duration", PerRank = 1 }, { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.04 } } } } },
 				{ Id = "Duelist.dance", Row = 5, Col = 2, Parent = "Duelist.fleche", Name = "Whirling Steel", Kind = "Skill", Icon = "BladeDance", Max = 3, Effects = { { Skill = "BladeDance", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Duelist.capD", Row = 6, Col = 1, Parent = "Duelist.disarm", Name = "Master Duelist", Kind = "Capstone", Max = 1, Options = { { Name = "Coup de Grace", Icon = "CoupDeGrace", Effects = { { Skill = "CoupDeGrace", Boost = "Power", PerRank = 0.3 } } }, { Name = "Untouchable", Icon = "Hasted", Effects = { { Stat = "AttackSpeed", Mode = "Mul", PerRank = 0.1 } } } } },
+				{ Id = "Duelist.lasting", Row = 5, Col = 1, Parent = "Duelist.disarm", Name = "Lasting Opening", Kind = "Stat", Icon = "Opened", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Assassin = {
@@ -339,7 +349,7 @@ return {
 				{ Id = "Assassin.ruth", Row = 1, Col = 0, Name = "Ruthless", Kind = "Stat", Icon = "Ruthless", Max = 5, Effects = { { Stat = "CritMultiplier", Mode = "Add", PerRank = 0.05 } } },
 				{ Id = "Assassin.ambush", Row = 1, Col = 1, Name = "From the Dark", Kind = "Skill", Icon = "Ambush", Max = 3, Effects = { { Skill = "Ambush", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Assassin.first", Row = 1, Col = 2, Name = "First Blood", Kind = "Stat", Icon = "FirstBlood", Max = 5, Effects = { { Stat = "OpeningStrike", Mode = "Add", PerRank = 0.06 } } },
-				{ Id = "Assassin.toxi", Row = 2, Col = 0, Parent = "Assassin.ruth", Name = "Toxicology", Kind = "Stat", Icon = "Toxicology", Max = 5, Effects = { { Stat = "DamageDealt", Mode = "Mul", PerRank = 0.016 } } },
+				{ Id = "Assassin.toxi", Row = 2, Col = 0, Parent = "Assassin.ruth", Name = "Toxicology", Kind = "Stat", Icon = "Toxicology", Max = 5, Effects = { { Stat = "DotDamage", Mode = "Mul", PerRank = 0.04 } } },
 				{ Id = "Assassin.garrote", Row = 2, Col = 1, Parent = "Assassin.ambush", Name = "Tight Wire", Kind = "Skill", Icon = "Garrote", Max = 2, Effects = { { Skill = "Garrote", Boost = "Duration", PerRank = 1 } } },
 				{ Id = "Assassin.arts", Row = 2, Col = 2, Parent = "Assassin.first", Name = "Shadow Arts", Kind = "Stat", Icon = "ShadowArts", Max = 5, Effects = { { Stat = "CritChance", Mode = "Add", PerRank = 0.01 } } },
 				{ Id = "Assassin.envenom", Row = 3, Col = 0, Parent = "Assassin.toxi", Name = "Lethal Dose", Kind = "Skill", Icon = "Envenom", Max = 3, Effects = { { Skill = "Envenom", Boost = "Power", PerRank = 0.1 } } },
@@ -351,6 +361,7 @@ return {
 				{ Id = "Assassin.shadow", Row = 5, Col = 0, Parent = "Assassin.kidney", Name = "Shadow", Kind = "Choice", Max = 1, Options = { { Name = "Vanishing Act", Icon = "Shadowed", Effects = { { Stat = "CritChance", Mode = "Add", PerRank = 0.05 } } }, { Name = "Venom Veins", Icon = "Poisoned", Effects = { { Stat = "DamageTaken", Mode = "Mul", PerRank = -0.06 }, { Skill = "Envenom", Boost = "Power", PerRank = 0.1 } } } } },
 				{ Id = "Assassin.killer", Row = 5, Col = 2, Parent = "Assassin.cold", Name = "Killer Instinct", Kind = "Stat", Icon = "Condemned", Max = 5, Effects = { { Stat = "DamageDealt", Mode = "Mul", PerRank = 0.02 } } },
 				{ Id = "Assassin.capA", Row = 6, Col = 1, Parent = "Assassin.execute", Name = "Death Dealer", Kind = "Capstone", Max = 1, Options = { { Name = "Assassinate", Icon = "Assassinate", Effects = { { Skill = "Assassinate", Boost = "Power", PerRank = 0.3 } } }, { Name = "Death's Door", Icon = "DeathMark", Effects = { { Skill = "Execute", Boost = "Power", PerRank = 0.3 } } } } },
+				{ Id = "Assassin.lasting", Row = 5, Col = 1, Parent = "Assassin.execute", Name = "Slow Death", Kind = "Stat", Icon = "Bleeding", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		Necromancer = {
@@ -360,7 +371,7 @@ return {
 				{ Id = "Necromancer.grave", Row = 1, Col = 0, Name = "Grave Pact", Kind = "Stat", Icon = "GravePact", Max = 5, Effects = { { Stat = "MinionPower", Mode = "Add", PerRank = 0.03 } } },
 				{ Id = "Necromancer.spear", Row = 1, Col = 1, Name = "Jagged Bone", Kind = "Skill", Icon = "BoneSpear", Max = 3, Effects = { { Skill = "BoneSpear", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Necromancer.ossify", Row = 1, Col = 2, Name = "Ossify", Kind = "Stat", Icon = "Ossify", Max = 5, Effects = { { Stat = "Defense", Mode = "Mul", PerRank = 0.02 } } },
-				{ Id = "Necromancer.necro", Row = 2, Col = 0, Parent = "Necromancer.grave", Name = "Necrotic Touch", Kind = "Stat", Icon = "NecroticTouch", Max = 5, Effects = { { Stat = "MagicalDamageDealt", Mode = "Mul", PerRank = 0.016 } } },
+				{ Id = "Necromancer.necro", Row = 2, Col = 0, Parent = "Necromancer.grave", Name = "Necrotic Touch", Kind = "Stat", Icon = "NecroticTouch", Max = 5, Effects = { { Stat = "DotDamage", Mode = "Mul", PerRank = 0.04 } } },
 				{ Id = "Necromancer.plague", Row = 2, Col = 1, Parent = "Necromancer.spear", Name = "Pestilence", Kind = "Skill", Icon = "Plague", Max = 3, Effects = { { Skill = "Plague", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Necromancer.bwall", Row = 2, Col = 2, Parent = "Necromancer.ossify", Name = "Bone Fortress", Kind = "Skill", Icon = "BoneWall", Max = 3, Effects = { { Skill = "BoneWall", Boost = "Power", PerRank = 0.1 } } },
 				{ Id = "Necromancer.raise", Row = 3, Col = 0, Parent = "Necromancer.necro", Name = "Restless Dead", Kind = "Skill", Icon = "RaiseDead", Max = 2, Effects = { { Skill = "RaiseDead", Boost = "Power", PerRank = 0.1 } } },
@@ -372,6 +383,7 @@ return {
 				{ Id = "Necromancer.undeath", Row = 5, Col = 0, Parent = "Necromancer.army", Name = "Undeath", Kind = "Choice", Max = 1, Options = { { Name = "Endless Horde", Icon = "Unholy", Effects = { { Skill = "ArmyOfTheDead", Boost = "Count", PerRank = 1 } } }, { Name = "Bone Lord", Icon = "Fortified", Effects = { { Skill = "ArmyOfTheDead", Boost = "Power", PerRank = 0.3 } } } } },
 				{ Id = "Necromancer.unholy", Row = 5, Col = 2, Parent = "Necromancer.corpse", Name = "Unholy Might", Kind = "Stat", Icon = "Cursed", Max = 5, Effects = { { Stat = "DamageDealt", Mode = "Mul", PerRank = 0.02 } } },
 				{ Id = "Necromancer.capN", Row = 6, Col = 1, Parent = "Necromancer.coil", Name = "Lich", Kind = "Capstone", Max = 1, Options = { { Name = "Lich", Icon = "UnholyFrenzy", Effects = { { Skill = "UnholyFrenzy", Boost = "Duration", PerRank = 4 } } }, { Name = "Plaguebringer", Icon = "Poisoned", Effects = { { Skill = "Plague", Boost = "Power", PerRank = 0.4 } } } } },
+				{ Id = "Necromancer.lasting", Row = 5, Col = 1, Parent = "Necromancer.coil", Name = "Lingering Rot", Kind = "Stat", Icon = "SoulRot", Max = 5, Effects = { { Stat = "DebuffDuration", Mode = "Add", PerRank = 0.03 }, { Stat = "DebuffPower", Mode = "Mul", PerRank = 0.015 } } },
 			},
 		},
 		SpiritCaller = {

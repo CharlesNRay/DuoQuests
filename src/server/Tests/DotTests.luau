@@ -72,6 +72,42 @@ return function(modulesOverride)
 	local poison8 = burnFor(3, 8, 1e6, false, "Poisoned")
 	check("8 poison stacks hit hard on normal enemies", poison8 / 3 > 1.0 * 100)
 
+	-- talents (owner 2026-12-13): DotDamage, DebuffDuration and DebuffPower are real stats
+	local function burnWith(stats)
+		local sim, hero, enemy = setup(1e6, false)
+		for k, v in pairs(stats) do
+			hero.Stats[k] = v
+		end
+		sim:ApplyStatus(enemy, "Poisoned", 10, hero, nil, 1, 1)
+		local before = enemy.Health
+		for _ = 1, math.floor(3 / Simulation.TICK) do
+			sim:Step()
+		end
+		return before - enemy.Health
+	end
+	local plainDot, boostedDot = burnWith({}), burnWith({ DotDamage = 1.5 })
+	check("DotDamage 1.5 makes poison hit 50% harder", plainDot > 0 and math.abs(boostedDot / plainDot - 1.5) < 0.02)
+	local function debuffRemaining(stats)
+		local sim, hero, enemy = setup(1e6, false)
+		hero.Abilities = { { Id = "Snare", Level = 1, Timer = 0.1 } }
+		for k, v in pairs(stats) do
+			hero.Stats[k] = v
+		end
+		for _ = 1, math.floor(1.5 / Simulation.TICK) do
+			sim:Step()
+		end
+		for _, st in ipairs(enemy.Statuses) do
+			if st.Id == "Snared" then
+				return st.Remaining, st.Strength
+			end
+		end
+	end
+	local baseRem, baseStr = debuffRemaining({})
+	local longRem, longStr = debuffRemaining({ DebuffDuration = 0.5, DebuffPower = 2 })
+	check("a debuff cast by a hero is applied (the Snare test setup works)", baseRem ~= nil)
+	check("DebuffDuration 0.5 lasts about 50% longer", baseRem ~= nil and longRem ~= nil and longRem / baseRem > 1.4 and longRem / baseRem < 1.6)
+	check("DebuffPower 2 doubles the debuff strength", baseStr ~= nil and longStr ~= nil and math.abs(longStr / baseStr - 2) < 0.01)
+
 	print(("DotTests done: %d passed, %d failed"):format(passed, failed))
 	return passed, failed
 end

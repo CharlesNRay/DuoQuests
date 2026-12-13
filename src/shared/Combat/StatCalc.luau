@@ -95,7 +95,7 @@ end
 -- PhysicalDamageDealt and PetDamageTaken were missing here, so Guardian's Oath stopped every heal on its Guardian and
 -- Kindling turned a Pyromancer's magical damage off (both since the path split, 2026-11-29).
 local STAT_DEFAULTS = {
-	AttackSpeed = 1, CritMultiplier = 1.5, DamageDealt = 1, PetDamage = 1, PetSkillPower = 1, MagicalDamageDealt = 1, PhysicalDamageDealt = 1,
+	AttackSpeed = 1, CritMultiplier = 1.5, DamageDealt = 1, PetDamage = 1, PetSkillPower = 1, DotDamage = 1, DebuffPower = 1, MagicalDamageDealt = 1, PhysicalDamageDealt = 1,
 	DamageTaken = 1, PetDamageTaken = 1, HealingDealt = 1, HealingTaken = 1,
 }
 StatCalc.STAT_DEFAULTS = STAT_DEFAULTS

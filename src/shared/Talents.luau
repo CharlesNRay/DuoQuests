@@ -41,6 +41,7 @@ local WEIGHTS = { -- price of 1.0 of a stat effect (after Config.Scale)
 	Defense = 0.5, HealingDealt = 0.8, HealingTaken = 0.5, AttackSpeed = 0.6, CritChance = 1.2, CritMultiplier = 0.4,
 	Haste = 0.8, Lifesteal = 2, OpeningStrike = 0.25, BackRowDamage = 0.4, PetDamage = 0.35, PetHaste = 0.3,
 	PetLifesteal = 0.6, PetBleed = 0.2, MinionPower = 0.4,
+	DotDamage = 0.5, DebuffDuration = 0.25, DebuffPower = 0.4, -- only damage over time / enemy debuffs benefit, so cheaper than plain damage
 }
 local TAG_WEIGHTS = { -- price of 1.0 of a category boost (Power after SkillPowerScale; Duration per second)
 	Power = { Damage = 0.5, Heal = 0.4, Summon = 0.35 }, Duration = 0.025, Strength = 0.3, Cooldown = 0.5, Count = 0.1,
@@ -542,7 +543,8 @@ local LABELS = {
 	HealingDealt = "healing done", HealingTaken = "healing received", Lifesteal = "lifesteal", MagicalDamageDealt = "magic damage",
 	PhysicalDamageDealt = "physical damage", PetDamage = "pet damage", PetHaste = "faster pet strikes", PetBleed = "chance pet hits bleed",
 	PetLifesteal = "of pet damage heals you", MinionPower = "minion power", OpeningStrike = "damage on your first hit on each enemy",
-	BackRowDamage = "damage to the back row",
+	BackRowDamage = "damage to the back row", DotDamage = "damage over time (poison, bleed, burn)", DebuffDuration = "debuff and damage over time duration",
+	DebuffPower = "debuff strength",
 }
 
 local function pct(v)
