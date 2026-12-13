@@ -71,6 +71,9 @@ function Premium.OddsText(kind)
 	if not tier then
 		return nil
 	end
+	if kind == "Skill" then
+		return "Odds per wish: every skill of your class (and your path) has the same chance."
+	end
 	local total = 0
 	for _, w in pairs(tier.Odds) do
 		total += w

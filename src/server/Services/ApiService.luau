@@ -474,7 +474,18 @@ function handlers.EquipSkills(player, profile, ids)
 	return ok, reason
 end
 
--- Skills grow by hand: spend XP on a rank, or apply a higher tier that a wish brought (see SkillProgress).
+-- Skills grow by hand: Level up spends spare copies for one level (SkillProgress; no rarity since 2026-12-13).
+function handlers.LevelUpSkill(player, profile, abilityId)
+	if type(abilityId) ~= "string" then
+		return false, "BadArgs"
+	end
+	local ok, reason = SkillProgress.LevelUp(profile, abilityId)
+	if ok then
+		afterBuildChange(player)
+	end
+	return ok, reason
+end
+
 function handlers.RankUpSkill(player, profile, abilityId)
 	if type(abilityId) ~= "string" then
 		return false, "BadArgs"

@@ -390,5 +390,20 @@ return function(modulesOverride)
 	check("A boost that would pass the time cap is refused with a warning", capOk == false and capReason == "WouldWaste" and capWasted > 0 and C.Count(capProfile, "XPTonic") == 4)
 	check("Forcing it uses the boost anyway, capped", C.Use(capProfile, "XPTonic", capNow, nil, true) and capProfile.Season.Buffs.XPTonic == capNow + 7200)
 
+	-- the bag never goes past its size, even for a lucky find (owner 2026-12-13 saw 56/50)
+	local fullProfile = ProfileTemplate.New()
+	local fullCap = Gear.Cap(fullProfile)
+	for i = 1, fullCap do
+		Gear.Grant(fullProfile, 10, { Slot = "Boots", Rarity = "Common", Roll = 1 })
+	end
+	check("A full bag sells a plain drop", select(2, Gear.Grant(fullProfile, 10, { Slot = "Boots", Rarity = "Common", Roll = 1 })) ~= nil and #fullProfile.Season.Equipment.Inventory == fullCap)
+	local keptItem, keptSold = Gear.Grant(fullProfile, 60, { Slot = "Weapon", Rarity = "Epic", Roll = 1, Keep = true })
+	check("A lucky find takes the place of the weakest piece, the bag stays at its size", keptSold == nil and #fullProfile.Season.Equipment.Inventory == fullCap and (function()
+		for _, it in ipairs(fullProfile.Season.Equipment.Inventory) do
+			if it.Id == keptItem.Id then return true end
+		end
+		return false
+	end)())
+
 	print(("GearDailyTests done: %d passed, %d failed"):format(passed, failed))
 end

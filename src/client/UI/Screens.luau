@@ -77,8 +77,8 @@ function Screens.Skills(container, state, call)
 		local def = Abilities[id]
 		local r = row(scroll, 70)
 		local icon = Icons.Skill(r, def, { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(8, 11), Level = me.SlotLevels[slot] })
-		Kit.Hover(r, function() return Tips.Skill(def, me.SlotLevels[slot], ((me.SkillInfo or {})[def.Id] or {}).Tier) end)
-		Kit.label({ Size = UDim2.new(1, -210, 0, 20), Position = UDim2.fromOffset(64, 4), Text = ("%d. %s  Lv %d"):format(slot, def.DisplayName, me.SlotLevels[slot]), TextColor3 = Kit.rarityColor(def.Rarity), Font = Enum.Font.GothamBold, Parent = r })
+		Kit.Hover(r, function() return Tips.Skill(def, me.SlotLevels[slot], nil) end)
+		Kit.label({ Size = UDim2.new(1, -210, 0, 20), Position = UDim2.fromOffset(64, 4), Text = ("%d. %s  Lv %d"):format(slot, def.DisplayName, me.SlotLevels[slot]), TextColor3 = Icons.SkillNameColor(def), Font = Enum.Font.GothamBold, Parent = r })
 		Kit.label({ Size = UDim2.new(1, -210, 0, 40), Position = UDim2.fromOffset(64, 24), Text = statsText(def, me.SlotLevels[slot]), TextSize = 12, TextColor3 = C.Dim, Parent = r })
 		if slot > 1 then
 			Kit.button({ Size = UDim2.fromOffset(44, 44), Position = UDim2.new(1, -150, 0.5, -22), Text = "Up", Parent = r }, function()
@@ -115,7 +115,7 @@ function Screens.Skills(container, state, call)
 		local r = row(scroll, 60)
 		Icons.Skill(r, def, { Size = UDim2.fromOffset(42, 42), Position = UDim2.fromOffset(8, 9), Locked = not isOwned })
 		Kit.Hover(r, function() return Tips.Skill(def, 1) end)
-		Kit.label({ Size = UDim2.new(1, -180, 0, 20), Position = UDim2.fromOffset(58, 4), Text = def.DisplayName .. (isEquipped and "  (equipped)" or ""), TextColor3 = Kit.rarityColor(def.Rarity), Font = Enum.Font.GothamBold, Parent = r })
+		Kit.label({ Size = UDim2.new(1, -180, 0, 20), Position = UDim2.fromOffset(58, 4), Text = def.DisplayName .. (isEquipped and "  (equipped)" or ""), TextColor3 = Icons.SkillNameColor(def), Font = Enum.Font.GothamBold, Parent = r })
 		Kit.label({ Size = UDim2.new(1, -180, 0, 32), Position = UDim2.fromOffset(58, 24), Text = def.Description or "", TextSize = 12, TextColor3 = C.Dim, Parent = r })
 		if isOwned and not isEquipped then
 			Kit.button({ Size = UDim2.fromOffset(100, 44), Position = UDim2.new(1, -108, 0.5, -22), Text = "Equip in 4", Parent = r }, function()
@@ -749,7 +749,7 @@ function Screens.Inspect(container, _, _, extra)
 		local def = Abilities[id]
 		if def then
 			local r = row(scroll, 34)
-			Kit.label({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%d. %s  Lv %d"):format(slot, def.DisplayName, info.SlotLevels[slot] or 1), TextColor3 = Kit.rarityColor(def.Rarity), Parent = r })
+			Kit.label({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%d. %s  Lv %d"):format(slot, def.DisplayName, info.SlotLevels[slot] or 1), TextColor3 = Icons.SkillNameColor(def), Parent = r })
 		end
 	end
 	if #(info.PassiveIds or {}) > 0 then
@@ -1037,19 +1037,13 @@ local function wishPool(kind, tier, state)
 		end
 	else
 		local SkillsMod = require(Shared.Skills)
-		local SkillProg = require(Shared.SkillProgress)
-		local all = SkillsMod.Pool(state.Player.ClassId, state.Player.SubclassId)
-		for _, rarity in ipairs(WISH_RARITIES) do
-			if tier.Odds[rarity] then
-				local ids = {}
-				for _, id in ipairs(all) do
-					if Abilities[id] and (SkillProg.IsSubclassSkill(id) or SkillProg.TierRank[SkillProg.BaseTier(id)] <= SkillProg.TierRank[rarity]) then
-						table.insert(ids, id)
-					end
-				end
-				table.insert(groups, { Rarity = rarity, Ids = ids })
+		local ids = {}
+		for _, id in ipairs(SkillsMod.Pool(state.Player.ClassId, state.Player.SubclassId)) do
+			if Abilities[id] then
+				table.insert(ids, id)
 			end
 		end
+		table.insert(groups, { Rarity = "Common", Ids = ids, NoRarity = true }) -- one list: skills have no rarity
 	end
 	return groups
 end
@@ -1062,14 +1056,16 @@ local function wishPoolOverlay(container, kind, tier, state, theme, onClose)
 	local scroll = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -16, 1, -36), Position = UDim2.fromOffset(8, 32), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ZIndex = 21, Parent = overlay })
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 6), Parent = scroll })
 	if kind == "Skill" then
-		Kit.label({ Size = UDim2.new(1, -8, 0, 28), Text = "A pull at a rarity can be any of these skills, received at that rarity. Subclass skills can always come up.", TextSize = 11, TextColor3 = C.Dim, ZIndex = 22, Parent = scroll })
+		Kit.label({ Size = UDim2.new(1, -8, 0, 28), Text = "Every skill below has the same chance on each wish. Spare copies of a skill you own level it up on the Skills page.", TextSize = 11, TextColor3 = C.Dim, ZIndex = 22, Parent = scroll })
 	end
 	for _, group in ipairs(wishPool(kind, tier, state)) do
-		Kit.label({ Size = UDim2.new(1, -8, 0, 18), Text = ("%s  -  %s%%"):format(group.Rarity, tostring(tier.Odds[group.Rarity])), TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = Kit.rarityColor(group.Rarity), ZIndex = 22, Parent = scroll })
+		if not group.NoRarity then
+			Kit.label({ Size = UDim2.new(1, -8, 0, 18), Text = ("%s  -  %s%%"):format(group.Rarity, tostring(tier.Odds[group.Rarity])), TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = Kit.rarityColor(group.Rarity), ZIndex = 22, Parent = scroll })
+		end
 		local grid = Kit.frame({ Size = UDim2.new(1, -8, 0, 0), BackgroundTransparency = 1, NoCorner = true, AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 22, Parent = scroll })
 		Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(44, 44), CellPadding = UDim2.fromOffset(5, 5), Parent = grid })
 		if #group.Ids == 0 then
-			Kit.label({ Size = UDim2.new(1, 0, 0, 18), Text = "Nothing at this rarity yet.", TextSize = 11, TextColor3 = C.Dim, ZIndex = 22, Parent = grid })
+			Kit.label({ Size = UDim2.new(1, 0, 0, 18), Text = "Nothing here yet.", TextSize = 11, TextColor3 = C.Dim, ZIndex = 22, Parent = grid })
 		end
 		for _, id in ipairs(group.Ids) do
 			local cell = Kit.frame({ BackgroundTransparency = 1, NoCorner = true, ZIndex = 22, Parent = grid })
@@ -1079,7 +1075,7 @@ local function wishPoolOverlay(container, kind, tier, state, theme, onClose)
 				Kit.Hover(tile, function() return ("<b>%s</b>\n%s: %s"):format(def.DisplayName, (def.Skill and def.Skill.Name) or "Skill", (def.Skill and def.Skill.Text) or "") end)
 			else
 				local def = Abilities[id]
-				local tile = Icons.Skill(cell, def, { Size = UDim2.fromOffset(44, 44), Position = UDim2.new(), Tier = group.Rarity })
+				local tile = Icons.Skill(cell, def, { Size = UDim2.fromOffset(44, 44), Position = UDim2.new() })
 				Kit.Hover(tile, function() return Tips.Skill(def, 1) end)
 			end
 		end
@@ -1304,10 +1300,13 @@ function Screens.Wish(container, state, call, extra)
 		end
 		Kit.new("UIStroke", { Color = theme.Stroke, Thickness = 1, Transparency = 0.55, Parent = card })
 		local odds = {}
-		for _, r in ipairs({ "Common", "Rare", "Epic", "Legendary" }) do
+		for _, r in ipairs(if kind == "Skill" then {} else { "Common", "Rare", "Epic", "Legendary" }) do
 			if tier.Odds[r] then
 				table.insert(odds, Kit.tint(("%s %d%%"):format(ODDS_SHORT[r], tier.Odds[r]), Kit.rarityColor(r)))
 			end
+		end
+		if kind == "Skill" then
+			table.insert(odds, "Any skill of your class, equal chance")
 		end
 		local cost = if pay == "Ticket" then ("%d ticket"):format(tier.Tickets) else ("%s %s"):format(Short(tier.Cost), info.CurrencyName)
 		Kit.button({ Name = "PoolButton", Size = UDim2.fromOffset(56, 20), Position = UDim2.new(1, -206, 0, 5), Text = "📖 Pool", TextSize = 11, BackgroundColor3 = theme.C1, Parent = card }, function()
@@ -1361,7 +1360,7 @@ function Screens.Wish(container, state, call, extra)
 	Kit.label({ Size = UDim2.new(1, -12, 0, 30), Position = UDim2.new(0, 6, 1, -32), Text = pityText, TextSize = 10, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Bottom, Parent = right })
 	local res = extra.WishResults
 	if not res or res.Kind ~= kind then
-		Kit.label({ Size = UDim2.new(1, -16, 0, 80), Position = UDim2.fromOffset(8, 8), Text = if kind == "Pet" then "Wish for a companion. A duplicate is saved as a copy - spend copies on the Pets page to rank a pet up." else "Wish for skills. A copy at a higher rarity than yours waits for you to Upgrade it; spare copies become XP to rank a skill up (Skills page).", TextColor3 = C.Dim, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
+		Kit.label({ Size = UDim2.new(1, -16, 0, 80), Position = UDim2.fromOffset(8, 8), Text = if kind == "Pet" then "Wish for a companion. A duplicate is saved as a copy - spend copies on the Pets page to rank a pet up." else "Wish for skills. Every skill of your class has the same chance. A spare copy of a skill you own is saved; press Level up on the Skills page to spend copies.", TextColor3 = C.Dim, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
 		return
 	end
 	local grid = Kit.frame({ Size = UDim2.new(1, -12, 1, -46), Position = UDim2.fromOffset(6, 6), BackgroundTransparency = 1, NoCorner = true, Parent = right })
@@ -1373,14 +1372,14 @@ function Screens.Wish(container, state, call, extra)
 			tile = Icons.Pet(cell, rowData.Id, { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(0, 0) })
 		else
 			local def = Abilities[rowData.Id]
-			tile = Icons.Skill(cell, def, { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(0, 0), Tier = rowData.Rarity })
+			tile = Icons.Skill(cell, def, { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(0, 0) })
 			Kit.Hover(tile, function() return Tips.Skill(def, 1) end)
 		end
 		local shown = if kind == "Pet" then (require(Shared.Config.Pets).Defs[rowData.Id] or {}).DisplayName else (Abilities[rowData.Id] or {}).DisplayName
 		Kit.label({ Size = UDim2.new(1, 4, 0, 10), Position = UDim2.fromOffset(-2, 46), Text = shown or "", TextSize = 9, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = cell })
 		tile.BackgroundTransparency = 1
 		TweenService:Create(tile, TweenInfo.new(0.25 + index * 0.06), { BackgroundTransparency = 0 }):Play()
-		Kit.label({ Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 55), Text = if rowData.New then "NEW!" elseif rowData.Upgrade then ("▲ " .. rowData.Rarity) elseif rowData.Copies then "+1 copy" elseif rowData.Shard then "+1 shard" else ("+%s xp"):format(Short(rowData.DupXP or 0)), TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextColor3 = if rowData.New or rowData.Upgrade then Kit.rarityColor(rowData.Rarity) else C.Dim, Font = Enum.Font.GothamBold, Parent = cell })
+		Kit.label({ Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 55), Text = if rowData.New then "NEW!" elseif rowData.Copies then "+1 copy" elseif rowData.Shard then "+1 shard" else ("+%s xp"):format(Short(rowData.DupXP or 0)), TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextColor3 = if rowData.New then (if kind == "Pet" then Kit.rarityColor(rowData.Rarity) else C.Good) else C.Dim, Font = Enum.Font.GothamBold, Parent = cell })
 	end
 end
 
@@ -1472,7 +1471,7 @@ local function ghostSkills(pane, call, extra, mate, redraw)
 		return
 	end
 	-- the picked skill: name and move buttons
-	Kit.label({ Size = UDim2.new(1, -200, 0, 20), Position = UDim2.fromOffset(8, 82), Text = ("%d. %s  Lv %d"):format(slot, def.DisplayName, levels[slot] or 1), TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = Kit.rarityColor(def.Rarity), Parent = pane })
+	Kit.label({ Size = UDim2.new(1, -200, 0, 20), Position = UDim2.fromOffset(8, 82), Text = ("%d. %s  Lv %d"):format(slot, def.DisplayName, levels[slot] or 1), TextSize = 13, Font = Enum.Font.GothamBold, TextColor3 = Icons.SkillNameColor(def), Parent = pane })
 	local function move(to)
 		ghost[slot], ghost[to] = ghost[to], ghost[slot]
 		extra.PartySlot = to

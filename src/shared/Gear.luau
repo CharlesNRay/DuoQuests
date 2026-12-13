@@ -509,10 +509,28 @@ function Gear.Grant(profile, stage, drop)
 	local equipment = bag(profile)
 	equipment.NextId = (equipment.NextId or 0) + 1
 	local item = { Id = "g" .. equipment.NextId, Slot = drop.Slot, Rarity = drop.Rarity, Power = stage, SetId = drop.SetId, Roll = drop.Roll }
-	if #equipment.Inventory >= Gear.Cap(profile) and not drop.Keep then -- a lucky find is never auto-sold
-		local gold = Gear.SellValue(item)
-		profile.Season.Currencies.Gold += gold
-		return item, gold
+	if #equipment.Inventory >= Gear.Cap(profile) then
+		-- The bag never goes past its size (owner 2026-12-13 saw "56/50"). A lucky find / best upgrade still gets in:
+		-- it takes the place of the weakest unlocked piece of the bag, which is sold. Everything else sells at once.
+		local weakest, weakestAt, weakestPower = nil, nil, math.huge
+		if drop.Keep then
+			for index, other in ipairs(equipment.Inventory) do
+				if not other.Locked then
+					local power = Gear.ItemPower(other)
+					if power < weakestPower then
+						weakest, weakestAt, weakestPower = other, index, power
+					end
+				end
+			end
+		end
+		if weakest and weakestPower < Gear.ItemPower(item) then
+			table.remove(equipment.Inventory, weakestAt)
+			profile.Season.Currencies.Gold += Gear.SellValue(weakest)
+		else
+			local gold = Gear.SellValue(item)
+			profile.Season.Currencies.Gold += gold
+			return item, gold
+		end
 	end
 	table.insert(equipment.Inventory, item)
 	return item, nil

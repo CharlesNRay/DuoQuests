@@ -35,7 +35,7 @@ return function(modulesOverride)
 	check("a title adds IP", Power.Hero(profile).Total > afterLevel)
 
 	check("a higher skill level has more IP", Power.Skill("Epic", 5) > Power.Skill("Epic", 1))
-	check("a rarer skill has more IP", Power.Skill("Legendary", 1) > Power.Skill("Rare", 1))
+	check("skills have no rarity: the same level is the same IP", Power.Skill("Legendary", 1) == Power.Skill("Rare", 1))
 	check("a higher passive level has more IP", Power.Passive(5) > Power.Passive(1))
 	check("a levelled pet has more IP", Power.Pet("Slimey", 5, 1) > Power.Pet("Slimey", 1, 1))
 	check("a ranked-up pet has more IP", Power.Pet("Slimey", 1, 3) > Power.Pet("Slimey", 1, 1))

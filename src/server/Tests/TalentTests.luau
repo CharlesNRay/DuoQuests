@@ -220,5 +220,11 @@ return function(modulesOverride)
 	Talents.AutoSpend(spender)
 	check("Spent points add item power", m.Power.Hero(spender).Talents == ip0 + 51 * Trees.PowerPerPoint)
 
+	-- the advanced path (Season.Subclasses keeps the DEEPEST tier) still opens its first-tier path tree (owner 2026-12-13)
+	local adv = hero("Warrior", "Warlord", 95)
+	local _, advPath, advId = Talents.Trees(adv)
+	check("An advanced path still shows its path tree", advPath ~= nil and advId == "Berserker")
+	check("Status lists the path tree for the advanced path", Talents.Status(adv).PathTree ~= nil and Talents.Status(adv).PathTree.Id == "Berserker")
+
 	print(("TalentTests done: %d passed, %d failed"):format(passed, failed))
 end

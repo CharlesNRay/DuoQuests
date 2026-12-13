@@ -39,11 +39,11 @@ return {
 				Featured = { "Aurora", "Stormhorn" },
 			},
 		},
-		-- One skill wish, open from the start: any class skill (and your path's) can come up, never at Common.
+		-- One skill wish, open from the start: any class skill (and your path's) can come up with the same chance.
 		Skill = {
 			{
 				Id = "Arcane", Name = "Arcane Wish", UnlockStage = 1, Cost = 8, Tickets = 1,
-				Odds = { Rare = 62, Epic = 32, Legendary = 6 },
+				Odds = { Common = 100 }, -- (no skill rarity: every skill of the class has the same chance)
 			},
 		},
 	},

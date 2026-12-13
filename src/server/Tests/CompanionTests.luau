@@ -61,7 +61,7 @@ return function(modulesOverride)
 	-- it keeps pace with its owner
 	profile.Season.Level = 12
 	for _, id in ipairs(profile.Season.Loadouts.Warrior) do
-		profile.Season.SkillState[id] = { Tier = m.SkillProgress.BaseTier(id), Rank = 5, XP = 0 }
+		profile.Season.SkillState[id] = { Rank = 5, Copies = 0 }
 	end
 	Party.OnlineTick(party, { { UserId = OWNER, Name = "Owner", Profile = profile } }, 8, 300)
 	check("The companion matches its owner's level and slots", first(party).Level == 12 and first(party).SlotLevels[1] == 5)

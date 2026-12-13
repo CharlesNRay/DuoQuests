@@ -25,7 +25,7 @@ local TalentConfig = require(script.Parent.Config.TalentTrees)
 local Power = {}
 
 local LEVEL_IP = 5
-local SKILL_BASE = { Common = 8, Rare = 14, Epic = 24, Legendary = 40 }
+local SKILL_BASE = 14 -- (no skill rarity since 2026-12-13: one base, the old Rare one)
 local SKILL_PER_LEVEL = 0.2
 local PASSIVE_BASE, PASSIVE_PER_LEVEL = 6, 0.25
 local PET_BASE, PET_PER_LEVEL = 12, 0.06
@@ -34,8 +34,8 @@ local SUBCLASS_IP = 40
 local TITLE_IP = 15
 local GUILD_IP = 100 -- per +100% of a guild stat bonus
 
-function Power.Skill(tier, level)
-	return math.floor((SKILL_BASE[tier] or SKILL_BASE.Common) * (1 + SKILL_PER_LEVEL * (math.max(level or 1, 1) - 1)) + 0.5)
+function Power.Skill(_tier, level)
+	return math.floor(SKILL_BASE * (1 + SKILL_PER_LEVEL * (math.max(level or 1, 1) - 1)) + 0.5)
 end
 
 function Power.Passive(level)
@@ -67,7 +67,7 @@ function Power.Hero(profile)
 	for _, id in pairs(season.Loadouts[classId] or {}) do
 		if id and season.OwnedAbilities[id] then
 			local info = SkillProgress.Get(season, id)
-			out.Skills += Power.Skill(info.Tier, info.Level)
+			out.Skills += Power.Skill(nil, info.Level)
 		end
 	end
 

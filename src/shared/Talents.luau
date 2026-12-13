@@ -246,6 +246,14 @@ function Talents.Trees(profile)
 	local classId = season.ClassId
 	local cls = Config.Classes[classId]
 	local pathId = season.Subclasses and season.Subclasses[classId] or nil
+	-- Season.Subclasses holds the DEEPEST tier chosen (the advanced path after level 90); the talent trees belong to the
+	-- first-tier path, so walk up the chain until a tree id turns up (owner: the path tree vanished after the advanced pick)
+	local defs = require(script.Parent.Config.Subclasses).Defs
+	local walk = 0
+	while pathId ~= nil and Config.Paths[pathId] == nil and defs[pathId] ~= nil and walk < 10 do
+		pathId = defs[pathId].Parent
+		walk += 1
+	end
 	local path = pathId and Config.Paths[pathId]
 	if path and path.Class ~= classId then
 		path = nil

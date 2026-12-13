@@ -147,22 +147,15 @@ local function pickItem(pool, rarityOf, rarity, rand)
 	return nil
 end
 
--- a skill for a wish that rolled `rarity`: any class skill whose own rarity is not higher; skills you do not own yet
--- are NewSkillWeight times as likely so the pool fills early
-local function pickSkill(profile, rarity, rand)
+-- a skill for a wish: any skill of the class (and path) with the same chance (owner 2026-12-13: no skill rarity);
+-- NewSkillWeight can still make unowned skills likelier, it is 1 now
+local function pickSkill(profile, _rarity, rand)
 	local season = profile.Season
 	local all = Skills.Pool(season.ClassId, Subclasses.Current(profile, season.ClassId))
 	local eligible = {}
 	for _, id in ipairs(all) do
-		if Abilities[id] and (SkillProgress.IsSubclassSkill(id) or SkillProgress.TierRank[SkillProgress.BaseTier(id)] <= SkillProgress.TierRank[rarity]) then
+		if Abilities[id] then
 			table.insert(eligible, id)
-		end
-	end
-	if #eligible == 0 then
-		for _, id in ipairs(all) do
-			if Abilities[id] then
-				table.insert(eligible, id)
-			end
 		end
 	end
 	local total = 0
@@ -262,7 +255,7 @@ function Wishing.Wish(profile, kind, tierId, method, count, rng)
 		elseif p.Rare + 1 >= Config.PityRare then
 			floorRank = 2
 		end
-		local rarity = rollRarity(tier.Odds, floorRank, rand)
+		local rarity = if kind == "Pet" then rollRarity(tier.Odds, floorRank, rand) else "Common" -- skills have no rarity
 		local id
 		if kind == "Pet" then
 			local actual
@@ -275,9 +268,11 @@ function Wishing.Wish(profile, kind, tierId, method, count, rng)
 			id = pickSkill(profile, rarity, rand)
 		end
 		local rank = RANK[rarity] or 1
-		p.Rare = if rank >= 2 then 0 else p.Rare + 1
-		p.Epic = if rank >= 3 then 0 else p.Epic + 1
-		p.Legendary = if rank >= 4 then 0 else p.Legendary + 1
+		if kind == "Pet" then -- (skill wishes have no pity: nothing to guarantee)
+			p.Rare = if rank >= 2 then 0 else p.Rare + 1
+			p.Epic = if rank >= 3 then 0 else p.Epic + 1
+			p.Legendary = if rank >= 4 then 0 else p.Legendary + 1
+		end
 
 		local row = { Id = id, Rarity = rarity, New = true }
 		if kind == "Pet" then
@@ -298,9 +293,8 @@ function Wishing.Wish(profile, kind, tierId, method, count, rng)
 		else
 			local got, amount = SkillProgress.Receive(profile.Season, id, rarity)
 			row.New = got == "New"
-			row.Upgrade = got == "Upgrade" or nil
 			if got == "Copy" then
-				row.Copies = 1 -- banked; consume it on the Skills page
+				row.Copies = 1 -- banked; press Level up on the Skills page
 			elseif got == "Excess" then
 				row.Shard, row.Shards = true, amount -- the skill is maxed: the copy pays Skill Shards
 			end

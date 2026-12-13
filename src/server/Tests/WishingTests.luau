@@ -115,7 +115,7 @@ return function(modulesOverride)
 	-- skills
 	local sp = ProfileTemplate.New()
 	local info = Wishing.Info(sp, "Skill")
-	check("Skill wishes are one wish, open from the start, never Common", #info.Tiers == 1 and info.Remaining > 0 and info.Tiers[1].Unlocked and (info.Tiers[1].Odds.Common or 0) == 0)
+	check("Skill wishes are one wish, open from the start (no rarity)", #info.Tiers == 1 and info.Remaining > 0 and info.Tiers[1].Unlocked)
 	sp.Season.Currencies.Wishstones = 500
 	local owned0 = 0
 	for _ in pairs(sp.Season.OwnedAbilities) do owned0 += 1 end
@@ -128,11 +128,12 @@ return function(modulesOverride)
 	end
 	check("A skill ten-pull gives ten results; new rows match the skills gained", sok == true and #sdata.Results == 10 and owned1 == owned0 + newRows) -- Meadow gives Commons; a fresh Warrior may already own them all (copies)
 	check("Skill wishes spend the same Wishstones per wish", sp.Season.Currencies.Wishstones == 500 - 8 * #sdata.Results)
-	local common = false
-	for _, r in ipairs(sdata.Results) do
-		if r.Rarity == "Common" then common = true end
-	end
-	check("A skill wish never gives a Common", not common)
+	check("A skill wish is a skill of the class, with no waiting upgrade", (function()
+		for _, r in ipairs(sdata.Results) do
+			if r.Upgrade then return false end
+		end
+		return true
+	end)())
 	check("Skill wishes pay with SkillWish tickets, not pet tickets", Wishing.Config.TicketIds.Skill == "SkillWish" and Wishing.Config.TicketIds.Pet == "PetWish")
 	-- a fresh player can already wish at the top tier
 	local fresh = ProfileTemplate.New()
@@ -160,7 +161,7 @@ return function(modulesOverride)
 		local row = d2.Results[1]
 		if row.New and m.SkillProgress.IsSubclassSkill(row.Id) then
 			gotPath = true
-			check("A subclass skill arrives as Legendary", m.SkillProgress.Get(sub.Season, row.Id).Tier == "Legendary")
+			check("A subclass skill arrives at level 1, no rarity", m.SkillProgress.Get(sub.Season, row.Id).Level == 1 and m.SkillProgress.Get(sub.Season, row.Id).Tier == nil)
 			break
 		end
 	end
@@ -175,9 +176,7 @@ return function(modulesOverride)
 	check("Skill wishes never run dry: spare copies keep coming", select(1, Wishing.Wish(drained, "Skill", "Arcane", "Currency", 1, seeded(12))) == true)
 	local anyXP = 0
 	for _, st in pairs(drained.Season.SkillState) do
-		for _, n in pairs(st.Copies or {}) do
-			anyXP += n
-		end
+		anyXP += (st.Copies or 0) + (st.Rank or 1) - 1
 	end
 	check("Spare skill copies are banked", anyXP > 0)
 

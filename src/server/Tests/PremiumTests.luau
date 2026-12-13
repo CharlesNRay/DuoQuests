@@ -213,7 +213,7 @@ return function(modulesOverride)
 	for _, row in ipairs(Premium.List(buyer)) do
 		rows[row.Id] = row
 	end
-	check("Wish rows show the odds", rows.PetWish10.OddsText ~= nil and rows.PetWish10.OddsText:find("Legendary 4%%", 1) ~= nil and rows.SkillWish1.OddsText:find("Rare 62%%", 1) ~= nil and rows.BoostBundle.OddsText == nil)
+	check("Wish rows show the odds", rows.PetWish10.OddsText ~= nil and rows.PetWish10.OddsText:find("Legendary 4%%", 1) ~= nil and rows.SkillWish1.OddsText:find("same chance", 1) ~= nil and rows.BoostBundle.OddsText == nil)
 	check("Pet odds name the Legendary pity", rows.PetWish1.OddsText:find("Legendary every 90", 1, true) ~= nil)
 	local before = buyer.Season.Stash.PetWish or 0
 	check("10 Pet Wishes can be bought", (Premium.Buy(buyer, "PetWish10")))

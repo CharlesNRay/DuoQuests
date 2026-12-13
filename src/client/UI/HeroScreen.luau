@@ -266,7 +266,7 @@ function HeroScreen.Hero(container, state, _, extra)
 		if def then
 			local level = (hero.PassiveLevels or {})[index] or 1
 			local r = Kit.frame({ Size = UDim2.new(1, -8, 0, 26), BackgroundColor3 = C.PanelLight, Parent = scroll })
-			Kit.label({ Size = UDim2.new(1, -12, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%s   Lv %d"):format(def.DisplayName, level), TextSize = 13, TextColor3 = Kit.rarityColor(def.Rarity), Parent = r })
+			Kit.label({ Size = UDim2.new(1, -12, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%s   Lv %d"):format(def.DisplayName, level), TextSize = 13, TextColor3 = Icons.SkillNameColor(def), Parent = r })
 			Kit.Hover(r, function() return Tips.Passive(def, level) end)
 		end
 	end

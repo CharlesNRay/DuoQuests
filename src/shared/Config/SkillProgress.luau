@@ -35,5 +35,12 @@ return {
 	DupShards = { Common = 2, Rare = 5, Epic = 12, Legendary = 30 },
 	TierOrder = { "Common", "Rare", "Epic", "Legendary" },
 	-- unowned skills are this much more likely to be picked than owned ones (so new skills turn up early)
-	NewSkillWeight = 3,
+	-- (2026-12-13: 1 = every skill of the class is equally likely, owner: "everything can just have an equal roll")
+	NewSkillWeight = 1,
+
+	-- 2026-12-13 (owner): no skill rarity. A skill is just "Level N" (= Rank); every spare copy is the same, and ONE button,
+	-- Level up, spends CopyCost[rank] copies for one level. RankXP / CopyXP (about the old average copy) gives the cost.
+	-- Old saves (Tier, XP, Copies by rarity) are turned into rank + copy count by SkillProgress on first read.
+	CopyXP = 25,
+	CopyShards = 5, -- a copy of a maxed skill pays this many Skill Shards
 }

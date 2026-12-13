@@ -20,12 +20,12 @@ local function dim(text)
 	return Kit.tint(text, C.Dim)
 end
 
-function Tips.Skill(def, level, tier)
+function Tips.Skill(def, level, _tier)
 	local lines = {}
-	table.insert(lines, ("<b>%s</b>%s"):format(Kit.tint(def.DisplayName, Kit.rarityColor(tier or def.Rarity)), level and ("   Lv " .. level) or ""))
+	table.insert(lines, ("<b>%s</b>%s"):format(Kit.tint(def.DisplayName, Icons.SkillNameColor(def)), level and ("   Lv " .. level) or ""))
 	local meta = KIND_NAMES[Icons.SkillKind(def)]
 	if level then
-		meta ..= ("   -   IP %s"):format(Short(Power.Skill(tier or def.Rarity or "Common", level)))
+		meta ..= ("   -   IP %s"):format(Short(Power.Skill(nil, level)))
 	end
 	table.insert(lines, dim(meta))
 	if def.Description and def.Description ~= "" then

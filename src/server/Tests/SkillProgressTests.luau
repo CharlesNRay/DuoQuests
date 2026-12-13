@@ -52,43 +52,39 @@ return function(modulesOverride)
 	end
 	check("The class has a Common skill to test with", common ~= nil and rare ~= nil)
 
-	-- a starter skill: rank 1 at its base rarity
+	-- a starter skill: level 1
 	local starter = season.Loadouts.Warrior[1]
 	local g = SP.Get(season, starter)
-	check("A skill with no history is rank 1 at base rarity, level 1", g.Rank == 1 and g.Tier == SP.BaseTier(starter) and g.Level == 1 and not g.CanRank and not g.CanUpgrade)
+	check("A skill with no history is level 1 (no rarity)", g.Rank == 1 and g.Level == 1 and g.Tier == nil and not g.CanLevel)
 
 	-- first copy
 	local got = SP.Receive(season, common, "Common")
-	check("A first copy unlocks the skill", got == "New" and season.OwnedAbilities[common] == true and SP.Get(season, common).Tier == "Common")
+	check("A first copy unlocks the skill at level 1", got == "New" and season.OwnedAbilities[common] == true and SP.Get(season, common).Level == 1)
 	local got2 = SP.Receive(season, rare, "Epic")
-	check("A first copy keeps the tier it dropped at", got2 == "New" and SP.Get(season, rare).Tier == "Epic" and SP.Get(season, rare).Level == 1 + Cfg.TierBonus.Epic - Cfg.TierBonus.Rare)
+	check("The rarity a copy dropped as does not matter", got2 == "New" and SP.Get(season, rare).Level == 1)
 
-	-- spare copies are XP
-	local kind = SP.Receive(season, common, "Common")
-	check("A same-tier copy is banked, not XP yet", kind == "Copy" and SP.Get(season, common).XP == 0 and SP.Get(season, common).Copies.Common == 1 and SP.Get(season, common).CanConsume)
-	check("Nothing ranks up by itself", SP.Get(season, common).Rank == 1)
+	-- spare copies are banked until Level up
+	local cost1 = SP.CopyCost(1)
+	for _ = 1, cost1 - 1 do SP.Receive(season, common, "Common") end
+	check("A spare copy is banked", SP.Get(season, common).Copies == cost1 - 1 and SP.Get(season, common).Rank == 1)
+	check("Not enough copies: Level up is not ready", not SP.Get(season, common).CanLevel and select(2, SP.LevelUp(profile, common)) == "NotEnoughCopies")
+	check("An unowned skill cannot level up", select(2, SP.LevelUp(profile, "Nope")) == "NotOwned")
 	SP.Receive(season, common, "Common")
-	local eat, gained = SP.Consume(profile, common, "All")
-	check("Consuming banked copies gives XP", eat and gained == 2 * Cfg.DupXP.Common and SP.Get(season, common).XP == gained and SP.Get(season, common).CopyXP == 0)
-	check("Nothing left to consume", select(2, SP.Consume(profile, common, "All")) == "NoCopies")
-	check("An unowned skill cannot consume", select(2, SP.Consume(profile, "Nope", "All")) == "NotOwned")
-	check("Enough XP makes the rank up button ready, but does not press it", SP.Get(season, common).CanRank and SP.Get(season, common).Rank == 1)
-	local ok, rank = SP.RankUp(profile, common)
-	check("Rank up is manual and spends the XP", ok and rank == 2 and SP.Get(season, common).XP == 2 * Cfg.DupXP.Common - Cfg.RankXP[1])
-	check("Rank up needs the XP", select(2, SP.RankUp(profile, common)) == "NotEnoughXP")
-	check("An unowned skill cannot rank up", select(2, SP.RankUp(profile, "Nope")) == "NotOwned")
+	check("Enough copies make Level up ready, nothing levels by itself", SP.Get(season, common).CanLevel and SP.Get(season, common).Rank == 1)
+	local ok, rank = SP.LevelUp(profile, common)
+	check("Level up is manual, one level, and spends the cost", ok and rank == 2 and SP.Get(season, common).Copies == 0 and SP.Get(season, common).Level == 2)
+	check("Consume is gone (nothing to consume below max level)", select(2, SP.Consume(profile, common, "All")) == "NoCopies")
+	check("Upgrade is gone (no tiers)", select(2, SP.Upgrade(profile, common)) == "NothingWaiting")
 
-	-- tier upgrades wait for the player
-	local k3 = SP.Receive(season, common, "Epic")
-	check("A higher-tier copy waits as an upgrade", k3 == "Upgrade" and SP.Get(season, common).Tier == "Common" and SP.Get(season, common).Pending == "Epic" and SP.Get(season, common).CanUpgrade)
-	local k4, displaced = SP.Receive(season, common, "Legendary")
-	check("A better one replaces it and the displaced copy is banked", k4 == "Upgrade" and displaced == "Epic" and SP.Get(season, common).Copies.Epic == 1 and SP.Get(season, common).Pending == "Legendary")
-	local k5 = SP.Receive(season, common, "Rare")
-	check("A lower copy while one is waiting is just banked", k5 == "Copy")
-	local up, tier = SP.Upgrade(profile, common)
-	check("Upgrade is manual and applies the highest tier unlocked", up and tier == "Legendary" and SP.Get(season, common).Tier == "Legendary" and SP.Get(season, common).Pending == nil)
-	check("Nothing left to upgrade", select(2, SP.Upgrade(profile, common)) == "NothingWaiting")
-	check("A tier is worth levels", SP.Get(season, common).Level == SP.Get(season, common).Rank + Cfg.TierBonus.Legendary - Cfg.TierBonus.Common)
+	-- an old save (tier, XP, copies by rarity) keeps its level and worth
+	local old = ProfileTemplate.New()
+	old.Season.OwnedAbilities[common] = true
+	old.Season.SkillState[common] = { Tier = "Epic", Rank = 3, XP = 100, Pending = "Legendary", Copies = { Common = 2, Rare = 1 } }
+	local og = SP.Get(old.Season, common)
+	local head = math.max(0, Cfg.TierBonus.Epic - Cfg.TierBonus[SP.BaseTier(common)])
+	check("An old save keeps its level (tier head start added)", og.Rank == math.min(Cfg.MaxRank, 3 + head))
+	check("An old save keeps the worth of its XP and copies", og.Copies == math.floor((100 + 2 * Cfg.DupXP.Common + Cfg.DupXP.Rare + Cfg.DupXP.Legendary) / Cfg.CopyXP))
+	check("An old save loses the tier fields", old.Season.SkillState[common].Tier == nil and old.Season.SkillState[common].XP == nil and type(old.Season.SkillState[common].Copies) == "number")
 
 	-- levels flow to combat
 	local map = SP.LevelMap(season)
@@ -128,24 +124,23 @@ return function(modulesOverride)
 
 	-- spare copies of a maxed skill pay Skill Shards instead of banking
 	local maxId = starter
-	season.SkillState[maxId] = season.SkillState[maxId] or { Tier = SP.BaseTier(maxId), Rank = 1, XP = 0 }
+	season.SkillState[maxId] = season.SkillState[maxId] or { Rank = 1, Copies = 0 }
 	season.SkillState[maxId].Rank = Cfg.MaxRank
 	local shardsBefore = season.Currencies.Shards
-	local got, amount = SP.Receive(season, maxId, season.SkillState[maxId].Tier)
-	check("A copy of a max rank skill pays shards", got == "Excess" and amount == Cfg.DupShards[season.SkillState[maxId].Tier] and season.Currencies.Shards == shardsBefore + amount)
-	check("An excess copy is not banked", ((season.SkillState[maxId].Copies or {})[season.SkillState[maxId].Tier] or 0) == 0)
-	season.SkillState[maxId].Copies = { Common = 3 }
+	local got, amount = SP.Receive(season, maxId, "Common")
+	check("A copy of a max level skill pays shards", got == "Excess" and amount == Cfg.CopyShards and season.Currencies.Shards == shardsBefore + amount)
+	check("An excess copy is not banked", season.SkillState[maxId].Copies == 0)
+	season.SkillState[maxId].Copies = 3
 	local cashed, paid, kind = SP.Consume(profile, maxId, "All")
-	check("Copies banked before max rank cash in for shards", cashed == true and kind == "Shards" and paid == 3 * Cfg.DupShards.Common)
+	check("Copies banked before max level cash in for shards", cashed == true and kind == "Shards" and paid == 3 * Cfg.CopyShards)
+	check("A max level skill cannot level up", select(2, SP.LevelUp(profile, maxId)) == "MaxRank")
 
 	-- pacing maths
 	local total = 0
-	for r = 1, Cfg.MaxRank - 1 do total += Cfg.RankXP[r] end
-	check("A max rank skill needs a few thousand XP (slow, rank 20)", Cfg.MaxRank == 20 and total >= 3000 and total <= 4500)
-	check("The last rank costs far more than the first", Cfg.RankXP[Cfg.MaxRank - 1] >= 30 * Cfg.RankXP[1])
-	local avg = (0.45 * Cfg.DupXP.Common + 0.40 * Cfg.DupXP.Rare + 0.15 * Cfg.DupXP.Epic)
-	check("A Bright wish gives around 15-30 XP on average", avg >= 15 and avg <= 30)
-	check("XP per rank strictly grows", (function() for r = 2, #Cfg.RankXP do if Cfg.RankXP[r] <= Cfg.RankXP[r - 1] then return false end end return true end)())
+	for r = 1, Cfg.MaxRank - 1 do total += SP.CopyCost(r) end
+	check("A max level skill needs about 100-200 copies in all", Cfg.MaxRank == 20 and total >= 100 and total <= 200)
+	check("The last level costs far more copies than the first", SP.CopyCost(Cfg.MaxRank - 1) >= 20 * SP.CopyCost(1))
+	check("Copies per level never shrink", (function() for r = 2, Cfg.MaxRank - 1 do if SP.CopyCost(r) < SP.CopyCost(r - 1) then return false end end return true end)())
 
 	-- starter skills are never forced to a state
 	check("Season reset clears skill progress", next(ProfileTemplate.NewSeasonData(2).SkillState) == nil)

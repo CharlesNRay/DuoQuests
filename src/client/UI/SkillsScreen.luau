@@ -134,9 +134,8 @@ local function skillProps(me, id, extra)
 	local info = (me.SkillInfo or {})[id]
 	local props = extra or {}
 	if info then
-		props.Tier = info.Tier
-		if info.CanRank or info.CanUpgrade or info.CanConsume then -- the same three as the red dot on the tab (SkillProgress.AnyReady)
-			props.Badge = if info.CanUpgrade then "▲" else "+"
+		if info.CanLevel then -- the same as the red dot on the tab (SkillProgress.AnyReady)
+			props.Badge = "+"
 		end
 	end
 	return props
@@ -209,6 +208,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 			extra.SkillsFocus = name
 			extra.SkillSel = if name == "Skills" then { Slot = 1 } else { PSlot = 1 }
 			extra.SkillsScrollTop = true
+			Kit.ScrollReset = true
 			redraw()
 		end)
 		b.Active = not isPartner
@@ -323,7 +323,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 				x.Active = true
 				Kit.Hover(x, function() return "Unequip this skill" end)
 			end
-			Kit.Hover(tile, function() return Tips.Skill(def, levels[slot] or 1, ((me.SkillInfo or {})[def.Id] or {}).Tier) end)
+			Kit.Hover(tile, function() return Tips.Skill(def, levels[slot] or 1) end)
 			attach(tile, def, sel.Slot == slot, function()
 				extra.SkillSel = { Slot = slot }
 				redraw()
@@ -424,14 +424,13 @@ function SkillsScreen.Skills(container, state, call, extra)
 			end
 		end
 	end
-	local TIER_RANK = { Legendary = 4, Epic = 3, Rare = 2, Common = 1 }
-	local function tierOf(id)
+	local function levelOf(id)
 		local info = (me.SkillInfo or {})[id]
-		return info and TIER_RANK[info.Tier] or 0
+		return info and info.Level or 0
 	end
 	table.sort(owned, function(a, b)
-		if tierOf(a) ~= tierOf(b) then
-			return tierOf(a) > tierOf(b)
+		if levelOf(a) ~= levelOf(b) then
+			return levelOf(a) > levelOf(b)
 		end
 		return a < b
 	end)
@@ -443,7 +442,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 		for _, id in ipairs(owned) do
 			local def = Abilities[id]
 			local tile = Icons.Skill(g, def, if isPartner then { GlyphMax = 34 } else skillProps(me, id, { Level = (me.SkillInfo or {})[id] and me.SkillInfo[id].Level or nil, GlyphMax = 34 }))
-			Kit.Hover(tile, function() return Tips.Skill(def, if isPartner then 1 else ((me.SkillInfo or {})[id] or {}).Level or 1, ((me.SkillInfo or {})[id] or {}).Tier) end)
+			Kit.Hover(tile, function() return Tips.Skill(def, if isPartner then 1 else ((me.SkillInfo or {})[id] or {}).Level or 1) end)
 			attach(tile, def, sel.Id == id, function()
 				extra.SkillSel = { Id = id, Target = sel.Slot or sel.Target }
 				redraw()
@@ -614,11 +613,11 @@ function SkillsScreen.Skills(container, state, call, extra)
 	local info = if isPartner then nil else (me.SkillInfo or {})[selectedId]
 	local header = ""
 	if info and isOwned then
-		header = ("%s  -  %s  -  Rank %d/%d\n"):format(Kit.tint(info.Tier, Kit.rarityColor(info.Tier)), Kit.tint("Level " .. level, C.Dim), info.Rank, info.MaxRank)
+		header = ("%s   %s\n"):format(Kit.tint("Level " .. info.Rank .. " / " .. info.MaxRank, C.Dim), if level > info.Rank then Kit.tint("(+" .. (level - info.Rank) .. " from its slot)", C.Dim) else "")
 	end
 	local attuneRow = tidesOn and isEquipped
 	local bottom = (if isOwned and not isPartner then 128 else 104)
-	Kit.label({ Size = UDim2.new(1, -16, 1, -(bottom + (if attuneRow then 30 else 0))), Position = UDim2.fromOffset(8, 6), Text = header .. Tips.Skill(selectedDef, level, info and info.Tier), RichText = true, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
+	Kit.label({ Size = UDim2.new(1, -16, 1, -(bottom + (if attuneRow then 30 else 0))), Position = UDim2.fromOffset(8, 6), Text = header .. Tips.Skill(selectedDef, level), RichText = true, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
 	if attuneRow then
 		-- attune this skill: None, then each element (free, any time, this season only)
 		local choices = { false }
@@ -664,54 +663,29 @@ function SkillsScreen.Skills(container, state, call, extra)
 		end
 	end
 
-	-- Rank up / Upgrade are pressed by hand (copies from the Wishing Tree become XP and tier upgrades that wait for you)
+	-- ONE button (owner 2026-12-13): Level up spends the copies this level costs, one level at a time
 	local function progressButtons()
 		if not info then
 			return
 		end
 		local bar = Kit.frame({ Size = UDim2.new(1, -16, 0, 6), Position = UDim2.new(0, 8, 1, -124), BackgroundColor3 = Color3.fromRGB(20, 22, 34), NoCorner = true, Parent = right })
-		if info.XPNeeded then
-			Kit.frame({ Size = UDim2.fromScale(math.clamp(info.XP / info.XPNeeded, 0, 1), 1), BackgroundColor3 = if info.CanRank then C.Up else C.Accent, NoCorner = true, Parent = bar })
+		Kit.frame({ Size = UDim2.fromScale(if info.Cost then math.clamp(info.Copies / info.Cost, 0, 1) else 1, 1), BackgroundColor3 = if info.CanLevel then C.Up else C.Accent, NoCorner = true, Parent = bar })
+		local text
+		if not info.Cost then
+			text = "Max level"
+		elseif info.CanLevel then
+			text = ("Level up!  (%d/%d copies)"):format(info.Copies, info.Cost)
 		else
-			Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.Accent, NoCorner = true, Parent = bar })
+			text = ("Level up  (%d/%d copies)"):format(info.Copies, info.Cost)
 		end
-		local rankText = if info.XPNeeded then (if info.CanRank then "Rank up!  (%d/%d XP)" else "Rank up  (%d/%d XP)"):format(info.XP, info.XPNeeded) else "Max rank"
-		local rankBtn = actionButton(right, rankText, 0, if info.CanRank then C.Up else C.Panel, function()
-			if info.CanRank then
-				call("RankUpSkill", selectedId)
+		local levelBtn = actionButton(right, text, 0, if info.CanLevel then C.Up else C.Panel, function()
+			if info.CanLevel then
+				call("LevelUpSkill", selectedId)
 			end
 		end)
-		rankBtn.Position = UDim2.new(0, 8, 1, -114)
-		rankBtn.Size = UDim2.new(0.5, -10, 0, 28)
-		rankBtn.Active = info.CanRank
-		local copies = 0
-		for _, n in pairs(info.Copies or {}) do
-			copies += n
-		end
-		local eatBtn = actionButton(right, if info.CanConsume then (if info.Rank >= info.MaxRank then ("Cash in %d copies"):format(copies) else ("Consume %d (+%d XP)"):format(copies, info.CopyXP)) elseif copies > 0 then "Max rank" else "No spare copies", 0, if info.CanConsume then C.Accent else C.Panel, function()
-			if info.CanConsume then
-				call("ConsumeSkillCopies", selectedId, "All")
-			end
-		end)
-		eatBtn.Position = UDim2.new(0.5, 2, 1, -114)
-		eatBtn.Size = UDim2.new(0.5, -10, 0, 28)
-		eatBtn.TextSize = 11 -- half a pane wide: "Consume 10 (+250 XP)" was cut off at 13
-		eatBtn.Active = info.CanConsume == true
-		if info.CanConsume then
-			eatBtn.TextColor3 = Color3.fromRGB(30, 24, 10)
-		end
-		Kit.Hover(eatBtn, function() return "Spare copies from the Wishing Tree are banked. Consume them (same or lower rarity than this skill) to gain XP toward the next rank. At max rank a copy pays Skill Shards instead. Slot levels are trained at the Skill Trainer in the plaza." end)
-		local pending = info.Pending ~= nil and info.CanUpgrade
-		local upBtn = actionButton(right, if pending then ("Upgrade to " .. info.Pending .. "!") else "No upgrade waiting", 0, if pending then C.Accent else C.Panel, function()
-			if pending then
-				call("UpgradeSkill", selectedId)
-			end
-		end)
-		upBtn.Position = UDim2.new(0, 8, 1, -82)
-		upBtn.Active = pending
-		if pending then
-			upBtn.TextColor3 = Color3.fromRGB(30, 24, 10)
-		end
+		levelBtn.Position = UDim2.new(0, 8, 1, -114)
+		levelBtn.Active = info.CanLevel == true
+		Kit.Hover(levelBtn, function() return "Wish for skills at the Wishing Tree: a copy of a skill you own is saved here. Level up spends the copies this level costs (more each level) and raises the skill by one level. A copy of a max level skill pays Skill Shards. Slot levels are trained at the Skill Trainer in the plaza." end)
 	end
 
 	if isEquipped then

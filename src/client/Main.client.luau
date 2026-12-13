@@ -424,6 +424,9 @@ local function redraw()
 			end
 		end
 		if not typing then
+			if lastDrawn ~= current then
+				Kit.ScrollReset = true -- a different panel starts at the top
+			end
 			lastDrawn = current
 			Screens[current](body, state, call, extra)
 			extra.SkillsScrollTop = nil
@@ -458,7 +461,7 @@ local CLAIM_FX = {
 	ClaimQuestBonus = "big", ClaimWeeklyBonus = "big", ClaimAllStages = "big", BossClaim = "big", ClaimSeasonRewards = "big", RedeemCode = "big", BossHatch = "big",
 	MarketBuy = "buy", BuyConsumable = "buy", BuyPetEgg = "buy", BuyPetGearCrate = "buy", BuyRunePouch = "buy", BuyCosmetic = "buy", BuyCosmeticBundle = "buy", BuyPremium = "buy", BuyPetWithShards = "buy",
 	UpgradeGear = "upgrade", CarveRune = "upgrade", UpgradeBag = "upgrade", GuildBuy = "upgrade",
-	LevelSlot = "power", RankUpSkill = "power", RankUpPet = "power", UpgradeSkill = "power", LevelPassiveSlot = "power", ConsumeSkillCopies = "power",
+	LevelSlot = "power", RankUpSkill = "power", LevelUpSkill = "power", RankUpPet = "power", UpgradeSkill = "power", LevelPassiveSlot = "power", ConsumeSkillCopies = "power",
 	SpendTalent = "power", AutoTalents = "power", SpendParagon = "power", AutoParagon = "power", UseConsumable = "power", UnlockSkillWithPick = "power", ChooseSubclass = "big",
 }
 local FX_LOOKS = {

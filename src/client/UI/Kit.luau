@@ -128,7 +128,48 @@ function Kit.button(props, onClick)
 	return b
 end
 
+-- A panel that clears itself and draws again (equip, level up, a tab) must not throw the player back to the top of its
+-- lists (owner 2026-12-13, every page). clear() remembers each list's scroll position; one frame later, once the page is
+-- drawn again, positions come back for lists with the same name in the same order. Kit.ScrollReset = true skips it once.
+Kit.ScrollReset = false
 function Kit.clear(parent)
+	local saved = nil
+	if Kit.ScrollReset then
+		Kit.ScrollReset = false
+	else
+		for _, d in ipairs(parent:GetDescendants()) do
+			if d:IsA("ScrollingFrame") then
+				saved = saved or {}
+				table.insert(saved, { Name = d.Name, Pos = d.CanvasPosition })
+			end
+		end
+	end
+	if saved then
+		task.defer(function()
+			if not parent.Parent then
+				return
+			end
+			local frames = {}
+			for _, d in ipairs(parent:GetDescendants()) do
+				if d:IsA("ScrollingFrame") then
+					table.insert(frames, d)
+				end
+			end
+			if #frames ~= #saved then
+				return
+			end
+			local function restore()
+				for i, frame in ipairs(frames) do
+					if frame.Parent and frame.Name == saved[i].Name then
+						frame.CanvasPosition = saved[i].Pos
+					end
+				end
+			end
+			restore()
+			task.defer(restore) -- AutomaticCanvasSize grows a frame later
+			task.delay(0.05, restore)
+		end)
+	end
 	for _, child in ipairs(parent:GetChildren()) do
 		if not child:IsA("UIListLayout") and not child:IsA("UIGridLayout") and not child:IsA("UIPadding") then
 			child:Destroy()

@@ -44,8 +44,12 @@ function WeaponService.Give(player, classId)
 	for _, holder in ipairs(holders(player)) do
 		if holder then
 			for _, child in ipairs(holder:GetChildren()) do
-				if isWeapon(child) and child:GetAttribute(ClassWeapons.TAG) == classId then
-					have = true
+				if isWeapon(child) then
+					if child:GetAttribute(ClassWeapons.TAG) == classId then
+						have = true
+					else
+						child:Destroy() -- a weapon of another class (an earlier character) never stays beside the right one
+					end
 				end
 			end
 		end

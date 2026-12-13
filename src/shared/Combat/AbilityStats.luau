@@ -141,6 +141,20 @@ function AbilityStats.Rows(ability, level)
 				text ..= (" (stacks to %d)"):format(statusDef.Stacks.Max)
 			end
 			add(name, text)
+			-- damage over time: how hard it actually hits (owner 2026-12-13: "how much damage is the poison doing")
+			local dot = statusDef and statusDef.Dot
+			if dot then
+				local strength = AbilityStats.Strength(ability, effect, level)
+				local duration = AbilityStats.Value(ability, effect, "Duration", level) or 0
+				local perTick = dot.Multiplier * strength
+				local ticks = math.max(1, math.floor(duration / dot.Interval + 0.5))
+				local every = if dot.Interval == 1 then "second" else ("%gs"):format(dot.Interval)
+				local line = ("%s of Attack every %s (%s in all)"):format(pct(perTick), every, pct(perTick * ticks))
+				if dot.PercentMaxHealth then
+					line ..= (", + %.1f%% of its max HP"):format(dot.PercentMaxHealth * strength * 100)
+				end
+				add(name .. " damage", line)
+			end
 		elseif kind == "SpendHealth" then
 			add("Costs", pct(AbilityStats.Value(ability, effect, "Fraction", level)) .. " of your max HP")
 		elseif kind == "Raise" then

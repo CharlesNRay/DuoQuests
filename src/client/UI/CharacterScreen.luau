@@ -40,6 +40,17 @@ local function clearPreviewTool()
 	if back then
 		back:Destroy()
 	end
+	-- a preview tool can outlive its variable (a redraw, a respawn): drop every "(preview)" tool by name too
+	local backpack = Players.LocalPlayer:FindFirstChildOfClass("Backpack")
+	for _, holder in ipairs({ backpack, character }) do
+		if holder then
+			for _, child in ipairs(holder:GetChildren()) do
+				if child:IsA("Tool") and child.Name:find("%(preview%)") then
+					child:Destroy()
+				end
+			end
+		end
+	end
 end
 
 -- Wield the class weapon on the player's own character (local only; the server gives the real one when the class is chosen).
@@ -164,6 +175,9 @@ function CharacterScreen.Character(container, state, call, extra)
 	local classes = char.Classes
 	local mine = state.Player.ClassId
 	local creating = not char.Created or extra.MenuCreate == true
+	if not creating then
+		clearPreviewTool() -- a Ranger preview must never stay on a Rogue (owner saw a bow and quiver)
+	end
 	local pick = if creating then extra.PickClass else mine
 	if pick == nil then
 		pick = if creating then classes[1].Id else mine

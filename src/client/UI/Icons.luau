@@ -150,6 +150,16 @@ local function withBand(props, classId)
 	return p
 end
 
+-- the colour a skill's NAME is written in (owner 2026-12-13: no rarity colours, one colour per class: a Rogue's skills are all purple)
+function Icons.SkillNameColor(def)
+	local classId = def and (def.Class or (Looks.Skills[def.Id] and Looks.Skills[def.Id].Class))
+	local c = classId and Looks.Classes and Looks.Classes[classId]
+	if not c then
+		return Kit.Colors.Text
+	end
+	return Color3.fromRGB(c.Color[1], c.Color[2], c.Color[3]):Lerp(Color3.new(1, 1, 1), 0.45)
+end
+
 function Icons.Skill(parent, def, props)
 	local kind = Icons.SkillKind(def)
 	local own = lookOf(Looks.Skills, def.Id)
@@ -159,7 +169,7 @@ function Icons.Skill(parent, def, props)
 		props = table.clone(props or {})
 		props.Image = image
 	end
-	return tile(parent, if own then own[1] else KIND_COLORS[kind], if own then own[2] else KIND_GLYPHS[kind], Kit.rarityColor((props and props.Tier) or def.Rarity), props)
+	return tile(parent, if own then own[1] else KIND_COLORS[kind], if own then own[2] else KIND_GLYPHS[kind], Icons.SkillNameColor(def):Lerp(Color3.new(0, 0, 0), 0.25), props) -- the border follows the class too (no skill rarity)
 end
 
 -- Passives: each its own glyph and colour (Config/IconLooks); an unknown one falls back to its category. A nil def is an empty slot.
