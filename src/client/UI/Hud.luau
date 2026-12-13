@@ -261,8 +261,10 @@ function Hud.new(root)
 	Kit.Hover(self.TideChip, function()
 		return "<b>Elemental tides</b>\nEvery zone's monsters carry an element. Attune skills (Skills screen) to the element that beats it: Fire > Frost > Storm > Fire. Void monsters take more from every attuned skill but hit every attuned hero harder.\nAttuned skills hit ▲ harder the element they beat and ▼ softer the one that beats them; monsters hit harder heroes attuned to an element they beat.\nThe week's rising zones are tougher and pay more on every win."
 	end)
-	self.Fight = Kit.frame({ Size = UDim2.fromOffset(180, 5), Position = UDim2.new(0.5, -90, 0, 128), BackgroundColor3 = Color3.fromRGB(16, 18, 30), Parent = combat })
-	self.FightFill = Kit.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.Accent, Parent = self.Fight })
+	-- fight timer: counts down the time the stage allows (Stages.TimeLimit; running out is a loss), the bar behind it fills
+	self.Fight = Kit.frame({ Size = UDim2.fromOffset(180, 14), Position = UDim2.new(0.5, -90, 0, 124), BackgroundColor3 = Color3.fromRGB(16, 18, 30), Parent = combat })
+	self.FightFill = Kit.frame({ Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(150, 110, 40), Parent = self.Fight })
+	self.FightText = Kit.label({ Size = UDim2.fromScale(1, 1), Text = "", TextSize = 12, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.4, ZIndex = 2, Parent = self.Fight })
 	self.Toast = Kit.label({ Size = UDim2.new(0, 520, 0, 40), Position = UDim2.new(0.5, -260, 0, 135), Text = "", TextSize = 14, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Accent, Font = Enum.Font.GothamBold, TextStrokeTransparency = 0.15, TextStrokeColor3 = Color3.new(0, 0, 0), Parent = combat }) -- bold + dark outline: thin orange text was hard to read over fire zones (Studio 2026-12-05)
 
 	self.Bar = pill(combat, { Size = UDim2.fromOffset(340, 56), Position = UDim2.new(0.5, -170, 1, -128) })
@@ -417,7 +419,7 @@ function Hud.new(root)
 			TweenService:Create(self.Watching, info, { Position = barAt }):Play()
 		else
 			TweenService:Create(self.CombatCard, info, { Position = UDim2.new(0.5, -110, 0, 36), Size = UDim2.fromOffset(220, 86) }):Play()
-			TweenService:Create(self.Fight, info, { Position = UDim2.new(0.5, -90, 0, 128) }):Play()
+			TweenService:Create(self.Fight, info, { Position = UDim2.new(0.5, -90, 0, 124) }):Play()
 			TweenService:Create(self.Watching, info, { Position = UDim2.new(0.5, -210, 0, 6) }):Play()
 		end
 	end
@@ -704,9 +706,40 @@ function Hud.new(root)
 			end
 		end
 		self.Toast.Text = text
-		self.FightFill.Size = UDim2.fromScale(0, 1)
-		TweenService:Create(self.FightFill, TweenInfo.new(math.max(0.5, info.Wait or 3), Enum.EasingStyle.Linear), { Size = UDim2.fromScale(1, 1) }):Play()
+		self:StartTimer(info, 0)
 		self:_startGauge(info)
+	end
+
+	-- The countdown for a fight: info.Stage decides the limit, info.Duration how long it really runs (a win stops it early
+	-- and the clock rests on what was left). elapsed = seconds already fought when the client joins late.
+	function self:StartTimer(info, elapsed)
+		if not info.Stage then
+			return
+		end
+		self.TimerToken = (self.TimerToken or 0) + 1
+		local token = self.TimerToken
+		local limit = Stages.TimeLimit(info.Stage)
+		local duration = info.Duration or limit
+		local intro = if elapsed > 0 then 0 else 0.8 -- monsters run in first (Replay INTRO)
+		local started = os.clock() - elapsed + intro
+		local function show(t)
+			local left = math.max(limit - t, 0)
+			self.FightText.Text = ("%d:%02d"):format(math.floor(left / 60), math.floor(left % 60))
+			self.FightText.TextColor3 = if left <= 30 then Color3.fromRGB(255, 110, 100) else Color3.new(1, 1, 1)
+			self.FightFill.Size = UDim2.fromScale(math.clamp(t / limit, 0, 1), 1)
+		end
+		show(math.max(elapsed, 0))
+		task.spawn(function()
+			while self.TimerToken == token do
+				local t = os.clock() - started
+				if t >= duration then
+					show(duration)
+					break
+				end
+				show(math.max(t, 0))
+				task.wait(0.25)
+			end
+		end)
 	end
 
 	function self:Notify(text)

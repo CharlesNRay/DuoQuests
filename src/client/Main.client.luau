@@ -1158,6 +1158,9 @@ task.spawn(function()
 			end)
 			if ok and ran and cur and cur.Arena and cur.Elapsed and not fighting and not arenas:IsFighting(slot) then
 				arenas:Play(cur.Arena.Slot or slot, cur.Arena, nil, cur.Elapsed)
+				if (cur.Arena.Slot or slot) == slot then
+					hud:StartTimer(cur.Arena, cur.Elapsed)
+				end
 			end
 		end
 	end
