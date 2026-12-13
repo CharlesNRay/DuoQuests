@@ -38,13 +38,21 @@ def ability_ids():
 # prototype stat text -> (Stat, Mode, factor on the per-rank number); negative factor = a reduction
 STATS = [
     ('+{v}% attack for the whole party', 'Attack', 'Mul', 0.01),
-    ('+{v}% attack while under half health', 'Attack', 'Mul', 0.005),
+    ('+{v}% attack while under half health', 'WoundedAttack', 'Add', 0.01),
     ('+{v}% attack speed', 'AttackSpeed', 'Mul', 0.01),
     ('+{v}% attack', 'Attack', 'Mul', 0.01),
     ('+{v}% crit chance', 'CritChance', 'Add', 0.01),
     ('+{v}% crit damage', 'CritMultiplier', 'Add', 0.01),
     ('+{v}% damage on your first hit on each enemy', 'OpeningStrike', 'Add', 0.01),
     ('+{v}% damage to the back row', 'BackRowDamage', 'Add', 0.01),
+    # build talents (owner 2026-12-13): conditional damage the combat sim really applies (Simulation.DealDamage)
+    ('+{v}% damage to foes under 35% health', 'ExecuteDamage', 'Add', 0.01),
+    ('+{v}% damage to stunned enemies', 'ControlDamage', 'Add', 0.01),
+    ('+{v}% damage to frozen enemies', 'ControlDamage', 'Add', 0.01),
+    ('+{v}% damage to burning enemies', 'DebuffedDamage', 'Add', 0.01),
+    ('+{v}% damage to cursed and hexed enemies', 'DebuffedDamage', 'Add', 0.01),
+    ('Chilled enemies take', 'ControlDamage', 'Add', 0.01),
+    ('{v}% of the damage you take is reflected', 'Reflect', 'Add', 0.01),
     ('+{v}% damage to', 'DamageDealt', 'Mul', 0.005),
     ('+{v}% damage', 'DamageDealt', 'Mul', 0.01),
     ('+{v}% defense', 'Defense', 'Mul', 0.01),
@@ -65,7 +73,6 @@ STATS = [
     ('Basic attacks deal', 'PhysicalDamageDealt', 'Mul', 0.005),
     ('Bleeds deal', 'DotDamage', 'Mul', 0.01),
     ('Burns deal', 'DotDamage', 'Mul', 0.01),
-    ('Chilled enemies take', 'DamageDealt', 'Mul', 0.005),
     ('Minions last', 'MinionPower', 'Add', 0.015),
     ('Pet hits have a', 'PetBleed', 'Add', 0.01),
     ('Pets strike', 'PetHaste', 'Add', 0.01),
@@ -175,6 +182,16 @@ OPTIONS = {
     'Spirit Walk': [K('SpiritWalk', 'Duration', 2), S('DamageTaken', 'Mul', -0.04)], 'Spirit Shell': [K('AncestralWard', 'Power', 0.3)],
     'Spirit Link': [K('SpiritLink', 'Power', 0.3)], 'Elder': [S('HealingDealt', 'Mul', 0.12)],
 }
+
+# build-defining choices (owner 2026-12-13): conditional damage, kill heals and damage over time instead of plain +damage
+OPTIONS.update({
+    'Opportunist': [S('ControlDamage', 'Add', 0.15)],
+    'Hunter': [S('ExecuteDamage', 'Add', 0.12)],
+    'Bloodied': [S('WoundedAttack', 'Add', 0.12)],
+    'Soul Harvest': [S('KillHeal', 'Add', 0.03)],
+    'Venom Veins': [S('DebuffedDamage', 'Add', 0.10), S('DamageTaken', 'Mul', -0.05)],
+    'Deadly Brew': [K('PoisonBlade', 'Strength', 0.5), S('DotDamage', 'Mul', 0.2)],
+})
 
 def lua(v, ind=''):
     if isinstance(v, bool):

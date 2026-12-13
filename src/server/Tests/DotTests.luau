@@ -108,6 +108,40 @@ return function(modulesOverride)
 	check("DebuffDuration 0.5 lasts about 50% longer", baseRem ~= nil and longRem ~= nil and longRem / baseRem > 1.4 and longRem / baseRem < 1.6)
 	check("DebuffPower 2 doubles the debuff strength", baseStr ~= nil and longStr ~= nil and math.abs(longStr / baseStr - 2) < 0.01)
 
+	-- build talents: conditional damage, kill heal and reflect are real stats
+	local function hitFor(stats, prep, enemyHealth)
+		local sim, hero, enemy = setup(enemyHealth or 1e6, false)
+		for k, v in pairs(stats) do
+			hero.Stats[k] = v
+		end
+		if prep then
+			prep(sim, hero, enemy)
+		end
+		local before = enemy.Health
+		sim:DealDamage(hero, enemy, 1000, { Tag = "Test", DamageType = "Physical" })
+		return before - enemy.Health, sim, hero, enemy
+	end
+	local plainHit = hitFor({})
+	local lowHit = hitFor({ ExecuteDamage = 0.5 }, function(_, _, enemy) enemy.Health = 0.2 * enemy.Stats.MaxHealth end)
+	local highHit = hitFor({ ExecuteDamage = 0.5 })
+	check("ExecuteDamage hits foes under 35% health harder", lowHit > plainHit * 1.45 and highHit == plainHit)
+	local stunnedHit = hitFor({ ControlDamage = 0.5 }, function(sim, hero, enemy) sim:ApplyStatus(enemy, "Chilled", 5, hero) end)
+	local poisonedHit = hitFor({ DebuffedDamage = 0.5 }, function(sim, hero, enemy) sim:ApplyStatus(enemy, "Poisoned", 5, hero) end)
+	local poisonedNoControl = hitFor({ ControlDamage = 0.5 }, function(sim, hero, enemy) sim:ApplyStatus(enemy, "Poisoned", 5, hero) end)
+	check("ControlDamage hits chilled foes harder", stunnedHit > plainHit * 1.45)
+	check("DebuffedDamage hits poisoned foes harder", poisonedHit > plainHit * 1.45)
+	check("ControlDamage ignores a plain poison", poisonedNoControl == plainHit)
+	local woundedHit = hitFor({ WoundedAttack = 0.5 }, function(_, hero) hero.Health = 0.3 * hero.Stats.MaxHealth end)
+	local healthyHit = hitFor({ WoundedAttack = 0.5 })
+	check("WoundedAttack only counts while the attacker is under half health", woundedHit > plainHit * 1.45 and healthyHit == plainHit)
+	local _, _, killer = hitFor({ KillHeal = 0.1 }, function(_, hero) hero.Health = 0.5 * hero.Stats.MaxHealth end, 500)
+	check("KillHeal heals the killer when the target dies", killer.Health > 0.5 * killer.Stats.MaxHealth)
+	local sim3, hero3, enemy3 = setup(1e6, false)
+	hero3.Stats.Reflect = 0.5
+	local heroBefore, enemyBefore = enemy3.Health, hero3.Health
+	sim3:DealDamage(enemy3, hero3, 1000, { Tag = "Test", DamageType = "Physical" })
+	check("Reflect throws part of a hit back at the attacker", enemy3.Health < heroBefore and hero3.Health < enemyBefore)
+
 	print(("DotTests done: %d passed, %d failed"):format(passed, failed))
 	return passed, failed
 end

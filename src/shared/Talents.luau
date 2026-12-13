@@ -41,6 +41,7 @@ local WEIGHTS = { -- price of 1.0 of a stat effect (after Config.Scale)
 	Defense = 0.5, HealingDealt = 0.8, HealingTaken = 0.5, AttackSpeed = 0.6, CritChance = 1.2, CritMultiplier = 0.4,
 	Haste = 0.8, Lifesteal = 2, OpeningStrike = 0.25, BackRowDamage = 0.4, PetDamage = 0.35, PetHaste = 0.3,
 	PetLifesteal = 0.6, PetBleed = 0.2, MinionPower = 0.4,
+	ExecuteDamage = 0.5, ControlDamage = 0.5, DebuffedDamage = 0.6, WoundedAttack = 0.5, KillHeal = 4, Reflect = 0.8, -- conditional: cheaper than plain damage
 	DotDamage = 0.5, DebuffDuration = 0.25, DebuffPower = 0.4, -- only damage over time / enemy debuffs benefit, so cheaper than plain damage
 }
 local TAG_WEIGHTS = { -- price of 1.0 of a category boost (Power after SkillPowerScale; Duration per second)
@@ -544,7 +545,9 @@ local LABELS = {
 	PhysicalDamageDealt = "physical damage", PetDamage = "pet damage", PetHaste = "faster pet strikes", PetBleed = "chance pet hits bleed",
 	PetLifesteal = "of pet damage heals you", MinionPower = "minion power", OpeningStrike = "damage on your first hit on each enemy",
 	BackRowDamage = "damage to the back row", DotDamage = "damage over time (poison, bleed, burn)", DebuffDuration = "debuff and damage over time duration",
-	DebuffPower = "debuff strength",
+	DebuffPower = "debuff strength", ExecuteDamage = "damage to foes under 35% health", ControlDamage = "damage to stunned, frozen, chilled or snared foes",
+	DebuffedDamage = "damage to foes with a debuff", WoundedAttack = "damage while you are under half health",
+	KillHeal = "of your max health healed on each kill", Reflect = "of damage taken thrown back at the attacker",
 }
 
 local function pct(v)

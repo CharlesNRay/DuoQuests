@@ -751,6 +751,7 @@ end
 -- targets in other rows. Area attacks hit only the row of their main target (unless the skill is marked AllRows, which ultimates
 -- and boss attacks are).
 Simulation.DEBUFFS = { Chilled = true, Burning = true, Poisoned = true, Bleeding = true, Frozen = true, Stunned = true, Snared = true, Marked = true, Hunted = true, Cursed = true, Consecrated = true, Exposed = true, Condemned = true, Dazed = true }
+Simulation.CONTROLS = { Chilled = true, Frozen = true, Stunned = true, Snared = true, Dazed = true } -- the debuffs that hold a foe down (talents: ControlDamage)
 Simulation.MAX_HASTE = 0.5 -- Haste shortens skill cooldowns by 1/(1+Haste); capped at +50%
 Simulation.RANGED_REACH = 0.35 -- chance a back-row attacker's basic attack goes past the front row
 
@@ -932,6 +933,31 @@ function Simulation:DealDamage(source, target, amount, info)
 		if backRow > 0 and self:RowOf(target) == "Back" then
 			ctx.Amount *= 1 + backRow
 		end
+		-- build talents (owner 2026-12-13): damage that depends on the state of the target (or of the attacker)
+		local stats = source.Stats
+		if stats.ExecuteDamage and target.Health < 0.35 * self:GetStat(target, "MaxHealth") then
+			ctx.Amount *= 1 + self:GetStat(source, "ExecuteDamage") -- foes under 35% health
+		end
+		if stats.WoundedAttack and source.Health < 0.5 * self:GetStat(source, "MaxHealth") then
+			ctx.Amount *= 1 + self:GetStat(source, "WoundedAttack") -- while the attacker is under half health
+		end
+		if stats.ControlDamage or stats.DebuffedDamage then
+			local controlled, debuffed = false, false
+			for _, status in ipairs(target.Statuses) do
+				if Simulation.CONTROLS[status.Id] then
+					controlled, debuffed = true, true
+					break
+				elseif Simulation.DEBUFFS[status.Id] then
+					debuffed = true
+				end
+			end
+			if controlled and stats.ControlDamage then
+				ctx.Amount *= 1 + self:GetStat(source, "ControlDamage") -- stunned, frozen, chilled, snared, dazed foes
+			end
+			if debuffed and stats.DebuffedDamage then
+				ctx.Amount *= 1 + self:GetStat(source, "DebuffedDamage") -- foes carrying any debuff (poison, burn, curse...)
+			end
+		end
 	end
 	ctx.Amount *= self:GetStat(source, "DamageDealt")
 	if ctx.DamageType == "Magical" then
@@ -1058,6 +1084,16 @@ function Simulation:DealDamage(source, target, amount, info)
 	end
 
 	self.Hooks:Fire("OnDamageDealt", ctx)
+
+	-- build talents: a killing blow heals the killer (KillHeal, share of max health); a hit on a hero is partly thrown back (Reflect)
+	if source ~= target and source.Team ~= target.Team then
+		if target.Health <= 0 and source.Health > 0 and source.Stats.KillHeal then
+			self:Heal(source, source, self:GetStat(source, "MaxHealth") * self:GetStat(source, "KillHeal"), { Tag = "Lifesteal", Element = "Shadow" })
+		end
+		if final > 0 and not info.Dot and target.Stats.Reflect and source.Health > 0 and target.Health > 0 then
+			self:DealDamage(target, source, final * self:GetStat(target, "Reflect"), { Tag = "Reflect", Dot = true, DamageType = "Physical" })
+		end
+	end
 
 	-- life drained from what was hurt: the attacker's own Lifesteal stat, and a minion's leech feeds its summoner
 	if final > 0 and source ~= target then
