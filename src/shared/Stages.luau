@@ -25,6 +25,9 @@ function Stages.IsBoss(stage)
 	return stage % Config.BossEvery == 0
 end
 
+-- The mechanic behind the timer (not a monster ability): at 0 every monster enrages, see Config/Stages.TimeEnrage.
+Stages.TimeEnrage = Config.TimeEnrage
+
 -- Seconds the party has to win. Running out of time is a loss, so a fight can
 -- never be stalled out (for example a healer outhealing a weak enemy forever).
 function Stages.TimeLimit(stage)

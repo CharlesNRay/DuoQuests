@@ -179,6 +179,7 @@ function StageRunner.Run(members, stage, seed, ultimate, record, setup)
 		Seed = seed,
 		Ultimate = ultimate,
 		MaxSeconds = if setup and setup.MaxSeconds then setup.MaxSeconds else Stages.TimeLimit(stage),
+		TimeEnrage = if setup and setup.NoTimeEnrage then nil else Stages.TimeEnrage,
 		RecordEvents = record == true,
 		SpawnEnemy = StatCalc.NewEnemy,
 		Metrics = setup and setup.Metrics,

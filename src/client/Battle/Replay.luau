@@ -721,6 +721,15 @@ function Replay:_event(e)
 				flash(scene, source:Pos(), Color3.fromRGB(255, 230, 150), 3)
 			end
 		end
+	elseif t == "TimeEnrage" then
+		-- the stage timer reached 0 (Config/Stages.TimeEnrage): every monster goes wild
+		if self.OnBanner then
+			self.OnBanner("TIME'S UP! The monsters are enraged!", Color3.fromRGB(255, 80, 70))
+		end
+		for _, enemy in pairs(self.Enemies) do
+			enemy:Tint(Color3.fromRGB(255, 40, 30), 0.6, 0.6)
+		end
+		Sound.PlayAt("Crit", nil)
 	elseif t == "Ultimate" then
 		local def = Ultimates.Defs[e.Ability]
 		if self.OnBanner and def then

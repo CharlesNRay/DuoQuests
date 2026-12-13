@@ -113,6 +113,45 @@ return function(modulesOverride)
 	end
 	check("a Resolute boss cannot be interrupted again at once", s2:Interrupt(b, s2.Party[1]) == false)
 
+	-- the stage timer is a mechanic (Config/Stages.TimeEnrage): at 0 every monster enrages massively
+	do
+		local TE = Stages.TimeEnrage
+		check("the time enrage is configured", TE ~= nil and TE.Attack >= 2 and TE.Seconds > 0)
+		local function fresh(options)
+			options.Party = { StatCalc.NewPartyMember("p1", "W", "Warrior", 60) }
+			options.Enemies = { StatCalc.NewEnemy("e1", "Slime"), StatCalc.NewEnemy("e2", "Slime") }
+			options.Seed = 5
+			return Simulation.new(options)
+		end
+		local plain = fresh({ MaxSeconds = 3 })
+		local wild = fresh({ MaxSeconds = 3, TimeEnrage = { Seconds = 10, Attack = 3, AttackSpeed = 2, Skills = 2 } })
+		local base = wild.Enemies[1].Stats.Attack
+		wild.Party[1].Stats.Attack = 0 -- nobody dies before the timer
+		wild.Party[1].Stats.MaxHealth = 1e12
+		wild.Party[1].Health = 1e12
+		while wild.Time < 3.5 and not wild.Result do
+			wild:Step()
+		end
+		check("every monster is enraged once the timer reaches 0", wild.Enemies[1].TimeEnraged == true and wild.Enemies[2].TimeEnraged == true)
+		check("enraged Attack is about x3", math.abs(wild:GetStat(wild.Enemies[1], "Attack") / base - 3) < 0.05)
+		check("enraged attack speed is about x2", math.abs(wild:GetStat(wild.Enemies[1], "AttackSpeed") / (wild.Enemies[1].Stats.AttackSpeed or 1) - 2) < 0.1)
+		local sawEvent = false
+		for _, e in ipairs(wild.Events) do
+			if e.Type == "TimeEnrage" then
+				sawEvent = true
+			end
+		end
+		check("a TimeEnrage event is recorded", sawEvent)
+		local r = plain:Run()
+		check("without the mechanic the timer ends the fight at once (old rule)", r.Winner ~= "Party" and r.Duration <= 3.2 or r.Winner == "Party")
+		local wildEnd = fresh({ MaxSeconds = 3, TimeEnrage = { Seconds = 10, Attack = 3, AttackSpeed = 2, Skills = 2 } })
+		wildEnd.Party[1].Stats.Attack = 0
+		wildEnd.Party[1].Stats.MaxHealth = 1e12
+		wildEnd.Party[1].Health = 1e12
+		local result = wildEnd:Run()
+		check("a fight nobody wins still ends 10 s after the timer", result.Winner == "Timeout" and result.Duration >= 12.9 and result.Duration <= 13.2)
+	end
+
 	print(("InterruptTests done: %d passed, %d failed"):format(passed, failed))
 	return failed == 0
 end

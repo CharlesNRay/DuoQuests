@@ -157,7 +157,7 @@ return function(modulesOverride)
 	local stallW, stallC = ProfileTemplate.New(), ProfileTemplate.New()
 	local savedLimit = StagesConfig.TimeLimit
 	StagesConfig.TimeLimit = 0.5 -- far too short to win stage 1
-	local stalled = StageRunner.Run(members(stallW, stallC), 1, 5)
+	local stalled = StageRunner.Run(members(stallW, stallC), 1, 5, nil, nil, { NoTimeEnrage = true }) -- (the enrage mechanic is checked in InterruptTests)
 	StagesConfig.TimeLimit = savedLimit
 	check("Running out of time is a loss", not stalled.Won and stalled.TimedOut and math.abs(stalled.Duration - 0.5) < 0.11)
 	check("A timed-out fight pays nothing and steps back", next(stalled.Rewards) == nil and stallW.Season.Currencies.Gold == 0 and stalled.NextStage == 1)

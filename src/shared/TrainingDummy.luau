@@ -17,7 +17,7 @@ TrainingDummy.Seconds = 20
 function TrainingDummy.Run(members, frontier, seed, ultimateId)
 	local dummy = StatCalc.NewEnemy("dummy", "TrainingDummy", 1)
 	local ultimate = StageRunner.UltimateFor(members, frontier or 1, ultimateId)
-	local outcome = StageRunner.Run(members, math.max(1, frontier or 1), seed, ultimate, true, { Enemies = { dummy }, MaxSeconds = TrainingDummy.Seconds })
+	local outcome = StageRunner.Run(members, math.max(1, frontier or 1), seed, ultimate, true, { Enemies = { dummy }, MaxSeconds = TrainingDummy.Seconds, NoTimeEnrage = true })
 	local byId, names = {}, {}
 	for _, entry in ipairs(outcome.Roster or {}) do
 		if entry.Team == "Party" then

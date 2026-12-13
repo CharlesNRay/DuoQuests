@@ -55,6 +55,7 @@ function Offline.FindFarmStage(members, startStage, ultimate)
 			Seed = Config.ProbeSeed + stage,
 			Ultimate = ultimate,
 			MaxSeconds = Stages.TimeLimit(stage),
+			TimeEnrage = Stages.TimeEnrage, -- the same rules as a live fight
 			RecordEvents = false,
 		})
 		local result = sim:Run()

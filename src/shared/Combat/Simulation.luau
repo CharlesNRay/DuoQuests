@@ -424,6 +424,7 @@ function Simulation.new(options)
 		Hooks = options.Hooks or Hooks.new(),
 		Rng = Rng.new(options.Seed or 1),
 		MaxSeconds = options.MaxSeconds or Simulation.DEFAULT_MAX_SECONDS,
+		TimeEnrage = options.TimeEnrage, -- { Seconds, Attack, AttackSpeed, Skills }: at MaxSeconds the monsters go wild for Seconds more
 		RecordEvents = options.RecordEvents ~= false,
 		CastTimes = options.CastTimes ~= false,
 		OnEvent = options.OnEvent,
@@ -1169,6 +1170,9 @@ function Simulation:Cast(caster, slot)
 	end
 
 	slot.Timer = AbilityStats.Cooldown(def, slot.Level) / (1 + math.clamp(self:GetStat(caster, "Haste"), 0, Simulation.MAX_HASTE))
+	if caster.TimeEnraged and self.TimeEnrage then -- the timer ran out: monsters cast faster
+		slot.Timer /= self.TimeEnrage.Skills
+	end
 	if def.Pet then -- the pets' own strikes and skills: PetHaste (Beastmaster) makes them come round faster
 		slot.Timer /= 1 + math.clamp(self:GetStat(caster, "PetHaste"), 0, 1.5)
 		if def.Id:sub(1, 11) ~= "Pet_Strike_" then -- the pet's SKILL only (pet gear: cooldown)
@@ -1501,7 +1505,7 @@ function Simulation:_checkEnd()
 			return
 		end
 		winner = "Party"
-	elseif self.Time >= self.MaxSeconds - EPSILON then
+	elseif self.Time >= self.MaxSeconds + (if self.TimeEnrage then self.TimeEnrage.Seconds else 0) - EPSILON then
 		winner = "Timeout"
 	end
 	if winner == nil then
@@ -1541,6 +1545,23 @@ function Simulation:Step()
 
 	self.Ticks += 1
 	self.Time = self.Ticks * Simulation.TICK
+
+	-- The stage timer reached 0: every monster (also ones that join later) enrages massively. The "Enraged" status at a
+	-- high Strength scales its mods: Attack and AttackSpeed grow to TimeEnrage.Attack / .AttackSpeed times, skills
+	-- come round TimeEnrage.Skills times faster. The fight then runs TimeEnrage.Seconds more before it counts as a Timeout.
+	local timeEnrage = self.TimeEnrage
+	if timeEnrage and self.Time >= self.MaxSeconds - EPSILON then
+		if not self.TimeEnrageStarted then
+			self.TimeEnrageStarted = true
+			self:_record({ Type = "TimeEnrage" })
+		end
+		for _, entity in ipairs(self.Enemies) do
+			if entity.Alive and not entity.TimeEnraged then
+				entity.TimeEnraged = true
+				self:ApplyStatus(entity, "Enraged", 9999, nil, nil, (timeEnrage.Attack - 1) / 0.3)
+			end
+		end
+	end
 
 	-- season mechanic Tides: a monster with a TideCycle (the season 2 boss) changes element as the fight goes on
 	for _, entity in ipairs(self.Enemies) do
