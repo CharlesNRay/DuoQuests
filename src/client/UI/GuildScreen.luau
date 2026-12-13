@@ -166,7 +166,7 @@ function GuildScreen.Guild(container, state, call, extra)
 	---------------------------------------------------------------- in a guild
 	local isLeader, canManage = g.Rank == "Leader", g.Rank == "Leader" or g.Rank == "Officer"
 	local tab = extra.GuildTab or "Overview"
-	local waiting = { Missions = false, Raid = g.Raid.CanClaim or g.Raid.PrevClaim or (g.Raid.Attempts > 0 and not g.Raid.Defeated), Members = #g.Requests > 0 }
+	local waiting = { Missions = false, Raid = g.Raid.CanClaim or g.Raid.PrevClaim or g.Raid.KillCurrent ~= nil or g.Raid.KillPrev ~= nil or (g.Raid.Attempts > 0 and not g.Raid.Defeated), Members = #g.Requests > 0 }
 	for _, kind in ipairs({ g.Daily, g.Weekly }) do
 		for _, row in ipairs(kind.Rows) do
 			if row.CanClaim then waiting.Missions = true end
@@ -385,6 +385,19 @@ function GuildScreen.Guild(container, state, call, extra)
 			end
 		end)
 		claimButton.Active = claim
+		-- every boss the guild beats pays every member, joiners included; once per account per week and tier, in any guild
+		local kill = r.KillCurrent or r.KillPrev
+		local which = if r.KillCurrent then "Current" else "Prev"
+		local killButton = Kit.button({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 196), Text = if kill then ("Claim boss rewards (%d defeated)"):format(kill.Tiers) else "Boss rewards: every member, once per week and tier", TextSize = 12, BackgroundColor3 = if kill then C.Up else C.PanelLight, Parent = left }, function()
+			if kill then
+				local ok, reply = act("GuildKillClaim", which)
+				if ok and reply.KillReward then
+					extra.GuildMsg = ("Guild boss defeated! %s"):format(rewardText(reply.KillReward))
+					redraw()
+				end
+			end
+		end)
+		killButton.Active = kill ~= nil
 		local right = Kit.frame({ Size = UDim2.new(0.45, -4, 1, 0), Position = UDim2.new(0.55, 4, 0, 0), BackgroundColor3 = C.Panel, Parent = area })
 		Kit.label({ Size = UDim2.new(1, -16, 0, 20), Position = UDim2.fromOffset(8, 6), Text = "Damage this week", TextSize = 13, Font = Enum.Font.GothamBold, Parent = right })
 		local board = {}

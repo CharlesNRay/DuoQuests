@@ -199,6 +199,32 @@ return function(modulesOverride)
 	check("claim once", select(2, Guilds.RaidClaim(r, 2, "Prev", nextWeek)) == "AlreadyClaimed")
 	check("no share no reward", select(2, Guilds.RaidClaim(r, 4, "Prev", nextWeek)) == "NoShare")
 
+	-- boss kill rewards: every member, joiners included, once per account per week and tier (owner 2026-12-13)
+	local ledgerA = {}
+	ledgerA.Claims = {}
+	local prevWeek = r.Prev.Week
+	local tiersA, previewA = Guilds.KillPreview(r, 2, ledgerA, "Prev")
+	check("a kill is open to a member who never struck", previewA ~= nil and previewA.Tiers == 1 and #tiersA == 1 and select(2, Guilds.KillPreview(r, 4, {Claims = {}}, "Prev")) ~= nil)
+	check("an outsider gets nothing", select(2, Guilds.KillPreview(r, 77, {Claims = {}}, "Prev")) == nil)
+	local okK, kReward = Guilds.KillClaim(r, 2, ledgerA, "Prev", nextWeek)
+	check("kill claimed", okK and kReward.Wishstones > 0 and ledgerA.Claims[Guilds.KillKey(prevWeek, 1)] == true)
+	check("not twice", select(2, Guilds.KillClaim(r, 2, ledgerA, "Prev", nextWeek)) == "NothingNew")
+	-- the same account in ANOTHER guild that cleared the same week finds nothing new
+	local other = Guilds.New("g2", "Other Guild", "OTHR", 9, info("Boss9"), t0)
+	for i = 10, 14 do Guilds.Join(other, i, info("P" .. i), t0) end
+	Guilds.Join(other, 2, info("P2"), day)
+	other.Prev = { Week = prevWeek, Cleared = 1, Dealt = {}, Claimed = {} }
+	check("hopping guilds pays nothing more", select(2, Guilds.KillClaim(other, 2, ledgerA, "Prev", nextWeek)) == "NothingNew")
+	-- a joiner of the better guild can still claim the tiers their account has not been paid for
+	other.Prev.Cleared = 3
+	local okJ, jReward = Guilds.KillClaim(other, 2, ledgerA, "Prev", nextWeek)
+	check("only the unpaid tiers", okJ and jReward.Tiers == 2)
+	check("old weeks leave the ledger", (function()
+		ledgerA.Claims["W1T1"] = true
+		Guilds.PruneLedger(ledgerA, prevWeek)
+		return ledgerA.Claims["W1T1"] == nil and ledgerA.Claims[Guilds.KillKey(prevWeek, 1)] == true
+	end)())
+
 	-- view
 	local view = Guilds.View(g, 1, now)
 	check("view", view.Name == "Cool Guild" and #view.Members >= 6 and #view.Upgrades == #Config.UpgradeOrder and view.Raid.Attempts == Config.Raid.AttemptsPerDay and view.Raid.Tier == 1)

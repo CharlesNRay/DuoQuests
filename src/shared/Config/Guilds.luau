@@ -115,6 +115,11 @@ return {
 			{ Id = "Helper", MinShare = 0.0, Gold = 6, Marks = 4, Wishstones = 3 },
 		},
 		DefeatBonus = { Gold = 10, Marks = 6, Wishstones = 4 }, -- extra for everyone who struck, when the boss falls
+		-- every boss the guild defeats pays EVERY member (and anyone who joins later that week), once per account per
+		-- week and tier no matter how many guilds they pass through (owner 2026-12-13; ledger Permanent.GuildBossLedger).
+		-- Gold is in clears. A tier's reward grows by Growth per tier.
+		KillReward = { Gold = 6, Marks = 3, Wishstones = 2, Growth = 0.25 },
+		StrikesPerDay = 2, -- raid battles per ACCOUNT per day, over every guild (a new guild does not give new strikes)
 	},
 
 	-- Guild Wish: spend personal Marks for a guild-only pet.

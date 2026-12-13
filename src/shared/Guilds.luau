@@ -761,6 +761,80 @@ function Guilds.RaidClaim(g, userId, which, now)
 	return true, reward
 end
 
+---------------------------------------------------------------- boss kill rewards (account ledger)
+-- The ledger lives on the ACCOUNT (Permanent.GuildBossLedger), not on the guild: a kill of week W tier T pays an account
+-- once, whichever guild it stands in, so hopping from guild to guild finds nothing new. Keys are strings ("W12T3",
+-- "W12S" for the damage-share reward); weeks more than 6 old are dropped.
+function Guilds.Ledger(permanent)
+	local l = permanent.GuildBossLedger
+	if type(l) ~= "table" then
+		l = {}
+		permanent.GuildBossLedger = l
+	end
+	l.Claims = l.Claims or {}
+	return l
+end
+
+function Guilds.PruneLedger(ledger, week)
+	for k in pairs(ledger.Claims) do
+		local w = tonumber(string.match(k, "^W(%d+)"))
+		if w == nil or w < week - 6 then
+			ledger.Claims[k] = nil
+		end
+	end
+end
+
+function Guilds.KillKey(week, tier)
+	return "W" .. week .. "T" .. tier
+end
+
+function Guilds.ShareKey(week)
+	return "W" .. week .. "S"
+end
+
+-- The kills of this raid (`which` "Current" | "Prev") a member has not been paid yet: a list of tiers, and the reward.
+-- A member who joined after the kill counts too (that is the point); the ledger stops a second payout anywhere.
+function Guilds.KillPreview(g, userId, ledger, which)
+	local raid = if which == "Prev" then g.Prev else g.Raid
+	if raid == nil or g.Members[key(userId)] == nil then
+		return {}, nil
+	end
+	local R = Config.Raid.KillReward
+	local tiers = {}
+	local reward = { Gold = 0, Marks = 0, Wishstones = 0 }
+	for t = 1, math.min(raid.Cleared or 0, 50) do
+		if not ledger.Claims[Guilds.KillKey(raid.Week, t)] then
+			table.insert(tiers, t)
+			local f = 1 + R.Growth * (t - 1)
+			reward.Gold += math.floor(R.Gold * f)
+			reward.Marks += math.floor(R.Marks * f)
+			reward.Wishstones += math.floor(R.Wishstones * f)
+		end
+	end
+	if #tiers == 0 then
+		return tiers, nil
+	end
+	reward.Tiers = #tiers
+	return tiers, reward, raid.Week
+end
+
+-- Pays and marks the ledger. Returns true, reward | false, "NotMember" "NothingNew".
+function Guilds.KillClaim(g, userId, ledger, which, now)
+	Guilds.Roll(g, now)
+	if g.Members[key(userId)] == nil then
+		return false, "NotMember"
+	end
+	local tiers, reward, week = Guilds.KillPreview(g, userId, ledger, which)
+	if reward == nil then
+		return false, "NothingNew"
+	end
+	for _, t in ipairs(tiers) do
+		ledger.Claims[Guilds.KillKey(week, t)] = true
+	end
+	Guilds.PruneLedger(ledger, week)
+	return true, reward
+end
+
 ---------------------------------------------------------------- view
 -- What the client needs about a guild (never the whole document).
 function Guilds.View(g, userId, now)

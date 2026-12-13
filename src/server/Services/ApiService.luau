@@ -595,6 +595,7 @@ function handlers.GuildRaid(player, profile)
 	end)
 end
 function handlers.GuildRaidClaim(player, profile, which) return GuildService.RaidClaim(player, profile, which) end
+function handlers.GuildKillClaim(player, profile, which) return GuildService.KillClaim(player, profile, which) end
 function handlers.GuildWish(player, profile, count) return guildCall(player, GuildService.Wish, player, profile, count) end
 
 -- Bosses: the world boss (this server, timed) and the season boss (all servers).

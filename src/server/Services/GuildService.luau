@@ -334,6 +334,13 @@ local function stateFor(player, profile, g)
 	}
 	if g then
 		data.Guild = Guilds.View(g, player.UserId, os.time())
+		local ledger = Guilds.Ledger(profile.Permanent)
+		local raid = data.Guild.Raid
+		raid.KillCurrent = select(2, Guilds.KillPreview(g, player.UserId, ledger, "Current"))
+		raid.KillPrev = select(2, Guilds.KillPreview(g, player.UserId, ledger, "Prev"))
+		if g.Prev and ledger.Claims[Guilds.ShareKey(g.Prev.Week)] then
+			raid.PrevClaim = false
+		end
 	else
 		local invites = read("I_" .. player.UserId)
 		data.Invites = if type(invites) == "table" then invites else {}
@@ -885,6 +892,15 @@ function GuildService.RaidChallenge(player, profile, team, playFight)
 	if boss == nil then
 		return false, "NoRaid"
 	end
+	-- strikes belong to the ACCOUNT: a fresh guild does not bring fresh battles (owner 2026-12-13)
+	local ledger = Guilds.Ledger(profile.Permanent)
+	local today = math.floor(now / Config.Day)
+	if ledger.Strikes == nil or ledger.Strikes.Day ~= today then
+		ledger.Strikes = { Day = today, N = 0 }
+	end
+	if ledger.Strikes.N >= Config.Raid.StrikesPerDay then
+		return false, "NoAttempts"
+	end
 	local members = { { Id = tostring(player.UserId), Name = player.Name, Profile = profile } }
 	for _, mate in ipairs(team or {}) do
 		table.insert(members, { Id = mate.Id, Name = mate.Name, Snapshot = mate.Snapshot })
@@ -900,6 +916,7 @@ function GuildService.RaidChallenge(player, profile, team, playFight)
 	if not ok then
 		return false, result
 	end
+	ledger.Strikes.N += 1
 	Quests.Record(profile, "Raid", 1)
 	GuildService.Flush(player, profile, true)
 	if fight and playFight then
@@ -916,7 +933,14 @@ function GuildService.RaidClaim(player, profile, which)
 	if which ~= "Current" and which ~= "Prev" then
 		return false, "BadArgs"
 	end
+	local ledger = Guilds.Ledger(profile.Permanent)
+	local shareKey
 	local ok, reward = change(id, function(g)
+		local raid = if which == "Prev" then g.Prev else g.Raid
+		shareKey = if raid then Guilds.ShareKey(raid.Week) else nil
+		if shareKey and ledger.Claims[shareKey] then
+			return nil, { false, "AlreadyClaimed" } -- this account was paid for that week's strikes (maybe by another guild)
+		end
 		local good, result = Guilds.RaidClaim(g, player.UserId, which, os.time())
 		if not good then
 			return nil, { false, result }
@@ -926,8 +950,33 @@ function GuildService.RaidClaim(player, profile, which)
 	if not ok then
 		return false, reward
 	end
+	if shareKey then
+		ledger.Claims[shareKey] = true
+	end
 	applyReward(profile, reward)
 	return reply(player, profile, true, { Reward = reward })
+end
+
+-- Pay the guild's boss kills (every member, and whoever joined the guild that week), once per account per week and tier.
+function GuildService.KillClaim(player, profile, which)
+	local id = myId(profile)
+	if not id then
+		return false, "NotInGuild"
+	end
+	if which ~= "Current" and which ~= "Prev" then
+		return false, "BadArgs"
+	end
+	local g = fetch(id, true)
+	if g == nil or g.Members[tostring(player.UserId)] == nil then
+		return false, "NotMember"
+	end
+	local ledger = Guilds.Ledger(profile.Permanent)
+	local good, reward = Guilds.KillClaim(g, player.UserId, ledger, which, os.time())
+	if not good then
+		return false, reward
+	end
+	applyReward(profile, reward)
+	return reply(player, profile, true, { KillReward = reward })
 end
 
 ---------------------------------------------------------------- guild wish
