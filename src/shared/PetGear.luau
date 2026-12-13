@@ -25,6 +25,7 @@ local Consumables = require(script.Parent.Consumables)
 
 local PetGear = {}
 PetGear.Config = Config
+local indexOf -- (defined below)
 
 local function store(profile)
 	local perm = profile.Permanent
@@ -44,7 +45,94 @@ local function store(profile)
 			end
 		end
 	end
+	-- old pieces (player stats) become pet stats of the same worth, once
+	local function legacy(piece)
+		local to = piece and Config.LegacyStats[piece.Stat]
+		if to then
+			piece.Value = math.floor(piece.Value / Config.LegacyBase[piece.Stat] * Config.StatUnits[to].Base * 10000 + 0.5) / 10000
+			piece.Stat = to
+		end
+	end
+	for _, piece in ipairs(g.Bag) do
+		legacy(piece)
+	end
+	for _, piece in pairs(g.Equipped) do
+		legacy(piece)
+	end
+	g.BagUpgrades = g.BagUpgrades or 0
 	return g
+end
+
+-- bag size: the base plus what the Pet Store upgrades added
+function PetGear.BagSize(profile)
+	local g = store(profile)
+	return Config.BagSize + g.BagUpgrades * Config.BagStep
+end
+
+function PetGear.BagUpgradePrice(profile)
+	return Config.BagUpgradePrices[store(profile).BagUpgrades + 1]
+end
+
+function PetGear.BuyBagUpgrade(profile)
+	local g = store(profile)
+	local price = Config.BagUpgradePrices[g.BagUpgrades + 1]
+	if price == nil then
+		return false, "MaxBag"
+	end
+	if profile.Season.Currencies.Gold < price then
+		return false, "NotEnoughGold"
+	end
+	profile.Season.Currencies.Gold -= price
+	g.BagUpgrades += 1
+	return true, PetGear.BagSize(profile)
+end
+
+-- Favorites are never sold by "sell by rarity"
+function PetGear.SetFavorite(profile, pieceId, on)
+	local g = store(profile)
+	local index = type(pieceId) == "string" and indexOf(g.Bag, pieceId)
+	if not index then
+		return false, "NotFound"
+	end
+	g.Bag[index].Favorite = if on then true else nil
+	return true, g.Bag[index].Favorite == true
+end
+
+-- Pet Store: sell every bagged piece of ONE rarity, except favorites (there is no selling piece by piece)
+function PetGear.SellRarity(profile, rarity)
+	if table.find(Config.Rarities, rarity) == nil then
+		return false, "BadRarity"
+	end
+	local g = store(profile)
+	local gold, count = 0, 0
+	for index = #g.Bag, 1, -1 do
+		local piece = g.Bag[index]
+		if piece.Rarity == rarity and not piece.Favorite then
+			gold += PetGear.SellValue(piece)
+			count += 1
+			table.remove(g.Bag, index)
+		end
+	end
+	if count == 0 then
+		return false, "Nothing"
+	end
+	profile.Season.Currencies.Gold += gold
+	return true, gold, count
+end
+
+-- Is something to do in Pet gear? (the red dot): an open slot that is empty and has a piece in the bag, or a bagged
+-- piece with the same stat as the worn one but a bigger value
+function PetGear.Ready(profile)
+	local g = store(profile)
+	for slot = 1, PetGear.Slots(profile) do
+		local worn = g.Equipped[Config.Kinds[slot]]
+		for _, piece in ipairs(g.Bag) do
+			if piece.Kind == Config.Kinds[slot] and (worn == nil or (worn.Stat == piece.Stat and piece.Value > worn.Value)) then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 -- slots open: the active pet's level against Config/Pets GearSlotLevels
@@ -109,7 +197,7 @@ end
 
 function PetGear.Give(profile, piece)
 	local g = store(profile)
-	if #g.Bag >= Config.BagSize then
+	if #g.Bag >= PetGear.BagSize(profile) then
 		return false, "BagFull"
 	end
 	piece.Id = "pg" .. g.NextId
@@ -126,7 +214,7 @@ local function slotOf(kind)
 	end
 end
 
-local function indexOf(bag, id)
+function indexOf(bag, id)
 	for index, piece in ipairs(bag) do
 		if piece.Id == id then
 			return index
@@ -160,7 +248,7 @@ function PetGear.Unequip(profile, slot)
 	if not kind or g.Equipped[kind] == nil then
 		return false, "Empty"
 	end
-	if #g.Bag >= Config.BagSize then
+	if #g.Bag >= PetGear.BagSize(profile) then
 		return false, "BagFull"
 	end
 	table.insert(g.Bag, g.Equipped[kind])
@@ -195,7 +283,7 @@ function PetGear.BuyCrate(profile, crateId, rand)
 		return false, "Unknown"
 	end
 	local g = store(profile)
-	if #g.Bag >= Config.BagSize then
+	if #g.Bag >= PetGear.BagSize(profile) then
 		return false, "BagFull"
 	end
 	local price = PetGear.CratePrice(crateId, profile.Season.HighestStage)
@@ -268,7 +356,11 @@ function PetGear.View(profile, now)
 		Kinds = Config.Kinds,
 		Equipped = g.Equipped,
 		Bag = g.Bag,
-		BagSize = Config.BagSize,
+		BagSize = PetGear.BagSize(profile),
+		BagNext = PetGear.BagUpgradePrice(profile),
+		BagStep = Config.BagStep,
+		Ready = PetGear.Ready(profile),
+		SellValues = (function() local t = {} for _, r in ipairs(Config.Rarities) do t[r] = math.floor(Config.SellBase * Config.RarityMult[r]) end return t end)(),
 		Crates = crates,
 		EggPrice = PetGear.EggPrice(frontier),
 		EggsLeft = PetGear.EggsLeft(profile, now),

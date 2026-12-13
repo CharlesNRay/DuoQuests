@@ -86,10 +86,10 @@ function PathScreen.Path(container, state, call, extra)
 		for _, d in ipairs(Subclasses.Chain(current)) do
 			table.insert(lines, ("<b>%s</b> (level %d)\n%s\n%s\nSkills: %s"):format(d.DisplayName, d.UnlockLevel or 0, d.Description or "", Kit.tint(Subclasses.Describe(d.Id), C.Dim), names(d.Skills or {}, abilityName)))
 		end
-		Kit.label({ Size = UDim2.new(1, -170, 1, -16), Position = UDim2.fromOffset(10, 8), RichText = true, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = table.concat(lines, "\n\n") .. "\n\n" .. Kit.tint("Your full path is chosen.", C.Good), Parent = card })
+		Kit.label({ Size = UDim2.new(1, -220, 1, -16), Position = UDim2.fromOffset(10, 8), RichText = true, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = table.concat(lines, "\n\n") .. "\n\n" .. Kit.tint("Your full path is chosen.", C.Good), Parent = card })
 		local tier1 = Subclasses.Chain(current)[1]
 		if tier1 and PathRatings.Ratings[tier1.Id] then
-			CharacterScreen.Radar(card, 140, UDim2.new(1, -150, 0, 10), PathRatings.Ratings[tier1.Id], color, nil, nil, true)
+			CharacterScreen.Radar(card, 190, UDim2.new(1, -200, 0, 10), PathRatings.Ratings[tier1.Id], color, nil, nil, true)
 		end
 		return
 	end
@@ -105,9 +105,9 @@ function PathScreen.Path(container, state, call, extra)
 		Kit.new("UIStroke", { Color = if extra.PathConfirm == def.Id then GOLD else color, Thickness = if extra.PathConfirm == def.Id then 2.5 else 1.2, Transparency = 0.2, Parent = card })
 		Kit.label({ Size = UDim2.new(1, -16, 0, 22), Position = UDim2.fromOffset(8, 6), Text = def.DisplayName, TextSize = 18, Font = Enum.Font.GothamBlack, TextColor3 = color, TextWrapped = false, Parent = card })
 		local ratings = PathRatings.Ratings[def.Id]
-		local textW = if ratings then -128 else -16
+		local textW = if ratings then -152 else -16
 		if ratings then
-			CharacterScreen.Radar(card, 112, UDim2.new(1, -118, 0, 4), ratings, color, nil, nil, true)
+			CharacterScreen.Radar(card, 140, UDim2.new(1, -144, 0, 6), ratings, color, nil, nil, true)
 		end
 		local closes = closedText(def.Id)
 		local passives = names(def.Passives or {}, passiveName) -- this tier's own (PassiveIds walks the chain)

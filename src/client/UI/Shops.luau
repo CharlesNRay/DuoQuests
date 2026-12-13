@@ -339,6 +339,39 @@ function Shops.PetStore(container, state, call)
 			end
 		end, #g.Bag < g.BagSize)
 	end
+	-- a bigger pet gear bag
+	if g.BagNext then
+		offer("🎒", "Bigger gear bag", ("Pet gear bag +%d slots (now %d)"):format(g.BagStep or 10, g.BagSize), g.BagNext, "Upgrade", function()
+			call("BuyPetBag")
+		end, true)
+	else
+		Kit.label({ Size = UDim2.new(1, -8, 0, 22), Text = ("Pet gear bag is at its largest (%d)."):format(g.BagSize), TextSize = 12, TextColor3 = C.Dim, Parent = scroll })
+	end
+	-- sell pet gear by rarity (no selling piece by piece); favorites stay
+	local counts = {}
+	for _, piece in ipairs(g.Bag) do
+		if not piece.Favorite then
+			counts[piece.Rarity] = (counts[piece.Rarity] or 0) + 1
+		end
+	end
+	local sellRow = row(scroll, 60)
+	Kit.label({ Size = UDim2.new(1, -8, 0, 18), Position = UDim2.fromOffset(8, 3), Text = "Sell pet gear by rarity (hearted pieces are kept)", TextSize = 12, TextColor3 = C.Text, Parent = sellRow })
+	local rarities = { "Common", "Rare", "Epic", "Legendary" }
+	for index, rarity in ipairs(rarities) do
+		local n = counts[rarity] or 0
+		local b = Kit.button({ Size = UDim2.new(0.25, -6, 0, 30), Position = UDim2.new((index - 1) * 0.25, 4, 0, 24), Text = ("%s x%d"):format(rarity, n), TextSize = 11, BackgroundColor3 = if n > 0 then C.Panel else C.PanelLight, TextColor3 = if n > 0 then Kit.rarityColor(rarity) else C.Dim, Parent = sellRow }, function()
+			if n > 0 then
+				local ok, gold, count = call("SellPetGearRarity", rarity)
+				if ok then
+					showPull(container, ("Sold %d %s pieces for %sg"):format(count or 0, rarity, Short(gold or 0)))
+				end
+			end
+		end)
+		b.Active = n > 0
+		if n > 0 and g.SellValues then
+			Kit.Hover(b, function() return ("Sells %d %s pieces for %sg in all."):format(n, rarity, Short(n * (g.SellValues[rarity] or 0))) end)
+		end
+	end
 	for _, item in ipairs(me.Supplies or {}) do
 		if item.Kind == "PetFood" then
 			offer(item.Glyph, item.Name, item.Description, item.Price, "Buy", function() call("BuyConsumable", item.Id, 1) end, true)

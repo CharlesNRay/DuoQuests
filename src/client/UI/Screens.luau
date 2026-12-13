@@ -770,14 +770,17 @@ function Screens.PetGear(container, state, call, extra)
 		return
 	end
 	local PetGearConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.PetGear)
+	local function statText(piece)
+		return ("+%.1f%% %s"):format(piece.Value * 100, (PetGearConfig.StatUnits[piece.Stat] or {}).Label or piece.Stat)
+	end
 	local function pieceText(piece)
-		return ("%s %s\n%s"):format(Kit.tint(piece.Rarity, Kit.rarityColor(piece.Rarity)), piece.Kind, ("+%.1f%% %s"):format(piece.Value * 100, (PetGearConfig.StatUnits[piece.Stat] or {}).Label or piece.Stat))
+		return ("%s %s\n%s"):format(Kit.tint(piece.Rarity, Kit.rarityColor(piece.Rarity)), piece.Kind, statText(piece))
 	end
 	Kit.button({ Size = UDim2.fromOffset(110, 24), Position = UDim2.fromOffset(0, 0), Text = "◀ Pets", TextSize = 12, BackgroundColor3 = C.Panel, Parent = container }, function()
 		extra.PetsView = nil
 		Screens.Pets(container, state, call, extra)
 	end)
-	Kit.label({ Size = UDim2.new(1, -120, 0, 24), Position = UDim2.fromOffset(120, 0), Text = ("Pet gear works for YOU. Your pet is Lv %d; more slots open as it levels."):format(g.PetLevel), TextSize = 12, TextColor3 = C.Dim, Parent = container })
+	Kit.label({ Size = UDim2.new(1, -120, 0, 24), Position = UDim2.fromOffset(120, 0), Text = ("Pet gear makes your PET stronger. Your pet is Lv %d; more slots open as it levels."):format(g.PetLevel), TextSize = 12, TextColor3 = C.Dim, Parent = container })
 	for slot = 1, #g.Kinds do
 		local open = slot <= g.Open
 		local piece = g.Equipped[g.Kinds[slot]]
@@ -796,19 +799,48 @@ function Screens.PetGear(container, state, call, extra)
 			Kit.label({ Size = UDim2.new(1, -4, 0, 40), Position = UDim2.fromOffset(2, 28), Text = "empty", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = tile })
 		end
 	end
-	Kit.label({ Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 112), Text = ("Bag  %d / %d   -   buy crates at the Pet Store in the plaza; bosses sometimes drop gear"):format(#g.Bag, g.BagSize), TextSize = 12, TextColor3 = C.Dim, Parent = container })
-	local scroll = Kit.new("ScrollingFrame", { Size = UDim2.new(1, 0, 1, -136), Position = UDim2.fromOffset(0, 134), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = container })
-	Kit.new("UIListLayout", { Padding = UDim.new(0, 4), Parent = scroll })
-	for index, piece in ipairs(g.Bag) do
+	-- filter by kind (owner 2026-12-13)
+	local filter = extra.PetGearFilter
+	local chips = { false, table.unpack(g.Kinds) }
+	for index, kind in ipairs(chips) do
+		local on = (kind or nil) == filter
+		Kit.button({ Size = UDim2.new(1 / #chips, -4, 0, 22), Position = UDim2.new((index - 1) / #chips, 0, 0, 112), Text = if kind then (PetGearConfig.KindGlyph[kind] or "") .. " " .. kind else "All", TextSize = 11, BackgroundColor3 = if on or (filter == nil and kind == false) then C.Accent else C.Panel, TextColor3 = if on or (filter == nil and kind == false) then Color3.fromRGB(30, 24, 10) else C.Text, Parent = container }, function()
+			extra.PetGearFilter = kind or nil
+			Screens.PetGear(container, state, call, extra)
+		end)
+	end
+	Kit.label({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.fromOffset(0, 138), Text = ("Bag  %d / %d   -   the Pet Store sells crates, sells by rarity and makes the bag bigger. Heart a piece to keep it."):format(#g.Bag, g.BagSize), TextSize = 11, TextColor3 = C.Dim, Parent = container })
+	local scroll = Kit.new("ScrollingFrame", { Name = "PetGearBag", Size = UDim2.new(1, 0, 1, -160), Position = UDim2.fromOffset(0, 158), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, Parent = container })
+	Kit.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = scroll })
+	-- favorites first, then rarity, then the biggest value
+	local rankOf = { Legendary = 4, Epic = 3, Rare = 2, Common = 1 }
+	local list = {}
+	for _, piece in ipairs(g.Bag) do
+		if filter == nil or piece.Kind == filter then
+			table.insert(list, piece)
+		end
+	end
+	table.sort(list, function(a, b)
+		if (a.Favorite == true) ~= (b.Favorite == true) then
+			return a.Favorite == true
+		end
+		if rankOf[a.Rarity] ~= rankOf[b.Rarity] then
+			return rankOf[a.Rarity] > rankOf[b.Rarity]
+		end
+		return a.Value > b.Value
+	end)
+	for index, piece in ipairs(list) do
 		local slot
 		for i, kind in ipairs(g.Kinds) do
 			if kind == piece.Kind then slot = i end
 		end
 		local locked = slot > g.Open
+		local worn = g.Equipped[piece.Kind]
+		local better = worn ~= nil and worn.Stat == piece.Stat and piece.Value > worn.Value
 		local r = Kit.frame({ Size = UDim2.new(1, -8, 0, 40), BackgroundColor3 = C.PanelLight, LayoutOrder = index, Parent = scroll })
 		Kit.new("UIStroke", { Color = Kit.rarityColor(piece.Rarity), Thickness = 1.5, Parent = r })
-		Kit.label({ Size = UDim2.new(1, -190, 1, 0), Position = UDim2.fromOffset(8, 0), RichText = true, Text = ("%s %s  %s\n%s"):format(PetGearConfig.KindGlyph[piece.Kind] or "", Kit.tint(piece.Rarity .. " " .. piece.Kind, Kit.rarityColor(piece.Rarity)), if locked then "(slot locked)" else "", ("+%.1f%% %s"):format(piece.Value * 100, (PetGearConfig.StatUnits[piece.Stat] or {}).Label or piece.Stat)), TextSize = 12, TextColor3 = C.Text, Parent = r })
-		local eq = Kit.button({ Size = UDim2.fromOffset(78, 30), Position = UDim2.new(1, -170, 0.5, -15), Text = if locked then "🔒 Locked" else "Wear", TextSize = 12, BackgroundColor3 = if locked then C.Panel else C.Accent, TextColor3 = if locked then C.Dim else Color3.fromRGB(30, 24, 10), Parent = r }, function()
+		Kit.label({ Size = UDim2.new(1, -150, 1, 0), Position = UDim2.fromOffset(8, 0), RichText = true, Text = ("%s %s  %s%s\n%s"):format(PetGearConfig.KindGlyph[piece.Kind] or "", Kit.tint(piece.Rarity .. " " .. piece.Kind, Kit.rarityColor(piece.Rarity)), if locked then "(slot locked)" else "", if better then "  ▲ better than worn" else "", statText(piece)), TextSize = 12, TextColor3 = C.Text, Parent = r })
+		local eq = Kit.button({ Size = UDim2.fromOffset(78, 30), Position = UDim2.new(1, -118, 0.5, -15), Text = if locked then "🔒 Locked" else "Wear", TextSize = 12, BackgroundColor3 = if locked then C.Panel else C.Accent, TextColor3 = if locked then C.Dim else Color3.fromRGB(30, 24, 10), Parent = r }, function()
 			if not locked then
 				call("EquipPetGear", piece.Id)
 			end
@@ -817,12 +849,13 @@ function Screens.PetGear(container, state, call, extra)
 		if locked then
 			Kit.Hover(eq, function() return ("The %s slot opens when your pet reaches Lv %d (it is Lv %d)."):format(piece.Kind, g.SlotNeeds[slot] or 0, g.PetLevel) end)
 		end
-		Kit.button({ Size = UDim2.fromOffset(84, 30), Position = UDim2.new(1, -88, 0.5, -15), Text = "Sell " .. NumberFormat.Short(math.floor(PetGearConfig.SellBase * PetGearConfig.RarityMult[piece.Rarity])) .. "g", TextSize = 11, BackgroundColor3 = C.Panel, Parent = r }, function()
-			call("SellPetGear", piece.Id)
+		local heart = Kit.button({ Size = UDim2.fromOffset(30, 30), Position = UDim2.new(1, -36, 0.5, -15), Text = if piece.Favorite then "❤️" else "🤍", TextSize = 14, BackgroundColor3 = C.Panel, Parent = r }, function()
+			call("FavoritePetGear", piece.Id, not piece.Favorite)
 		end)
+		Kit.Hover(heart, function() return "Favorites are kept when you sell pet gear by rarity at the Pet Store." end)
 	end
-	if #g.Bag == 0 then
-		Kit.label({ Size = UDim2.new(1, 0, 0, 40), Text = "No pet gear yet. Visit the Pet Store.", TextColor3 = C.Dim, TextSize = 13, Parent = scroll })
+	if #list == 0 then
+		Kit.label({ Size = UDim2.new(1, 0, 0, 40), Text = if #g.Bag == 0 then "No pet gear yet. Visit the Pet Store." else "No pet gear of this kind in your bag.", TextColor3 = C.Dim, TextSize = 13, Parent = scroll })
 	end
 end
 
@@ -877,10 +910,13 @@ function Screens.Pets(container, state, call, extra)
 	Kit.Hover(shardLabel, function()
 		return ("Spare copies of max-rank pets become shards.\n%d shards buy a pet of that rarity; %d condense into 1 of the next rarity.%s"):format(info.PetCost, info.CondenseCost, if coll then ("\nCollection bonus: +%.1f%% from every pet you own."):format(coll.Percent or 0) else "")
 	end)
-	Kit.button({ Size = UDim2.fromOffset(84, 22), Position = UDim2.new(1, -226, 0, 4), Text = "Pet gear", TextSize = 12, BackgroundColor3 = C.PanelLight, Parent = strip }, function()
+	local gearBtn = Kit.button({ Size = UDim2.fromOffset(84, 22), Position = UDim2.new(1, -226, 0, 4), Text = "Pet gear", TextSize = 12, BackgroundColor3 = C.PanelLight, Parent = strip }, function()
 		extra.PetsView = "Gear"
 		Screens.Pets(container, state, call, extra)
 	end)
+	if state.Player.PetGear and state.Player.PetGear.Ready then
+		Kit.frame({ Size = UDim2.fromOffset(10, 10), Position = UDim2.new(1, -8, 0, -3), BackgroundColor3 = C.Bad, ZIndex = 4, Parent = gearBtn }) -- something to wear
+	end
 	Kit.button({ Size = UDim2.fromOffset(120, 22), Position = UDim2.new(1, -130, 0, 4), Text = "Condense all", TextSize = 12, BackgroundColor3 = C.Accent, TextColor3 = Color3.fromRGB(30, 24, 10), Parent = strip }, function()
 		call("CondensePetShards", "All")
 	end)
@@ -919,13 +955,13 @@ function Screens.Pets(container, state, call, extra)
 			Kit.label({ Size = UDim2.new(1, -4, 0, 14), Position = UDim2.fromOffset(2, 54), Text = pet.Name, TextSize = 11, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = color, Parent = card })
 			Kit.label({ Size = UDim2.new(1, -4, 0, 12), Position = UDim2.fromOffset(2, 70), Text = ("Lv %d  %s"):format(pet.Level, string.rep("★", pet.Rank or 1)), TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Dim, Parent = card })
 			if pet.Slot == 1 then
-				Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.fromOffset(3, 2), Text = "✅", TextSize = 11, TextColor3 = C.Accent, Parent = card })
+				Kit.label({ Size = UDim2.fromOffset(26, 14), Position = UDim2.fromOffset(3, 2), Text = "1st", TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, TextWrapped = false, Parent = card })
 			elseif pet.Slot == 2 then
-				Kit.label({ Size = UDim2.fromOffset(26, 14), Position = UDim2.fromOffset(3, 2), Text = "2nd", TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, Parent = card })
+				Kit.label({ Size = UDim2.fromOffset(26, 14), Position = UDim2.fromOffset(3, 2), Text = "2nd", TextSize = 10, Font = Enum.Font.GothamBold, TextColor3 = C.Accent, TextWrapped = false, Parent = card })
 			end
 			if pet.Favorite then
 				-- the favorite mark sits beside the worn mark (or in the corner when the pet is not worn)
-				Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.fromOffset(if pet.Slot == 2 then 30 elseif pet.Slot == 1 then 20 else 3, 2), Text = "❤️", TextSize = 11, Parent = card })
+				Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.fromOffset(if pet.Slot == 2 or pet.Slot == 1 then 30 else 3, 2), Text = "❤️", TextSize = 11, Parent = card })
 			end
 			if (pet.RankCost or 1) <= (pet.Copies or 0) and (pet.Rank or 1) < (pet.MaxRank or 1) then
 				Kit.label({ Size = UDim2.fromOffset(16, 14), Position = UDim2.new(1, -19, 0, 2), Text = "▲", TextSize = 12, TextColor3 = Color3.fromRGB(130, 235, 150), Parent = card })

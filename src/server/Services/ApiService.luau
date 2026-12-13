@@ -872,9 +872,29 @@ function handlers.UnequipPetGear(player, profile, slot)
 	return ok, reason
 end
 
-function handlers.SellPetGear(player, profile, pieceId)
-	local ok, gold = PetGear.Sell(profile, pieceId)
-	return ok, gold
+-- (2026-12-13) no selling piece by piece: the Pet Store sells every piece of ONE rarity at once (favorites stay)
+function handlers.SellPetGearRarity(player, profile, rarity)
+	if type(rarity) ~= "string" then
+		return false, "BadArgs"
+	end
+	if not nearShop(player, "PetStore") then
+		return false, "TooFar"
+	end
+	return PetGear.SellRarity(profile, rarity)
+end
+
+function handlers.FavoritePetGear(player, profile, pieceId, on)
+	if type(pieceId) ~= "string" then
+		return false, "BadArgs"
+	end
+	return PetGear.SetFavorite(profile, pieceId, on == true)
+end
+
+function handlers.BuyPetBag(player, profile)
+	if not nearShop(player, "PetStore") then
+		return false, "TooFar"
+	end
+	return PetGear.BuyBagUpgrade(profile)
 end
 
 function handlers.BuyPetGearCrate(player, profile, crateId)

@@ -25,7 +25,14 @@ local KIND_COLORS = {
 	Ultimate = Color3.fromRGB(120, 70, 190),
 }
 local KIND_GLYPHS = { Damage = "⚔", AoE = "💥", Heal = "💚", Shield = "🛡", Revive = "✨", Taunt = "📣", Buff = "▲", Ultimate = "★" }
-local SLOT_GLYPHS = { Weapon = "⚔", Armor = "🛡", Helmet = "⛑", Pants = "👖", Boots = "👢", Ring = "💍", Amulet = "📿" }
+-- owner 2026-12-13: plain gear icons. Armor is a shirt, the helmet is drawn (no helmet emoji renders: the rescue-worker one looked
+-- like a paramedic hat), and a weapon follows the class you play (dagger for the Rogue, bow for the Ranger...)
+local SLOT_GLYPHS = { Weapon = "⚔", Armor = "👕", Helmet = "", Pants = "👖", Boots = "👢", Ring = "💍", Amulet = "📿" }
+local CLASS_WEAPON_GLYPHS = { Warrior = "⚔", Cleric = "🔨", Mage = "🔮", Ranger = "🏹", Rogue = "🗡", Summoner = "📖" }
+Icons.ClassId = nil -- set by Main to the class of the hero on screen
+function Icons.SetClass(classId)
+	Icons.ClassId = classId
+end
 
 function Icons.SkillKind(def)
 	local first = def.Effects and def.Effects[1]
@@ -228,10 +235,36 @@ function Icons.Ultimate(parent, def, props)
 	return tile(parent, if own then own[1] else KIND_COLORS.Ultimate, if own then own[2] else KIND_GLYPHS.Ultimate, Kit.rarityColor(def and def.Rarity or "Epic"), props)
 end
 
+-- a plain helmet drawn from frames: a dome, a face guard with a visor slit, a rim and a small crest
+local function drawHelmet(f, rarityColor)
+	local steel, dark = Color3.fromRGB(196, 202, 214), Color3.fromRGB(120, 126, 142)
+	local function part(x, y, w, h, color, round, z)
+		local p = Kit.frame({ Size = UDim2.fromScale(w, h), Position = UDim2.fromScale(x, y), BackgroundColor3 = color, NoCorner = true, ZIndex = z or 2, Parent = f })
+		if round then
+			Kit.new("UICorner", { CornerRadius = round, Parent = p })
+		end
+		return p
+	end
+	part(0.46, 0.07, 0.08, 0.2, rarityColor, UDim.new(0.5, 0), 2) -- crest
+	part(0.2, 0.16, 0.6, 0.6, steel, UDim.new(0.5, 0), 2) -- dome
+	part(0.2, 0.46, 0.6, 0.32, steel, UDim.new(0.12, 0), 2) -- face guard
+	part(0.28, 0.54, 0.44, 0.07, Color3.fromRGB(30, 32, 44), nil, 3) -- visor slit
+	part(0.46, 0.62, 0.08, 0.14, dark, nil, 3) -- nose guard
+	part(0.15, 0.76, 0.7, 0.07, dark, UDim.new(0.4, 0), 3) -- rim
+end
+
 function Icons.Item(parent, item, props)
 	local color = Kit.Colors.PanelLight
 	local border = if item.SetId then Kit.Colors.Set else Kit.rarityColor(item.Rarity)
-	return tile(parent, color, SLOT_GLYPHS[item.Slot] or "?", border, props)
+	local glyph = SLOT_GLYPHS[item.Slot] or "?"
+	if item.Slot == "Weapon" then
+		glyph = CLASS_WEAPON_GLYPHS[(props and props.ClassId) or Icons.ClassId or ""] or glyph
+	end
+	local f = tile(parent, color, glyph, border, props)
+	if item.Slot == "Helmet" then
+		drawHelmet(f, border)
+	end
+	return f
 end
 
 return Icons

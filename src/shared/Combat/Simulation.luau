@@ -102,6 +102,7 @@ local STAT_DEFAULTS = {
 	CritMultiplier = 1.5,
 	DamageDealt = 1,
 	PetDamage = 1,
+	PetSkillPower = 1, -- pet gear: only the pet's SKILL hits (not its strike) are multiplied
 	MagicalDamageDealt = 1,
 	PhysicalDamageDealt = 1,
 	DamageTaken = 1,
@@ -893,6 +894,9 @@ function Simulation:DealDamage(source, target, amount, info)
 	local petHit = false
 	if type(ctx.Tag) == "string" and ctx.Tag:sub(1, 4) == "Pet_" then
 		ctx.Amount *= PetConfig.DamageScale * self:GetStat(source, "PetDamage") * self:GetStat(target, "PetDamageTaken")
+		if ctx.Tag:sub(1, 11) ~= "Pet_Strike_" then
+			ctx.Amount *= self:GetStat(source, "PetSkillPower") -- the pet's own skill (pet gear: skill power)
+		end
 		petHit = true
 	elseif info.PetHit then -- a Beastmaster skill the pets carry out (no DamageScale: the skill numbers are already sized)
 		ctx.Amount *= self:GetStat(source, "PetDamage") * self:GetStat(target, "PetDamageTaken")
@@ -1167,6 +1171,9 @@ function Simulation:Cast(caster, slot)
 	slot.Timer = AbilityStats.Cooldown(def, slot.Level) / (1 + math.clamp(self:GetStat(caster, "Haste"), 0, Simulation.MAX_HASTE))
 	if def.Pet then -- the pets' own strikes and skills: PetHaste (Beastmaster) makes them come round faster
 		slot.Timer /= 1 + math.clamp(self:GetStat(caster, "PetHaste"), 0, 1.5)
+		if def.Id:sub(1, 11) ~= "Pet_Strike_" then -- the pet's SKILL only (pet gear: cooldown)
+			slot.Timer /= 1 + math.clamp(self:GetStat(caster, "PetSkillHaste"), 0, 1.5)
+		end
 	end
 
 	local ctx = {

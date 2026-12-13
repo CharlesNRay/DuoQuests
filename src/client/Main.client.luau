@@ -287,6 +287,9 @@ local function heroDots(st)
 			end
 		end
 	end
+	if p.PetGear and p.PetGear.Ready then
+		dots.Pets = true -- pet gear to wear (owner 2026-12-13: it was hard to find)
+	end
 	extra.NewPets = extra.NewPets or {}
 	local firstLook = seenPets == nil
 	seenPets = seenPets or {}
@@ -393,6 +396,7 @@ local function redraw()
 	end
 	extra.LastParagon = paragon
 	-- one red dot on the Hero button for everything on the Hero page (its tabs carry their own dots)
+	require(script.Parent.UI.Icons).SetClass(state.Player.ClassId) -- gear icons: the weapon follows the class
 	local dots = heroDots(state)
 	extra.HeroDots = dots
 	hud:SetBadge("Hero", next(dots) ~= nil and (dots.Gear or dots.Pets or dots.Skills or dots.Talents or dots.Ascension or dots.Path) == true)

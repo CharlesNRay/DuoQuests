@@ -16,19 +16,27 @@ return {
 	Kinds = { "Collar", "Charm", "Saddle", "Toy" }, -- slot n takes Kinds[n]
 	KindGlyph = { Collar = "📿", Charm = "🔮", Saddle = "🐴", Toy = "🧸" },
 	BagSize = 30,
+	-- the bag grows at the Pet Store (owner 2026-12-13): +BagStep slots per upgrade, each upgrade costs the next price
+	BagStep = 10,
+	BagUpgradePrices = { 40000, 80000, 160000, 320000, 640000, 1200000 },
 	Rarities = { "Common", "Rare", "Epic", "Legendary" },
 	RarityMult = { Common = 1, Rare = 1.6, Epic = 2.5, Legendary = 4 },
 
-	-- what a piece can roll: Mode "Mul" = +fraction, "Add" = raw number (Haste shortens skill cooldowns)
+	-- what a piece can roll (owner 2026-12-13: pet gear works for the PET): "Mul" = +fraction, "Add" = raw number.
+	--   PetDamage      every hit of the pet (its strike and its skill)
+	--   PetHaste       the pet strikes (and uses its skill) sooner: attack speed
+	--   PetSkillHaste  only the pet's skill comes back sooner: its cooldown
+	--   PetSkillPower  only the pet's skill hits harder: skill effectiveness
 	StatUnits = {
-		DamageDealt = { Mode = "Mul", Base = 0.03, Label = "Damage" },
-		Attack = { Mode = "Mul", Base = 0.03, Label = "Attack" },
-		CritChance = { Mode = "Add", Base = 0.015, Label = "Crit Chance" },
-		CritMultiplier = { Mode = "Add", Base = 0.06, Label = "Crit Damage" },
-		AttackSpeed = { Mode = "Mul", Base = 0.025, Label = "Attack Speed" },
-		Haste = { Mode = "Add", Base = 0.02, Label = "Cooldown Speed" },
+		PetDamage = { Mode = "Mul", Base = 0.06, Label = "Pet Damage" },
+		PetHaste = { Mode = "Add", Base = 0.05, Label = "Pet Attack Speed" },
+		PetSkillHaste = { Mode = "Add", Base = 0.06, Label = "Pet Skill Cooldown" },
+		PetSkillPower = { Mode = "Mul", Base = 0.08, Label = "Pet Skill Power" },
 	},
-	StatOrder = { "DamageDealt", "Attack", "CritChance", "CritMultiplier", "AttackSpeed", "Haste" },
+	StatOrder = { "PetDamage", "PetHaste", "PetSkillHaste", "PetSkillPower" },
+	-- pieces made before 2026-12-13 rolled player stats; they turn into the nearest pet stat (same worth) when first read
+	LegacyStats = { DamageDealt = "PetDamage", Attack = "PetDamage", CritChance = "PetSkillPower", CritMultiplier = "PetSkillPower", AttackSpeed = "PetHaste", Haste = "PetSkillHaste" },
+	LegacyBase = { DamageDealt = 0.03, Attack = 0.03, CritChance = 0.015, CritMultiplier = 0.06, AttackSpeed = 0.025, Haste = 0.02 },
 
 	-- Crates sold at the Pet Store: a fixed gold price. Odds are weights per rarity.
 	Crates = {
