@@ -38,8 +38,10 @@ return {
 	TimeLimit = 200, -- (was 60 before the 2026-11-26 longer fights) seconds to clear a regular stage; running out counts as a loss
 	-- Owner 2026-12-13: when the stage timer reaches 0 every monster enrages massively (Attack x3, attack speed x2 (the
 	-- Enraged status at Strength (Attack-1)/0.3: 1.3 -> 3 and 1.15 -> ~2.0), skills come round x2 as fast); the fight runs
-	-- Seconds longer, then counts as a loss (Timeout) as before.
-	TimeEnrage = { Seconds = 60, Attack = 3, AttackSpeed = 2, Skills = 2 },
+	-- Seconds longer, then counts as a loss (Timeout) as before. 2026-12-13 (owner: basically a loss, but a boss at 1-3% might
+	-- still fall): tools/sim/runners/enrageprobe.luau, gearless parties last 1.5-3.6 s after the enrage at Attack x3 (x5: ~1 s), so
+	-- only a boss within a few percent of dying can be finished; 15 s is only the cap for a party that shields through it.
+	TimeEnrage = { Seconds = 15, Attack = 3, AttackSpeed = 2, Skills = 2 },
 	BossTimeLimit = 300, -- (was 90) seconds to clear a boss stage
 	MaxEnemies = 3, -- regular stages grow from 1 enemy up to this many
 	ScalePerStage = 0.045, -- enemy scale = 1 + ScalePerStage * (stage - 1) ^ ScalePower
