@@ -783,6 +783,9 @@ function Actor:SetHealth(health, snap)
 		self:_barSparkles(oldFrac, frac)
 	end
 	self:_layoutShield()
+	if self.OnHealth then
+		self.OnHealth(new / self.MaxHealth)
+	end
 end
 
 -- little green crosses rising off the healed part of the bar

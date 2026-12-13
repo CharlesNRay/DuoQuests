@@ -589,6 +589,9 @@ arenas.OnInspect = inspect
 arenas.OnBanner = function(text, color)
 	hud:ShowBanner(text, color)
 end
+arenas.OnBossBar = function(what, name, frac, won)
+	hud:BossBar(what, name, frac, won)
+end
 
 -- other players' avatars can be clicked too
 local function wireCharacter(player, character)

@@ -524,6 +524,7 @@ function Arenas:Play(slot, info, onDone, offset)
 	arena.Fighting = true
 	arena.IdleSig = nil -- the next snapshot after this fight lines the heroes up again
 	arena.Replay.OnBanner = if slot == self.Mine then self.OnBanner else nil
+	arena.Replay.OnBossBar = if slot == self.Mine then self.OnBossBar else nil
 	if slot == self.Mine and self.OnBanner and Stages.IsBoss(info.Stage) then
 		self.OnBanner("BOSS STAGE", Color3.fromRGB(255, 120, 90))
 	end

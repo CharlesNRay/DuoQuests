@@ -29,6 +29,7 @@ local StatusLook = require(script.Parent.StatusLook)
 local CosmeticsVisuals = require(script.Parent.CosmeticsVisuals)
 local SkillEffects = require(script.Parent.SkillEffects)
 local Models = require(script.Parent.Models)
+local StagesCfg = require(Shared.Stages)
 local Zones = require(Shared.Zones) -- zones past 200: the monsters' tint
 local TideLook = require(script.Parent.TideLook) -- season mechanic Tides: monster elements, the Maelstrom's orbs
 local Sound = require(script.Parent.Parent.Sound)
@@ -509,6 +510,23 @@ function Replay:Play(info, onDone, offset)
 		end
 	end
 	self:_layout() -- (heroes were placed as they were listed; monsters have not arrived yet)
+	-- the big boss bar (top-centre of the HUD): world / season / guild bosses and stage bosses (not dungeons: their boss comes late)
+	local bossActor
+	if self.OnBossBar and info.Kind ~= "Dungeon" and (info.Kind ~= nil or (info.Stage and StagesCfg.IsBoss(info.Stage))) then
+		local best = 0
+		for _, entry in ipairs(info.Roster) do
+			if entry.Team ~= "Party" and not entry.Hero and entry.MaxHealth > best and self.Enemies[entry.Id] then
+				best, bossActor = entry.MaxHealth, self.Enemies[entry.Id]
+				bossActor.BarName = entry.Name
+			end
+		end
+		if bossActor then
+			self.OnBossBar("Start", bossActor.BarName, bossActor.Health / bossActor.MaxHealth)
+			bossActor.OnHealth = function(frac)
+				self.OnBossBar("Health", nil, frac)
+			end
+		end
+	end
 	for _, actor in pairs(self.Enemies) do
 		actor:Place((actor.HomeX or 10) + 30, actor.HomeZ or 0)
 		if offset > 0 then
@@ -571,6 +589,9 @@ function Replay:Play(info, onDone, offset)
 	task.delay(math.max((if offset > 0 then 0 else INTRO) + info.Duration + 0.4 - offset, 0), function()
 		if self.Token == token then
 			self:_setWalking(true)
+		end
+		if bossActor and self.Token == token and self.OnBossBar then
+			self.OnBossBar("End", bossActor.BarName, bossActor.Health / bossActor.MaxHealth, info.Won)
 		end
 		if onDone then
 			onDone() -- always refresh state, even if the next fight already began
