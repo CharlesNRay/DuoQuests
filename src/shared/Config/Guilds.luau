@@ -64,7 +64,7 @@ return {
 			Count = 4,
 			Points = 10,
 			BonusPoints = 15, -- all four done
-			Reward = { GoldClears = 6, Wishstones = 2, Marks = 2 },
+			Reward = { GoldClears = 6, Wishstones = 2, Marks = 0 }, -- marks are 1 wish each now: ~12 a week in all (was 8 marks a wish, ~95 marks a week)
 			Pool = {
 				{ Id = "dWish", Event = "Wish", PerMember = 2, MinGoal = 5, Text = "Make wishes at the Tree" },
 				{ Id = "dErrand", Event = "Errand", PerMember = 1, MinGoal = 3, Text = "Do town tasks" },
@@ -76,7 +76,7 @@ return {
 			Count = 3,
 			Points = 50,
 			BonusPoints = 75,
-			Reward = { GoldClears = 30, Wishstones = 8, Marks = 8 },
+			Reward = { GoldClears = 30, Wishstones = 8, Marks = 2 },
 			Pool = {
 				{ Id = "wClear", Event = "Clear", PerMember = 120, MinGoal = 120, Text = "Win stage fights together" },
 				{ Id = "wFront", Event = "Frontier", PerMember = 6, MinGoal = 12, Text = "Clear new stages" },
@@ -110,21 +110,21 @@ return {
 		},
 		-- rewards by damage share of the whole guild's average (share x members): Reward tiers, best first
 		Tiers = {
-			{ Id = "Champion", MinShare = 2.0, Gold = 20, Marks = 10, Wishstones = 8 },
-			{ Id = "Fighter", MinShare = 1.0, Gold = 12, Marks = 7, Wishstones = 5 },
-			{ Id = "Helper", MinShare = 0.0, Gold = 6, Marks = 4, Wishstones = 3 },
+			{ Id = "Champion", MinShare = 2.0, Gold = 20, Marks = 3, Wishstones = 8 },
+			{ Id = "Fighter", MinShare = 1.0, Gold = 12, Marks = 2, Wishstones = 5 },
+			{ Id = "Helper", MinShare = 0.0, Gold = 6, Marks = 1, Wishstones = 3 },
 		},
-		DefeatBonus = { Gold = 10, Marks = 6, Wishstones = 4 }, -- extra for everyone who struck, when the boss falls
+		DefeatBonus = { Gold = 10, Marks = 1, Wishstones = 4 }, -- extra for everyone who struck, when the boss falls
 		-- every boss the guild defeats pays EVERY member (and anyone who joins later that week), once per account per
 		-- week and tier no matter how many guilds they pass through (owner 2026-12-13; ledger Permanent.GuildBossLedger).
 		-- Gold is in clears. A tier's reward grows by Growth per tier.
-		KillReward = { Gold = 6, Marks = 3, Wishstones = 2, Growth = 0.25 },
+		KillReward = { Gold = 6, Marks = 1, Wishstones = 2, Growth = 0.25 },
 		StrikesPerDay = 2, -- raid battles per ACCOUNT per day, over every guild (a new guild does not give new strikes)
 	},
 
 	-- Guild Wish: spend personal Marks for a guild-only pet.
 	Wish = {
-		Cost = 8,
+		Cost = 1, -- 1 Guild Mark = 1 Guild Wish (owner 2026-12-13; was 8)
 		-- owner 2026-12-01: one featured Legendary (like the Wishing Tree banners), and rarer since it is the only one
 		Featured = "Hearthdrake",
 		Odds = { Rare = 0.64, Epic = 0.33, Legendary = 0.03 },
