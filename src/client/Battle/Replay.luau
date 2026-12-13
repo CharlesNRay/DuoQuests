@@ -593,21 +593,25 @@ function Replay:_event(e)
 		target:Flinch()
 		target:Absorb(e.Absorbed)
 		target:SetHealth(e.TargetHealth or target.Health)
-		-- who hit whom decides the number's look: your own hero gold and biggest, party members in their class colour,
-		-- pets a size smaller, monsters hitting heroes red with a minus
+		-- who hit whom decides the number's look: every hero's numbers use their class colour (the colour of their
+		-- row in the party list), summons use their owner's; your own are bigger, pet hits smaller with a paw,
+		-- monsters hitting heroes red with a minus
 		local hitter = self.Heroes[e.Source]
+		local minionOwner = if hitter == nil and self.MinionOwner then self.Heroes[self.MinionOwner[e.Source]] else nil
 		local onHero = self.Heroes[e.Target] ~= nil
 		local isPet = type(e.Tag) == "string" and e.Tag:sub(1, 4) == "Pet_"
 		local far = self.HasMe == true
 		local amount = NumberFormat.Short(e.Amount or 0)
 		local color, size, text = Color3.new(1, 1, 1), 26, amount
+		local owner = hitter or minionOwner
 		if onHero then
 			color, size, text = Color3.fromRGB(255, 95, 85), 24, "-" .. amount
-		elseif hitter and hitter.Mine then
-			color, size = Color3.fromRGB(255, 214, 80), if isPet then 26 else 34
-		elseif hitter then
-			color = (Kit.Colors[hitter.ClassId] or Color3.new(1, 1, 1)):Lerp(Color3.new(1, 1, 1), 0.35)
-			size = if isPet then 22 else 28
+		elseif owner then
+			color = Kit.Colors[owner.ClassId] or color
+			size = if minionOwner then 22 elseif isPet then 22 elseif owner.Mine then 34 else 28
+			if isPet then
+				text = "🐾" .. text
+			end
 		end
 		if e.TideHit == "Strong" then -- season mechanic Tides: an attuned skill against the element it beats (or a
 			text ..= "▲" -- monster against a hero attuned to an element it beats)
@@ -618,7 +622,7 @@ function Replay:_event(e)
 			-- crits stand out: the body flashes red, a burst and slashes at the hit, a big popping number
 			target:Tint(Color3.fromRGB(255, 40, 30), 0.7, 0.35)
 			critBurst(scene, target:Pos())
-			critText(scene, target:Pos() + Vector3.new(0, 2, 0), text, far, if hitter and hitter.Mine then Color3.fromRGB(255, 225, 90) else nil)
+			critText(scene, target:Pos() + Vector3.new(0, 2, 0), text, far, if owner and not onHero then color else nil)
 		else
 			floatText(scene, target:Pos() + Vector3.new(0, 1.5, 0), text, color, size, far)
 		end
@@ -743,6 +747,8 @@ function Replay:_event(e)
 			-- a summoner raised a minion: it takes the front row (summons are there to tank), beside the others
 			local actor = Actor.new(scene, Models.Enemy(entry.DefId), { Name = entry.Name, Facing = 1, MaxHealth = entry.MaxHealth })
 			self.Minions[entry.Id] = actor
+			self.MinionOwner = self.MinionOwner or {}
+			self.MinionOwner[entry.Id] = entry.Owner or e.Source
 			actor.Arrived = true
 			self:_enlist(actor, "Party", entry.Row or "Front")
 			actor:Place(ROW_X.Party.Front - 6, 0)
