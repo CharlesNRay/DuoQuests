@@ -2051,7 +2051,7 @@ function Screens.Boss(container, state, call, extra)
 				refresh()
 			end)
 			b.Active = can
-			Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 156), Text = "A very hard fight in your arena: your party battles it until it falls. Only your best fight counts. Claim milestones any time; what is left is paid when the timer ends.", TextSize = 10, TextColor3 = C.Dim, TextWrapped = true, Parent = left })
+			Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 156), Text = if msg then "" else "A very hard fight in your arena: your party battles it until it falls. Only your best fight counts. Claim milestones any time; what is left is paid when the timer ends.", TextSize = 10, TextColor3 = C.Dim, TextWrapped = true, Parent = left })
 		else
 			Kit.label({ Size = UDim2.new(1, -16, 0, 60), Position = UDim2.fromOffset(8, 34), Text = ("Not here right now.\nNext one in about %s"):format(clock(w.NextIn - age)), TextSize = 13, TextColor3 = C.Dim, TextWrapped = true, Parent = left })
 		end
@@ -2065,7 +2065,7 @@ function Screens.Boss(container, state, call, extra)
 		end
 		claimAllBar(ready, w.Active, function()
 			local ok, data = call("BossClaimWorld", "All")
-			extra.BossMsg = if ok then ("Claimed: " .. table.concat(data, ", ")) else ("Could not claim: " .. tostring(data))
+			extra.BossMsg = if ok then ("Claimed all %d milestone%s!"):format(ready, if ready == 1 then "" else "s") else ("Could not claim: " .. tostring(data))
 			refresh()
 		end)
 		for _, tier in ipairs(w.Tiers) do
@@ -2127,7 +2127,7 @@ function Screens.Boss(container, state, call, extra)
 				end
 			end
 			if #lines > 0 then
-				extra.BossMsg = "Claimed: " .. table.concat(lines, ", ")
+				extra.BossMsg = ("Claimed all %d reward%s!"):format(ready, if ready == 1 then "" else "s")
 			end
 			refresh()
 		end)

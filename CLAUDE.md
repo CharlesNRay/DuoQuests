@@ -451,6 +451,9 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   It read "0%" at once: the boss has no real health, so the bar is drawn against `displayMax` in `Bosses.Challenge`; now the damage of the TOP milestone (was 3 typical
   fights, a L120 party burned it in seconds). The white trail follows the fill with a smooth tween. NOT seen after that fix: the bar draining, the End text, Claim / Claim all
   paying. Floating icons (fire / skull / swords drifting right in boss fights, owner report): NOT found; not text in PlayerGui, not the main menu (its ScreenGui is disabled).
+  Later SEEN in Studio (20:34-20:42, test season, L120 Rogue): the bar drains (34% then 0%) with the white trail, Claim / Claim all pay and grey out ("6 rewards ready" ->
+  "Claimed"). The arena destroyed the bar with its overlay before the end text could show: the bar now has its own ScreenGui `IdlePartyBossBar` (kept until the results card
+  closes); that last change is NOT seen yet. Claim messages are short ("Claimed all 6 milestones!") and replace the hint text (the long list overlapped it).
 - **Logo + Studio windows 2026-12-13**: `Config/Branding.LogoImage` is a DECAL id, so "rbxassetid://" failed ("Asset type does not match
   requested type", empty gap in the menu title); now `rbxthumb://type=Asset&id=...&w=420&h=420` (SEEN: shield in the title).
   Remote PC: the repo there is updated by clicking the status-bar Sync button in VS Code (OK on the dialog); `computer_open_application`
