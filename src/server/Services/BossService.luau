@@ -43,7 +43,7 @@ local worldModel, colossusModel, hpLabel
 local rng = Random.new()
 
 -- world boss state ----------------------------------------------------------------------------------
-local world = { Active = false, StartsAt = 0, EndsAt = 0, Best = {}, Strikes = {}, LastStrike = {} } -- Best = each player's best fight { Damage, Frontier }
+local world = { Active = false, StartsAt = 0, EndsAt = 0, Best = {}, Strikes = {}, LastStrike = {}, Claimed = {} } -- Best = each player's best fight { Damage, Frontier }
 
 local function firstSpawn() return IS_STUDIO and WORLD.StudioFirstSpawn or WORLD.FirstSpawnSeconds end
 local function interval() return IS_STUDIO and WORLD.StudioInterval or WORLD.IntervalSeconds end
@@ -342,11 +342,33 @@ local function startWorldEvent()
 	world.Active = true
 	world.StartsAt = os.time()
 	world.EndsAt = world.StartsAt + duration()
-	world.Best, world.Strikes, world.LastStrike = {}, {}, {}
+	world.Best, world.Strikes, world.LastStrike, world.Claimed = {}, {}, {}, {}
 	if worldModel then
 		worldModel.Parent = workspace
 	end
 	push:FireAllClients("BossEvent", { Kind = "WorldStart", Name = WORLD.Name, Seconds = duration() })
+end
+
+-- Pays the world boss milestones a player reached and has not claimed yet: all of them, or just `onlyId`.
+-- (Claims live in server memory with the event: world.Claimed[userId][tierId]; the event end pays whatever is left.)
+local function payWorldTiers(userId, profile, best, onlyId)
+	local frontier = profile.Season.HighestStage
+	local claimed = world.Claimed[userId]
+	if not claimed then
+		claimed = {}
+		world.Claimed[userId] = claimed
+	end
+	local lines, count = {}, 0
+	for _, tier in ipairs(Bosses.TiersReached(WORLD, best.Damage, best.Frontier)) do -- as it was when they fought
+		if not claimed[tier.Id] and (onlyId == nil or onlyId == tier.Id) then
+			claimed[tier.Id] = true
+			count += 1
+			for _, line in ipairs(Bosses.GrantRewards(profile, tier.Rewards, frontier)) do
+				table.insert(lines, line)
+			end
+		end
+	end
+	return lines, count
 end
 
 local function endWorldEvent()
@@ -358,15 +380,9 @@ local function endWorldEvent()
 		local player = Players:GetPlayerByUserId(userId)
 		local profile = player and getProfile(player)
 		if profile then
-			local frontier = profile.Season.HighestStage
-			local tiers = Bosses.TiersReached(WORLD, best.Damage, best.Frontier) -- as it was when they fought
-			local lines = {}
-			for _, tier in ipairs(tiers) do
-				for _, line in ipairs(Bosses.GrantRewards(profile, tier.Rewards, frontier)) do
-					table.insert(lines, line)
-				end
-			end
-			push:FireClient(player, "BossEvent", { Kind = "WorldEnd", Damage = best.Damage, Tiers = #tiers, Lines = lines })
+			-- what was not claimed during the event is paid now, so nobody loses a milestone
+			local lines, count = payWorldTiers(userId, profile, best, nil)
+			push:FireClient(player, "BossEvent", { Kind = "WorldEnd", Damage = best.Damage, Tiers = #Bosses.TiersReached(WORLD, best.Damage, best.Frontier), Lines = lines, Paid = count })
 		end
 	end
 	push:FireAllClients("BossEvent", { Kind = "WorldGone" })
@@ -374,12 +390,13 @@ end
 
 -- API -----------------------------------------------------------------------------------------------
 
-local function describeTiers(profile)
+local function describeTiers(profile, userId)
 	local frontier = profile.Season.HighestStage
 	local scale = Bosses.DamageScale(frontier)
+	local claimed = world.Claimed[userId] or {}
 	local list = {}
 	for _, tier in ipairs(WORLD.Tiers) do
-		table.insert(list, { Id = tier.Id, Name = tier.Name, Need = math.floor(tier.Damage * scale), Rewards = Bosses.Describe(tier.Rewards) })
+		table.insert(list, { Id = tier.Id, Name = tier.Name, Need = math.floor(tier.Damage * scale), Rewards = Bosses.Describe(tier.Rewards), Claimed = claimed[tier.Id] == true })
 	end
 	return list
 end
@@ -396,7 +413,7 @@ function BossService.GetState(player, profile)
 		Damage = my and my.Damage or 0, -- your best fight
 		Challenges = world.Strikes[player.UserId] or 0,
 		CooldownLeft = math.max(0, math.ceil(WORLD.ChallengeCooldown - sinceStrike)),
-		Tiers = describeTiers(profile),
+		Tiers = describeTiers(profile, player.UserId),
 		Reached = if my then #Bosses.TiersReached(WORLD, my.Damage, my.Frontier) else 0,
 	}
 
@@ -492,6 +509,29 @@ end
 function BossService.Claim(player, profile, thresholdId)
 	local _, fraction = seasonHealth()
 	return Bosses.Claim(profile, seasonId(), SEASON, thresholdId, fraction, profile.Season.HighestStage)
+end
+
+-- Claim world boss milestones now (one tier id, or "All"); it must be the live event and you must have fought it.
+function BossService.ClaimWorld(player, profile, which)
+	if not world.Active then
+		return false, "NotActive"
+	end
+	local best = world.Best[player.UserId]
+	if not best then
+		return false, "NotReached"
+	end
+	local onlyId = nil
+	if which ~= "All" then
+		onlyId = tonumber(which)
+		if not onlyId then
+			return false, "BadArgs"
+		end
+	end
+	local lines, count = payWorldTiers(player.UserId, profile, best, onlyId)
+	if count == 0 then
+		return false, "NothingToClaim"
+	end
+	return true, lines
 end
 
 function BossService.Hatch(player, profile)

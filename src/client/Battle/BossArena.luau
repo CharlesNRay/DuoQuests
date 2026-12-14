@@ -18,6 +18,7 @@ local FightStats = require(Shared.FightStats)
 local Scene = require(script.Parent.Scene)
 local Replay = require(script.Parent.Replay)
 local Kit = require(script.Parent.Parent.UI.Kit)
+local BossBarView = require(script.Parent.Parent.UI.BossBarView)
 local Sound = require(script.Parent.Parent.Sound)
 
 local BossArena = {}
@@ -168,6 +169,11 @@ function BossArena.Play(info, onClose)
 		Kit.button({ Name = "SkipFight", Size = UDim2.fromOffset(150, 34), Position = UDim2.new(0.5, 0, 0, 60), AnchorPoint = Vector2.new(0.5, 0), Text = "⏩ Skip fight", TextSize = 14, BackgroundColor3 = Color3.fromRGB(70, 76, 110), Parent = gui }, function()
 			leaving = true
 		end)
+		-- the big boss health bar (world / season / guild bosses; the replay leaves dungeons and duels out)
+		local bossBar = BossBarView.new(gui, 8)
+		replay.OnBossBar = function(what, name, frac, won)
+			bossBar:Update(what, name, frac, won)
+		end
 		-- banners from the replay (dungeon waves, ultimates, big boss attacks), below the HUD's stage card (they sat on it)
 		-- one banner at a time: a new one replaces the last (two at once were drawn on top of each other: an ultimate's
 		-- name under "Earthshaker Stomp incoming!", seen 2026-11-28)

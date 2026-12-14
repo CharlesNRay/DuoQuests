@@ -2022,6 +2022,14 @@ function Screens.Boss(container, state, call, extra)
 		Kit.label({ Size = UDim2.new(1, -90, 0, 20), Position = UDim2.fromOffset(8, 21), Text = table.concat(rewards, ", "), TextSize = 10, TextColor3 = C.Dim, TextWrapped = true, Parent = r })
 		return r, status
 	end
+	-- a "Claim all" row above the milestones: how many are ready, and one button for all of them
+	local function claimAllBar(ready, canClaim, onClick)
+		local bar = Kit.frame({ Size = UDim2.new(1, -8, 0, 34), BackgroundColor3 = Color3.fromRGB(26, 29, 44), Parent = scroll })
+		Kit.label({ Size = UDim2.new(1, -120, 1, 0), Position = UDim2.fromOffset(8, 0), Text = if ready > 0 then ("%d reward%s ready"):format(ready, if ready == 1 then "" else "s") else "Milestone rewards", TextSize = 12, Font = Enum.Font.GothamBold, TextColor3 = if ready > 0 then C.Good else C.Dim, TextWrapped = false, Parent = bar })
+		local on = ready > 0 and canClaim
+		local btn = Kit.button({ Size = UDim2.fromOffset(100, 26), Position = UDim2.new(1, -106, 0.5, -13), Text = "Claim all", TextSize = 12, BackgroundColor3 = if on then C.Accent else C.Panel, TextColor3 = if on then Color3.fromRGB(30, 24, 10) else C.Dim, Parent = bar }, onClick)
+		btn.Active = on
+	end
 	local msg = extra.BossMsg
 	local function note(text, y)
 		Kit.label({ Size = UDim2.new(1, -16, 0, 44), Position = UDim2.new(0, 8, 1, y or -50), Text = text or "", TextSize = 11, TextColor3 = C.Accent, TextWrapped = true, Parent = left })
@@ -2043,14 +2051,35 @@ function Screens.Boss(container, state, call, extra)
 				refresh()
 			end)
 			b.Active = can
-			Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 156), Text = "A very hard fight in your arena: your party battles it until it falls. Only your best fight counts. Rewards arrive when the timer ends.", TextSize = 10, TextColor3 = C.Dim, TextWrapped = true, Parent = left })
+			Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.fromOffset(8, 156), Text = "A very hard fight in your arena: your party battles it until it falls. Only your best fight counts. Claim milestones any time; what is left is paid when the timer ends.", TextSize = 10, TextColor3 = C.Dim, TextWrapped = true, Parent = left })
 		else
 			Kit.label({ Size = UDim2.new(1, -16, 0, 60), Position = UDim2.fromOffset(8, 34), Text = ("Not here right now.\nNext one in about %s"):format(clock(w.NextIn - age)), TextSize = 13, TextColor3 = C.Dim, TextWrapped = true, Parent = left })
 		end
 		note(msg)
+		-- milestone rewards: what each one gives and whether you reached it (no damage numbers, no flavour names)
+		local ready = 0
+		for _, tier in ipairs(w.Tiers) do
+			if tier.Id <= w.Reached and not tier.Claimed then
+				ready += 1
+			end
+		end
+		claimAllBar(ready, w.Active, function()
+			local ok, data = call("BossClaimWorld", "All")
+			extra.BossMsg = if ok then ("Claimed: " .. table.concat(data, ", ")) else ("Could not claim: " .. tostring(data))
+			refresh()
+		end)
 		for _, tier in ipairs(w.Tiers) do
 			local reached = tier.Id <= w.Reached
-			tierRow(("%s  -  %s damage"):format(tier.Name, Short(tier.Need)), tier.Rewards, reached, if reached then C.Good else C.Text)
+			local status = if tier.Claimed then "Claimed" elseif reached then "Reached" else "Locked"
+			local r = tierRow(("Milestone %d  -  %s"):format(tier.Id, status), tier.Rewards, reached, if tier.Claimed then C.Dim elseif reached then C.Good else C.Text)
+			if reached and not tier.Claimed then
+				local btn = Kit.button({ Size = UDim2.fromOffset(64, 30), Position = UDim2.new(1, -72, 0.5, -15), Text = "Claim", TextSize = 12, BackgroundColor3 = if w.Active then C.Accent else C.Panel, TextColor3 = Color3.fromRGB(30, 24, 10), Parent = r }, function()
+					local ok, data = call("BossClaimWorld", tier.Id)
+					extra.BossMsg = if ok then ("Claimed: " .. table.concat(data, ", ")) else ("Could not claim: " .. tostring(data))
+					refresh()
+				end)
+				btn.Active = w.Active
+			end
 		end
 	else
 		local s = boss.Season
@@ -2076,6 +2105,32 @@ function Screens.Boss(container, state, call, extra)
 			end)
 		end
 		note(msg, -44)
+		local ready = 0
+		for _, t in ipairs(s.Thresholds) do
+			if t.Reached and not t.Claimed then
+				ready += 1
+			end
+		end
+		claimAllBar(ready, s.Challenges >= s.MinContribution, function()
+			local lines = {}
+			for _, t in ipairs(s.Thresholds) do
+				if t.Reached and not t.Claimed then
+					local ok, data = call("BossClaim", t.Id)
+					if ok then
+						for _, line in ipairs(data) do
+							table.insert(lines, line)
+						end
+					else
+						extra.BossMsg = if data == "NoContribution" then "Challenge the boss at least once to share the rewards." else "Could not claim: " .. tostring(data)
+						break
+					end
+				end
+			end
+			if #lines > 0 then
+				extra.BossMsg = "Claimed: " .. table.concat(lines, ", ")
+			end
+			refresh()
+		end)
 		for _, t in ipairs(s.Thresholds) do
 			local status = if t.Claimed then "Claimed" elseif t.Reached then "Ready" else "Locked"
 			local color = if t.Claimed then C.Dim elseif t.Reached then C.Good else C.Text

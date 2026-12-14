@@ -28,6 +28,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Zones = require(Shared.Zones)
+local BossBarView = require(script.Parent.BossBarView)
 local Power = require(Shared.Power)
 local Stages = require(Shared.Stages)
 local Tides = require(Shared.Tides)
@@ -300,53 +301,10 @@ function Hud.new(root)
 	end)
 
 	-- boss bar: big, top-centre, with the boss's name and HP %; at the end it says how much of the boss the party took off
-	self.BossFrame = Kit.frame({ Size = UDim2.fromOffset(480, 46), Position = UDim2.new(0.5, -240, 0, 40), BackgroundTransparency = 1, NoCorner = true, Visible = false, Parent = gui })
-	self.BossName = Kit.label({ Size = UDim2.new(1, 0, 0, 18), Text = "", TextSize = 15, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextColor3 = Color3.fromRGB(255, 225, 190), TextStrokeTransparency = 0.2, Parent = self.BossFrame })
-	local bossTrack = Kit.frame({ Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 20), BackgroundColor3 = Color3.fromRGB(18, 10, 14), Parent = self.BossFrame })
-	Kit.new("UIStroke", { Color = Color3.fromRGB(255, 190, 120), Thickness = 2, Parent = bossTrack })
-	self.BossChip = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(240, 235, 225), Parent = bossTrack })
-	self.BossFill = Kit.frame({ Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(200, 40, 50), ZIndex = 2, Parent = bossTrack })
-	self.BossText = Kit.label({ Size = UDim2.fromScale(1, 1), Text = "100%", TextSize = 15, Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, TextColor3 = Color3.new(1, 1, 1), TextStrokeTransparency = 0.2, ZIndex = 3, Parent = bossTrack })
+	-- (the same bar as the boss arena's: UI/BossBarView)
+	self.BossView = BossBarView.new(gui, 8)
 	function self:BossBar(what, name, frac, won)
-		local function pct(f)
-			-- never "0%" while it still lives, never "100%" once hurt
-			local p = f * 100
-			if p > 0 and p < 1 then
-				return "<1%"
-			end
-			return ("%d%%"):format(if f < 1 and p > 99 then 99 else math.floor(p + 0.5))
-		end
-		self.BossToken = (self.BossToken or 0) + 1
-		if what == "Start" then
-			self.BossFrame.Visible = true
-			self.BossName.Text = "👑 " .. tostring(name)
-			self.BossFill.Size = UDim2.fromScale(frac, 1)
-			self.BossChip.Size = UDim2.fromScale(frac, 1)
-			self.BossText.Text = pct(frac)
-		elseif what == "Health" then
-			self.BossToken -= 1 -- (a hit does not cancel the end timer of nothing: no end is pending)
-			TweenService:Create(self.BossFill, TweenInfo.new(0.16), { Size = UDim2.fromScale(frac, 1) }):Play()
-			local token = self.BossToken
-			self.BossText.Text = pct(frac)
-			task.delay(0.45, function()
-				if self.BossToken == token then
-					TweenService:Create(self.BossChip, TweenInfo.new(0.4), { Size = UDim2.fromScale(frac, 1) }):Play()
-				end
-			end)
-		elseif what == "End" then
-			local dealt = if won then 1 else math.clamp(1 - frac, 0, 1)
-			self.BossFill.Size = UDim2.fromScale(frac, 1)
-			self.BossChip.Size = UDim2.fromScale(frac, 1)
-			self.BossText.Text = if won then "DEFEATED" else pct(frac)
-			local dealtText = if won then "100%" else (if dealt > 0 and dealt < 0.01 then "<1%" else ("%d%%"):format(math.floor(dealt * 100 + 0.5)))
-			self.BossName.Text = ("%s  ·  your party dealt %s of its health"):format(tostring(name), dealtText)
-			local token = self.BossToken
-			task.delay(8, function()
-				if self.BossToken == token then
-					self.BossFrame.Visible = false
-				end
-			end)
-		end
+		self.BossView:Update(what, name, frac, won)
 	end
 
 	-- banner ------------------------------------------------------------------

@@ -698,6 +698,17 @@ function handlers.BossClaim(player, profile, thresholdId)
 	return ok, data
 end
 
+function handlers.BossClaimWorld(player, profile, which)
+	if which ~= "All" and type(which) ~= "number" then
+		return false, "BadArgs"
+	end
+	local ok, data = BossService.ClaimWorld(player, profile, which)
+	if ok then
+		afterBuildChange(player)
+	end
+	return ok, data
+end
+
 function handlers.BossHatch(player, profile)
 	local ok, petId, result = BossService.Hatch(player, profile)
 	if not ok then

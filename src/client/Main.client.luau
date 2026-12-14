@@ -465,7 +465,7 @@ local QUIET_ACTIONS = { SendFeedback = true, PlaytestRead = true, ChooseClass = 
 local CLAIM_FX = {
 	ClaimDaily = "claim", ClaimQuest = "claim", ClaimWeeklyQuest = "claim", ClaimPass = "claim", ClaimStage = "claim",
 	ExpeditionCollect = "claim", GuildClaimMission = "claim", GuildRaidClaim = "claim", Gift = "claim",
-	ClaimQuestBonus = "big", ClaimWeeklyBonus = "big", ClaimAllStages = "big", BossClaim = "big", ClaimSeasonRewards = "big", RedeemCode = "big", BossHatch = "big",
+	ClaimQuestBonus = "big", ClaimWeeklyBonus = "big", ClaimAllStages = "big", BossClaim = "big", BossClaimWorld = "big", ClaimSeasonRewards = "big", RedeemCode = "big", BossHatch = "big",
 	MarketBuy = "buy", BuyConsumable = "buy", BuyPetEgg = "buy", BuyPetGearCrate = "buy", BuyRunePouch = "buy", BuyCosmetic = "buy", BuyCosmeticBundle = "buy", BuyPremium = "buy", BuyPetWithShards = "buy",
 	UpgradeGear = "upgrade", CarveRune = "upgrade", UpgradeBag = "upgrade", GuildBuy = "upgrade",
 	LevelSlot = "power", RankUpSkill = "power", LevelUpSkill = "power", RankUpPet = "power", UpgradeSkill = "power", LevelPassiveSlot = "power", ConsumeSkillCopies = "power",
