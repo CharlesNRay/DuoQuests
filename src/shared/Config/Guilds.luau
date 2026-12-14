@@ -129,7 +129,7 @@ return {
 		-- owner 2026-12-01: one featured Legendary (like the Wishing Tree banners), and rarer since it is the only one
 		Featured = "Hearthdrake",
 		Odds = { Rare = 0.64, Epic = 0.33, Legendary = 0.03 },
-		PityEpic = 12, -- an Epic or better is guaranteed within this many wishes
+		PityEpic = 10, -- an Epic or better is guaranteed within this many wishes
 		PityLegendary = 80,
 	},
 

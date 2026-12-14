@@ -1,0 +1,14 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Auto pull (every 20 s)",
+			"type": "shell",
+			"command": "while true; do git pull --ff-only; sleep 20; done",
+			"isBackground": true,
+			"problemMatcher": [],
+			"runOptions": { "runOn": "folderOpen" },
+			"presentation": { "reveal": "never", "panel": "dedicated", "showReuseMessage": false }
+		}
+	]
+}
