@@ -28,7 +28,7 @@ local THEME = { Name = "Boss Arena", Ground = { 58, 40, 40 }, Sky = { 96, 30, 28
 local GOLD = Color3.fromRGB(255, 196, 70)
 
 local active = false
-local scene, replay, resultGui, leaveGui, saved
+local scene, replay, resultGui, leaveGui, barGui, saved
 local leaving = false
 
 local function restore()
@@ -50,6 +50,10 @@ local function restore()
 	if leaveGui then
 		leaveGui:Destroy()
 		leaveGui = nil
+	end
+	if barGui then
+		barGui:Destroy()
+		barGui = nil
 	end
 	if saved then
 		TweenService:Create(Lighting, TweenInfo.new(0.6), saved):Play()
@@ -170,7 +174,14 @@ function BossArena.Play(info, onClose)
 			leaving = true
 		end)
 		-- the big boss health bar (world / season / guild bosses; the replay leaves dungeons and duels out)
-		local bossBar = BossBarView.new(gui, 8)
+		-- (its own layer: it stays up after the fight, with "your party dealt X%", until the results card is closed)
+		barGui = Instance.new("ScreenGui")
+		barGui.Name = "IdlePartyBossBar"
+		barGui.ResetOnSpawn = false
+		barGui.IgnoreGuiInset = true
+		barGui.DisplayOrder = 54
+		barGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		local bossBar = BossBarView.new(barGui, 8)
 		replay.OnBossBar = function(what, name, frac, won)
 			bossBar:Update(what, name, frac, won)
 		end
