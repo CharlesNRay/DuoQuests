@@ -19,7 +19,7 @@
 
 return {
 	PityRare = 10,
-	PityEpic = 40,
+	PityEpic = 10,
 	PityLegendary = 90, -- pets only
 	TenPullCount = 10,
 
