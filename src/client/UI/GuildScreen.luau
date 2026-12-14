@@ -342,6 +342,14 @@ function GuildScreen.Guild(container, state, call, extra)
 				end)
 				b.Active = row.CanClaim
 			end
+			if section[2].BonusReward then -- all of the set done: a bonus for everyone who helped
+				local sec = section[2]
+				local can = sec.BonusClaim == true
+				local bb = Kit.button({ Size = UDim2.new(1, -8, 0, 30), Text = if can then ("Claim the all-done bonus: %s"):format(rewardText(sec.BonusReward)) else ("All %s missions done: bonus %s"):format(section[1]:lower(), rewardText(sec.BonusReward)), TextSize = 12, BackgroundColor3 = if can then C.Up else C.PanelLight, Parent = list }, function()
+					if can then act("GuildClaimMissionBonus", section[3]) end
+				end)
+				bb.Active = can
+			end
 		end
 		Kit.label({ Size = UDim2.new(1, -8, 0, 28), Text = ("Finishing a mission earns the guild points (the leader spends them). Finishing all of a set gives +%d (daily) / +%d (weekly) base points."):format(g.Daily.Bonus, g.Weekly.Bonus), TextSize = 10, TextColor3 = C.Dim, Parent = list })
 	elseif tab == "Upgrades" then

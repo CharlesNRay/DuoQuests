@@ -870,6 +870,29 @@ function GuildService.ClaimMission(player, profile, kind, index)
 	return reply(player, profile, true, { Reward = reward })
 end
 
+function GuildService.ClaimMissionBonus(player, profile, kind)
+	local id = myId(profile)
+	if not id then
+		return false, "NotInGuild"
+	end
+	if kind ~= "Daily" and kind ~= "Weekly" then
+		return false, "BadArgs"
+	end
+	GuildService.Flush(player, profile, true)
+	local ok, reward = change(id, function(g)
+		local good, result = Guilds.ClaimMissionBonus(g, player.UserId, kind, os.time())
+		if not good then
+			return nil, { false, result }
+		end
+		return g, { true, result }
+	end)
+	if not ok then
+		return false, reward
+	end
+	applyReward(profile, reward)
+	return reply(player, profile, true, { Reward = reward })
+end
+
 ---------------------------------------------------------------- the raid
 function GuildService.RaidChallenge(player, profile, team, playFight)
 	local id = myId(profile)

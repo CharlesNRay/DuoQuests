@@ -589,6 +589,7 @@ function handlers.GuildInfo(player, profile, fields) return GuildService.SetInfo
 function handlers.GuildChat(player, profile, text) return GuildService.Chat(player, profile, text) end
 function handlers.GuildBuy(player, profile, upgradeId) return guildCall(player, GuildService.Buy, player, profile, upgradeId) end
 function handlers.GuildClaimMission(player, profile, kind, index) return GuildService.ClaimMission(player, profile, kind, index) end
+function handlers.GuildClaimMissionBonus(player, profile, kind) return GuildService.ClaimMissionBonus(player, profile, kind) end
 function handlers.GuildRaid(player, profile)
 	return GuildService.RaidChallenge(player, profile, PartyService.GetTeamSnapshots(player), function(fight, label, damage)
 		playBossFight(player, fight, label, damage, nil, "GuildRaid")

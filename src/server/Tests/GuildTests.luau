@@ -225,6 +225,23 @@ return function(modulesOverride)
 		return ledgerA.Claims["W1T1"] == nil and ledgerA.Claims[Guilds.KillKey(prevWeek, 1)] == true
 	end)())
 
+	-- all daily missions done: a bonus (marks) for each member who helped, once
+	do
+		local dg = Guilds.New("g3", "Daily Guild", "DLY", 1, info("D1"), t0)
+		for i = 2, 5 do Guilds.Join(dg, i, info("D" .. i), t0) end
+		local dnow = t0 + 3 * DAY
+		Guilds.Roll(dg, dnow)
+		check("no bonus before the missions are done", select(2, Guilds.ClaimMissionBonus(dg, 1, "Daily", dnow)) == "NotDone")
+		for _, q in ipairs(Guilds.Today(dg, dnow)) do
+			Guilds.Contribute(dg, 1, q.Event, 10 ^ 7, dnow)
+		end
+		local okB, rewardB = Guilds.ClaimMissionBonus(dg, 1, "Daily", dnow)
+		check("all daily missions done pays marks", okB and rewardB.Marks >= 1)
+		check("bonus once", select(2, Guilds.ClaimMissionBonus(dg, 1, "Daily", dnow)) == "AlreadyClaimed")
+		check("no help no bonus", select(2, Guilds.ClaimMissionBonus(dg, 2, "Daily", dnow)) == "NoShare")
+		check("weekly has no bonus reward", select(2, Guilds.ClaimMissionBonus(dg, 1, "Weekly", dnow)) == "BadMission")
+	end
+
 	-- view
 	local view = Guilds.View(g, 1, now)
 	check("view", view.Name == "Cool Guild" and #view.Members >= 6 and #view.Upgrades == #Config.UpgradeOrder and view.Raid.Attempts == Config.Raid.AttemptsPerDay and view.Raid.Tier == 1)

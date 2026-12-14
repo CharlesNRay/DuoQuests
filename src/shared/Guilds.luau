@@ -629,6 +629,34 @@ function Guilds.ClaimMission(g, userId, kind, index, now)
 	return true, table.clone(cfg.Reward)
 end
 
+-- All the day's (or week's) missions done: every member who helped claims the bonus once. Returns true, reward | false, reason.
+function Guilds.ClaimMissionBonus(g, userId, kind, now)
+	Guilds.Roll(g, now)
+	if g.Members[key(userId)] == nil then
+		return false, "NotMember"
+	end
+	local state, cfg = g.Missions[kind], Config.Missions[kind]
+	if state == nil or cfg == nil or cfg.BonusReward == nil then
+		return false, "BadMission"
+	end
+	if not state.BonusAwarded then
+		return false, "NotDone"
+	end
+	state.BonusClaimed = state.BonusClaimed or {}
+	if state.BonusClaimed[key(userId)] then
+		return false, "AlreadyClaimed"
+	end
+	local helped = false
+	for _, n in pairs(state.By[key(userId)] or {}) do
+		helped = helped or n > 0
+	end
+	if not helped then
+		return false, "NoShare"
+	end
+	state.BonusClaimed[key(userId)] = true
+	return true, table.clone(cfg.BonusReward)
+end
+
 ---------------------------------------------------------------- raid
 function Guilds.RaidBoss(week)
 	local list = Config.Raid.Bosses
@@ -885,7 +913,8 @@ function Guilds.View(g, userId, now)
 			end
 			return rows
 		end)(),
-		Daily = { Rows = dailyRows, Reward = dailyReward, Bonus = Config.Missions.Daily.BonusPoints, SecondsLeft = (dayOf(now) + 1) * DAY - now },
+		Daily = { Rows = dailyRows, Reward = dailyReward, Bonus = Config.Missions.Daily.BonusPoints, BonusReward = Config.Missions.Daily.BonusReward,
+			BonusClaim = g.Missions.Daily.BonusAwarded == true and not (g.Missions.Daily.BonusClaimed or {})[key(userId)] and (function() for _, n in pairs(g.Missions.Daily.By[key(userId)] or {}) do if n > 0 then return true end end return false end)(), SecondsLeft = (dayOf(now) + 1) * DAY - now },
 		Weekly = { Rows = weeklyRows, Reward = weeklyReward, Bonus = Config.Missions.Weekly.BonusPoints, SecondsLeft = ((weekOf(now) * 7 - 3) + 7) * DAY - now },
 		Raid = {
 			Boss = { Id = boss.Id, Name = boss.Name, Blurb = boss.Blurb }, Health = g.Raid.Health, MaxHealth = g.Raid.MaxHealth,
