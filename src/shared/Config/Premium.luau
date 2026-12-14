@@ -58,7 +58,7 @@ return {
 	EarlyAccess = {
 		Record = true,
 		Redeem = false,
-		Notice = "EARLY ACCESS: progress resets at launch. Sunstones you buy now, and a Season Pass bought with them, are given back at launch.",
+		Notice = "EARLY ACCESS: heroes, wishes and progress reset at launch (Jan 10). Sunstones you buy now, and a Season Pass bought with them, are given back at launch.",
 	},
 	PacksForSale = true,
 	Packs = {
