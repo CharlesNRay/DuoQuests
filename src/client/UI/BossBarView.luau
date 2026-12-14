@@ -37,6 +37,9 @@ end
 
 function BossBarView:Update(what: string, name: string?, frac: number, won: boolean?)
 	frac = math.clamp(frac or 0, 0, 1)
+	if self.ChipTween and what ~= "Health" then
+		self.ChipTween:Cancel() -- a start or an end sets the trail by hand
+	end
 	if what == "Start" then
 		self.Token += 1
 		self.Frame.Visible = true
@@ -47,14 +50,12 @@ function BossBarView:Update(what: string, name: string?, frac: number, won: bool
 	elseif what == "Health" then
 		TweenService:Create(self.Fill, TweenInfo.new(0.16), { Size = UDim2.fromScale(frac, 1) }):Play()
 		self.Text.Text = pct(frac)
-		-- the white trail catches up a moment later; a newer hit restarts the wait
-		self.Token += 1
-		local token = self.Token
-		task.delay(0.45, function()
-			if self.Token == token then
-				TweenService:Create(self.Chip, TweenInfo.new(0.4), { Size = UDim2.fromScale(frac, 1) }):Play()
-			end
-		end)
+		-- the white trail follows the red fill a little behind it, smoothly (it used to wait for the hits to stop, which they never do)
+		if self.ChipTween then
+			self.ChipTween:Cancel()
+		end
+		self.ChipTween = TweenService:Create(self.Chip, TweenInfo.new(0.9, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Size = UDim2.fromScale(frac, 1) })
+		self.ChipTween:Play()
 	elseif what == "End" then
 		self.Token += 1
 		local dealt = if won then 1 else math.clamp(1 - frac, 0, 1)

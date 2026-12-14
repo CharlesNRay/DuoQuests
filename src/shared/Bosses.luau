@@ -91,12 +91,15 @@ function Bosses.Challenge(members, cfg, frontier, seed, record, ultimateId)
 			looks[member.Id] = Gear.Look(worn)
 		end
 		local roster = {}
+		-- the boss has no real health (it is a damage race), so its bar is drawn against the damage of the TOP milestone:
+		-- it drains as milestones are earned and is empty when all of them are (a boss without milestones: 3 typical fights)
+		local topTier = cfg.Tiers and cfg.Tiers[#cfg.Tiers]
+		local displayMax = math.max(1, math.floor(Bosses.DamageScale(frontier) * (topTier and topTier.Damage or 3)))
 		for _, team in ipairs({ sim.Party, sim.Enemies }) do
 			for _, entity in ipairs(team) do
-				-- the boss's bar is drawn against a few typical fights' worth of damage so it visibly drains
 				local maxHealth = entity.Stats.MaxHealth
 				if entity.Team == "Enemy" then
-					maxHealth = math.max(1, math.floor(Bosses.DamageScale(frontier) * 3))
+					maxHealth = displayMax
 				end
 				table.insert(roster, {
 					Id = entity.Id, Name = entity.Name, Team = entity.Team, DefId = entity.DefId, PetId = entity.PetId, Pet2Id = entity.Pet2Id,
@@ -106,7 +109,6 @@ function Bosses.Challenge(members, cfg, frontier, seed, record, ultimateId)
 				})
 			end
 		end
-		local displayMax = math.max(1, math.floor(Bosses.DamageScale(frontier) * 3))
 		for _, event in ipairs(sim.Events) do
 			local target = event.Target
 			if event.TargetHealth and (target == "boss" or (type(target) == "table" and target.Id == "boss")) then

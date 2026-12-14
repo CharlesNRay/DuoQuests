@@ -447,6 +447,10 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   World boss milestones are claimable (`BossService.ClaimWorld`, handler `BossClaimWorld` one tier id or "All", `world.Claimed[userId][tierId]`
   in server memory with the event; the event end pays only what is unclaimed, so nobody loses anything). Bosses screen right side = milestone
   rows (rewards, Reached/Locked/Claimed, Claim) + a "Claim all" bar; no damage numbers, no "Scratched it" names (season tab got Claim all too).
+  SEEN in Studio 2026-12-13 20:34 (test season, world boss): the bar shows in the boss arena (name + %), the new Bosses screen (Milestone rows + greyed Claim all).
+  It read "0%" at once: the boss has no real health, so the bar is drawn against `displayMax` in `Bosses.Challenge`; now the damage of the TOP milestone (was 3 typical
+  fights, a L120 party burned it in seconds). The white trail follows the fill with a smooth tween. NOT seen after that fix: the bar draining, the End text, Claim / Claim all
+  paying. Floating icons (fire / skull / swords drifting right in boss fights, owner report): NOT found; not text in PlayerGui, not the main menu (its ScreenGui is disabled).
 - **Logo + Studio windows 2026-12-13**: `Config/Branding.LogoImage` is a DECAL id, so "rbxassetid://" failed ("Asset type does not match
   requested type", empty gap in the menu title); now `rbxthumb://type=Asset&id=...&w=420&h=420` (SEEN: shield in the title).
   Remote PC: the repo there is updated by clicking the status-bar Sync button in VS Code (OK on the dialog); `computer_open_application`
