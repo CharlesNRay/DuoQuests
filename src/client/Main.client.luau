@@ -36,6 +36,8 @@ Screens.Cosmetics = require(script.Parent.UI.CosmeticsScreen).Cosmetics
 Screens.Dev = require(script.Parent.UI.DevScreen).Dev
 Screens.Codes = require(script.Parent.UI.CodesScreen).Codes
 Screens.Store = require(script.Parent.UI.StoreScreen).Store
+-- (2026-12-15, owner) the gold Market left the (Robux) Store: it is the Daily Store, its own stall on the plaza
+Screens.DailyStore = require(script.Parent.UI.MarketScreen).Market
 Screens.Character = require(script.Parent.UI.CharacterScreen).Character
 local CosmeticsVisuals = require(script.Parent.Battle.CosmeticsVisuals)
 CosmeticsVisuals.Init()
@@ -212,7 +214,7 @@ end
 local PANEL_DEFAULT = Vector2.new(500, 286)
 local PANEL_SIZES = {
 	Map = Vector2.new(640, 298), Hero = Vector2.new(766, 392), Skills = Vector2.new(660, 344),
-	Merchant = Vector2.new(540, 292), Blacksmith = Vector2.new(540, 292), Trainer = Vector2.new(540, 330), PetStore = Vector2.new(560, 330), RuneCarver = Vector2.new(600, 330), Wish = Vector2.new(640, 392), Store = Vector2.new(640, 336), Boss = Vector2.new(640, 310), Battle = Vector2.new(640, 330), Quests = Vector2.new(640, 330), Premium = Vector2.new(640, 330), Season = Vector2.new(640, 330), Cosmetics = Vector2.new(640, 330), Codes = Vector2.new(540, 300), Character = Vector2.new(640, 340), Guild = Vector2.new(720, 340), Dev = Vector2.new(640, 330), Party = Vector2.new(700, 330), Bag = Vector2.new(640, 330), BagPanel = Vector2.new(640, 330), Errands = Vector2.new(620, 330), Settings = Vector2.new(620, 392), Feedback = Vector2.new(640, 340), Talents = Vector2.new(660, 392), Collection = Vector2.new(660, 392), Dummy = Vector2.new(600, 300), Spar = Vector2.new(620, 330), Mercenary = Vector2.new(700, 340),
+	Merchant = Vector2.new(560, 320), DailyStore = Vector2.new(640, 330), Blacksmith = Vector2.new(540, 292), Trainer = Vector2.new(540, 330), PetStore = Vector2.new(560, 330), RuneCarver = Vector2.new(640, 392), Wish = Vector2.new(640, 392), Store = Vector2.new(640, 336), Boss = Vector2.new(640, 310), Battle = Vector2.new(640, 330), Quests = Vector2.new(640, 330), Premium = Vector2.new(640, 330), Season = Vector2.new(640, 330), Cosmetics = Vector2.new(640, 330), Codes = Vector2.new(540, 300), Character = Vector2.new(640, 340), Guild = Vector2.new(720, 340), Dev = Vector2.new(640, 330), Party = Vector2.new(700, 330), Bag = Vector2.new(640, 330), BagPanel = Vector2.new(640, 330), Errands = Vector2.new(620, 330), Settings = Vector2.new(620, 392), Feedback = Vector2.new(640, 340), Talents = Vector2.new(660, 392), Collection = Vector2.new(660, 392), Dummy = Vector2.new(600, 300), Spar = Vector2.new(620, 330), Mercenary = Vector2.new(700, 340),
 }
 local SHOP_NPC = { Merchant = "Merchant", Blacksmith = "Blacksmith", Trainer = "Trainer", PetStore = "PetStore", RuneCarver = "RuneCarver", Wish = "Tree" }
 local panel = Kit.frame({ Name = "Panel", Size = UDim2.new(0, 500, 0, 286), Position = UDim2.new(0.5, -250, 0, 42), BackgroundColor3 = Kit.Colors.Bg, Visible = false, ZIndex = 5, Parent = root })
@@ -599,6 +601,10 @@ arenas.OnBanner = function(text, color)
 	hud:ShowBanner(text, color)
 end
 arenas.OnBossBar = function(what, name, frac, won)
+	if BossArena.IsActive() then -- a world / season fight is on screen with its own bar: no second one from the home lot
+		hud.BossView:Hide()
+		return
+	end
 	hud:BossBar(what, name, frac, won)
 end
 
@@ -779,16 +785,23 @@ Hub.Build({
 	Ranks = function() showBoard(extra.BoardCategory or "Points") end,
 	Season = function() extra.OpenSeason() end,
 	Daily = function() open("Daily", "Daily Login", true) end,
-	Merchant = function() shopOpen("Merchant", "Merchant - sell gear") end,
+	Merchant = function()
+		extra.MerchantMode = nil -- the shopkeeper asks: Buy or Sell?
+		shopOpen("Merchant", "Merchant")
+	end,
 	Blacksmith = function() shopOpen("Blacksmith", "Blacksmith - upgrade gear") end,
 	Trainer = function() shopOpen("Trainer", "Skill Trainer - level skill slots") end,
-	PetStore = function() shopOpen("PetStore", "Pet Store - eggs & pet gear") end,
+	PetStore = function()
+		extra.PetStoreMode = nil
+		shopOpen("PetStore", "Pet Store")
+	end,
+	DailyStore = function() open("DailyStore", "Daily Store", true) end,
 	RuneCarver = function() shopOpen("RuneCarver", "Rune Carver - carve runes onto gear") end,
 	Mercenary = function() extra.OpenMercs("Hire") end,
 	Tree = function() open("Wish", "Wishing Tree", true) end,
 	Store = function()
-		extra.StoreTab = extra.StoreTab or "Market"
-		open("Store", "Store", true)
+		extra.StoreTab = extra.StoreTab or "Premium"
+		open("Store", "Premium Store", true)
 	end,
 })
 -- places in and around town that open a screen: Dungeon Gate, Expedition Camp, Guild Board
@@ -1071,9 +1084,9 @@ task.spawn(function()
 		extra.UpdateExpeditionReady()
 	end
 end)
-hud:AddButton("Store", "mini", "🛍️", "Store", function()
-	extra.StoreTab = extra.StoreTab or "Market"
-	open("Store", "Store")
+hud:AddButton("Store", "mini", "🛍️", "Premium Store", function()
+	extra.StoreTab = extra.StoreTab or "Premium"
+	open("Store", "Premium Store")
 end)
 hud:AddButton("Quests", "mini", "📜", "Quests & Season Pass", function() open("Quests", "Quests & Season Pass") end)
 hud:AddButton("Settings", "mini", "⚙️", "Settings (sound, HUD size, main menu)", function() open("Settings", "Settings") end)
@@ -1275,6 +1288,7 @@ push.OnClientEvent:Connect(function(kind, info)
 			liveLog:Play(info, 0.8)
 			liveLog:SetOpen(false) -- the boss stands on the right where the meter sits; "+" opens it again
 			hud:Notify("⚔ " .. tostring(info.Label) .. "!")
+			hud.BossView:Hide() -- a home-lot stage boss bar may be up
 			local started = BossArena.Play(info, function()
 				local ok, fresh = api:InvokeServer("GetState")
 				if ok and fresh then state = fresh end

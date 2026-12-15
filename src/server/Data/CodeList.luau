@@ -23,8 +23,8 @@
 ]]
 
 return {
-	WELCOME = { Rewards = { Items = { PetWish = 3, SkillWish = 3, XPTonic = 3, PetFood = 5 } } },
-	DUOQUEST = { Rewards = { Items = { PetWish = 10, IronTonic = 2, HasteDraught = 2 } } },
-	THANKS = { Rewards = { Items = { SkillWish = 10, PowerElixir = 2, GrandPetFood = 1 } } },
-	SEASON1 = { Rewards = { Items = { PetWish = 2, SkillWish = 2, XPTonic = 2, PowerElixir = 2 } }, ExpiresAt = 1801440000 },
+	WELCOME = { Rewards = { Items = { PetWish = 3, SkillWish = 3, PetFood = 8 } } },
+	DUOQUEST = { Rewards = { Items = { PetWish = 10, GrandPetFood = 2 } } },
+	THANKS = { Rewards = { Items = { SkillWish = 10, GrandPetFood = 2 } } },
+	SEASON1 = { Rewards = { Items = { PetWish = 2, SkillWish = 2, GrandPetFood = 2 } }, ExpiresAt = 1801440000 },
 }

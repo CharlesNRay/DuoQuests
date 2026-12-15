@@ -76,10 +76,11 @@ return function(modulesOverride)
 	local better = Gear.Grant(r, 60, { Slot = "Helmet", Rarity = "Epic", Roll = 1 })
 	better.Rune = { Stat = "Defense", Tier = "Legendary" }
 	Gear.EquipBest(r)
-	check("Equip best keeps the new piece's better rune", r.Season.Equipment.Equipped.Helmet == better and better.Rune.Tier == "Legendary" and newRing.Rune and newRing.Rune.Stat == "Attack")
+	-- (2026-12-15) the rune belongs to the SLOT: the slot's rune goes on the new piece, which hands its own old one back
+	check("Equip best: the slot's rune goes on the new piece (its old one stays with the piece taken off)", r.Season.Equipment.Equipped.Helmet == better and better.Rune.Stat == "Attack" and newRing.Rune and newRing.Rune.Tier == "Legendary")
 	local plain = Gear.Grant(r, 90, { Slot = "Helmet", Rarity = "Epic", Roll = 1 })
 	Gear.EquipBest(r)
-	check("Equip best moves the rune to a plain upgrade", r.Season.Equipment.Equipped.Helmet == plain and plain.Rune and plain.Rune.Tier == "Legendary" and better.Rune == nil)
+	check("Equip best moves the slot's rune to a plain upgrade", r.Season.Equipment.Equipped.Helmet == plain and plain.Rune and plain.Rune.Stat == "Attack" and better.Rune == nil)
 
 	-- drops
 	local seq = { 0.0, 0.5, 0.5 }
@@ -107,6 +108,7 @@ return function(modulesOverride)
 	local g = m.ProfileTemplate.New()
 	g.Season.ClassId = "Warrior"
 	local gearItem = m.Gear.Grant(g, 20, { Slot = "Weapon", Rarity = "Rare" })
+	m.Gear.Equip(g, gearItem.Id) -- (2026-12-15) rolls are on worn pieces (the slot) only
 	local cost = Runes.RollCost(g)
 	check("A roll costs gold", cost >= m.RunesConfig.Roll.MinCost)
 	g.Season.Currencies.Gold = 0
@@ -115,7 +117,12 @@ return function(modulesOverride)
 	local okRoll, rolled = Runes.RollOnItem(g, gearItem.Id, function() return 0.999 end)
 	check("A roll takes the gold and waits for a choice", okRoll and g.Season.Currencies.Gold == cost * 2 and rolled.Pending ~= nil and gearItem.Rune == nil)
 	check("A Legendary roll sits in the top band", rolled.Pending.Tier == "Legendary" and math.abs(rolled.Pending.Value) >= math.abs(m.RunesConfig.Roll.Stats[rolled.Pending.Stat].Max) * 10 / 12 - 0.001)
-	check("You choose before rolling again", select(2, Runes.RollOnItem(g, gearItem.Id)) == "ChoosePending")
+	check("Rolling again replaces the waiting roll (no forced choice)", (function()
+		local first = gearItem.RunePending
+		g.Season.Currencies.Gold += cost
+		Runes.RollOnItem(g, gearItem.Id, function() return 0.999 end)
+		return gearItem.RunePending ~= first and gearItem.Rune == nil
+	end)())
 	check("Keep new puts it on the piece", Runes.ChooseRoll(g, gearItem.Id, true) == true and gearItem.Rune ~= nil and gearItem.RunePending == nil)
 	local before = gearItem.Rune
 	Runes.RollOnItem(g, gearItem.Id, function() return 0.01 end)

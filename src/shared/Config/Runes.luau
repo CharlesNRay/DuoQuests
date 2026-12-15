@@ -48,8 +48,9 @@ return {
 		Bands = {
 			Common = { 0, 1 / 12 }, Uncommon = { 1 / 12, 3 / 12 }, Rare = { 3 / 12, 5 / 12 }, Epic = { 6 / 12, 9 / 12 }, Legendary = { 10 / 12, 1 },
 		},
-		CostClears = 25, -- one roll costs what 25 frontier stage clears pay (a heavy gold sink that grows with you)
-		MinCost = 5000,
+		-- one roll costs what 6 frontier stage clears pay (2026-12-15, owner: 25 was so dear a hooked player went broke)
+		CostClears = 6,
+		MinCost = 2000,
 		-- Classes = only these classes can roll it (everyone can roll pet stats; Beastmasters gain the most)
 		Stats = {
 			DamageDealt = { Name = "Fury", Label = "Damage", Mode = "Mul", Max = 0.12 },

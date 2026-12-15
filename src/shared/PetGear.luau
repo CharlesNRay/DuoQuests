@@ -195,8 +195,27 @@ function PetGear.Roll(odds, rand)
 	return { Kind = kind, Rarity = rarity, Stat = stat, Value = math.floor(value * 10000 + 0.5) / 10000 }
 end
 
+-- (2026-12-15, owner) auto-sell (Permanent.AutoSell.PetGear): a new piece of this rarity and below is sold at once,
+-- unless its slot is empty or it beats the worn piece of the same stat
+function PetGear.AutoSells(profile, piece)
+	local auto = profile.Permanent and profile.Permanent.AutoSell
+	local limit = auto and table.find(Config.Rarities, auto.PetGear)
+	local rank = table.find(Config.Rarities, piece.Rarity)
+	if limit == nil or rank == nil or rank > limit then
+		return false
+	end
+	local worn = store(profile).Equipped[piece.Kind]
+	return worn ~= nil and not (worn.Stat == piece.Stat and piece.Value > worn.Value)
+end
+
 function PetGear.Give(profile, piece)
 	local g = store(profile)
+	if PetGear.AutoSells(profile, piece) then
+		local gold = PetGear.SellValue(piece)
+		profile.Season.Currencies.Gold += gold
+		piece.AutoSold = gold
+		return true, piece
+	end
 	if #g.Bag >= PetGear.BagSize(profile) then
 		return false, "BagFull"
 	end

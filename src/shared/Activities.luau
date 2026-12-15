@@ -207,7 +207,7 @@ end
 Activities.BossHealth = 1
 
 -- paid once a day per dungeon, on its first full clear (gold in stage clears of the dungeon's stage)
-Activities.DailyBonus = { GoldClears = 40, Items = { SkillWish = 2, PetWish = 2, XPTonic = 1 } }
+Activities.DailyBonus = { GoldClears = 40, Items = { SkillWish = 2, PetWish = 2, PetFood = 2 } }
 
 local function countWaves(events)
 	local n = 0
@@ -259,7 +259,7 @@ end
 local function chestFor(dungeon, floors, full)
 	local rewards = { Gold = math.floor(clearGold(dungeon.Stage) * Activities.GoldPerFloor * floors), Items = { PetFood = floors } }
 	if floors >= 2 then
-		rewards.Items.XPTonic = 1
+		rewards.Items.PetFood = (rewards.Items.PetFood or 0) + 2
 	end
 	if full then
 		rewards.Items.SkillWish = 1
@@ -282,7 +282,7 @@ end
 function Activities.ExpeditionRewards(def, frontier)
 	local rewards = {
 		Gold = math.floor(clearGold(frontier) * 120 * def.Power),
-		Items = { PetFood = math.max(1, math.floor(def.Power * 2)), XPTonic = math.max(1, math.floor(def.Power)) },
+		Items = { PetFood = math.max(1, math.floor(def.Power * 3)) },
 	}
 	if def.Power >= 3 then
 		rewards.Items.PetWish = 1

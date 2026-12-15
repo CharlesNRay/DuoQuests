@@ -521,6 +521,10 @@ function Replay:Play(info, onDone, offset)
 			end
 		end
 		if bossActor then
+			-- the big bar replaces the boss's small overhead one (two bars, owner 2026-12-15); its status pips stay
+			if bossActor.Back then
+				bossActor.Back.Visible = false
+			end
 			self.OnBossBar("Start", bossActor.BarName, bossActor.Health / bossActor.MaxHealth)
 			bossActor.OnHealth = function(frac)
 				self.OnBossBar("Health", nil, frac)

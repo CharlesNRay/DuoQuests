@@ -256,6 +256,7 @@ local function buildState(player)
 			Attune = if Tides.On() and season.Attune then table.clone(season.Attune) else nil, -- season mechanic Tides: attuned skills
 			SlotLevels = SkillProgress.SlotLevelsFor(season, season.Loadouts[classId], classId),
 			PetGear = PetGear.View(profile, os.time()),
+			AutoSell = table.clone(profile.Permanent.AutoSell or {}), -- { Gear = rarity?, PetGear = rarity? }: that rarity and below sells as it drops
 			SlotBase = table.clone((season.SlotLevels or {})[classId] or {}),
 			SkillInfo = SkillProgress.Info(season),
 			SkillReady = SkillProgress.AnyReady(season),
@@ -911,6 +912,20 @@ function handlers.SellPetGearRarity(player, profile, rarity)
 		return false, "TooFar"
 	end
 	return PetGear.SellRarity(profile, rarity)
+end
+
+-- (2026-12-15) auto-sell new drops of a rarity and below. kind "Gear" | "PetGear", rarity "" = off
+function handlers.SetAutoSell(_, profile, kind, rarity)
+	if (kind ~= "Gear" and kind ~= "PetGear") or type(rarity) ~= "string" then
+		return false, "BadArgs"
+	end
+	local order = if kind == "Gear" then Gear.AutoSellOrder else PetGear.Config.Rarities
+	if rarity ~= "" and (table.find(order, rarity) == nil or rarity == "Legendary") then
+		return false, "BadRarity"
+	end
+	profile.Permanent.AutoSell = profile.Permanent.AutoSell or {}
+	profile.Permanent.AutoSell[kind] = if rarity == "" then nil else rarity
+	return true
 end
 
 function handlers.FavoritePetGear(player, profile, pieceId, on)

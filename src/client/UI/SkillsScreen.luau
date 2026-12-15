@@ -312,7 +312,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	for slot, id in ipairs(equipped) do
 		local def = Abilities[id]
 		if def then
-			local tile = Icons.Skill(main, def, skillProps(me, id, { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset((slot - 1) * 58, 16), Level = levels[slot], GlyphMax = 38, BadgePos = UDim2.new(0, -4, 1, -13) })) -- bottom left: the X covers the top right corner
+			local tile = Icons.Skill(main, def, skillProps(me, id, { Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset((slot - 1) * 58, 16), Level = if isPartner then levels[slot] else (((me.SkillInfo or {})[id] or {}).Rank or levels[slot]), GlyphMax = 38, BadgePos = UDim2.new(0, -4, 1, -13) })) -- bottom left: the X covers the top right corner
 			slotTiles[slot] = tile
 			if not isPartner and #equipped > 1 then -- unequip
 				local x = Kit.button({ Size = UDim2.fromOffset(18, 18), Position = UDim2.fromOffset((slot - 1) * 58 + 36, 8), Text = "X", TextSize = 10, BackgroundColor3 = C.Down, ZIndex = 12, Parent = main }, function()
@@ -441,7 +441,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 		local g = iconGrid()
 		for _, id in ipairs(owned) do
 			local def = Abilities[id]
-			local tile = Icons.Skill(g, def, if isPartner then { GlyphMax = 34 } else skillProps(me, id, { Level = (me.SkillInfo or {})[id] and me.SkillInfo[id].Level or nil, GlyphMax = 34 }))
+			local tile = Icons.Skill(g, def, if isPartner then { GlyphMax = 34 } else skillProps(me, id, { Level = (me.SkillInfo or {})[id] and (me.SkillInfo[id].Rank or me.SkillInfo[id].Level) or nil, GlyphMax = 34 }))
 			Kit.Hover(tile, function() return Tips.Skill(def, if isPartner then 1 else ((me.SkillInfo or {})[id] or {}).Level or 1) end)
 			attach(tile, def, sel.Id == id, function()
 				extra.SkillSel = { Id = id, Target = sel.Slot or sel.Target }
@@ -613,7 +613,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 	local info = if isPartner then nil else (me.SkillInfo or {})[selectedId]
 	local header = ""
 	if info and isOwned then
-		header = ("%s   %s\n"):format(Kit.tint("Level " .. info.Rank .. " / " .. info.MaxRank, C.Dim), if level > info.Rank then Kit.tint("(+" .. (level - info.Rank) .. " from its slot)", C.Dim) else "")
+		header = ("%s   %s\n"):format(Kit.tint("Level " .. info.Rank .. " / " .. info.MaxRank, C.Dim), if level > info.Rank then Kit.tint("+" .. (level - info.Rank) .. " from its trained slot", C.Dim) else "")
 	end
 	local attuneRow = tidesOn and isEquipped
 	local bottom = (if isOwned and not isPartner then 128 else 104)

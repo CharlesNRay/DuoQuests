@@ -84,7 +84,7 @@ return {
 				{ Spot = "Crates", Text = "Pick up a supply crate beside the guild castle.", Prompt = "Lift a crate", Carry = "Crate" },
 				{ Spot = "CampDrop", Text = "Carry the crate to the Expedition Camp outside the main gate (south-west).", Prompt = "Drop off the crate" },
 			},
-			Reward = { Wishstones = 4, Items = { XPTonic = 1 } },
+			Reward = { Wishstones = 4, Items = { PetFood = 2 } },
 		},
 		{
 			Id = "Straw", Name = "Stuffing for the Dummies", Giver = "Sergeant",

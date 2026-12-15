@@ -8,6 +8,7 @@
 	  BossArena.IsActive()
 ]]
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local TweenService = game:GetService("TweenService")
@@ -32,6 +33,7 @@ local scene, replay, resultGui, leaveGui, barGui, saved
 local leaving = false
 
 local function restore()
+	ProximityPromptService.Enabled = true -- (prompts are off while a boss fight is on screen)
 	pcall(function()
 		RunService:UnbindFromRenderStep("IdlePartyBossCamera")
 	end)
@@ -136,6 +138,8 @@ function BossArena.Play(info, onClose)
 		return false
 	end
 	active = true
+	-- the hero still stands by the boss altar: its "Challenge" prompt slid in over the fight (owner 2026-12-15)
+	ProximityPromptService.Enabled = false
 	local ok, why = pcall(function()
 		scene = Scene.new(ORIGIN)
 		replay = Replay.new(scene)
@@ -170,7 +174,8 @@ function BossArena.Play(info, onClose)
 		leaveGui = gui
 		-- Skip fight (owner 2026-12-01): top middle, under Roblox's top bar and clear of the HUD corners (the old top-right
 		-- "Leave fight" sat on the stage card). Rewards were paid when the fight was decided; the results card follows.
-		Kit.button({ Name = "SkipFight", Size = UDim2.fromOffset(150, 34), Position = UDim2.new(0.5, 0, 0, 60), AnchorPoint = Vector2.new(0.5, 0), Text = "⏩ Skip fight", TextSize = 14, BackgroundColor3 = Color3.fromRGB(70, 76, 110), Parent = gui }, function()
+		-- (2026-12-15, owner: it was in the way of giant bosses) small, bottom right, out of the fight
+		Kit.button({ Name = "SkipFight", Size = UDim2.fromOffset(104, 28), Position = UDim2.new(1, -14, 1, -150), AnchorPoint = Vector2.new(1, 1), Text = "⏩ Skip", TextSize = 13, BackgroundColor3 = Color3.fromRGB(70, 76, 110), BackgroundTransparency = 0.25, Parent = gui }, function()
 			leaving = true
 		end)
 		-- the big boss health bar (world / season / guild bosses; the replay leaves dungeons and duels out)

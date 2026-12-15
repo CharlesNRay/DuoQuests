@@ -537,7 +537,7 @@ function Hub.Build(handlers)
 	shopNpc("Trainer", "Level skill slots", "Trainer", { Shirt = Color3.fromRGB(70, 90, 160), Pants = Color3.fromRGB(44, 44, 70), Hair = Color3.fromRGB(200, 200, 210), Robe = Color3.fromRGB(60, 80, 150), Trim = Color3.fromRGB(230, 200, 90), Held = "Scroll" }, "Train skills", handlers.Trainer, centre, Color3.fromRGB(110, 150, 240))
 	local forgeCf = shopNpc("Blacksmith", "Upgrade gear", "Blacksmith", { Shirt = Color3.fromRGB(110, 60, 52), Pants = Color3.fromRGB(50, 50, 58), Hair = Color3.fromRGB(30, 24, 20), Apron = Color3.fromRGB(60, 60, 66), Held = "Hammer" }, "Upgrade gear", handlers.Blacksmith, centre, Color3.fromRGB(200, 100, 60))
 	if handlers.Store then
-		local storeCf = shopNpc("Store", "Sunstones, packs & cosmetics", "Store", { Shirt = Color3.fromRGB(240, 190, 70), Pants = Color3.fromRGB(90, 60, 40), Hair = Color3.fromRGB(60, 40, 30), Hat = Color3.fromRGB(200, 60, 60), Apron = Color3.fromRGB(255, 240, 200), Held = "Coin" }, "Browse", handlers.Store, centre, Color3.fromRGB(240, 170, 50))
+		local storeCf = shopNpc("Premium Store", "Sunstones, packs, cosmetics & codes", "Store", { Shirt = Color3.fromRGB(240, 190, 70), Pants = Color3.fromRGB(90, 60, 40), Hair = Color3.fromRGB(60, 40, 30), Hat = Color3.fromRGB(200, 60, 60), Apron = Color3.fromRGB(255, 240, 200), Held = "Coin" }, "Browse", handlers.Store, centre, Color3.fromRGB(240, 170, 50))
 		-- an open treasure chest and glowing sun gems on the counter
 		part(folder, { Name = "Chest", Size = Vector3.new(2.6, 1.6, 1.8), CFrame = storeCf * CFrame.new(-2, 3.8, -3), Color = Color3.fromRGB(150, 90, 50), Material = Enum.Material.WoodPlanks })
 		part(folder, { Name = "ChestLid", Size = Vector3.new(2.6, 0.3, 1.8), CFrame = storeCf * CFrame.new(-2, 5.1, -2.2) * CFrame.Angles(math.rad(-60), 0, 0), Color = Color3.fromRGB(170, 110, 60), Material = Enum.Material.WoodPlanks })
@@ -546,6 +546,15 @@ function Hub.Build(handlers)
 		for index = 1, 3 do
 			local gem = part(folder, { Name = "SunGem", Shape = Enum.PartType.Ball, Size = Vector3.new(0.8, 0.8, 0.8), CFrame = storeCf * CFrame.new(1 + index * 0.9, 3.4, -3), Color = Color3.fromRGB(255, 150, 40), Material = Enum.Material.Neon })
 			table.insert(pulsers, { Part = gem, Phase = index, Base = 0.05, Amount = 0.2 })
+		end
+	end
+	if handlers.DailyStore then
+		local dailyCf = shopNpc("Daily Store", "Today's deals for gold", "DailyStore", { Shirt = Color3.fromRGB(90, 150, 200), Pants = Color3.fromRGB(50, 60, 80), Hair = Color3.fromRGB(150, 90, 40), Hat = Color3.fromRGB(240, 200, 80), Apron = Color3.fromRGB(240, 240, 250), Held = "Coin" }, "Browse", handlers.DailyStore, centre, Color3.fromRGB(80, 160, 220))
+		-- a chalk board of today's deals and a basket of goods
+		part(folder, { Name = "DealBoard", Size = Vector3.new(3.4, 2.6, 0.3), CFrame = dailyCf * CFrame.new(-2.2, 4.6, -3.6), Color = Color3.fromRGB(40, 50, 44), Material = Enum.Material.Slate })
+		part(folder, { Name = "Basket", Size = Vector3.new(1.8, 1, 1.4), CFrame = dailyCf * CFrame.new(2.2, 3.5, -3), Color = Color3.fromRGB(170, 120, 60), Material = Enum.Material.Fabric })
+		for index = 1, 3 do
+			part(folder, { Name = "Goods", Shape = Enum.PartType.Ball, Size = Vector3.new(0.6, 0.6, 0.6), CFrame = dailyCf * CFrame.new(1.6 + index * 0.4, 4.1, -3), Color = Color3.fromRGB(220, 80 + index * 40, 60), Material = Enum.Material.SmoothPlastic })
 		end
 	end
 	if handlers.Mercenary then

@@ -25,6 +25,8 @@ require("./SubclassTests")(m)
 require("./CompanionTests")(m)
 m.Mercenaries = require("./Mercenaries") m.MercConfig = require("./Config/Mercenaries") m.Gear = m.Gear or require("./Gear") m.StatCalc = m.StatCalc or require("./Combat/StatCalc") m.DataSafety = m.DataSafety or require("./Util/DataSafety") m.Bonds = m.Bonds or require("./Bonds") m.Party = m.Party or require("./Party")
 require("./MercenaryTests")(m)
+m.PetGear = m.PetGear or require("./PetGear") m.Runes = m.Runes or require("./Runes") m.Market = m.Market or require("./Market")
+require("./ShopRulesTests")(m)
 require("./BossTests")(m)
 
 m.Wishing = require("./Wishing") m.Abilities = require("./Config/Abilities")

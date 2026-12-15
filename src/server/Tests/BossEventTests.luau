@@ -61,7 +61,7 @@ return function(modulesOverride)
 	check("Higher frontier raises the bar", #Bosses.TiersReached(Cfg.World, scale * 6.5, 30) < 3)
 
 	local lines = Bosses.GrantRewards(p, Cfg.World.Tiers[3].Rewards, 5)
-	check("Rewards land in the stash", Consumables.Count(p, "SkillWish") == 1 and Consumables.Count(p, "PowerElixir") == 1 and #lines == 2)
+	check("Rewards land in the stash", Consumables.Count(p, "SkillWish") == 1 and Consumables.Count(p, "GrandPetFood") == 1 and #lines == 2)
 	Bosses.GrantRewards(p, Cfg.World.Tiers[6].Rewards, 5)
 	check("Top tier gives gear", #p.Season.Equipment.Inventory >= 1)
 
@@ -95,7 +95,7 @@ return function(modulesOverride)
 	check("Claim refused without contribution", select(2, Bosses.Claim(r, 1, S, "p90", 0.5, 5)) == "NoContribution")
 	Bosses.Record(r, 1).Challenges = 1
 	check("Claimable after contributing", #Bosses.Claimable(r, 1, S, 0.5) == 3)
-	check("Claim a crossed threshold", Bosses.Claim(r, 1, S, "p90", 0.5, 5) == true and Consumables.Count(r, "PetFood") == 3)
+	check("Claim a crossed threshold", Bosses.Claim(r, 1, S, "p90", 0.5, 5) == true and Consumables.Count(r, "PetFood") == 5)
 	check("No double claim", select(2, Bosses.Claim(r, 1, S, "p90", 0.5, 5)) == "AlreadyClaimed")
 	check("Uncrossed threshold refused", select(2, Bosses.Claim(r, 1, S, "p25", 0.5, 5)) == "NotReached")
 	check("Unknown threshold refused", select(2, Bosses.Claim(r, 1, S, "zzz", 0.5, 5)) == "Unknown")

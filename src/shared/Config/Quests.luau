@@ -27,7 +27,7 @@
 -- The pass never pays gold: odd levels give a consumable, even levels give Wishstones, and every 5th level gives a
 -- wish ticket (Skill Wish on 5/15/25, Pet Wish on 10/20/30). Levels 15 and 30 add a free skill pick.
 local CONSUMABLE_CYCLE = {
-	{ XPTonic = 1 }, { PowerElixir = 1 }, { PetFood = 2 }, { IronTonic = 1 }, { HasteDraught = 1 }, { GrandPetFood = 1 },
+	{ PetFood = 2 }, { GrandPetFood = 1 }, { PetFood = 3 }, { GrandPetFood = 1 }, { PetFood = 2 }, { GrandPetFood = 1 }, -- no timed boosts (2026-12-15)
 }
 local Rewards = {}
 for level = 1, 30 do
@@ -58,7 +58,7 @@ end
 -- The PREMIUM track pays alongside the free one at every level (same rule: never gold). It mirrors the free tickets:
 -- Pet Wish on 5/15/25, Skill Wish on 10/20/30, a free skill pick at 20, and a big Wishstone pile at 30.
 local PREMIUM_CYCLE = {
-	{ GrandPetFood = 1 }, { XPTonic = 2 }, { PowerElixir = 1, IronTonic = 1 }, { HasteDraught = 2 }, { PetFood = 3 },
+	{ GrandPetFood = 1 }, { PetFood = 4 }, { GrandPetFood = 2 }, { PetFood = 4 }, { PetFood = 3 },
 }
 local PremiumRewards = {}
 for level = 1, 30 do

@@ -210,6 +210,7 @@ return function(modulesOverride)
 	-- blacksmith + merchant -------------------------------------------------------
 	local up = ProfileTemplate.New()
 	local sword = Gear.Grant(up, 10, { Slot = "Weapon", Rarity = "Common" })
+	Gear.Equip(up, sword.Id) -- (2026-12-15) the Blacksmith upgrades worn pieces (the slot) only
 	local _, base = Gear.StatOf(sword)
 	local cost = Gear.UpgradeCost(sword)
 	check("An upgrade has a gold cost", cost ~= nil and cost > 0)
@@ -255,7 +256,7 @@ return function(modulesOverride)
 	local c2 = Gear.Grant(shop, 6, { Slot = "Amulet", Rarity = "Common" })
 	local weak = Gear.Grant(shop, 1, { Slot = "Weapon", Rarity = "Uncommon" })
 	local keep = Gear.Grant(shop, 6, { Slot = "Armor", Rarity = "Common" })
-	Gear.Upgrade((function() shop.Season.Currencies.Gold = 100000 return shop end)(), keep.Id)
+	keep.Upgrade = 1 -- an upgraded piece in the bag (from before upgrades belonged to the slot)
 	local goldBefore = shop.Season.Currencies.Gold
 	local okBulk, count, gold = Gear.SellBulk(shop, "Common")
 	check("Sell all Common sells commons and pays gold", okBulk and count == 2 and gold > 0 and shop.Season.Currencies.Gold == goldBefore + gold)
@@ -347,9 +348,9 @@ return function(modulesOverride)
 	check("Active boosts list their time left", #C.Active(p, now + 5) == 2 and C.Active(p, now + 5)[1].Remaining > 0)
 	check("Wish tickets cannot be used from the stash", (function() C.Grant(p, "PetWish", 1) return select(2, C.Use(p, "PetWish", now)) == "UseAtTree" end)())
 	p.Season.Currencies.Gold = 10
-	check("Supplies cost gold", select(2, C.Buy(p, "XPTonic", 1)) == "NotEnough" and select(2, C.Buy(p, "PetWish", 1)) == "NotSold")
+	check("Supplies cost gold (boosts and wish tickets are not sold)", select(2, C.Buy(p, "PetFood", 1)) == "NotEnough" and select(2, C.Buy(p, "PetWish", 1)) == "NotSold" and select(2, C.Buy(p, "XPTonic", 1)) == "NotSold")
 	p.Season.Currencies.Gold = 100000
-	check("Buying spends gold and fills the stash", C.Buy(p, "XPTonic", 3) and C.Count(p, "XPTonic") == 3 and p.Season.Currencies.Gold < 100000)
+	check("Buying spends gold and fills the stash", C.Buy(p, "PetFood", 3) and C.Count(p, "PetFood") == 3 and p.Season.Currencies.Gold < 100000)
 	local geared2 = StatCalc.NewPartyMember("z", "Z", "Warrior", 5, { ExtraMods = { { Stat = "DamageDealt", Mode = "Mul", Value = 0.25 } } })
 	local base2 = StatCalc.NewPartyMember("z", "Z", "Warrior", 5, {})
 	check("A damage boost raises damage dealt in combat", (geared2.Stats.DamageDealt or 1) > (base2.Stats.DamageDealt or 1))
@@ -358,7 +359,7 @@ return function(modulesOverride)
 		local id = C.RollDrop(false, (function() local v = { 0.0, (i % 100) / 100 } local k = 0 return function() k += 1 return v[math.min(k, 2)] end end)())
 		if id then drops[id] = true end
 	end
-	check("Stage drops can give boosts and pet food but never wish tickets", drops.XPTonic and drops.PetFood and not drops.PetWish and not drops.SkillWish)
+	check("Stage drops give pet food, never boosts (2026-12-15) or wish tickets", drops.PetFood and not drops.XPTonic and not drops.PowerElixir and not drops.PetWish and not drops.SkillWish)
 	local fed = ProfileTemplate.New()
 	fed.Permanent.Pets = { Slimey = true }
 	fed.Season.Level = 40

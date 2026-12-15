@@ -224,6 +224,11 @@ local ACTIONS = {
 	function() return "RuneRoll", Runes.RollOnItem(profile, some(itemIds()), math.random) end,
 	function() return "RuneChoose", Runes.ChooseRoll(profile, some(itemIds()), rng:NextNumber() < 0.5) end,
 	function() return "Pouch", Runes.BuyPouch(profile, math.random) end,
+	function() -- (2026-12-15) auto-sell settings: drops sell by rarity as they land
+		profile.Permanent.AutoSell = { Gear = some({ "Common", "Uncommon", "Rare", "Epic", "Bogus" }), PetGear = some({ "Common", "Rare", "Epic" }) }
+		return "AutoSell", true
+	end,
+	function() return "EquipBest", Gear.EquipBest(profile) end,
 	function() return "LevelSlot", Economy.LevelSlot(profile, "Warrior", some({ 1, 2, 3, 4 })) end,
 	function() return "LevelPassive", Economy.LevelPassiveSlot(profile, "Warrior", some({ 1, 2, 3 })) end,
 	-- mercenaries (2026-12-14)

@@ -75,6 +75,36 @@ end
 
 local buildCard -- defined below makeCard
 
+-- (2026-12-15, owner: the cards were far too big from a distance; a full street of them is noise) a card shrinks with
+-- the camera's distance, 100% up close to 40% at 150 studs, and is gone past 150
+local farCards = setmetatable({}, { __mode = "k" }) -- [BillboardGui] = { Anchor, W, H, Scale }
+local CARD_NEAR, CARD_FAR, CARD_MIN = 30, 150, 0.4
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		local cam = workspace.CurrentCamera
+		if cam then
+			local eye = cam.CFrame.Position
+			for gui, info in pairs(farCards) do
+				if gui.Parent and info.Anchor.Parent then
+					local d = (info.Anchor.Position - eye).Magnitude
+					local k = math.clamp(1 - (1 - CARD_MIN) * (d - CARD_NEAR) / (CARD_FAR - CARD_NEAR), CARD_MIN, 1)
+					k = math.floor(k * 20 + 0.5) / 20 -- steps of 5%: no resize every frame
+					if k ~= info.K then
+						info.K = k
+						gui.Size = UDim2.fromOffset(info.W * k, info.H * k)
+						info.Scale.Scale = k
+						-- the frame fills the (shrunk) billboard: 1/k of it, then scaled by k
+						if info.Scale.Parent then
+							info.Scale.Parent.Size = UDim2.fromScale(1 / k, 1 / k)
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
 local function makeCard(origin)
 	local anchor = Instance.new("Part")
 	anchor.Name = "ArenaCard"
@@ -87,11 +117,14 @@ local function makeCard(origin)
 	anchor.Parent = workspace
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(CARD_W, HEAD_H + COLS_H + 4 * ROW_H + 10)
-	gui.MaxDistance = 160 -- the homes street: you read the lots' cards walking by (constant size on screen)
+	gui.MaxDistance = CARD_FAR -- the homes street: you read the lots' cards walking by (smaller further away)
 	gui.Adornee = anchor
 	gui.Parent = anchor
 	local card = buildCard(gui)
 	card.Gui = gui
+	local scale = Instance.new("UIScale")
+	scale.Parent = card.Frame or gui:FindFirstChildWhichIsA("Frame")
+	farCards[gui] = { Anchor = anchor, W = CARD_W, H = HEAD_H + COLS_H + 4 * ROW_H + 10, Scale = scale }
 	return anchor, card
 end
 
@@ -330,7 +363,14 @@ local function fillCard(card, party, zone)
 	end
 	local size = UDim2.fromOffset(CARD_W, HEAD_H + COLS_H + #party.Members * ROW_H + 10)
 	if card.Gui then
-		card.Gui.Size = size
+		local far = farCards[card.Gui]
+		if far then -- keep the distance shrink (the height follows the number of heroes)
+			far.H = size.Y.Offset
+			local k = far.K or 1
+			card.Gui.Size = UDim2.fromOffset(far.W * k, far.H * k)
+		else
+			card.Gui.Size = size
+		end
 	else
 		card.Frame.Size = size
 	end

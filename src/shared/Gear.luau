@@ -505,10 +505,29 @@ function Gear.PityDrop(equipped, stage)
 end
 
 -- Put a drop into the bag (or sell it if the bag is full).
+-- (2026-12-15, owner) auto-sell: new drops of this rarity and below are sold the moment they drop (Permanent.AutoSell.Gear);
+-- never a set piece, a "keep" find, or a piece that beats what is worn in its slot
+Gear.AutoSellOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary" }
+function Gear.AutoSells(profile, item, keep)
+	local auto = profile.Permanent and profile.Permanent.AutoSell
+	local limit = auto and table.find(Gear.AutoSellOrder, auto.Gear)
+	local rank = table.find(Gear.AutoSellOrder, item.Rarity)
+	if limit == nil or rank == nil or rank > limit or item.SetId or keep then
+		return false
+	end
+	return not Gear.IsUpgrade(bag(profile).Equipped or {}, item)
+end
+
 function Gear.Grant(profile, stage, drop)
 	local equipment = bag(profile)
 	equipment.NextId = (equipment.NextId or 0) + 1
 	local item = { Id = "g" .. equipment.NextId, Slot = drop.Slot, Rarity = drop.Rarity, Power = stage, SetId = drop.SetId, Roll = drop.Roll }
+	if Gear.AutoSells(profile, item, drop.Keep) then
+		local gold = Gear.SellValue(item)
+		profile.Season.Currencies.Gold += gold
+		item.AutoSold = true
+		return item, gold
+	end
 	if #equipment.Inventory >= Gear.Cap(profile) then
 		-- The bag never goes past its size (owner 2026-12-13 saw "56/50"). A lucky find / best upgrade still gets in:
 		-- it takes the place of the weakest unlocked piece of the bag, which is sold. Everything else sells at once.
@@ -579,13 +598,15 @@ local function findInBag(equipment, itemId)
 	return nil
 end
 
--- A rune moves with the slot: the piece that replaces a worn one takes its rune, unless the new piece already has
--- an equal or better rune (then the old piece keeps its own).
+-- (2026-12-15, owner) runes and upgrades belong to the GEAR SLOT, not the piece: the piece that replaces a worn one
+-- takes the slot's rune and upgrade level, and the piece taken off gets back whatever it carried before (old saves:
+-- pieces in the bag can still hold a rune or upgrades from before, nothing is lost)
 local function moveRune(from, to)
 	if from and to and from ~= to and from.Rune then
-		if not to.Rune or Runes.TierRank(to.Rune.Tier) < Runes.TierRank(from.Rune.Tier) then
-			to.Rune, from.Rune = from.Rune, nil
-		end
+		to.Rune, from.Rune = from.Rune, to.Rune
+	end
+	if from then
+		from.RunePending = nil -- a roll waiting on the slot stays with the slot's piece
 	end
 end
 Gear.MoveRune = moveRune
@@ -642,8 +663,24 @@ function Gear.Equip(profile, itemId, wornSlot)
 		moveRune(previous, item)
 		moveUpgrade(previous, item)
 		table.insert(equipment.Inventory, previous)
+	else
+		Gear.TakeSlotKeep(equipment, target, item)
 	end
 	return true
+end
+
+-- A slot left empty keeps its rune and upgrades (equipment.SlotKeep[slot] = { Rune, Upgrade }) for the next piece worn there.
+function Gear.TakeSlotKeep(equipment, slotName, item)
+	local keep = equipment.SlotKeep and equipment.SlotKeep[slotName]
+	if keep == nil then
+		return
+	end
+	equipment.SlotKeep[slotName] = nil
+	if next(equipment.SlotKeep) == nil then
+		equipment.SlotKeep = nil
+	end
+	moveRune(keep, item)
+	moveUpgrade(keep, item)
 end
 
 -- Wear the highest Item Power of every type: for each worn slot type (a type with two slots, rings, keeps the best two),
@@ -739,8 +776,16 @@ function Gear.EquipBest(profile)
 			-- the piece taken off hands its rune to the one that took its place
 			local old = oldSlot[slotName]
 			if old and not used[old.Id] then
-				moveRune(old, newEquipped[slotName])
-				moveUpgrade(old, newEquipped[slotName])
+				if newEquipped[slotName] then
+					moveRune(old, newEquipped[slotName])
+					moveUpgrade(old, newEquipped[slotName])
+				elseif old.Rune or (old.Upgrade or 0) > 0 then -- nothing goes on: the slot keeps them
+					equipment.SlotKeep = equipment.SlotKeep or {}
+					equipment.SlotKeep[slotName] = { Rune = old.Rune, Upgrade = old.Upgrade }
+					old.Rune, old.Upgrade = nil, nil
+				end
+			elseif old == nil and newEquipped[slotName] then
+				Gear.TakeSlotKeep(equipment, slotName, newEquipped[slotName])
 			end
 		end
 	end
@@ -762,6 +807,13 @@ function Gear.Unequip(profile, slotName)
 		return false, "BagFull"
 	end
 	equipment.Equipped[slotName] = nil
+	-- the slot keeps its rune and upgrades for the next piece (they belong to the slot)
+	if item.Rune or (item.Upgrade or 0) > 0 then
+		equipment.SlotKeep = equipment.SlotKeep or {}
+		equipment.SlotKeep[slotName] = { Rune = item.Rune, Upgrade = item.Upgrade }
+		item.Rune, item.Upgrade = nil, nil
+	end
+	item.RunePending = nil
 	table.insert(equipment.Inventory, item)
 	return true
 end
@@ -928,11 +980,8 @@ function Gear.Upgrade(profile, itemId)
 		end
 	end
 	if not item then
-		local _, found = findInBag(equipment, itemId)
-		item = found
-	end
-	if not item then
-		return false, "NotFound"
+		-- (2026-12-15, owner) the Blacksmith upgrades a SLOT: only what you wear (the level moves to the next piece)
+		return false, if findInBag(equipment, itemId) then "NotWorn" else "NotFound"
 	end
 	local cost = Gear.UpgradeCost(item, Gear.MaxUpgrade(profile.Season.Level))
 	if not cost then

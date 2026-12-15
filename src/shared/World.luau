@@ -109,7 +109,9 @@ World.PlazaSpots = {
 	Trainer = { Market = 140 }, -- the Skill Trainer levels your skill slots
 	Blacksmith = { Market = 220 },
 	RuneCarver = { Market = 270 }, -- carves runes onto gear, sells rune pouches
-	Store = { Market = 320 }, -- the Store (Sunstones, packs, cosmetics); not distance-checked
+	Store = { Market = 320 }, -- the Premium Store (Sunstones, packs, cosmetics, codes: all Robux things); not distance-checked
+	-- (2026-12-15, owner) the Daily Store: the gold Market (daily and season limited items), on the plaza by the daily chest
+	DailyStore = { Angle = -158, Radius = 52 },
 	-- (2026-12-14) the mercenary captain hires out mercenaries (docs/MERCENARIES.md): in the Combat Arena, beside the ring
 	Mercenary = { District = "Training", X = 30, Z = 22 },
 	Map = { Angle = -68, Radius = 55 },

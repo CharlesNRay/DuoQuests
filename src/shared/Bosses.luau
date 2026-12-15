@@ -95,6 +95,9 @@ function Bosses.Challenge(members, cfg, frontier, seed, record, ultimateId)
 		-- it drains as milestones are earned and is empty when all of them are (a boss without milestones: 3 typical fights)
 		local topTier = cfg.Tiers and cfg.Tiers[#cfg.Tiers]
 		local displayMax = math.max(1, math.floor(Bosses.DamageScale(frontier) * (topTier and topTier.Damage or 3)))
+		-- (2026-12-15, owner) it must never read 0% while the boss stands: a strong party out-damages the top milestone,
+		-- so one fight never drains more than 70% of the bar
+		displayMax = math.max(displayMax, math.ceil(damage / 0.7))
 		for _, team in ipairs({ sim.Party, sim.Enemies }) do
 			for _, entity in ipairs(team) do
 				local maxHealth = entity.Stats.MaxHealth

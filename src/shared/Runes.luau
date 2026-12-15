@@ -305,13 +305,33 @@ local function itemOf(profile, itemId)
 	return nil
 end
 
+-- How good a rolled rune is INSIDE its rarity: 0 = the lowest that rarity can roll, 1 = a perfect roll (nil for old
+-- rune stones, which have fixed values). Shown as "roll 87%" at the Rune Carver (owner 2026-12-15).
+function Runes.RollQuality(rune)
+	if type(rune) ~= "table" or type(rune.Value) ~= "number" then
+		return nil
+	end
+	local def, band = ROLL.Stats[rune.Stat], ROLL.Bands[rune.Tier]
+	if def == nil or band == nil or def.Max == 0 then
+		return nil
+	end
+	local fraction = rune.Value / def.Max
+	return math.clamp((fraction - band[1]) / math.max(band[2] - band[1], 1e-9), 0, 1)
+end
+
+-- (2026-12-15, owner) a rune belongs to a worn GEAR SLOT: rolls are only on what you wear (Gear moves the rune to the next
+-- piece worn there). Rolling again while a roll waits replaces it: keep rolling, exchange when you like it.
 function Runes.RollOnItem(profile, itemId, rand)
 	local item = itemOf(profile, itemId)
 	if not item then
 		return false, "NoItem"
 	end
-	if item.RunePending then
-		return false, "ChoosePending"
+	local worn = false
+	for _, piece in pairs((profile.Season.Equipment or {}).Equipped or {}) do
+		worn = worn or piece == item
+	end
+	if not worn then
+		return false, "NotWorn"
 	end
 	local cost = Runes.RollCost(profile)
 	local currencies = profile.Season.Currencies
@@ -332,9 +352,11 @@ function Runes.ChooseRoll(profile, itemId, keepNew)
 		return false, "NothingPending"
 	end
 	if keepNew then
-		item.Rune = item.RunePending
+		-- an exchange: the new rune goes on, the old one waits in its place (exchange again to swap back)
+		item.Rune, item.RunePending = item.RunePending, item.Rune
+	else
+		item.RunePending = nil
 	end
-	item.RunePending = nil
 	return true, item.Rune
 end
 
