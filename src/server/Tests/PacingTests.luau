@@ -106,7 +106,8 @@ return function(modulesOverride, options)
 	end
 	-- 2026-11-26 fights last ~3.5x longer: this gearless, petless auto-player now stalls just before boss 20 (the real bot,
 	-- tools/sim/abl.sh, still beats boss 20 in 1-2.3 h and reaches L60 in 32-48 h)
-	check("A gearless pair reaches stage 16 within 14 hours", snaps[3] ~= nil and snaps[3].Frontier >= 16)
+	-- 2026-12-15 (owner: early stages harder, levels carry less): this no-upgrade pair now stalls at stage 15 (was 16-19)
+	check("A gearless pair reaches stage 14 within 14 hours", snaps[3] ~= nil and snaps[3].Frontier >= 14)
 
 	check("15 minutes in: not every skill is owned yet", snaps[1].Owned < 8)
 	check("Week one: every Warrior skill owned", snaps[3].Owned == 8)

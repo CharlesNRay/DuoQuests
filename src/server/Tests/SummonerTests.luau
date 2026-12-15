@@ -121,10 +121,12 @@ return function(modulesOverride)
 		h.Stats.AttackSpeed = 0.0001
 	end, 6)
 	local skeletonHits, summonerHits = 0, 0
-	local skeletonUp = false
+	local skeletonUp, everTaunted = false, false
 	for _, e in ipairs(sim.Events) do
 		if e.Type == "Status" and e.Status == "Taunting" then
-			skeletonUp = true
+			skeletonUp, everTaunted = true, true
+		elseif e.Type == "Death" and e.Target ~= "h" and e.Target ~= "e" then
+			skeletonUp = false -- the skeleton fell: hits after that are not a taunt failure
 		elseif e.Type == "Damage" and e.Source == "e" and skeletonUp then
 			if e.Target == "h" then
 				summonerHits += 1
@@ -133,7 +135,7 @@ return function(modulesOverride)
 			end
 		end
 	end
-	check("A skeleton taunts: enemies hit it, not the summoner", skeletonUp and skeletonHits > 0 and summonerHits == 0)
+	check("A skeleton taunts: enemies hit it, not the summoner", everTaunted and skeletonHits > 0 and summonerHits == 0)
 
 	-- minions die with their summoner, and do not keep the party alive
 	do

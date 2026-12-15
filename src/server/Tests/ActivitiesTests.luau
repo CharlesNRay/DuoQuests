@@ -62,7 +62,8 @@ return function(modulesOverride)
 	-- waves and the daily bonus: a strong hero clears the Crypt (waves, then the boss) in one fight
 	local strong = ProfileTemplate.New()
 	strong.Season.Level, strong.Season.HighestStage = 120, 60 -- level 120: enemies have more health since 2026-11-25 (FightLength)
-	local team = { { Id = "1", Name = "Strong", Profile = strong } }
+	-- a full party of four (since 2026-12-15 levels alone carry less: one gearless hero no longer clears even stage 1 alone)
+	local team = { { Id = "1", Name = "Strong", Profile = strong }, { Id = "2", Name = "Strong2", Profile = strong }, { Id = "3", Name = "Strong3", Profile = strong }, { Id = "4", Name = "Strong4", Profile = strong } }
 	local realStage = crypt.Stage
 	crypt.Stage = 1 -- an easy copy of the dungeon, so the test is about waves and the bonus, not balance
 	local beaten, out = Activities.FightDungeon(team, crypt, 3, true)

@@ -111,6 +111,9 @@ return function(modulesOverride)
 
 	-- Shared stage: partner progress ----------------------------------------------
 	warrior, cleric = newPlayers()
+	-- level 4: since 2026-12-15 (harder early stages) a level-1 pair can lose one of stages 1-6, and a loss pays the online
+	-- player alone; this test is about sharing the frontier rewards, not about balance
+	warrior.Season.Level, cleric.Season.Level = 4, 4
 	party = newParty(warrior, cleric)
 	local gold0 = cleric.Season.Currencies.Gold
 	local won = 0

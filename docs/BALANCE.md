@@ -997,3 +997,28 @@ rank) vs the merc build (3 starters: 85% gear, own pet Chirpy rank 1). The bot k
 Starters are ~6-15 stages behind the old companions at L60, and the Berserker reaches L60 much later. Owner to decide:
 raise the starters to match (quality / pet rank), or keep them weaker so hiring matters (then the bot must hire before
 the numbers mean anything).
+
+## Harder early stages, levels carry less (2026-12-15)
+
+Owner: early stages too easy; "levels alone shouldn't be doing so much, it should be the combination of everything".
+Changed: `Config/Stages.EarlyEase` Mult 0.8 -> 1 (stages 1-40 lost their 20% discount), `Config/Economy.LevelGrowth`
+0.35 -> 0.25. The sim bot is now the smart one (`BOT=smart`: tries each upgrade against its next wall, buys the best gain
+per gold, saves up, hires and upgrades mercs).
+
+`abl.sh <tag> 40 <mode> <Class> companion`, 1 seed, frontier at L40 (two paths per class: Berserker / Guardian,
+Pyromancer / FrostWeaver):
+
+| Mode | Before | After |
+|---|---|---|
+| full | 60 / 52 / 47 / 55 (6.5-13 h) | 57 / 51 / 46 / 44 (7-10.5 h) |
+| lazy (levels only) | 26 / 28 / 28 / 28 | 23 / 23 / 25 / 25 |
+| no pets | 48 / 51 / 45 / 48 | 45 / 51 / 42 / 45 |
+| no skill upgrades | 60 / 54 / 48 / 47 | 48 / 50 / 48 / 48 |
+
+Earlier at L60 (old bot, 1 seed, Pyromancer / Berserker): full 84-90 / 84-100, no gold 67 / 63, no talents 79 / 80,
+no pets 80 / 100, no skill upgrades 81 / 97, truly alone (no mercs) stage 3 / 41-44.
+
+Open: skill upgrades and pets change the frontier by only 0-5 stages (noise is about that size), so "the combination"
+is really gear + gold + mercs + levels. Making skills and pets matter is a bigger change (owner to decide).
+Tests adjusted: PacingTests no-upgrade pair >= 14 (stalls at 15), dungeon test uses a party of 4, Templar test stage 3,
+PartyTests reward-sharing pair at level 4, skeleton taunt test counts hits only while the skeleton stands.

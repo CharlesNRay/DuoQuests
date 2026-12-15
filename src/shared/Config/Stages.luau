@@ -72,7 +72,7 @@ return {
 	FightLength = { Health = 8.4, Attack = 0.45 }, -- 0.3 made long fights too easy (L60 stage 81-115 vs 55-85)
 	-- Softer early zones (the tutorial and the ones after it): from stage From enemies are scaled by Mult, easing back to full strength at To
 	-- (new players have not learned wishing and gear yet; the late game keeps the pair balance). nil = off.
-	EarlyEase = { From = 1, To = 40, Mult = 0.8 },
+	EarlyEase = { From = 1, To = 40, Mult = 1 }, -- 1 since 2026-12-15 (owner: early stages too easy; was 0.8)
 	NormalHealth = { From = 5, Span = 25, Max = 1.6 }, -- ordinary enemies: extra health only, ramping from stage 5 to full at stage 30
 	FirstBossMult = 0.6, -- the first boss (stage 10) ends the tutorial, so it is much softer than the later ones
 	BossScaleMult = 1.1, -- extra multiplier on boss health and attack (bosses are the real hurdle)
