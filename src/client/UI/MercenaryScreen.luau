@@ -121,9 +121,10 @@ function MercenaryScreen.Mercenary(container, state, call, extra)
 			Kit.label({ Size = UDim2.new(1, -12, 0, 48), Position = UDim2.fromOffset(6, 108), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = ("Gear quality %s\n%d skills known"):format(pct(offer.Quality), skillCount(offer.Owned)), TextSize = 12, Parent = card })
 			local canPay = gold >= (offer.Price or 0)
 			Kit.button({ Size = UDim2.new(1, -12, 0, 32), Position = UDim2.new(0, 6, 1, -38), Text = ("Hire  %sg"):format(Short(offer.Price or 0)), TextSize = 13, BackgroundColor3 = if canPay then C.Accent else C.PanelLight, TextColor3 = if canPay then DARK_TEXT else C.Dim, Parent = card }, function()
-				local ok = act("MercHire", offer.Index)
+				local ok, hired = act("MercHire", offer.Index)
 				if ok then
 					extra.MercTab = "Roster"
+					extra.MercSel = if type(hired) == "table" then hired.Id else extra.MercSel -- show the one just hired
 				end
 			end)
 		end
@@ -183,12 +184,12 @@ function MercenaryScreen.Mercenary(container, state, call, extra)
 
 	if extra.MercFeed then
 		-- feed gear: each piece from the bag raises the quality (locked pieces are kept)
-		Kit.label({ Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 46), TextWrapped = true, TextSize = 11, Text = ("Feed a piece from your bag to raise %s's gear quality (now %s, up to %s). The piece is gone after. Locked pieces cannot be fed."):format(m.Name, pct(m.Quality), pct(m.Cap)), Parent = pane })
-		Kit.button({ Size = UDim2.fromOffset(70, 24), Position = UDim2.new(1, -78, 0, 50), Text = "Back", TextSize = 12, Parent = pane }, function()
+		Kit.label({ Size = UDim2.new(1, -96, 0, 30), Position = UDim2.fromOffset(8, 56), TextWrapped = true, TextSize = 11, Text = ("Feed a piece from your bag to raise %s's gear quality (now %s, up to %s). The piece is gone after. Locked pieces cannot be fed."):format(m.Name, pct(m.Quality), pct(m.Cap)), Parent = pane })
+		Kit.button({ Size = UDim2.fromOffset(70, 24), Position = UDim2.new(1, -78, 0, 58), Text = "Back", TextSize = 12, Parent = pane }, function()
 			extra.MercFeed = nil
 			redraw()
 		end)
-		local scroll = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -12, 1, -86), Position = UDim2.fromOffset(6, 82), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, Parent = pane })
+		local scroll = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -12, 1, -94), Position = UDim2.fromOffset(6, 90), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 3, Parent = pane })
 		Kit.new("UIListLayout", { Padding = UDim.new(0, 3), Parent = scroll })
 		local any = false
 		for _, item in ipairs((state.Player.Gear or {}).Inventory or {}) do
@@ -247,7 +248,7 @@ function MercenaryScreen.Mercenary(container, state, call, extra)
 		if def then
 			Icons.Skill(cell, def, { Size = UDim2.fromOffset(26, 26), Position = UDim2.fromOffset(3, 3) })
 		end
-		Kit.label({ Size = UDim2.new(1, -96, 1, 0), Position = UDim2.fromOffset(32, 0), RichText = true, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, Text = ("%s%s\n%s"):format(if onBar[id] then "● " else "", def and def.DisplayName or id, Kit.tint(("rank %d"):format(info.Rank or 0), C.Dim)), Parent = cell })
+		Kit.label({ Size = UDim2.new(1, -96, 1, 0), Position = UDim2.fromOffset(32, 0), RichText = true, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, Text = ("%s%s\n%s"):format(if onBar[id] then "● " else "", def and def.DisplayName or id, Kit.tint(("rank %d / %d"):format(info.Rank or 0, info.MaxRank or 10), C.Dim)), Parent = cell })
 		local price = info.Price
 		local maxed = price == nil
 		Kit.button({ Size = UDim2.fromOffset(60, 24), Position = UDim2.new(1, -62, 0, 4), Text = if maxed then "Max" else (Short(price) .. "g"), TextSize = 11, BackgroundColor3 = if maxed or gold < (price or 0) then C.Panel else C.Accent, TextColor3 = if maxed or gold < (price or 0) then C.Dim else DARK_TEXT, Parent = cell }, function()

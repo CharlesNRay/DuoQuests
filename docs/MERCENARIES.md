@@ -1,6 +1,6 @@
 # Mercenaries (plan + as built, 2026-12-14)
 
-Status: BUILT 2026-12-14 (tests green, fuzz clean; the client loads it without errors in Studio 2026-12-15; the screen itself NOT opened yet). The plan below is kept; "As built" says where the
+Status: BUILT 2026-12-14 (tests green, fuzz clean; SEEN in Studio 2026-12-15 (test season): hire board with 2nd pets, hire (new merc selected), feed view, party in/out, skill rank +1). The plan below is kept; "As built" says where the
 build differs from it.
 
 ## As built (2026-12-14)
