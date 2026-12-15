@@ -7,7 +7,7 @@ local m = {
 	PetGear = require("./PetGear"), PetGearConfig = require("./Config/PetGear"), Consumables = require("./Consumables"),
 	Runes = require("./Runes"), Paragon = require("./Paragon"), RunesConfig = require("./Config/Runes"),
 	Activities = require("./Activities"), Bosses = require("./Bosses"), BossCfg = require("./Config/Bosses"), TableUtil = require("./Util/TableUtil"),
-	Talents = require("./Talents"), DataSafety = require("./Util/DataSafety"), Stages = require("./Stages"), Bonds = require("./Bonds"), Tides = require("./Tides"), TideMatch = require("./Combat/TideMatch"),
+	Talents = require("./Talents"), Mercenaries = require("./Mercenaries"), DataSafety = require("./Util/DataSafety"), Stages = require("./Stages"), Bonds = require("./Bonds"), Tides = require("./Tides"), TideMatch = require("./Combat/TideMatch"),
 }
 local ARGS = require("./cfg")
 local MODE = ARGS[4] or "full"
@@ -26,6 +26,9 @@ local doPet = not (MODE == "lazy" or MODE == "nopet")
 local weekWear -- { sum of wear, frontier wins } since the last WEEK line
 local doGold = not (MODE == "lazy" or MODE == "nogold")
 local doTalent = not (MODE == "lazy" or MODE == "notalent") -- level-up talent points (2026-11-23)
+-- mercenaries (2026-12-14): hire better ones from the daily board, raise quality, rank skills. Mode "nomerc" keeps the
+-- free starters as they are (lazy too).
+local doMerc = not (MODE == "lazy" or MODE == "nomerc" or MODE == "nogold")
 -- mode "tides" = full, with the season 2 mechanic Elemental Tides on (Tides.SimClock: week 1 starts at game hour 0);
 -- env TIDEATTUNE (ARGS.TideAttune) = best | none | void: how the bot attunes skills
 local TIDES = MODE == "tides"
@@ -302,7 +305,8 @@ local function gnote(profile, key, amount)
 		row[key] += amount
 	end
 end
-local function goldSpend(profile, classId, now)
+local SMART = ARGS.Bot ~= "simple"
+local function goldSpend(profile, classId, now, skipCore)
 	-- half the gold trains skill slots, half upgrades worn gear (cheapest first), like a player using the Trainer and the Blacksmith
 	local cur = profile.Season.Currencies
 	local budget = cur.Gold
@@ -328,7 +332,7 @@ local function goldSpend(profile, classId, now)
 		gnote(profile, "Rune", budget - cur.Gold)
 		budget = cur.Gold
 	end
-	for _ = 1, 60 do
+	for _ = 1, if skipCore then 0 else 60 do
 		local did = false
 		local levels = profile.Season.SlotLevels[classId] or {}
 		local bestSlot, bestCost
@@ -382,6 +386,445 @@ local function goldSpend(profile, classId, now)
 		end
 		gnote(profile, "Pet", budget - cur.Gold)
 		budget = cur.Gold
+	end
+end
+-- Mercenaries, once per gold spend (a player visiting the captain now and then): keep one merc per role
+-- (tank, healer, damage), hire a board offer that beats the one holding its role, then spend part of the gold on
+-- quality and skill ranks of the three in the party.
+local MERC_RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4 }
+local function mercScore(row)
+	return (if row.Starter then 0 else MERC_RANK[row.Rarity] or 0) * 0.1 + (row.Quality or 0)
+end
+-- the bot puts MERC_SHARE of its gold aside for mercs at each spend (it spends the rest every fight, so it could never save
+-- up for a hire otherwise); mercCare runs on that pot every 2 game hours
+local MERC_SHARE = 0.2
+local mercPot, mercNext, mercBand = {}, {}, {}
+local function mercCareRaw(profile, now)
+	m.Mercenaries.Ensure(profile)
+	local cur = profile.Season.Currencies
+	local function roleOf(classId)
+		local role = m.Classes[classId] and m.Classes[classId].Role or "Damage"
+		return role
+	end
+	local rows = m.Mercenaries.Rows(profile, now)
+	-- the best in each role, from the roster
+	local function bestByRole(list)
+		local best = {}
+		for _, row in ipairs(list) do
+			local role = roleOf(row.ClassId)
+			if not best[role] or mercScore(row) > mercScore(best[role]) then
+				best[role] = row
+			end
+		end
+		return best
+	end
+	local best = bestByRole(rows.Roster)
+	-- hire: an offer that beats its role's best, if it costs at most 40% of the gold (one free look a day + one refresh)
+	for look = 1, 2 do
+		local hired = false
+		for _, offer in ipairs(rows.Board) do
+			local role = roleOf(offer.ClassId)
+			local holder = best[role]
+			if (not holder or mercScore(offer) > mercScore(holder) + 0.02) and offer.Price <= cur.Gold * 0.8 then
+				if #rows.Roster >= rows.Size then -- make room: dismiss the weakest merc not holding a role
+					local weakest
+					for _, row in ipairs(rows.Roster) do
+						if best[roleOf(row.ClassId)] ~= row and (not weakest or mercScore(row) < mercScore(weakest)) then
+							weakest = row
+						end
+					end
+					if weakest then
+						m.Mercenaries.Dismiss(profile, weakest.Id)
+					end
+				end
+				local before = cur.Gold
+				if m.Mercenaries.Hire(profile, offer.Index, now) then
+					gnote(profile, "Other", before - cur.Gold)
+					hired = true
+					break
+				end
+			end
+		end
+		rows = m.Mercenaries.Rows(profile, now)
+		best = bestByRole(rows.Roster)
+		if hired or look == 2 then
+			break
+		end
+		if (rows.RefreshPrice or 0) <= 0 then
+			m.Mercenaries.Refresh(profile, now)
+			rows = m.Mercenaries.Rows(profile, now)
+		else
+			break
+		end
+	end
+	-- the party: tank, healer, best damage
+	local ids = {}
+	for _, role in ipairs({ "Tank", "Healer", "Damage" }) do
+		if best[role] then
+			table.insert(ids, best[role].Id)
+		end
+	end
+	-- fill the rest with the best others (a tank hero needs no tank merc, two damage then)
+	local others = {}
+	for _, row in ipairs(rows.Roster) do
+		if not table.find(ids, row.Id) then
+			table.insert(others, row)
+		end
+	end
+	table.sort(others, function(a, b) return mercScore(a) > mercScore(b) end)
+	for _, row in ipairs(others) do
+		if #ids < rows.PartySize then
+			table.insert(ids, row.Id)
+		end
+	end
+	m.Mercenaries.SetParty(profile, ids)
+	-- upgrades: half of the merc gold, cheapest first (quality or a skill on the bar)
+	local budget, spent = cur.Gold * 0.5, 0
+	for _ = 1, 40 do
+		rows = m.Mercenaries.Rows(profile, now)
+		local pick, price
+		for _, row in ipairs(rows.Roster) do
+			if row.InParty then
+				if row.Quality < row.Cap - 1e-6 and (not price or row.QualityPrice < price) then
+					pick, price = { "Q", row.Id }, row.QualityPrice
+				end
+				for _, id in ipairs(row.Loadout or {}) do
+					local info = row.Ranks[id]
+					if info and info.Price and (not price or info.Price < price) then
+						pick, price = { "R", row.Id, id }, info.Price
+					end
+				end
+			end
+		end
+		if not pick or spent + price > budget or price > cur.Gold then
+			break
+		end
+		local ok = if pick[1] == "Q" then m.Mercenaries.RaiseQuality(profile, pick[2]) else m.Mercenaries.RankSkill(profile, pick[2], pick[3])
+		if not ok then
+			break
+		end
+		spent += price
+		gnote(profile, "Other", price)
+	end
+end
+local function mercCare(profile, now)
+	local cur = profile.Season.Currencies
+	local share = math.floor(cur.Gold * MERC_SHARE)
+	cur.Gold -= share
+	mercPot[profile] = (mercPot[profile] or 0) + share
+	if now < (mercNext[profile] or 0) then
+		return
+	end
+	mercNext[profile] = now + 2 * 3600
+	local rest = cur.Gold
+	cur.Gold = mercPot[profile]
+	mercCareRaw(profile, now)
+	mercPot[profile] = cur.Gold
+	cur.Gold = rest
+	-- MERCS: who fights beside the hero, every 10 levels
+	local band = profile.Season.Level // 10
+	if band ~= mercBand[profile] then
+		mercBand[profile] = band
+		local parts = {}
+		for _, row in ipairs(m.Mercenaries.Rows(profile, now).Roster) do
+			if row.InParty then
+				local ranks = 0
+				for _, info in pairs(row.Ranks) do ranks += info.Rank end
+				table.insert(parts, ("%s %s %d%% ranks%d"):format(if row.Starter then "Starter" else row.Rarity, row.ClassId, math.floor(row.Quality * 100 + 0.5), ranks))
+			end
+		end
+		print(("MERCS	lv %d	fr %d	pot %.3g	%s"):format(profile.Season.Level, profile.Season.HighestStage, mercPot[profile], table.concat(parts, " | ")))
+	end
+end
+-- The smart bot (2026-12-15, owner: "have the bots think about what it should upgrade ... and if it needs to save up").
+-- Every 30 game minutes it tries each upgrade it could buy on a COPY of the hero (skill slot, passive slot, gear upgrade,
+-- merc quality / skill rank / hire), replays its next wall (the first stage it loses, 3 fixed seeds) and scores how far it got:
+-- enemy health taken (0-1), a win scores 2 + how fast, plus a little for health left. Gain per gold ranks the list.
+-- It buys down the list; when the best one is not affordable yet but is within ~6 hours of income and clearly better
+-- than the next, it saves instead. A step bought is re-queued at its next price (slightly lower value) so it can buy
+-- several levels at once. Runes and the Pet Store keep their old rules on what is left. BOT=simple = the old bot.
+local PLAN = {} -- set by run(): Profile, Team, Party (companionParty), Classes
+local planState = {}
+local function teamFor(prof)
+	local t = {}
+	for _, e in ipairs(PLAN.Team) do
+		if e.Profile == PLAN.Profile then
+			table.insert(t, { Id = e.Id, Name = e.Name, Profile = prof })
+		elseif e.Profile then
+			table.insert(t, e)
+		end
+	end
+	if PLAN.Party then
+		local party = m.TableUtil.DeepCopy(PLAN.Party)
+		local base = #t
+		for index, c in ipairs(m.Party.SyncCompanions(party, prof, 0, PLAN.Classes)) do
+			t[base + index] = { Id = "c" .. index, Name = c.Name, Snapshot = c }
+		end
+	end
+	return t
+end
+local function fightScore(t, stage)
+	local ult = if #t >= 2 then m.StageRunner.UltimateFor(t, stage, nil) else nil
+	local total = 0
+	for k = 1, 3 do
+		local o = m.StageRunner.Run(t, stage, 7770000 + stage * 13 + k, ult, false, { Metrics = true, NoRewards = true })
+		local hp, maxHp = 0, 0
+		for _, e in ipairs(o.Sim.Enemies) do
+			hp += math.max(0, e.Health)
+			maxHp += e.Stats.MaxHealth
+		end
+		local score = 1 - hp / math.max(1, maxHp)
+		if o.Won then
+			score = 2 + math.max(0, 1 - o.Duration / m.Stages.TimeLimit(stage))
+		end
+		local alive, aliveMax = 0, 0
+		for _, h in ipairs(o.Sim.Party) do
+			if h.Stats and h.Stats.MaxHealth then
+				alive += math.max(0, h.Health or 0)
+				aliveMax += h.Stats.MaxHealth
+			end
+		end
+		total += score + 0.25 * alive / math.max(1, aliveMax)
+	end
+	return total / 3
+end
+-- the mercs in the party after a hire: best per role (tank, healer, damage), then the best others
+local function mercArrange(p, now)
+	local rows = m.Mercenaries.Rows(p, now)
+	local best = {}
+	for _, row in ipairs(rows.Roster) do
+		local role = m.Classes[row.ClassId] and m.Classes[row.ClassId].Role or "Damage"
+		if not best[role] or mercScore(row) > mercScore(best[role]) then
+			best[role] = row
+		end
+	end
+	local ids = {}
+	for _, role in ipairs({ "Tank", "Healer", "Damage" }) do
+		if best[role] then
+			table.insert(ids, best[role].Id)
+		end
+	end
+	local others = {}
+	for _, row in ipairs(rows.Roster) do
+		if not table.find(ids, row.Id) then
+			table.insert(others, row)
+		end
+	end
+	table.sort(others, function(a, b) return mercScore(a) > mercScore(b) end)
+	for _, row in ipairs(others) do
+		if #ids < rows.PartySize then
+			table.insert(ids, row.Id)
+		end
+	end
+	m.Mercenaries.SetParty(p, ids)
+end
+local function planCandidates(profile, classId, now)
+	local list = {}
+	local S = profile.Season
+	if doGold then
+		for slot = 1, m.Skills.SLOTS do
+			table.insert(list, { Key = "skill slot " .. slot, Repeat = true,
+				Cost = function(p) local lv = (p.Season.SlotLevels[classId] or {})[slot] return if lv and lv < m.Skills.MAX_SLOT_LEVEL then m.Economy.SlotLevelCost(lv) else nil end,
+				Do = function(p) return m.Economy.LevelSlot(p, classId, slot) end })
+		end
+		for slot = 1, m.Passives.SlotsAt(S.HighestStage) do
+			table.insert(list, { Key = "passive slot " .. slot, Repeat = true,
+				Cost = function(p) local lv = (p.Season.PassiveSlotLevels[classId] or {})[slot] return if lv and lv < m.Skills.MAX_SLOT_LEVEL then m.Economy.PassiveSlotLevelCost(lv) else nil end,
+				Do = function(p) return m.Economy.LevelPassiveSlot(p, classId, slot) end })
+		end
+	end
+	if doGold and doGear then
+		for slotName, item in pairs(S.Equipment.Equipped) do
+			local id = item.Id
+			table.insert(list, { Key = "upgrade " .. slotName, Repeat = true,
+				Cost = function(p)
+					for _, it in pairs(p.Season.Equipment.Equipped) do
+						if it.Id == id then return m.Gear.UpgradeCost(it, m.Gear.MaxUpgrade(p.Season.Level)) end
+					end
+					return nil
+				end,
+				Do = function(p) return m.Gear.Upgrade(p, id) end })
+		end
+	end
+	if doMerc and PLAN.Party then
+		m.Mercenaries.Ensure(profile)
+		local rows = m.Mercenaries.Rows(profile, now)
+		-- the bar each merc fights with (an auto-picked bar is not stored on the merc): from its seat snapshot
+		local bars = {}
+		for _, e in ipairs(teamFor(m.TableUtil.DeepCopy(profile))) do
+			if e.Snapshot and e.Snapshot.MercId then
+				bars[e.Snapshot.MercId] = e.Snapshot.GhostLoadout
+			end
+		end
+		for _, row in ipairs(rows.Roster) do
+			if row.InParty then
+				local mid = row.Id
+				table.insert(list, { Key = "merc quality " .. row.ClassId, Repeat = true,
+					Cost = function(p)
+						local merc = m.Mercenaries.Get(p, mid)
+						return if merc and merc.Quality < m.Mercenaries.Cap(merc) - 1e-6 then m.Mercenaries.QualityPrice(p, merc) else nil
+					end,
+					Do = function(p) return m.Mercenaries.RaiseQuality(p, mid) end })
+				for _, abilityId in ipairs(row.Loadout or bars[mid] or {}) do
+					if row.Ranks[abilityId] then
+						table.insert(list, { Key = "merc rank " .. abilityId, Repeat = true,
+							Cost = function(p)
+								local merc = m.Mercenaries.Get(p, mid)
+								local rank = merc and merc.Ranks and merc.Ranks[abilityId] or 0
+								return if merc and rank < 10 then m.Mercenaries.RankPrice(p, merc, abilityId) else nil
+							end,
+							Do = function(p) return m.Mercenaries.RankSkill(p, mid, abilityId) end })
+					end
+				end
+			end
+		end
+		for _, offer in ipairs(rows.Board) do
+			local index, name = offer.Index, offer.Name
+			table.insert(list, { Key = ("hire %s %s %d%%"):format(offer.Rarity, offer.ClassId, math.floor(offer.Quality * 100 + 0.5)),
+				Cost = function(p)
+					local o = m.Mercenaries.Board(p, now).Offers[index]
+					return if o and o.Name == name then m.Mercenaries.HirePrice(p, o) else nil
+				end,
+				Do = function(p)
+					local rr = m.Mercenaries.Rows(p, now)
+					if #rr.Roster >= rr.Size then -- room: dismiss the weakest merc not in the party
+						local weakest
+						for _, row in ipairs(rr.Roster) do
+							if not row.InParty and (not weakest or mercScore(row) < mercScore(weakest)) then weakest = row end
+						end
+						if not weakest then return false end
+						m.Mercenaries.Dismiss(p, weakest.Id)
+					end
+					if not m.Mercenaries.Hire(p, index, now) then return false end
+					mercArrange(p, now)
+					return true
+				end })
+		end
+	end
+	return list
+end
+local SAVE_HOURS = 6
+local DEBUGPLAN = ARGS.Debug
+local function smartSpend(profile, classId, now)
+	local cur = profile.Season.Currencies
+	local st = planState[profile]
+	if not st then
+		st = { Next = 0, Rate = 0, LastAt = now, LastGold = cur.Gold, Queue = {}, Saving = nil, Saves = 0 }
+		planState[profile] = st
+	end
+	-- income per second (gold seen arriving), smoothed
+	if now > st.LastAt then
+		local earned = math.max(0, cur.Gold - st.LastGold)
+		st.Rate = st.Rate * 0.9 + 0.1 * earned / (now - st.LastAt)
+	end
+	if now >= st.Next then
+		st.Next = now + 1800
+		if doMerc and PLAN.Party and (m.Mercenaries.RefreshPrice(profile, now) or 1) <= 0 then
+			m.Mercenaries.Refresh(profile, now) -- the free look at new offers
+		end
+		-- the wall: the first stage from the frontier on that the party loses (upgrades are judged against it; an easy
+		-- win shows no difference)
+		local stage = math.max(1, profile.Season.HighestStage)
+		local baseTeam = teamFor(m.TableUtil.DeepCopy(profile))
+		local base = fightScore(baseTeam, stage)
+		for _ = 1, 12 do
+			if base < 2 then
+				break
+			end
+			stage += 3
+			base = fightScore(baseTeam, stage)
+		end
+		st.Wall = stage
+		local queue = {}
+		for _, cand in ipairs(planCandidates(profile, classId, now)) do
+			local cost = cand.Cost(profile)
+			if cost and cost > 0 then
+				local copy = m.TableUtil.DeepCopy(profile)
+				copy.Season.Currencies.Gold = 1e15
+				local okDo, why = cand.Do(copy)
+				if not okDo and DEBUGPLAN then print("PLANDBG cannot", cand.Key, why) end
+				if okDo then
+					local gain = fightScore(teamFor(copy), stage) - base
+					if DEBUGPLAN then print(("PLANDBG lv%d st%d base %.4f %s gain %.4f cost %.3g"):format(profile.Season.Level, stage, base, cand.Key, gain, cost)) end
+					if gain > 0.002 then
+						cand.Ratio = gain / cost
+						cand.Gain = gain
+						table.insert(queue, cand)
+					end
+				end
+			end
+		end
+		table.sort(queue, function(a, b) return a.Ratio > b.Ratio end)
+		st.Queue = queue
+	end
+	-- buy down the list; save for the top one when it is close and clearly better
+	st.Saving = nil
+	local guard = 0
+	local i = 1
+	while i <= #st.Queue and guard < 200 do
+		guard += 1
+		local cand = st.Queue[i]
+		local cost = cand.Cost(profile)
+		if not cost then
+			table.remove(st.Queue, i)
+		elseif cur.Gold >= cost then
+			local before = cur.Gold
+			if cand.Do(profile) then
+				gnote(profile, if cand.Key:find("^merc") or cand.Key:find("^hire") then "Other" elseif cand.Key:find("^upgrade") then "Gear" else "Slot", before - cur.Gold)
+				st.Bought = (st.Bought or 0) + 1
+				if cand.Repeat then
+					cand.Ratio *= 0.95 -- the next step is worth a bit less (and costs more); re-sort
+					table.sort(st.Queue, function(a, b) return a.Ratio > b.Ratio end)
+					i = 1
+				else
+					table.remove(st.Queue, i)
+				end
+			else
+				table.remove(st.Queue, i)
+			end
+		else
+			-- not affordable: save for it if it is the best left, close, and clearly better than the next affordable one
+			local nextRatio = 0
+			for j = i + 1, #st.Queue do
+				local c2 = st.Queue[j].Cost(profile)
+				if c2 and c2 <= cur.Gold then
+					nextRatio = st.Queue[j].Ratio
+					break
+				end
+			end
+			if (cost - cur.Gold) <= st.Rate * SAVE_HOURS * 3600 and cand.Ratio > 1.3 * nextRatio then
+				st.Saving = cand.Key
+				st.Saves += 1
+				break
+			end
+			i += 1
+		end
+	end
+	st.LastAt, st.LastGold = now, cur.Gold
+	-- PLAN: what the bot is doing, every 10 levels
+	local band = profile.Season.Level // 10
+	if band ~= st.Band then
+		st.Band = band
+		local top = {}
+		for k = 1, math.min(4, #st.Queue) do
+			table.insert(top, ("%s %.2g/kg"):format(st.Queue[k].Key, st.Queue[k].Ratio * 1000))
+		end
+		print(("PLAN	lv %d	fr %d	wall %s	gold %.3g	saving %s	bought %d	saves %d	top: %s"):format(profile.Season.Level, profile.Season.HighestStage, tostring(st.Wall), cur.Gold, tostring(st.Saving), st.Bought or 0, st.Saves, table.concat(top, ", ")))
+		if doMerc and PLAN.Party then
+			local parts = {}
+			for _, row in ipairs(m.Mercenaries.Rows(profile, now).Roster) do
+				if row.InParty then
+					local ranks = 0
+					for _, info in pairs(row.Ranks) do ranks += info.Rank end
+					table.insert(parts, ("%s %s %d%% ranks%d"):format(if row.Starter then "Starter" else row.Rarity, row.ClassId, math.floor(row.Quality * 100 + 0.5), ranks))
+				end
+			end
+			print(("MERCS	lv %d	fr %d	%s"):format(profile.Season.Level, profile.Season.HighestStage, table.concat(parts, " | ")))
+		end
+	end
+	-- runes and the Pet Store on what is left, unless saving
+	if not st.Saving then
+		goldSpend(profile, classId, now, true)
 	end
 end
 -- Class report (docs/BALANCE.md "Class report"): N fights at the pushed stage with Simulation metrics on. One METRIC line
@@ -448,6 +891,8 @@ local function run(classId, pathId, seedBase, goalLevel)
 			companionParty = { Members = { 1, 2 }, Snapshots = {} }
 		end
 	end
+	PLAN = { Profile = profile, Team = team, Party = companionParty, Classes = { classId, partnerClass } } -- the smart bot's context
+	planState = {}
 	local clock, stage, seed, fights = 0, 1, seedBase * 1000, 0
 	local tideStat = { Rising = { 0, 0, 0, 0 }, Calm = { 0, 0, 0, 0 } } -- fights, wins, hours, gold
 	if TIDES then
@@ -512,7 +957,12 @@ local function run(classId, pathId, seedBase, goalLevel)
 			end
 			dayOnline = 0
 			if doGear then equipGear(profile) end
-			if doGold then goldSpend(profile, classId, clock) end
+			if SMART then
+				if doGold or doMerc then smartSpend(profile, classId, clock) end
+			else
+				if doMerc and companionParty then mercCare(profile, clock) end
+				if doGold then goldSpend(profile, classId, clock) end
+			end
 		end -- 120 game hours with no new stage (leveling is slow since 2026-11-25): this build is walled
 		seed += 1
 		fights += 1
@@ -721,7 +1171,12 @@ local function run(classId, pathId, seedBase, goalLevel)
 		local g0 = profile.Season.Currencies.Gold
 		if doGear then equipGear(profile) end
 		gnote(profile, "Sell", profile.Season.Currencies.Gold - g0)
-		if doGold then goldSpend(profile, classId, clock) end
+		if SMART then
+			if doGold or doMerc then smartSpend(profile, classId, clock) end
+		else
+			if doMerc and companionParty then mercCare(profile, clock) end
+			if doGold then goldSpend(profile, classId, clock) end
+		end
 		g0 = profile.Season.Currencies.Gold
 		if doGear then runeCare(profile) end
 		if doGear and clock >= nextDungeonDay then
