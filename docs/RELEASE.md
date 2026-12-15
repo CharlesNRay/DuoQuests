@@ -65,6 +65,9 @@ Nothing resets. Do NOT change `Config/DataStores.Prefix`.
 - [ ] [owner] Pass icons uploaded (`branding/passes/`), publish, final description.
 - [ ] [claude] Watch the error log and session lengths for the first days; hotfixes.
 
+## During early access (Claude builds)
+- [ ] [claude] Mercenaries replace the auto-scaling companions, for the official launch: plan in docs/MERCENARIES.md.
+
 ## Open decisions (owner; none block early access)
 - Path change after picking (respec), and what the Subclass Pack should become.
 - Gear bag going over its size with lucky finds (`drop.Keep`, "Bag 73/50").
