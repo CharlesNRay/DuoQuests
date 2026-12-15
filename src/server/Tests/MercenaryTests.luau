@@ -226,6 +226,20 @@ return function(modulesOverride)
 	Party.OnlineTick(party, { { UserId = A, Name = "A", Profile = pa } }, 5, 90)
 	check("...and the next online member's mercs fill in", party.MercOwner == tostring(A) and #party.Companions == 3 and party.Companions[1].Level == 40)
 
+	------------------------------------------------------------ second pet (2026-12-15)
+	local everyHasTwo = true
+	for _, merc in pairs(Mercs.State(pa).Roster) do
+		everyHasTwo = everyHasTwo and merc.Pet2Id ~= nil and merc.Pet2Id ~= merc.PetId
+	end
+	check("Every merc has a second pet, not the same as its first", everyHasTwo)
+	check("Without a second pet slot the seat has no second pet", party.Companions[1].Pet2Id == nil and Mercs.Rows(pa, 90).Pet2Slot == false)
+	pa.Permanent.Passes = { VIP = true }
+	Party.OnlineTick(party, { { UserId = A, Name = "A", Profile = pa } }, 6, 100)
+	check("With the slot (VIP) the seat brings its second pet", party.Companions[1].Pet2Id ~= nil and party.Companions[1].Pet2Id == Mercs.Get(pa, party.Companions[1].MercId).Pet2Id and Mercs.Rows(pa, 100).Pet2Slot == true)
+	pa.Permanent.Passes = {}
+	Party.OnlineTick(party, { { UserId = A, Name = "A", Profile = pa } }, 7, 110)
+	check("Losing the slot takes it away again (kept on the merc, shown locked)", party.Companions[1].Pet2Id == nil and Mercs.Get(pa, party.Companions[1].MercId).Pet2Id ~= nil)
+
 	------------------------------------------------------------ gear quality in fights
 	local gear = { Weapon = { Id = "w", Slot = "Weapon", Rarity = "Epic", Power = 60, Roll = 1 }, Armor = { Id = "a", Slot = "Armor", Rarity = "Epic", Power = 60, Roll = 1 } }
 	local full = StatCalc.NewPartyMember("x", "X", "Warrior", 40, { Equipped = gear })

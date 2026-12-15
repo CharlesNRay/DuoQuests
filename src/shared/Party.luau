@@ -544,6 +544,12 @@ local function followOwner(companion, ownerProfile, merc)
 		if merc.PetId and Pets.Defs[merc.PetId] then
 			companion.PetId, companion.PetLevel, companion.PetRank = merc.PetId, season.Level, merc.PetRank or 1
 		end
+		-- (2026-12-15, owner) its second pet comes along only while the hero has a second pet slot (VIP or Beastmaster):
+		-- its stats count like a VIP support pet's, and it fights when the merc itself is a Beastmaster
+		companion.Pet2Id, companion.Pet2Level, companion.Pet2Rank = nil, nil, nil
+		if merc.Pet2Id and Pets.Defs[merc.Pet2Id] and merc.Pet2Id ~= merc.PetId and Pets.HasSecondSlot(ownerProfile) then
+			companion.Pet2Id, companion.Pet2Level, companion.Pet2Rank = merc.Pet2Id, season.Level, merc.Pet2Rank or 1
+		end
 		companion.GearScale = math.clamp(merc.Quality or 1, 0.1, 1) -- its gear: a copy of the hero's at its quality
 		companion.MercId, companion.MercRarity, companion.MercStarter = merc.Id, merc.Rarity, merc.Starter
 		companion.BondKey = merc.BondKey
@@ -588,6 +594,11 @@ local function followOwner(companion, ownerProfile, merc)
 	companion.TalentBoosts = Talents.Boosts(talentProfile)
 	for _, mod in ipairs(Bestiary.Mods(ownerProfile)) do
 		table.insert(mods, mod)
+	end
+	if companion.Pet2Id then -- the second pet's own stat bonuses (like Pets.SecondMods for a hero)
+		for _, mod in ipairs(Pets.Mods(companion.Pet2Id, companion.Pet2Level, companion.Pet2Rank)) do
+			table.insert(mods, mod)
+		end
 	end
 	companion.CollectionMods = mods
 	companion.PartySpirit = nil -- Party Spirit rewards playing with real people: companions add no ranks to it

@@ -82,6 +82,36 @@ end
 
 local PET_RARITIES = { "Common", "Rare", "Epic", "Legendary" }
 
+-- a wishable pet of a rarity rolled from weights, not `except` (a merc's two pets differ)
+local function rollPet(weights, roll, except)
+	local rarity = weighted(weights, roll, PET_RARITIES)
+	local pets = {}
+	for id, pdef in pairs(PetConfig.Defs) do
+		if pdef.Rarity == rarity and pdef.Wish == true and id ~= except then
+			table.insert(pets, id)
+		end
+	end
+	table.sort(pets)
+	return if #pets > 0 then pick(pets, roll) else nil
+end
+
+-- (2026-12-15, owner) a merc has a second pet; it only comes along while its hero has a second pet slot (VIP or the
+-- Beastmaster path): Party.followOwner checks that. Mercs made before this get theirs here, rolled from their id.
+local function fillPet2(merc)
+	if merc.Pet2Id ~= nil then
+		return
+	end
+	local seed = 0
+	for index = 1, #tostring(merc.Id) do
+		seed = seed * 31 + string.byte(tostring(merc.Id), index)
+	end
+	local def = Config.Rarities[merc.Rarity]
+	local weights = if merc.Starter or not def then { Common = 1 } else def.Pet
+	merc.Pet2Id = rollPet(weights, rng(seed + 9001), merc.PetId)
+	merc.Pet2Rank = if merc.Starter or not def then Config.Starter.PetRank else def.PetRank
+end
+Mercenaries.FillPet2 = fillPet2
+
 local function playable()
 	local list = {}
 	for _, classId in ipairs(Config.StarterOrder) do
@@ -192,14 +222,7 @@ local function rollOffer(roll, level, taken)
 		owned[extras[index]] = true
 		table.remove(extras, index)
 	end
-	local petRarity = weighted(def.Pet, roll, PET_RARITIES)
-	local pets = {}
-	for id, pdef in pairs(PetConfig.Defs) do
-		if pdef.Rarity == petRarity and pdef.Wish == true then
-			table.insert(pets, id)
-		end
-	end
-	table.sort(pets)
+	local petId = rollPet(def.Pet, roll)
 	local q = def.Quality
 	return {
 		Name = pick(Config.Names, roll),
@@ -208,8 +231,10 @@ local function rollOffer(roll, level, taken)
 		Rarity = rarity,
 		Quality = math.floor((q[1] + (q[2] - q[1]) * roll()) * 1000 + 0.5) / 1000,
 		Owned = owned,
-		PetId = if #pets > 0 then pick(pets, roll) else nil,
+		PetId = petId,
 		PetRank = def.PetRank,
+		Pet2Id = rollPet(def.Pet, roll, petId), -- (2026-12-15) only while the hero has a second pet slot
+		Pet2Rank = def.PetRank,
 		Level = level,
 	}
 end
@@ -288,8 +313,10 @@ function Mercenaries.Hire(profile, index, now)
 	local merc = {
 		Id = id, Name = offer.Name, ClassId = offer.ClassId, PathId = offer.PathId, Rarity = offer.Rarity,
 		Quality = offer.Quality, QualityBought = 0, Owned = table.clone(offer.Owned), Ranks = {},
-		PetId = offer.PetId, PetRank = offer.PetRank, BondKey = "m:" .. id, HiredAt = now or os.time(),
+		PetId = offer.PetId, PetRank = offer.PetRank, Pet2Id = offer.Pet2Id, Pet2Rank = offer.Pet2Rank,
+		BondKey = "m:" .. id, HiredAt = now or os.time(),
 	}
+	fillPet2(merc) -- an offer rolled before second pets existed
 	m.Roster[id] = merc
 	table.insert(m.Order, id)
 	if #m.Party < Config.PartySize then
@@ -483,6 +510,9 @@ end
 -- party's old companion snapshots (class, name, an edited bar) so nothing a player set up is lost.
 function Mercenaries.Ensure(profile, seed)
 	local m = state(profile)
+	for _, merc in pairs(m.Roster) do
+		fillPet2(merc)
+	end
 	if m.StartersMade then
 		return m
 	end
@@ -541,6 +571,7 @@ function Mercenaries.Ensure(profile, seed)
 			Quality = Config.Starter.Quality, QualityBought = 0, Owned = owned, Ranks = {}, Loadout = s.Loadout,
 			PetId = "Chirpy", PetRank = Config.Starter.PetRank, BondKey = "c:" .. name, HiredAt = 0,
 		}
+		fillPet2(m.Roster[id])
 		table.insert(m.Order, id)
 		if #m.Party < Config.PartySize then
 			table.insert(m.Party, id)
@@ -553,7 +584,8 @@ end
 function Mercenaries.Rows(profile, now)
 	local m = state(profile)
 	local board = Mercenaries.Board(profile, now)
-	local out = { Roster = {}, Board = {}, Party = table.clone(m.Party), RefreshPrice = Mercenaries.RefreshPrice(profile, now), Size = Config.RosterSize, PartySize = Config.PartySize }
+	local out = { Roster = {}, Board = {}, Party = table.clone(m.Party), RefreshPrice = Mercenaries.RefreshPrice(profile, now), Size = Config.RosterSize, PartySize = Config.PartySize,
+		Pet2Slot = require(script.Parent.Pets).HasSecondSlot(profile) } -- false: every merc's second pet shows locked
 	for _, id in ipairs(m.Order) do
 		local merc = m.Roster[id]
 		if merc then
@@ -566,6 +598,7 @@ function Mercenaries.Rows(profile, now)
 				Id = id, Name = merc.Name, ClassId = merc.ClassId, PathId = merc.PathId, Path = Mercenaries.PathAt(merc, profile.Season.Level),
 				Rarity = merc.Rarity, Starter = merc.Starter == true, Quality = merc.Quality, Cap = Mercenaries.Cap(merc),
 				QualityPrice = Mercenaries.QualityPrice(profile, merc), PetId = merc.PetId, PetRank = merc.PetRank,
+				Pet2Id = merc.Pet2Id, Pet2Rank = merc.Pet2Rank, -- Pet2Locked: set by the caller (needs the hero's pet slots)
 				Owned = table.clone(merc.Owned), Loadout = merc.Loadout and table.clone(merc.Loadout) or nil, Ranks = ranks,
 				InParty = table.find(m.Party, id) ~= nil,
 			})
@@ -574,7 +607,7 @@ function Mercenaries.Rows(profile, now)
 	for index, offer in ipairs(board.Offers or {}) do
 		table.insert(out.Board, {
 			Index = index, Name = offer.Name, ClassId = offer.ClassId, PathId = offer.PathId, Rarity = offer.Rarity,
-			Quality = offer.Quality, PetId = offer.PetId, PetRank = offer.PetRank, Owned = table.clone(offer.Owned),
+			Quality = offer.Quality, PetId = offer.PetId, PetRank = offer.PetRank, Pet2Id = offer.Pet2Id, Pet2Rank = offer.Pet2Rank, Owned = table.clone(offer.Owned),
 			Price = Mercenaries.HirePrice(profile, offer),
 		})
 	end

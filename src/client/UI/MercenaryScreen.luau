@@ -42,6 +42,16 @@ local function petLine(m)
 	return ("%s (rank %d)"):format(def and def.DisplayName or tostring(m.PetId), m.PetRank or 1)
 end
 
+-- the second pet: it only comes along while the hero has a second pet slot (VIP or the Beastmaster path)
+local function pet2Line(m, open)
+	if not m.Pet2Id then
+		return ""
+	end
+	local def = PetConfig.Defs[m.Pet2Id]
+	local name = ("%s (rank %d)"):format(def and def.DisplayName or tostring(m.Pet2Id), m.Pet2Rank or 1)
+	return if open then ("2nd pet: " .. name) else ("🔒 2nd pet: " .. name .. " - needs a 2nd pet slot")
+end
+
 local function skillCount(owned)
 	local n = 0
 	for _ in pairs(owned or {}) do
@@ -107,7 +117,8 @@ function MercenaryScreen.Mercenary(container, state, call, extra)
 			Kit.label({ Size = UDim2.new(1, -12, 0, 16), Position = UDim2.fromOffset(6, 24), RichText = true, Text = Kit.tint(offer.Rarity, Kit.rarityColor(offer.Rarity)), TextSize = 12, Font = Enum.Font.GothamBold, Parent = card })
 			Kit.label({ Size = UDim2.new(1, -12, 0, 16), Position = UDim2.fromOffset(6, 40), Text = classLine(offer), TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Parent = card })
 			Icons.Pet(card, offer.PetId, { Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(6, 60) })
-			Kit.label({ Size = UDim2.new(1, -60, 0, 44), Position = UDim2.fromOffset(54, 60), TextWrapped = true, Text = "Pet: " .. petLine(offer), TextSize = 11, Parent = card })
+			Kit.label({ Size = UDim2.new(1, -60, 0, 44), Position = UDim2.fromOffset(54, 60), TextWrapped = true, Text = "Pet: " .. petLine(offer) .. "
+" .. pet2Line(offer, data.Pet2Slot), TextSize = 10, TextColor3 = C.Text, Parent = card })
 			Kit.label({ Size = UDim2.new(1, -12, 0, 48), Position = UDim2.fromOffset(6, 108), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Text = ("Gear quality %s\n%d skills known"):format(pct(offer.Quality), skillCount(offer.Owned)), TextSize = 12, Parent = card })
 			local canPay = gold >= (offer.Price or 0)
 			Kit.button({ Size = UDim2.new(1, -12, 0, 32), Position = UDim2.new(0, 6, 1, -38), Text = ("Hire  %sg"):format(Short(offer.Price or 0)), TextSize = 13, BackgroundColor3 = if canPay then C.Accent else C.PanelLight, TextColor3 = if canPay then DARK_TEXT else C.Dim, Parent = card }, function()
@@ -150,6 +161,9 @@ function MercenaryScreen.Mercenary(container, state, call, extra)
 	local pane = Kit.frame({ Size = UDim2.new(1, -218, 1, -36), Position = UDim2.fromOffset(216, 36), BackgroundColor3 = C.Panel, Parent = container })
 	Kit.label({ Size = UDim2.new(1, -140, 0, 22), Position = UDim2.fromOffset(8, 4), RichText = true, Text = ("<b>%s</b>  %s"):format(m.Name, Kit.tint(if m.Starter then "Starter" else m.Rarity, Kit.rarityColor(m.Rarity))), TextSize = 15, Parent = pane })
 	Kit.label({ Size = UDim2.new(1, -140, 0, 16), Position = UDim2.fromOffset(8, 26), Text = classLine(m) .. "   Pet: " .. petLine(m), TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, Parent = pane })
+	if m.Pet2Id then
+		Kit.label({ Size = UDim2.new(1, -16, 0, 14), Position = UDim2.fromOffset(8, 40), Text = pet2Line(m, data.Pet2Slot), TextSize = 10, TextColor3 = if data.Pet2Slot then C.Text else C.Dim, TextTruncate = Enum.TextTruncate.AtEnd, Parent = pane })
+	end
 	-- in the party or not
 	local partyFull = #data.Party >= data.PartySize
 	Kit.button({ Size = UDim2.fromOffset(124, 26), Position = UDim2.new(1, -130, 0, 6), Text = if m.InParty then "Take out of party" elseif partyFull then "Party is full" else "Put in party", TextSize = 12, BackgroundColor3 = if m.InParty then C.PanelLight elseif partyFull then C.Panel else C.Accent, TextColor3 = if m.InParty or partyFull then C.Text else DARK_TEXT, Parent = pane }, function()
@@ -196,7 +210,7 @@ function MercenaryScreen.Mercenary(container, state, call, extra)
 	end
 
 	-- gear quality: a bar, a gold step, or feed gear
-	local qy = 48
+	local qy = 56
 	Kit.label({ Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, qy), Text = ("Gear quality %s of yours (max %s)"):format(pct(m.Quality), pct(m.Cap)), TextSize = 12, Font = Enum.Font.GothamBold, Parent = pane })
 	local bar = Kit.frame({ Size = UDim2.new(1, -16, 0, 8), Position = UDim2.fromOffset(8, qy + 18), BackgroundColor3 = C.Bg, Parent = pane })
 	Kit.frame({ Size = UDim2.new(math.clamp((m.Quality or 0) / math.max(0.01, m.Cap or 1), 0, 1), 0, 1, 0), BackgroundColor3 = C.Good, Parent = bar })
