@@ -13,7 +13,9 @@ R='game|task|warn|script|Instance|Enum|CFrame|Vector3|Vector2|Vector3int16|Vecto
 cd "$ROOT"
 n=0
 for f in $(git ls-files 'src/*.luau' 'src/**/*.luau'); do
-  out=$("$A" "$f" 2>&1 | grep "Unknown global" | grep -vE "Unknown global '($R)'")
+  all=$("$A" "$f" 2>&1)
+  # syntax errors too (2026-12-15: a broken string in a client screen passed every suite: the suites never load client UI)
+  out=$(echo "$all" | grep -E "SyntaxError|Unknown global" | grep -vE "Unknown global '($R)'")
   if [ -n "$out" ]; then echo "$out"; n=$((n + $(echo "$out" | wc -l))); fi
 done
-echo "lint: $n unknown names"
+echo "lint: $n unknown names or syntax errors"
