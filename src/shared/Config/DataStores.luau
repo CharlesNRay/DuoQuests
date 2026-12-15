@@ -6,9 +6,9 @@
 	histograms, the season boss, the playtest log). Changing it starts the game from nothing: every save, party,
 	guild and board is new and the old ones are simply never read again (they are not deleted).
 
-	LAUNCH (docs/RELEASE.md "Fresh start at launch", owner 2026-11-27: playtest progress does not carry into launch):
-	change Prefix ONCE, e.g. to "IPQL_", right before the game goes public. NEVER change it after launch: that would
-	wipe every player's progress.
+	Owner 2026-12-14: early access progress is KEPT through the official launch (no reset). The only time Prefix may
+	still change is BEFORE the first public players are in (a clean start that drops the playtest data). NEVER change
+	it once players have saves: that would wipe every player's progress.
 ]]
 return {
 	Prefix = "IPQ_",

@@ -50,15 +50,16 @@ return {
 		},
 	},
 
-	-- EARLY ACCESS (owner 2026-12-12): the run that starts 2026-12-13 resets at the official launch (Config/DataStores Prefix),
-	-- but Robux purchases are kept in a ledger (Shared/EarlyAccess, Services/EarlyAccessService) and given back then.
+	-- EARLY ACCESS (owner 2026-12-14): NO reset at the official launch: early access progress and purchases are simply kept
+	-- (Config/DataStores.Prefix never changes). The refund ledger (Shared/EarlyAccess, Services/EarlyAccessService, built
+	-- 2026-12-12 for a reset) is switched off and stays unused:
 	--   Record: write every Sunstone pack bought with Robux, and the Premium Season Pass bought with Sunstones, to the ledger.
-	--   Redeem: at the OFFICIAL launch set this true (with the new Prefix): each player's first load pays the ledger out once.
-	-- If a pack is bought while Record is false it is NOT remembered: keep Record true for as long as packs are on sale.
+	--   Redeem: each player's first load pays the ledger out once.
+	-- Notice: shown on the Sunstone packs tab (empty = none).
 	EarlyAccess = {
-		Record = true,
+		Record = false,
 		Redeem = false,
-		Notice = "EARLY ACCESS: heroes, wishes and progress reset at launch (Jan 10). Sunstones you buy now, and a Season Pass bought with them, are given back at launch.",
+		Notice = "EARLY ACCESS: everything you earn and buy now is kept when the game officially launches (Jan 10).",
 	},
 	PacksForSale = true,
 	Packs = {

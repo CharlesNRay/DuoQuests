@@ -22,7 +22,7 @@ return {
 			Id = 1,
 			Name = "Unbroken",
 			-- unix seconds; the season boss withers in the last stretch so it dies near EndsAt
-			StartsAt = 1797181200, -- 2026-12-13 12:00 PM Eastern: early access launch (owner 2026-12-12); progress resets at the official launch
+			StartsAt = 1797181200, -- 2026-12-13 12:00 PM Eastern: early access launch (owner 2026-12-12); progress is KEPT at the official launch (owner 2026-12-14)
 			EndsAt = 1800810000, -- 2027-01-24: a 2 week BUFFER. Early access runs 4 weeks (to 2027-01-10); the OFFICIAL launch publishes new dates
 			-- (Season 1 = 2027-01-10 12:00 PM ET -> 2027-02-07 = 1799600400 -> 1802019600, Season 2 = 2027-02-07 -> 2027-03-07) and the new
 			-- DataStore Prefix, so nothing ends or switches before it (owner 2026-12-12)

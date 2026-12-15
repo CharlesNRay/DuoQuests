@@ -2,7 +2,8 @@
 	EarlyAccess (ModuleScript, pure rules)
 	Location: ReplicatedStorage > Shared > EarlyAccess
 
-	The early access run (owner 2026-12-12): progress resets at the official launch (Config/DataStores Prefix changes), but
+	UNUSED since 2026-12-14 (owner: no reset at the official launch; Config/Premium.EarlyAccess Record and Redeem are off).
+	Kept in case a reset is ever needed. The original plan (owner 2026-12-12): progress resets at the official launch (Config/DataStores Prefix changes), but
 	what a player paid Robux for is given back. Every Sunstone pack bought with Robux is written to a LEDGER that lives in
 	its own DataStore (Services/EarlyAccessService, a name that does NOT use the Prefix, so the reset leaves it alone).
 	At launch (Config/Premium.EarlyAccess.Redeem = true) each player's first load pays the ledger out once.

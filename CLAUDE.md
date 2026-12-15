@@ -412,6 +412,10 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Necromancer, Guardian) fine; Necromancer lost 46x at the stage 30 boss (for the post-tree balance pass).
 - **Studio check queued for tonight (owner 2026-11-28)**: DONE 2026-11-30 except the one-at-a-time boss arena banner, the
   loss-hold auto retry after 12 wins and pet jitter (see Join requests entry).
+- **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
+  (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
+  notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a
+  one-time Prefix change now for a clean early access start, and Season 1 dates. Checklist: docs/RELEASE.md.
 - **Early access + refund ledger 2026-12-12** (tests green, 63 suites; NOT seen in Studio): early access starts Sun 2026-12-13
   12:00 PM ET and runs 4 weeks; the OFFICIAL launch + Season 1 start Sun 2027-01-10 12:00 PM ET (owner). `Config/Seasons` S1 now ends
   2027-01-24 (2 week buffer so nothing ends or switches before the launch update) and S2 follows; AT LAUNCH re-date them (S1 1799600400 ->

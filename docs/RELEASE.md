@@ -3,7 +3,8 @@
 Rewritten 2026-12-14. This is the ONE list of what is left, for both milestones:
 - **Early access**: opens when the current build is published and made public (Season 1 "Unbroken" already counts from
   2026-12-13 12:00 PM ET in `Config/Seasons`). Runs 4 weeks.
-- **Official launch + real Season 1**: Sunday 2027-01-10 12:00 PM ET.
+- **Official launch**: Sunday 2027-01-10 12:00 PM ET. NO reset (owner 2026-12-14): early access progress and purchases
+  are simply kept. The save prefix never changes once players are in.
 
 Details of what is built live in CLAUDE.md (dated entries) and the other docs; this list only says what is still to do.
 Older checklist items (playtest, season rollover, DataStore budget, stress test) are done or replaced: see git history.
@@ -13,15 +14,18 @@ Legend: **[owner]** only you can do it, **[claude]** I build or check it, **[bot
 ## 1. Before early access opens
 
 Decisions (owner)
-- [ ] [owner] **Reset at the official launch.** The early access notice in the shop says heroes and wishes reset at
-      launch and Robux purchases come back (refund ledger, `Shared/EarlyAccess`). Roblox's rule on re-granting
-      purchases after a progress reset is NOT confirmed. Check it BEFORE anyone pays. If re-granting is not allowed:
-      keep early access progress (no new Prefix at launch) and Claude changes the notice.
+- [x] [owner] No reset at the official launch (2026-12-14). Refund ledger switched off; the shop notice says progress
+      and purchases are kept.
+- [ ] [owner] **Clean start for early access?** The `IPQ_` stores hold the playtest data (your Studio heroes, the
+      Season 1 Top-% histogram already counts playtest players). Changing `Config/DataStores.Prefix` ONCE now, before
+      the first public player, starts everyone (you too) from nothing. After that it never changes.
+- [ ] [owner] Season dates: Season 1 "Unbroken" runs 2026-12-13 -> 2027-01-24 (a buffer made for the reset plan),
+      then Tidebreak. Keep that, or end Season 1 on launch day (2027-01-10) and start Tidebreak then?
 - [ ] [owner] Wish bundle prices (`Config/Premium`): Pet 60 / 540 / 2400, Skill 45 / 405 / 1800 Sunstones are Claude's
       placeholders.
 
 Checks in Studio (claude, muted, test season, never a real hero)
-- [ ] [claude] Early access notice in the shop, and a pack purchase writing the ledger before granting (never seen).
+- [ ] [claude] Early access notice on the Sunstone packs tab (never seen).
 - [ ] [claude] Boss bar end text "your party dealt X%" (own ScreenGui `IdlePartyBossBar`, not seen after the fix).
 - [ ] [claude] Battle number colours by class, Settings > Ally / Pet damage numbers, joining a fight already running.
 - [ ] [claude] Build talents (execute / control / debuffed damage, kill heal, reflect) and DoT talents in a fight.
@@ -38,11 +42,11 @@ Publishing (owner, at the keyboard)
 
 Config as it must be during early access (claude checks before each publish)
 - `Config/DataStores.Prefix` = "IPQ_"
-- `Config/Premium.EarlyAccess` Record = true, Redeem = false; `PacksForSale` = true
+- `Config/Premium.EarlyAccess` Record = false, Redeem = false; `PacksForSale` = true
 
 ## 2. First days of early access
 
-- [ ] [owner] One cheap real purchase on the live game; rejoin, Sunstones still there; ledger row written.
+- [ ] [owner] One cheap real purchase on the live game; rejoin, Sunstones still there.
 - [ ] [both] Live save check: play 5 min, leave, rejoin; join a second server, nothing lost.
 - [ ] [both] Two real accounts: party by code and by join request, invite across servers, guild + chat + gift,
       duel, headshots on the HUD and battle card.
@@ -55,12 +59,9 @@ Config as it must be during early access (claude checks before each publish)
 
 ## 3. Official launch, Sunday 2027-01-10 12:00 PM ET
 
-Only after the reset decision in section 1. If early access progress is KEPT, skip the Prefix, Redeem and Record steps.
-- [ ] [claude] `Config/DataStores.Prefix` -> "IPQL_" (ONCE; never change it again).
-- [ ] [claude] Season dates: Season 1 1799600400 -> 1802019600 (2027-01-10 -> 02-07), Season 2 1802019600 ->
-      1804438800 (`Config/Seasons`).
-- [ ] [claude] `Config/Premium.EarlyAccess` Redeem = true, Record = false (each player's first load pays the ledger once).
-- [ ] [claude] Shop notice text for launch (no more "early access").
+Nothing resets. Do NOT change `Config/DataStores.Prefix`.
+- [ ] [claude] Season dates in `Config/Seasons` as decided in section 1; add Season 3 before Season 2 ends.
+- [ ] [claude] Shop notice: remove the "EARLY ACCESS" line (`Config/Premium.EarlyAccess.Notice = ""`).
 - [ ] [owner] Pass icons uploaded (`branding/passes/`), publish, final description.
 - [ ] [claude] Watch the error log and session lengths for the first days; hotfixes.
 
