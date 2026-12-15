@@ -664,6 +664,19 @@ local function shareProbe(classId, pathId, profile, team)
 			end
 		end
 	end
+	do -- SKILLS: what the hero's skills stand at (ranks of the bar, trained slot levels, skill levels owned above 1)
+		local season = profile.Season
+		local bar = (season.Loadouts or {})[classId] or {}
+		local ranks = {}
+		for _, id in ipairs(bar) do table.insert(ranks, tostring(m.SkillProgress.Level(season, id))) end
+		local slots = {}
+		for _, l in ipairs((season.SlotLevels or {})[classId] or {}) do table.insert(slots, tostring(l)) end
+		local points, owned = 0, 0
+		for id in pairs(season.OwnedAbilities or {}) do owned += 1 points += m.SkillProgress.Level(season, id) - 1 end
+		local petRanks = {}
+		for petId in pairs(profile.Permanent.Pets or {}) do table.insert(petRanks, petId .. "=" .. m.Pets.Rank(profile, petId)) end
+		print(("SKILLS	%s	%s	lv %d	bar ranks %s	slot levels %s	owned %d	levels above 1 %d	pets %s"):format(classId, pathId, season.Level, table.concat(ranks, "/"), table.concat(slots, "/"), owned, points, table.concat(petRanks, " ")))
+	end
 	local dealt = math.max(1, split.Basic + split.Skills + split.Pets)
 	print(("SPLIT	%s	%s	lv %d	basic %.0f%%	skills %.0f%%	pets+summons %.0f%%"):format(classId, pathId, profile.Season.Level, 100 * split.Basic / dealt, 100 * split.Skills / dealt, 100 * split.Pets / dealt))
 	for _, r in ipairs(rows) do

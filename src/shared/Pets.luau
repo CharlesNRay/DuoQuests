@@ -276,6 +276,11 @@ function Pets.Collection(profile)
 	for _, mod in ipairs(require(script.Parent.Paragon).Mods(profile.Season)) do
 		table.insert(mods, mod)
 	end
+	-- the skill collection (every owned skill's levels, Shared/SkillProgress) rides along here: this list reaches every place
+	-- a hero's stats are built (live fights, ghosts, the hero sheet, mercs following their owner)
+	for _, mod in ipairs(require(script.Parent.SkillProgress).Collection(profile.Season).Mods) do
+		table.insert(mods, mod)
+	end
 	-- equipped pet gear (unlocked slots only) rides along here too
 	for _, mod in ipairs(require(script.Parent.PetGear).Mods(profile)) do
 		table.insert(mods, mod)

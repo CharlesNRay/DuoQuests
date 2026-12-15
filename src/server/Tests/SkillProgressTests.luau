@@ -145,5 +145,26 @@ return function(modulesOverride)
 	-- starter skills are never forced to a state
 	check("Season reset clears skill progress", next(ProfileTemplate.NewSeasonData(2).SkillState) == nil)
 
+	-- skill collection (2026-12-15): every level above 1 of every owned skill adds to Attack and Health, worn or not
+	do
+		local p2 = ProfileTemplate.New()
+		local s2 = p2.Season
+		local none = SP.Collection(s2)
+		check("Skill collection: a fresh hero has none", none.Levels == 0 and #none.Mods == 0)
+		local owned = {}
+		for id in pairs(s2.OwnedAbilities) do table.insert(owned, id) end
+		table.sort(owned)
+		s2.SkillState[owned[1]] = { Rank = 5, Copies = 0 }
+		if owned[2] then s2.SkillState[owned[2]] = { Rank = 3, Copies = 0 } end
+		local col = SP.Collection(s2)
+		local expect = 4 + (if owned[2] then 2 else 0)
+		check("Skill collection: counts levels above 1 of owned skills", col.Levels == expect)
+		check("Skill collection: Attack and Health, PerLevel each", #col.Mods == #Cfg.Collection.Stats and math.abs(col.Mods[1].Value - expect * Cfg.Collection.PerLevel) < 1e-9)
+		if m.Pets then
+			local found = 0
+			for _, mod in ipairs(m.Pets.Collection(p2).Mods) do if mod.Source == "SkillCollection" then found += 1 end end
+			check("Skill collection: reaches the hero's stats (Pets.Collection mods)", found == #Cfg.Collection.Stats)
+		end
+	end
 	print(("SkillProgressTests done: %d passed, %d failed"):format(passed, failed))
 end

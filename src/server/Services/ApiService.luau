@@ -259,6 +259,7 @@ local function buildState(player)
 			AutoSell = table.clone(profile.Permanent.AutoSell or {}), -- { Gear = rarity?, PetGear = rarity? }: that rarity and below sells as it drops
 			SlotBase = table.clone((season.SlotLevels or {})[classId] or {}),
 			SkillInfo = SkillProgress.Info(season),
+			SkillCollection = (function() local c = SkillProgress.Collection(season) return { Levels = c.Levels, Percent = c.Percent } end)(),
 			SkillReady = SkillProgress.AnyReady(season),
 			Owned = table.clone(season.OwnedAbilities or {}),
 			PassiveIds = table.clone((season.PassiveLoadouts or {})[classId] or {}),

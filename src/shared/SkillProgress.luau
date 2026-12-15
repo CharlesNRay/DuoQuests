@@ -151,6 +151,26 @@ function SkillProgress.LevelsFor(loadout, map)
 	return levels
 end
 
+-- Skill collection (2026-12-15): every level above 1 of every owned skill adds Config.Collection.PerLevel to its stats.
+-- -> { Levels = n, Percent = n * PerLevel * 100, Mods = { { Stat, Mode = "Mul", Value } } }
+function SkillProgress.Collection(season)
+	local levels = 0
+	for id in pairs(season and season.OwnedAbilities or {}) do
+		if Abilities[id] then
+			levels += SkillProgress.Level(season, id) - 1
+		end
+	end
+	local cfg = Config.Collection or { PerLevel = 0, Stats = {} }
+	local value = levels * cfg.PerLevel
+	local mods = {}
+	if value > 0 then
+		for _, stat in ipairs(cfg.Stats) do
+			table.insert(mods, { Stat = stat, Mode = "Mul", Value = value, Source = "SkillCollection" })
+		end
+	end
+	return { Levels = levels, Percent = value * 100, Mods = mods }
+end
+
 -- The extra levels each slot adds (slot level - 1), leveled with gold at the Skill Trainer
 function SkillProgress.SlotBonus(season, classId, count)
 	local levels = season.SlotLevels and season.SlotLevels[classId or season.ClassId] or {}

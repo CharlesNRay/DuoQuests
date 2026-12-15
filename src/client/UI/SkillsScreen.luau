@@ -434,6 +434,15 @@ function SkillsScreen.Skills(container, state, call, extra)
 		end
 		return a < b
 	end)
+	if not isPartner and me.SkillCollection then
+		-- the skill collection (2026-12-15): every level of every owned skill adds Attack and Health, worn or not
+		local col = me.SkillCollection
+		local line = Kit.label({ Size = UDim2.new(1, 0, 0, 16), RichText = true, TextSize = 11, LayoutOrder = nextOrder(), Parent = pool,
+			Text = ("📚 Skill collection: %d levels  %s"):format(col.Levels or 0, Kit.tint(("+%.1f%% Attack and Health"):format(col.Percent or 0), C.Good)) })
+		Kit.Hover(line, function()
+			return "Every level above 1 of every skill you own adds Attack and Health, worn or not. Spare copies are worth levelling up."
+		end)
+	end
 	section((if isPartner then "THEIR SKILLS" else "UNLOCKED") .. (if Kit.Touch then "  (tap one, then Equip)" else "  (drag onto a slot)"))
 	if #owned == 0 then
 		Kit.label({ Size = UDim2.new(1, 0, 0, 16), Text = if isPartner then "Everything they own is equipped" else "Everything you own is equipped", TextSize = 11, TextColor3 = C.Dim, LayoutOrder = nextOrder(), Parent = pool })

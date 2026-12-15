@@ -43,4 +43,8 @@ return {
 	-- Old saves (Tier, XP, Copies by rarity) are turned into rank + copy count by SkillProgress on first read.
 	CopyXP = 25,
 	CopyShards = 5, -- a copy of a maxed skill pays this many Skill Shards
+	-- 2026-12-15 (owner: skills should matter like gear and pets): SKILL COLLECTION. Every level above 1 of every skill the
+	-- hero owns (worn or not) adds PerLevel to these stats, like the pet collection. Skill levels used to add damage to the
+	-- worn skills only (~0-6% of a hero's strength at L60 in the sim bot's SHARE lines); this makes every copy count.
+	Collection = { PerLevel = 0.002, Stats = { "Attack", "MaxHealth" } },
 }
