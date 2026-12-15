@@ -1,0 +1,63 @@
+ProfileTests done: 32 passed, 0 failed
+CombatTests done: 14 passed, 0 failed
+AbilityTests done: 60 passed, 0 failed
+StageTests done: 49 passed, 0 failed
+PartyTests done: 96 passed, 0 failed
+  PASS  Boss 10 takes at most 60 attempts
+PacingTests done: 10 passed, 0 failed
+PartyCoreTests done: 38 passed, 0 failed
+PresentationTests done: 35 passed, 0 failed
+PetTests done: 93 passed, 0 failed
+PassiveUltimateTests done: 41 passed, 0 failed
+SkillStatsTests done: 21 passed, 0 failed
+LeaderboardTests done: 14 passed, 0 failed
+GearDailyTests done: 115 passed, 0 failed
+SubclassTests done: 100 passed, 0 failed
+CompanionTests done: 20 passed, 0 failed
+BossTests done: 9 passed, 0 failed
+WishingTests done: 23 passed, 0 failed
+BossEventTests done: 33 passed, 0 failed
+QuestTests done: 59 passed, 0 failed
+SkillProgressTests done: 40 passed, 0 failed
+PremiumTests done: 40 passed, 0 failed
+SeasonRewardsTests done: 44 passed, 0 failed
+SeasonRolloverTests done: 42 passed, 0 failed
+CosmeticsTests done: 26 passed, 0 failed
+CodesTests done: 11 passed, 0 failed
+CharacterTests done: 20 passed, 0 failed
+CharactersTests done: 27 passed, 0 failed
+EquipBestTests done: 7 passed, 0 failed
+SkillEffectsTests done: 7 passed, 0 failed
+NewClassTests done: 44 passed, 0 failed
+SummonerTests done: 29 passed, 0 failed
+MonsterTests done: 7 passed, 0 failed
+GuildTests done: 492 passed, 0 failed
+DotTests done: 9 passed, 0 failed
+PowerTests done: 11 passed, 0 failed
+RowTests done: 64 passed, 0 failed
+TutorialTests done: 23 passed, 0 failed
+ActivitiesTests done: 26 passed, 0 failed
+MarketTests done: 12 passed, 0 failed
+PassTests done: 19 passed, 0 failed
+StageRewardsTests done: 80 passed, 0 failed
+PetGearTests done: 26 passed, 0 failed
+GiftTests done: 8 passed, 0 failed
+RuneTests done: 34 passed, 0 failed
+GearPityTests done: 11 passed, 0 failed
+SkillIdTests done: 7 passed, 0 failed
+ErrandTests done: 27 passed, 0 failed
+TalentTests done: 52 passed, 0 failed
+TownActivityTests done: 30 passed, 0 failed
+SaveSafetyTests done: 10 passed, 0 failed
+  PASS  50 of the same error are one line x50
+  PASS  A client error with the same text is its own line
+  PASS  Client errors: 6 a minute
+  PASS  Client errors: allowed again a minute later
+PlaytestLogTests done: 26 passed, 0 failed
+DataServiceTests done: 43 passed, 0 failed
+IconStatusTests done: 19 passed, 0 failed
+BestiaryMasteryTests done: 28 passed, 0 failed
+BondsTests done: 29 passed, 0 failed
+TidesTests done: 69 passed, 0 failed
+PathSplitTests done: 19 passed, 0 failed
+lint: 0 unknown names
