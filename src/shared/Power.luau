@@ -119,7 +119,7 @@ function Power.Companion(snapshot, ownerProfile)
 	local level = snapshot.Level or 1
 	local total = level * LEVEL_IP
 	for _, item in pairs(snapshot.Gear or {}) do
-		total += Gear.ItemPower(item)
+		total += Gear.ItemPower(item) * (snapshot.GearScale or 1) -- a mercenary's gear at its quality
 	end
 	for index, id in ipairs(snapshot.GhostLoadout or {}) do
 		if id then

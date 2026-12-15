@@ -71,7 +71,7 @@ function StageRunner.NewParty(members)
 	local partyMods = Talents.PartyMods(spirit)
 	local party = {}
 	for _, member in ipairs(members) do
-		local classId, level, loadout, slotLevels, passiveIds, passiveLevels, petId, petLevel, petRank, equipped, subclassId, extraMods
+		local classId, level, loadout, slotLevels, passiveIds, passiveLevels, petId, petLevel, petRank, equipped, subclassId, extraMods, gearScale
 		local pet2Id, pet2Rank
 		local skillBoosts -- talent skill upgrades (Talents.Boosts)
 		if member.Profile then
@@ -112,6 +112,7 @@ function StageRunner.NewParty(members)
 			subclassId = snapshot.SubclassId
 			skillBoosts = snapshot.TalentBoosts
 			equipped = snapshot.Gear
+			gearScale = snapshot.GearScale -- a mercenary wears its owner's gear at its quality
 			extraMods = snapshot.CollectionMods
 		end
 		if #partyMods > 0 or member.BondMods then
@@ -136,6 +137,7 @@ function StageRunner.NewParty(members)
 				Pet2Id = pet2Id,
 				Pet2Rank = pet2Rank,
 				Equipped = equipped,
+				GearScale = gearScale,
 				SubclassId = subclassId,
 				ExtraMods = extraMods,
 				SkillBoosts = skillBoosts,

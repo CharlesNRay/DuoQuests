@@ -799,6 +799,32 @@ function Gear.Sell(profile, itemId)
 	return true, gold
 end
 
+-- Takes a piece out of the bag for good (feeding it to a mercenary): never a locked or a worn piece. Pays nothing.
+function Gear.Take(profile, itemId)
+	local equipment = bag(profile)
+	local index, item = findInBag(equipment, itemId)
+	if not index then
+		return false, "NotFound"
+	end
+	if item.Locked then
+		return false, "Locked"
+	end
+	table.remove(equipment.Inventory, index)
+	return true, item
+end
+
+-- The Item Power of a normal piece for this stage: its most common rarity, roll 1 (as the bad-luck protection's par).
+function Gear.ParPower(stage)
+	local weights = Gear.RarityWeights(stage)
+	local rarity, best = Config.Drop.Order[1], -1
+	for _, id in ipairs(Config.Drop.Order) do
+		if (weights[id] or 0) > best then
+			rarity, best = id, weights[id] or 0
+		end
+	end
+	return math.max(1, Gear.ItemPower({ Slot = Config.Types[1], Rarity = rarity, Power = math.max(1, stage), Roll = 1 }))
+end
+
 local function row(item, classId, cap)
 	cap = cap or Config.Upgrade.MaxLevel
 	local stat, value = Gear.StatOf(item)

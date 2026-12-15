@@ -132,7 +132,14 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 		applyMods(stats, Subclasses.Mods(options.SubclassId))
 	end
 	if options.Equipped then
-		applyMods(stats, Gear.Mods(options.Equipped))
+		local mods = Gear.Mods(options.Equipped)
+		local scale = options.GearScale
+		if scale and scale ~= 1 then -- a mercenary's gear counts at its quality (every gear stat, rune and set bonus)
+			for _, mod in ipairs(mods) do
+				mod.Value *= scale
+			end
+		end
+		applyMods(stats, mods)
 	end
 	if options.PetId then
 		applyMods(stats, Pets.Mods(options.PetId, options.PetLevel, options.PetRank))

@@ -68,6 +68,8 @@ local FIRST_BOSS_STAGE = require(script.Parent.Config.Stages).BossEvery -- stage
 local Ultimates = require(script.Parent.Ultimates)
 local Classes = require(script.Parent.Config.Classes)
 local AbilityConfig = require(script.Parent.Config.Abilities)
+local Mercenaries = require(script.Parent.Mercenaries)
+local MercConfig = require(script.Parent.Config.Mercenaries)
 
 local Party = {}
 Party.AUTO_RETRY_WINS = 12 -- wins on a stage held after a loss before the party tries the frontier again
@@ -215,6 +217,10 @@ function Party.RemoveMember(party, userId)
 	local k = key(userId)
 	party.Snapshots[k] = nil
 	party.Pending[k] = nil
+	if party.MercOwner == k then -- their mercenaries leave with them; the next online member's fill in
+		party.MercOwner = nil
+		party.Companions = nil
+	end
 	-- what SwitchCharacter kept for them: left behind, a member who came back was taken for a switched character and
 	-- missed the stages the party cleared while they were away
 	if party.Chars then
@@ -516,8 +522,9 @@ local function learnPathSkills(companion, level)
 	end
 end
 
--- Bring the companion's level, slots and path up to its owner's.
-local function followOwner(companion, ownerProfile)
+-- Bring the companion's level, slots and path up to its owner's. `merc` (a Mercenaries record of the owner hero): the
+-- seat is that mercenary (its own path, skills, ranks, pet and gear quality) instead of a plain companion.
+local function followOwner(companion, ownerProfile, merc)
 	local season = ownerProfile.Season
 	local level = averageSlotLevel(SkillProgress.SlotLevelsFor(season, season.Loadouts[season.ClassId]))
 	companion.Level = season.Level
@@ -531,6 +538,17 @@ local function followOwner(companion, ownerProfile)
 	-- and keeps a pet of the owner's rarity, at the owner's pet level and rank (a different pet when one fits)
 	local ownerPet, petLevel, petRank = Pets.Active(ownerProfile)
 	companion.PetId, companion.PetLevel, companion.PetRank = nil, nil, nil
+	if merc then
+		-- a mercenary has its own pet (only it uses it), at the hero's level and the rank it was hired with
+		ownerPet = nil
+		if merc.PetId and Pets.Defs[merc.PetId] then
+			companion.PetId, companion.PetLevel, companion.PetRank = merc.PetId, season.Level, merc.PetRank or 1
+		end
+		companion.GearScale = math.clamp(merc.Quality or 1, 0.1, 1) -- its gear: a copy of the hero's at its quality
+		companion.MercId, companion.MercRarity, companion.MercStarter = merc.Id, merc.Rarity, merc.Starter
+		companion.BondKey = merc.BondKey
+		companion.Name = merc.Name
+	end
 	if ownerPet then
 		local rarity = Pets.Defs[ownerPet].Rarity
 		local pick = ownerPet
@@ -556,7 +574,9 @@ local function followOwner(companion, ownerProfile)
 	end
 	-- (2026-12-03) class talent trees: the companion fills its own class and path trees with the owner's points
 	local companionPath = companion.SubclassId
-	if companionPath == nil then
+	if merc then
+		companionPath = Mercenaries.PathAt(merc, season.Level)
+	elseif companionPath == nil then
 		local pdef = Subclasses.Defs[COMPANION_PATHS[companion.ClassId]]
 		companionPath = if pdef and season.Level >= pdef.UnlockLevel then pdef.Id else nil
 	end
@@ -574,13 +594,36 @@ local function followOwner(companion, ownerProfile)
 	for index = 1, Skills.SLOTS do
 		companion.SlotLevels[index] = level
 	end
-	local pathId = COMPANION_PATHS[companion.ClassId]
-	local def = Subclasses.Defs[pathId]
-	if def and season.Level >= def.UnlockLevel and companion.SubclassId == nil then
-		companion.SubclassId = pathId
-		companion.Owned[def.Skills[1]] = true
+	if merc then
+		companion.SubclassId = companionPath
+		companion.Owned = table.clone(merc.Owned or {})
+		if companionPath then
+			companion.Owned[Subclasses.Defs[companionPath].Skills[1]] = true
+		end
+		companion.History = {} -- the bar comes from the merc record (the player edits it on the record)
+		learnPathSkills(companion, season.Level)
+		for id in pairs(companion.Owned) do -- path skills learned by level stay on the record (so the player can pick them)
+			merc.Owned[id] = true
+		end
+		local bar = merc.Loadout
+		if bar and #bar == Skills.SLOTS and Skills.ValidateLoadout(companion.ClassId, bar, companion.Owned, companionPath) then
+			companion.GhostLoadout = table.clone(bar)
+		end
+		-- skill ranks bought for this merc add to each slot's level
+		for index = 1, Skills.SLOTS do
+			local id = companion.GhostLoadout and companion.GhostLoadout[index]
+			local rank = id and merc.Ranks and merc.Ranks[id] or 0
+			companion.SlotLevels[index] = Skills.ClampSlotLevel(level + rank)
+		end
+	else
+		local pathId = COMPANION_PATHS[companion.ClassId]
+		local def = Subclasses.Defs[pathId]
+		if def and season.Level >= def.UnlockLevel and companion.SubclassId == nil then
+			companion.SubclassId = pathId
+			companion.Owned[def.Skills[1]] = true
+		end
+		learnPathSkills(companion, season.Level)
 	end
-	learnPathSkills(companion, season.Level)
 	-- passives (2026-11-30, owner: companions a little weaker than a real player but close): as many as the owner can
 	-- equip, its path's own first, then its class's combat ones, at the owner's average passive slot level. It had one
 	-- passive at level 1, so a real partner pulled ~20-35 stages ahead by level 80 (6 at level 40).
@@ -612,14 +655,14 @@ local function followOwner(companion, ownerProfile)
 	companion.IP = Power.Companion(companion, ownerProfile) -- the IP it fights with (it was the blank level-1 hero's)
 end
 
-function Party.MakeCompanion(ownerProfile, now, classId, id)
+function Party.MakeCompanion(ownerProfile, now, classId, id, merc)
 	classId = classId or (if ownerProfile.Season.ClassId == "Cleric" then "Warrior" else "Cleric")
 	local fresh = ProfileTemplate.New()
 	fresh.Season.ClassId = classId
 	ProfileTemplate.GrantClassStarters(fresh.Season, classId) -- its starter skills and loadout (any class)
-	local snapshot = Party.MakeSnapshot(fresh, id or Party.COMPANION_ID, COMPANION_NAMES[classId] or "Companion", nil, now)
+	local snapshot = Party.MakeSnapshot(fresh, id or Party.COMPANION_ID, (merc and merc.Name) or COMPANION_NAMES[classId] or "Companion", nil, now)
 	snapshot.IsCompanion = true
-	followOwner(snapshot, ownerProfile)
+	followOwner(snapshot, ownerProfile, merc)
 	return snapshot
 end
 
@@ -628,50 +671,84 @@ end
 -- Fills the empty seats (Party.SEATS minus the members) with companions that follow `ownerProfile` (an online member),
 -- each of a class nobody in the party has yet. Returns the companions list (it is kept on the party as Companions).
 -- `classes` optional: the members' classes (default: read from their snapshots, plus the owner's).
-function Party.SyncCompanions(party, ownerProfile, now, classes)
+function Party.SyncCompanions(party, ownerProfile, now, classes, ownerUserId)
 	party.Companion = nil -- old saves kept a single companion here
 	local need = math.max(0, Party.SEATS - #party.Members)
-	local taken = {}
-	if classes then
-		for _, c in ipairs(classes) do taken[c] = true end
-	else
-		for _, memberId in ipairs(party.Members) do
-			local snap = party.Snapshots[key(memberId)]
-			if snap then taken[snap.ClassId] = true end
-		end
-		taken[ownerProfile.Season.ClassId] = true
+	-- (2026-12-14) mercenaries: the free seats belong to ONE member's mercs (party.MercOwner, the last to press "Use my
+	-- mercenaries"). Without an owner id (old callers, tests) the given profile's hero is the owner.
+	local ownerKey = if ownerUserId ~= nil then key(ownerUserId) else nil
+	if party.MercOwner ~= nil and not isMember(party, tonumber(party.MercOwner) or party.MercOwner) then
+		party.MercOwner = nil
 	end
-	-- keep the companions (and their edited skills) whose class no member plays, up to the free seats
-	local list = {}
-	for _, companion in ipairs(party.Companions or {}) do
-		if #list < need and not taken[companion.ClassId] then
-			table.insert(list, companion)
-		end
+	if party.MercOwner == nil and ownerKey ~= nil then
+		party.MercOwner = ownerKey
 	end
-	for _, companion in ipairs(list) do
-		taken[companion.ClassId] = true
-	end
-	while #list < need do
-		local classId = nil
-		for _, c in ipairs(COMPANION_ORDER) do
-			if not taken[c] then
-				classId = c
-				break
+	if ownerKey ~= nil and party.MercOwner ~= ownerKey then
+		-- another member's mercs hold the seats: keep their snapshots (that member refreshes them while online)
+		local kept = {}
+		for _, companion in ipairs(party.Companions or {}) do
+			if #kept < need then
+				table.insert(kept, companion)
 			end
 		end
-		classId = classId or COMPANION_ORDER[#list + 1]
-		taken[classId] = true
-		table.insert(list, Party.MakeCompanion(ownerProfile, now, classId, Party.COMPANION_ID - #list))
+		party.Companions = if #kept > 0 then kept else nil
+		return kept
+	end
+	-- the owner hero's roster (starters made from the party's old companions the first time, so edits survive)
+	local m = ownerProfile.Season.Mercs
+	if m == nil or not m.StartersMade then
+		Mercenaries.Ensure(ownerProfile, party.Companions)
+	end
+	local previous = {}
+	for _, companion in ipairs(party.Companions or {}) do
+		if companion.MercId then
+			previous[companion.MercId] = companion
+		end
+	end
+	local list = {}
+	for _, merc in ipairs(Mercenaries.PartyList(ownerProfile)) do
+		if #list >= need then
+			break
+		end
+		local old = previous[merc.Id]
+		if old and #(old.History or {}) > 0 and old.GhostLoadout then
+			merc.Loadout = table.clone(old.GhostLoadout) -- the owner edited the seat's bar (Party.SetGhostLoadout): keep it on the merc
+		end
+		local snapshot
+		if old and old.ClassId == merc.ClassId then
+			snapshot = old -- keeps a teammate-free attunement (season mechanic Tides) and its id
+		else
+			snapshot = Party.MakeCompanion(ownerProfile, now, merc.ClassId, Party.COMPANION_ID - #list, merc)
+		end
+		table.insert(list, snapshot)
 	end
 	for index, companion in ipairs(list) do
 		companion.UserId = Party.COMPANION_ID - (index - 1)
-		followOwner(companion, ownerProfile)
+		local merc = Mercenaries.Get(ownerProfile, companion.MercId)
+		followOwner(companion, ownerProfile, merc)
 	end
 	party.Companions = if #list > 0 then list else nil
 	return list
 end
 
--- old name: the first companion (or nil)
+-- "Use my mercenaries": this member's mercs take the free seats (at most once per UseCooldown seconds a party).
+function Party.UseMercs(party, userId, profile, now)
+	if not isMember(party, userId) then
+		return false, "NotMember"
+	end
+	if party.MercOwner == key(userId) then
+		return false, "AlreadyYours"
+	end
+	if party.MercUsedAt and now - party.MercUsedAt < MercConfig.UseCooldown then
+		return false, "Cooldown"
+	end
+	party.MercOwner = key(userId)
+	party.MercUsedAt = now
+	party.Companions = nil
+	Party.SyncCompanions(party, profile, now, nil, userId)
+	return true
+end
+
 function Party.SyncCompanion(party, ownerProfile, now)
 	return Party.SyncCompanions(party, ownerProfile, now)[1]
 end
@@ -704,6 +781,9 @@ function Party.SetGhostLoadout(party, editorUserId, targetUserId, abilityIds, no
 	if not isMember(party, editorUserId) or not (isMember(party, targetUserId) or companion) then
 		return false, "NotMember"
 	end
+	if companion and companion.MercId and party.MercOwner ~= key(editorUserId) then
+		return false, "NotYourMerc" -- a mercenary belongs to one hero: only its owner edits it
+	end
 	local snapshot = companion or party.Snapshots[key(targetUserId)]
 	if snapshot == nil then
 		return false, "NoSnapshot"
@@ -730,6 +810,9 @@ function Party.SetGhostAttune(party, editorUserId, targetUserId, abilityId, elem
 	local companion = Party.CompanionById(party, targetUserId)
 	if not isMember(party, editorUserId) or not (isMember(party, targetUserId) or companion) then
 		return false, "NotMember"
+	end
+	if companion and companion.MercId and party.MercOwner ~= key(editorUserId) then
+		return false, "NotYourMerc"
 	end
 	local snapshot = companion or party.Snapshots[key(targetUserId)]
 	if snapshot == nil then
@@ -875,7 +958,7 @@ function Party.OpenSession(party, seasonId, userId, name, profile, partnerOnline
 			if party.Companions == nil and #party.Members < Party.SEATS then
 				-- records saved before 2026-11-27 lost their companions (PartyCore did not save them): without
 				-- this the away fights would run with empty seats
-				Party.SyncCompanions(party, profile, now)
+				Party.SyncCompanions(party, profile, now, nil, userId)
 			end
 			local ghosts = withCompanion(party, ghostMembers(party))
 			estimate = Offline.Estimate(
@@ -1167,7 +1250,14 @@ function Party.OnlineTick(party, online, seed, now)
 	end
 
 	if online[1] then
-		Party.SyncCompanions(party, online[1].Profile, now)
+		-- the mercs' owner refreshes them while online; anyone online can stand in when the seats have no owner yet
+		local owner = online[1]
+		for _, member in ipairs(online) do
+			if key(member.UserId) == party.MercOwner then
+				owner = member
+			end
+		end
+		Party.SyncCompanions(party, owner.Profile, now, nil, owner.UserId)
 	end
 	withCompanion(party, members)
 

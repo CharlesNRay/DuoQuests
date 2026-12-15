@@ -103,7 +103,8 @@ return function(modulesOverride)
 			sawCompanion = true
 		end
 	end
-	check("The companion of the newcomer's class (Cleric) gives way to another class", first(party).ClassId ~= "Cleric" and party.Companions[2].ClassId ~= "Cleric")
+	-- (2026-12-14) mercenaries: the owner picks them, so a class may repeat; the newcomer takes the LAST merc's seat
+	check("The newcomer takes the last mercenary's seat, the first ones stay", first(party).ClassId == "Cleric" and #party.Companions == 2)
 
 	-- if the partner leaves, a companion comes back
 	Party.RemoveMember(party, FRIEND)

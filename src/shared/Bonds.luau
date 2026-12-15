@@ -23,6 +23,9 @@ function Bonds.On(seasonId)
 end
 
 function Bonds.KeyOf(member)
+	if member.Snapshot and member.Snapshot.BondKey then -- a mercenary: "m:<id>" ("c:<Name>" for the starters)
+		return member.Snapshot.BondKey
+	end
 	local id = tonumber(member.Id)
 	if id ~= nil and id < 0 then
 		return "c:" .. tostring(member.Name)
@@ -30,8 +33,9 @@ function Bonds.KeyOf(member)
 	return tostring(member.Id)
 end
 
-local function isCompanion(heroKey)
-	return heroKey:sub(1, 2) == "c:"
+local function isCompanion(heroKey) -- a starter ("c:<Name>") or a hired mercenary ("m:<id>"): bots bond slower
+	local head = heroKey:sub(1, 2)
+	return head == "c:" or head == "m:"
 end
 
 function Bonds.Level(xp)
@@ -105,7 +109,7 @@ function Bonds.Gain(profile, selfKey, keys, names)
 	local ups = {}
 	for _, other in ipairs(keys) do
 		if other ~= selfKey then
-			if names and names[other] and not isCompanion(other) then
+			if names and names[other] and other:sub(1, 2) ~= "c:" then -- a merc's name is kept (its key is an id)
 				season.BondNames[other] = names[other]
 			end
 			grant(profile, other, Config.XPPerWin * (if isCompanion(other) then Config.CompanionShare else 1), ups)

@@ -23,6 +23,8 @@ require("./GearDailyTests")(m)
 m.Subclasses = require("./Subclasses") m.SubclassConfig = require("./Config/Subclasses")
 require("./SubclassTests")(m)
 require("./CompanionTests")(m)
+m.Mercenaries = require("./Mercenaries") m.MercConfig = require("./Config/Mercenaries") m.Gear = m.Gear or require("./Gear") m.StatCalc = m.StatCalc or require("./Combat/StatCalc") m.DataSafety = m.DataSafety or require("./Util/DataSafety") m.Bonds = m.Bonds or require("./Bonds") m.Party = m.Party or require("./Party")
+require("./MercenaryTests")(m)
 require("./BossTests")(m)
 
 m.Wishing = require("./Wishing") m.Abilities = require("./Config/Abilities")
