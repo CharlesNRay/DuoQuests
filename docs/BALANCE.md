@@ -1022,3 +1022,26 @@ Open: skill upgrades and pets change the frontier by only 0-5 stages (noise is a
 is really gear + gold + mercs + levels. Making skills and pets matter is a bigger change (owner to decide).
 Tests adjusted: PacingTests no-upgrade pair >= 14 (stalls at 15), dungeon test uses a party of 4, Templar test stage 3,
 PartyTests reward-sharing pair at level 4, skeleton taunt test counts hits only while the skeleton stands.
+
+## What each part adds to a hero (SHARE probe, 2026-12-15)
+
+`abl.sh` with `SHARE="30,60,90,120"` prints, at those levels, SHARE lines: the hero is copied with ONE part taken off and
+fights ALONE (no mercs) at its frontier stage; the enemies' health and attack are scaled until it wins 2 of 3. The full
+hero's multiplier over the stripped one = what that part multiplies the hero's power by (power ~ sqrt(damage x toughness):
+a part that only adds damage counts about half as much as one that adds damage AND health). Shares = log of each factor
+over the sum. SPLIT lines = who deals the damage; SKILLS lines = skill levels and pet ranks the bot has. Smart bot, full
+mode, companion partner (mercs), ONE seed per class: rough.
+
+| Level | Gear | Upgrades + runes | Pets | Skill levels | Talents | Pet gear |
+|---|---|---|---|---|---|---|
+| 30 | 44-59% | 0% | 28-43% | 0-10% | 0-2% | 0-8% |
+| 60 (before) | 49-65% | 9-18% | 17-33% | 0-6% | 3-13% | 0-2% |
+| 60 (skill collection on) | 41-55% | 10-15% | 15-32% | 3-9% | 4-9% | 0-3% |
+
+Level 30 vs level 1 is worth x1.6-2.1, level 60 x1.4-1.7 (shown, not in the shares). Ascension 0% (nobody is past L90).
+Skills deal 30-55% of a damage hero's damage (SPLIT), but their LEVELS add little: the bot's bar is at levels 2-3 at L30
+and 5-9 at L60 (73-83 levels above 1 over ~25 owned skills; the owner's real L120 Rogue: 3-7), and a skill level only adds
+damage to that one skill. Skill collection (`Config/SkillProgress.Collection`, +0.2% Attack and Health per level above 1
+of every owned skill, through `Pets.Collection` mods) lifts skills to 3-9% at L60; ~+40% (PerLevel 0.005) would put skills
+level with pets. Skills or pets as big as gear needs either far more copies or weaker gear numbers (gear x6-12 at L60):
+an owner decision (pace changes).
