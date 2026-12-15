@@ -142,13 +142,13 @@ local function section(parent, text)
 	Kit.label({ Size = UDim2.new(1, 0, 0, 20), Text = text, TextColor3 = C.Accent, Font = Enum.Font.GothamBold, TextSize = 13, Parent = parent })
 end
 
-local function skillRow(parent, ids, levels)
+local function skillRow(parent, ids, levels, shown)
 	local holder = Kit.frame({ Size = UDim2.new(1, 0, 0, 52), BackgroundTransparency = 1, NoCorner = true, Parent = parent })
 	Kit.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), Parent = holder })
 	for slot, id in ipairs(ids) do
 		local def = Abilities[id]
 		if def then
-			local tile = Icons.Skill(holder, def, { Size = UDim2.fromOffset(48, 48), Level = levels[slot] or 1 })
+			local tile = Icons.Skill(holder, def, { Size = UDim2.fromOffset(48, 48), Level = (shown or levels)[slot] or levels[slot] or 1 })
 			Kit.Hover(tile, function() return Tips.Skill(def, levels[slot] or 1) end)
 		end
 	end
@@ -205,7 +205,7 @@ local function describe(state, which)
 		end
 		return {
 			UserId = p.UserId, Name = p.Name, ClassId = p.ClassId, Level = p.Level, SubclassId = p.SubclassId,
-			Skills = p.Loadout, SkillLevels = p.SlotLevels, PassiveIds = p.PassiveIds, PassiveLevels = p.PassiveLevels,
+			Skills = p.Loadout, SkillLevels = p.SlotLevels, SkillInfo = p.SkillInfo, PassiveIds = p.PassiveIds, PassiveLevels = p.PassiveLevels,
 			PetId = pet and pet.Id, PetLevel = pet and pet.Level, Sheet = p.Sheet, Worn = p.Gear.Equipped, Online = true,
 			XP = p.XP, XPNeeded = p.XPNeeded, IP = p.IP,
 		}
@@ -256,7 +256,13 @@ function HeroScreen.Hero(container, state, _, extra)
 		statGrid(scroll, hero.Sheet.Stats)
 	end
 	section(scroll, "SKILLS  (cast order, left to right)")
-	skillRow(scroll, hero.Skills or {}, hero.SkillLevels or {})
+	-- a tile shows the skill's own level (max 20), like the Skills tab; its tooltip still uses the level it fights at
+	local tileLevels = {}
+	for slot, id in ipairs(hero.Skills or {}) do
+		local info = (hero.SkillInfo or {})[id]
+		tileLevels[slot] = info and info.Rank or (hero.SkillLevels or {})[slot]
+	end
+	skillRow(scroll, hero.Skills or {}, hero.SkillLevels or {}, tileLevels)
 	section(scroll, "PASSIVES")
 	if #(hero.PassiveIds or {}) == 0 then
 		Kit.label({ Size = UDim2.new(1, 0, 0, 22), Text = "None equipped yet", TextColor3 = C.Dim, TextSize = 12, Parent = scroll })

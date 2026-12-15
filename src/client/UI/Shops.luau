@@ -56,6 +56,7 @@ local function askMode(container, extra, key, buyText, sellText, redraw)
 	if mode == "Buy" or mode == "Sell" then
 		return mode
 	end
+	Kit.clear(container) -- (the panel can still hold the last page drawn in it)
 	Kit.label({ Size = UDim2.new(1, 0, 0, 30), Position = UDim2.fromOffset(0, 20), Text = "\"What would you like to do?\"", TextSize = 18, Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Center, Parent = container })
 	for index, choice in ipairs({ { "Buy", "🛒 Buy", buyText }, { "Sell", "💰 Sell", sellText } }) do
 		local b = Kit.button({ Size = UDim2.new(0.5, -24, 0, 110), Position = UDim2.new((index - 1) * 0.5, 12, 0, 64), Text = choice[2] .. "\n" .. choice[3], TextSize = 16, BackgroundColor3 = if index == 1 then C.Up else C.Accent, TextColor3 = if index == 1 then C.Text else C.Bg, Parent = container }, function()
@@ -417,9 +418,9 @@ function Shops.PetStore(container, state, call, extra)
 		local n = counts[rarity] or 0
 		local b = Kit.button({ Size = UDim2.new(0.25, -4, 0, 26), Position = UDim2.new((index - 1) * 0.25, 0, 0, 0), Text = ("%s x%d"):format(rarity, n), TextSize = 11, BackgroundColor3 = if n > 0 then C.Panel else C.PanelLight, TextColor3 = if n > 0 then Kit.rarityColor(rarity) else C.Dim, Parent = sellStrip }, function()
 			if n > 0 then
-				local ok, goldGot, count = call("SellPetGearRarity", rarity)
+				local ok, goldGot = call("SellPetGearRarity", rarity) -- (call passes back two values: the count is the button's own)
 				if ok then
-					showPull(container, ("Sold %d %s pieces for %sg"):format(count or 0, rarity, Short(goldGot or 0)))
+					showPull(container, ("Sold %d %s pieces for %sg"):format(n, rarity, Short(goldGot or 0)))
 				end
 			end
 		end)

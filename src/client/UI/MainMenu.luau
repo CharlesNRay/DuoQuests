@@ -12,6 +12,7 @@ local TextService = game:GetService("TextService")
 local Kit = require(script.Parent.Kit)
 local MenuBattle = require(script.Parent.Parent.Battle.MenuBattle)
 local Branding = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Branding)
+local SubclassCfg = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Subclasses)
 local C = Kit.Colors
 
 local GOOD = Color3.fromRGB(130, 235, 150)
@@ -458,7 +459,9 @@ function MainMenu:Render(state)
 				Kit.label({ Size = UDim2.fromOffset(80, 16), Position = UDim2.new(1, -94, 0, 22), Text = "PLAYING", TextSize = 11, Font = Enum.Font.GothamBlack, TextColor3 = GOOD, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 63, Parent = card })
 			end
 			divider(card, 66, 63)
-			local path
+			-- the save keeps the DEEPEST tier (an advanced path like Swordsaint), which is not in class.Paths
+			local def = entry.SubclassId and SubclassCfg.Defs[entry.SubclassId]
+			local path = def and def.DisplayName
 			for _, p in ipairs(class.Paths or {}) do
 				if p.Id == entry.SubclassId then
 					path = p.Name
