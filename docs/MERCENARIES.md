@@ -1,6 +1,6 @@
 # Mercenaries (plan + as built, 2026-12-14)
 
-Status: BUILT 2026-12-14 (tests green, fuzz clean; NOT seen in Studio). The plan below is kept; "As built" says where the
+Status: BUILT 2026-12-14 (tests green, fuzz clean; the screen loads in Studio 2026-12-15, hiring NOT clicked through yet). The plan below is kept; "As built" says where the
 build differs from it.
 
 ## As built (2026-12-14)
@@ -30,7 +30,11 @@ build differs from it.
   New offers: first a day free, then 8 wins, doubling. Quality +1%: 6 wins x1.15 per step bought. Skill rank: 5 wins x1.35
   per rank, max 10. Roster 6, party 3, board 4, "Use my mercenaries" cooldown 30 s.
 - Path skills: a merc learns its path's skills by level like the companions did (added to its owned skills).
-- Not built: the board does not yet show the party's missing roles first; the sim bot keeps the starters (does not hire).
+- Not built: the board does not yet show the party's missing roles first. The sim bot hires and upgrades mercs since
+  2026-12-14 (`balance90` mercCare, smart planner `MERCS` lines).
+- Second pet (2026-12-15, owner): every merc has a 2nd pet (`Pet2Id`/`Pet2Rank`, old mercs get one rolled from their id,
+  starters a Common). It fights only while the OWNER hero has a 2nd pet slot (VIP / Beastmaster, `Pets.HasSecondSlot`);
+  otherwise the screen shows it locked ("🔒 2nd pet ... needs a 2nd pet slot").
 - Bug found while building (fuzzer): a skill bar list with a hole (`{ nil, "a", "b", "c" }`) passed the check unchecked
   (ipairs stops at the hole) and made the save unsavable in the fuzzer; through a remote such a list arrives with string
   keys and was stored as a junk bar. `Skills.ValidateLoadout` now refuses anything but a plain list 1..n (this also
