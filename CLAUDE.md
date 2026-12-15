@@ -421,6 +421,26 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   "Use my mercenaries", 30 s cooldown); only the owner edits a merc's bar. UI `UI/MercenaryScreen`, Party screen box.
   `Skills.ValidateLoadout` now refuses lists with holes or odd keys (fuzz found a save breaker). Not built: talent editing,
   rename, missing-role hint on the board, sim bot hiring.
+- **Shops + boss fights + slot runes 2026-12-15** (tests green, 65 suites; SEEN in Studio in the test season unless noted): boss
+  fights show ONE big bar (the small one over the boss hides), a fight never drains more than 70% of it (`Bosses.Challenge`
+  displayMax = damage / 0.7), small "⏩ Skip" bottom right, no proximity prompts during the arena (the Oathbreaker/Maelstrom
+  Challenge prompt slid in). Battle cards over other lots shrink with distance (1.0 at 30 studs -> 0.4 at 150, `Arenas`
+  farCards; seen at 75 and 135). Skill tiles show the skill's own level (max 20) on the Skills tab AND the Hero sheet; the
+  trained slot adds "+N" in the detail. Shops ask "What would you like to do?" Buy / Sell (`Shops` askMode/modeTabs);
+  Merchant = bag upgrade / gear sell with ★ lock, rarity sell + auto-sell (`Permanent.AutoSell.Gear`, `Gear.AutoSells`);
+  Pet Store = eggs, crates, food, bag / Sell page (rarity sell, auto-sell `PetGear.AutoSells`, ♥ favorites). Worn gear
+  and worn pet gear are never in a sell list (mercs wear copies). Merchant supplies and timed boosts are gone (sold,
+  dropped or rewarded: replaced by pet food). New **Daily Store** NPC (`PlazaSpots.DailyStore`, the old Market tab, no
+  elixirs) and the Store NPC is the **Premium Store** (Premium / Cosmetics / Redeem a code). RUNES AND UPGRADES BELONG TO
+  THE WORN SLOT: Rune Carver lists worn slots only, "🎲 Roll rune" keeps the screen, the new roll waits beside the current
+  rune with a quality ("roll 45% - mid", `Runes.RollQuality`), "⇄ Exchange" swaps them (swap back until you roll again);
+  rolls 4x cheaper (`Config/Runes` CostClears 6). Blacksmith upgrades worn slots only (`Gear.Upgrade` "NotWorn"); a new
+  piece worn in the slot takes the rune + upgrades, an emptied slot keeps them (`Equipment.SlotKeep`). Mercs get a 2nd pet
+  while the hero has a 2nd pet slot ("🔒 2nd pet" otherwise). Fixed after the Studio check: MercenaryScreen had a broken
+  string (the whole client UI failed to load; `lint.sh` now reports syntax errors), the Buy/Sell question drew over the
+  last page, pet gear "Sold 0" message, main menu showed "Not chosen yet" for advanced paths. Prompts only show when the
+  NPC is on screen (a teleport that leaves the camera facing away shows none: not a bug). NOT seen: auto-sell selling a
+  real drop, Merchant ★ lock click, the boss bar End text ("your party dealt X%").
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

@@ -588,6 +588,85 @@ local function fightScore(t, stage)
 	end
 	return total / 3
 end
+-- SHARE (env SHARE="40,80,120"): how much each part of the hero's build adds to its strength. At each level the hero is
+-- copied with ONE part taken off and fights ALONE (no mercs), and the highest normal stage it
+-- still wins 2 of 3 times is found. A stage drop is turned into a power factor with Stages.Scale (enemy health and
+-- attack both grow with it), and the shares are the logs of those factors over their sum.
+local SHARE_PARTS = {
+	{ "Gear", function(p) p.Season.Equipment.Equipped = {} p.Season.Equipment.SlotKeep = {} end },
+	{ "Upgrades+runes", function(p)
+		for _, item in pairs(p.Season.Equipment.Equipped) do item.Upgrade = 0 item.Rune = nil item.RunePending = nil end
+		p.Season.Equipment.SlotKeep = {}
+	end },
+	{ "Skills", function(p)
+		p.Season.SkillState = {}
+		for cls, levels in pairs(p.Season.SlotLevels or {}) do for i in ipairs(levels) do levels[i] = 1 end end
+		for cls, levels in pairs(p.Season.PassiveSlotLevels or {}) do for i in ipairs(levels) do levels[i] = 1 end end
+	end },
+	{ "Pets", function(p) p.Permanent.Pets = {} p.Permanent.ActivePet = "" p.Permanent.SecondPet = nil end },
+	{ "Pet gear", function(p) if p.Permanent.PetGear then p.Permanent.PetGear.Equipped = {} end end },
+	{ "Talents", function(p) m.Talents.Reset(p) end },
+	{ "Ascension", function(p) p.Season.Paragon = nil end },
+	{ "Level (vs level 1)", function(p) p.Season.Level = 1 end },
+}
+local function shareWins(t, stage)
+	local ult = if #t >= 2 then m.StageRunner.UltimateFor(t, stage, nil) else nil
+	local wins = 0
+	for k = 1, 3 do
+		local o = m.StageRunner.Run(t, stage, 9130000 + stage * 17 + k, ult, false, { NoRewards = true })
+		if o.Won then wins += 1 end
+		if wins >= 2 or (k - wins) >= 2 then break end
+	end
+	return wins >= 2
+end
+local function shareTop(t, from)
+	-- highest normal (non-boss) stage won: walk up from a won stage, or down from a lost one, in doubling steps, then halve
+	local function ok(s) s = math.max(1, s) if m.Stages.IsBoss(s) then s -= 1 end return shareWins(t, math.max(1, s)) end
+	local lo, hi
+	if ok(from) then
+		lo, hi = from, nil
+		local step = 2
+		while not hi do
+			if ok(lo + step) then lo += step step *= 2 else hi = lo + step end
+			if lo > from + 400 then hi = lo + 1 end
+		end
+	else
+		hi, lo = from, nil
+		local step = 2
+		while not lo do
+			local s = hi - step
+			if s <= 1 then lo = 1 elseif ok(s) then lo = s else hi = s step *= 2 end
+		end
+	end
+	while hi - lo > 1 do
+		local mid = (lo + hi) // 2
+		if ok(mid) then lo = mid else hi = mid end
+	end
+	return lo
+end
+local function shareProbe(classId, pathId, profile, team)
+	-- the hero ALONE (with its pets): three mercs beside it hid most of what one hero's build does
+	local function with(prof)
+		return { { Id = team[1].Id, Name = team[1].Name, Profile = prof } }
+	end
+	local from = math.max(2, profile.Season.HighestStage // 2)
+	local full = shareTop(with(profile), from)
+	local fullScale = m.Stages.Scale(full)
+	local rows, total = {}, 0
+	for _, part in ipairs(SHARE_PARTS) do
+		local copy = m.TableUtil.DeepCopy(profile)
+		part[2](copy)
+		local top = shareTop(with(copy), full)
+		local factor = fullScale / math.max(1e-9, m.Stages.Scale(top))
+		local logf = math.max(0, math.log(factor))
+		if part[1]:sub(1, 5) ~= "Level" then total += logf end -- (level is the base everything sits on: shown, not shared)
+		table.insert(rows, { part[1], top, factor, logf })
+	end
+	for _, r in ipairs(rows) do
+		local pct = if r[1]:sub(1, 5) == "Level" then "-" else ("%.0f%%"):format(100 * r[4] / math.max(1e-9, total))
+		print(("SHARE	%s	%s	lv %d	full %d	%s	without %d	x%.2f	%s"):format(classId, pathId, profile.Season.Level, full, r[1], r[2], r[3], pct))
+	end
+end
 -- the mercs in the party after a hire: best per role (tank, healer, damage), then the best others
 local function mercArrange(p, now)
 	local rows = m.Mercenaries.Rows(p, now)
@@ -919,6 +998,7 @@ local function run(classId, pathId, seedBase, goalLevel)
 	local lastFrontier, lastProgress = 1, 0
 	local stuck = nil
 	local nextSample = 10
+	local shareNext = ARGS.Share and ARGS.Share[1]
 	local dayOnline, awayLoot = 0, { Days = 0, Gear = 0, Sold = 0, Items = 0, Levels = 0 }
 	while profile.Season.Level < goalLevel and clock < (if CASUAL then (SEASON_DAYS or 120) * 24 else 600) * 3600 do
 		if profile.Season.HighestStage > lastFrontier then lastFrontier, lastProgress = profile.Season.HighestStage, clock end
@@ -989,6 +1069,11 @@ local function run(classId, pathId, seedBase, goalLevel)
 			end
 		end
 		local ultimate = if #team >= 2 then m.StageRunner.UltimateFor(team, profile.Season.HighestStage, nil) else nil
+		if ARGS.Share and shareNext and profile.Season.Level >= shareNext then
+			shareProbe(classId, pathId, profile, team)
+			shareNext = nil
+			for _, lv in ipairs(ARGS.Share) do if lv > profile.Season.Level then shareNext = lv break end end
+		end
 		if profile.Season.Level >= nextSample then -- METRIC: a sample of fights at the stage the party is pushing (no rewards)
 			nextSample = (profile.Season.Level // 10 + 1) * 10
 			sampleMetrics(classId, pathId, profile, team, math.max(1, profile.Season.HighestStage), seed, ultimate, clock)
