@@ -1,6 +1,40 @@
-# Mercenaries (plan, 2026-12-14)
+# Mercenaries (plan + as built, 2026-12-14)
 
-Status: DESIGN ONLY, nothing built. To be built during early access, for the official launch (2027-01-10).
+Status: BUILT 2026-12-14 (tests green, fuzz clean; NOT seen in Studio). The plan below is kept; "As built" says where the
+build differs from it.
+
+## As built (2026-12-14)
+
+- Code: `Config/Mercenaries`, `Shared/Mercenaries` (board, hire, roster, party list, loadout, quality, feed, ranks, starters,
+  `Rows` for the UI), `Party.SyncCompanions` / `Party.UseMercs` (the seats are still `party.Companions`; each seat snapshot
+  carries `MercId`, `GearScale` = quality, `BondKey`), `StatCalc` / `Power` scale gear by `GearScale`. Tests:
+  `MercenaryTests`, `CompanionTests`; fuzz runner covers every merc action.
+- Handlers: `MercState` (rows; the first look turns the party's old companions into this hero's starters), `MercHire`,
+  `MercRefresh` (both only near the captain), `MercDismiss`, `MercSetParty`, `MercLoadout`, `MercQuality`, `MercFeed`,
+  `MercRank`, `PartyUseMercs`. Not built yet: `MercTalent` (talents are AutoSpend), `MercRename` (needs the text filter).
+- The NPC is the **Mercenary Captain** in the Combat Arena (`World.PlazaSpots.Mercenary`, district spot (30, 22)), not the
+  Market ring (it is full). Screen `UI/MercenaryScreen` (My mercenaries: party in/out, quality +1% or feed gear, skill ranks,
+  dismiss with two clicks; Hire board: 4 cards + New offers). Party screen: "⚔ My mercenaries" and "Use my mercenaries".
+- The skill bar is edited in Party > Their skills (only the merc's owner; saved on the merc).
+- Numbers (Config/Mercenaries; prices in WINS = what that many wins at the hero's furthest stage pay):
+
+  | Rarity | Board odds | Quality at hire | Cap | Hire | Extra skills | Pet rank |
+  |---|---|---|---|---|---|---|
+  | Common | 60% | 85-89% | 92% | 20 wins | 0 | 1 |
+  | Rare | 28% | 88-92% | 95% | 50 | 1 | 2 |
+  | Epic | 10% | 91-95% | 98% | 120 | 2 | 3 |
+  | Legendary | 2% | 94-97% | 100% | 300 | 3 | 4 |
+  | Starter | - | 85% | 88% | free | - | 1 |
+
+  Higher than the plan's 70-94%: the old companions copied 100% of the gear and the balance is tuned on them.
+  New offers: first a day free, then 8 wins, doubling. Quality +1%: 6 wins x1.15 per step bought. Skill rank: 5 wins x1.35
+  per rank, max 10. Roster 6, party 3, board 4, "Use my mercenaries" cooldown 30 s.
+- Path skills: a merc learns its path's skills by level like the companions did (added to its owned skills).
+- Not built: the board does not yet show the party's missing roles first; the sim bot keeps the starters (does not hire).
+- Bug found while building (fuzzer): a skill bar list with a hole (`{ nil, "a", "b", "c" }`) passed the check unchecked
+  (ipairs stops at the hole) and made the save unsavable in the fuzzer; through a remote such a list arrives with string
+  keys and was stored as a junk bar. `Skills.ValidateLoadout` now refuses anything but a plain list 1..n (this also
+  covers the old ghost skill bars).
 
 Mercenaries replace the auto-scaling companions (Mira, Brom, Ilsa ...). Friends stay the best way to fill a party; mercs fill
 the seats nobody plays in. A player hires mercs at the Mercenary NPC, keeps the ones they like, and edits them like their own

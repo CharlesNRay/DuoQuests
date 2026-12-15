@@ -412,6 +412,15 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Necromancer, Guardian) fine; Necromancer lost 46x at the stage 30 boss (for the post-tree balance pass).
 - **Studio check queued for tonight (owner 2026-11-28)**: DONE 2026-11-30 except the one-at-a-time boss arena banner, the
   loss-hold auto retry after 12 wins and pet jitter (see Join requests entry).
+- **Mercenaries 2026-12-14** (tests green, 64 suites, fuzz clean; NOT seen in Studio): replace the auto-scaling companions
+  (owner design, docs/MERCENARIES.md "As built"). Per-hero roster `Season.Mercs` (6), up to 3 in the party, daily board of 4
+  at the **Mercenary Captain** (Combat Arena, `World.PlazaSpots.Mercenary` = a district spot), rarities with gear quality
+  (a merc wears a copy of its owner hero's worn gear x `GearScale`), own pet at a fixed rank, level = hero level, skill
+  ranks for gold, quality by gold or fed gear. Old companions become free starters (85%, cap 88%) on first look. Seats
+  stay `party.Companions` (snapshots with `MercId`); `party.MercOwner` = whose mercs fill the seats (the last to press
+  "Use my mercenaries", 30 s cooldown); only the owner edits a merc's bar. UI `UI/MercenaryScreen`, Party screen box.
+  `Skills.ValidateLoadout` now refuses lists with holes or odd keys (fuzz found a save breaker). Not built: talent editing,
+  rename, missing-role hint on the board, sim bot hiring.
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a
