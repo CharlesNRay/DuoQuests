@@ -212,7 +212,7 @@ end
 local PANEL_DEFAULT = Vector2.new(500, 286)
 local PANEL_SIZES = {
 	Map = Vector2.new(640, 298), Hero = Vector2.new(766, 392), Skills = Vector2.new(660, 344),
-	Merchant = Vector2.new(540, 292), Blacksmith = Vector2.new(540, 292), Trainer = Vector2.new(540, 330), PetStore = Vector2.new(560, 330), RuneCarver = Vector2.new(600, 330), Wish = Vector2.new(640, 392), Store = Vector2.new(640, 336), Boss = Vector2.new(640, 310), Battle = Vector2.new(640, 330), Quests = Vector2.new(640, 330), Premium = Vector2.new(640, 330), Season = Vector2.new(640, 330), Cosmetics = Vector2.new(640, 330), Codes = Vector2.new(540, 300), Character = Vector2.new(640, 340), Guild = Vector2.new(720, 340), Dev = Vector2.new(640, 330), Party = Vector2.new(700, 330), Bag = Vector2.new(640, 330), BagPanel = Vector2.new(640, 330), Errands = Vector2.new(620, 330), Settings = Vector2.new(620, 392), Feedback = Vector2.new(640, 340), Talents = Vector2.new(660, 392), Collection = Vector2.new(660, 392), Dummy = Vector2.new(600, 300), Spar = Vector2.new(620, 330),
+	Merchant = Vector2.new(540, 292), Blacksmith = Vector2.new(540, 292), Trainer = Vector2.new(540, 330), PetStore = Vector2.new(560, 330), RuneCarver = Vector2.new(600, 330), Wish = Vector2.new(640, 392), Store = Vector2.new(640, 336), Boss = Vector2.new(640, 310), Battle = Vector2.new(640, 330), Quests = Vector2.new(640, 330), Premium = Vector2.new(640, 330), Season = Vector2.new(640, 330), Cosmetics = Vector2.new(640, 330), Codes = Vector2.new(540, 300), Character = Vector2.new(640, 340), Guild = Vector2.new(720, 340), Dev = Vector2.new(640, 330), Party = Vector2.new(700, 330), Bag = Vector2.new(640, 330), BagPanel = Vector2.new(640, 330), Errands = Vector2.new(620, 330), Settings = Vector2.new(620, 392), Feedback = Vector2.new(640, 340), Talents = Vector2.new(660, 392), Collection = Vector2.new(660, 392), Dummy = Vector2.new(600, 300), Spar = Vector2.new(620, 330), Mercenary = Vector2.new(700, 340),
 }
 local SHOP_NPC = { Merchant = "Merchant", Blacksmith = "Blacksmith", Trainer = "Trainer", PetStore = "PetStore", RuneCarver = "RuneCarver", Wish = "Tree" }
 local panel = Kit.frame({ Name = "Panel", Size = UDim2.new(0, 500, 0, 286), Position = UDim2.new(0.5, -250, 0, 42), BackgroundColor3 = Kit.Colors.Bg, Visible = false, ZIndex = 5, Parent = root })
@@ -467,6 +467,7 @@ local CLAIM_FX = {
 	ExpeditionCollect = "claim", GuildClaimMission = "claim", GuildRaidClaim = "claim", Gift = "claim",
 	ClaimQuestBonus = "big", ClaimWeeklyBonus = "big", ClaimAllStages = "big", BossClaim = "big", BossClaimWorld = "big", ClaimSeasonRewards = "big", RedeemCode = "big", BossHatch = "big",
 	MarketBuy = "buy", BuyConsumable = "buy", BuyPetEgg = "buy", BuyPetGearCrate = "buy", BuyRunePouch = "buy", BuyCosmetic = "buy", BuyCosmeticBundle = "buy", BuyPremium = "buy", BuyPetWithShards = "buy",
+	MercHire = "buy", MercQuality = "upgrade", MercFeed = "upgrade", MercRank = "power", PartyUseMercs = "claim",
 	UpgradeGear = "upgrade", CarveRune = "upgrade", UpgradeBag = "upgrade", GuildBuy = "upgrade",
 	LevelSlot = "power", RankUpSkill = "power", LevelUpSkill = "power", RankUpPet = "power", UpgradeSkill = "power", LevelPassiveSlot = "power", ConsumeSkillCopies = "power",
 	SpendTalent = "power", AutoTalents = "power", SpendParagon = "power", AutoParagon = "power", UseConsumable = "power", UnlockSkillWithPick = "power", ChooseSubclass = "big",
@@ -485,6 +486,14 @@ local FRIENDLY = {
 	NoRank = "No points in that talent.",
 	MaxRank = "Already at max rank.",
 	Locked = "Not open yet.",
+	-- mercenaries
+	TooFar = "Step up to the Mercenary Captain in the Combat Arena.",
+	RosterFull = "Your roster is full: dismiss someone first.",
+	NotEnoughGold = "Not enough gold.",
+	AtCap = "Already at max quality.",
+	NotYourMerc = "Only the player whose mercenaries fill the seats edits them.",
+	AlreadyYours = "Your mercenaries already fill the free seats.",
+	Cooldown = "Wait a moment before switching mercenaries again.",
 }
 function call(action, ...)
 	local ok, data = api:InvokeServer(action, ...)
@@ -775,6 +784,7 @@ Hub.Build({
 	Trainer = function() shopOpen("Trainer", "Skill Trainer - level skill slots") end,
 	PetStore = function() shopOpen("PetStore", "Pet Store - eggs & pet gear") end,
 	RuneCarver = function() shopOpen("RuneCarver", "Rune Carver - carve runes onto gear") end,
+	Mercenary = function() extra.OpenMercs("Hire") end,
 	Tree = function() open("Wish", "Wishing Tree", true) end,
 	Store = function()
 		extra.StoreTab = extra.StoreTab or "Market"
@@ -841,6 +851,39 @@ Town.OnPlace = function(id)
 			end,
 		})
 	end
+end
+-- Mercenaries (docs/MERCENARIES.md): the Mercenary Captain opens the hire board, Party opens the roster.
+-- The rows come from handler MercState (not part of GetState); the screen clears extra.Mercs after each action.
+Screens.Mercenary = require(script.Parent.UI.MercenaryScreen).Mercenary
+local mercsLoading = false
+function extra.LoadMercs()
+	if mercsLoading then
+		return
+	end
+	mercsLoading = true
+	task.spawn(function()
+		local ok, data
+		for attempt = 1, 4 do
+			ok, data = api:InvokeServer("MercState")
+			if ok then
+				break
+			end
+			task.wait(0.15 * attempt)
+		end
+		mercsLoading = false
+		if ok and type(data) == "table" then
+			extra.Mercs = data
+			if current == "Mercenary" then
+				redraw()
+			end
+		end
+	end)
+end
+function extra.OpenMercs(tab)
+	extra.MercTab = tab
+	extra.MercFeed, extra.MercDismiss = nil, nil
+	extra.Mercs = nil
+	open("Mercenary", "Mercenaries", true)
 end
 -- the sparring ring: pick an opponent, the server plays a two-bout duel, the screen shows how it went
 Screens.Spar = require(script.Parent.UI.SparScreen).Spar

@@ -14,7 +14,7 @@
 	  Roads running north between the player lots, and a marker on every lot nobody has taken
 	  The town districts around it (Battle/Town.luau): Wishing Grove (Wishing Tree), Town Gate, Training Grounds
 
-	  Hub.Build(handlers)       handlers = { Map, Ranks, Season, Daily, Merchant, Blacksmith, Trainer, PetStore, RuneCarver, Tree } (all functions)
+	  Hub.Build(handlers)       handlers = { Map, Ranks, Season, Daily, Merchant, Blacksmith, Trainer, PetStore, RuneCarver, Mercenary, Tree } (all functions)
 	  Hub.SetDailyReady(bool)
 	  Hub.SetLots(taken)        taken = { [slot] = true }: lots without a party get an "Open lot" marker
 	  Hub.Update(dt)            animate the townsfolk and the fountain (called every frame by Main)
@@ -448,6 +448,17 @@ function stallDecor(kind, cf)
 			part(folder, { Name = "RackBlade", Size = Vector3.new(0.25, 3.6, 0.6), CFrame = at(7.2, 2.6, -4.2 + index * 1.2), Color = Color3.fromRGB(200, 204, 214), Material = Enum.Material.Metal })
 		end
 		part(folder, { Name = "Ingots", Size = Vector3.new(1.6, 0.4, 0.8), CFrame = at(-1.6, 3.2, -3), Color = Color3.fromRGB(190, 190, 200), Material = Enum.Material.Metal })
+	elseif kind == "Mercenary" then
+		-- a notice board of faces for hire and a shield + crossed swords on the counter
+		part(folder, { Name = "HireBoard", Size = Vector3.new(4.4, 3.2, 0.3), CFrame = at(-7.2, 3.6, -1), Color = Color3.fromRGB(150, 110, 70), Material = Enum.Material.WoodPlanks })
+		part(folder, { Name = "HireBoardPost", Size = Vector3.new(0.4, 5.2, 0.4), CFrame = at(-7.2, 2.6, -0.8), Color = WOOD, Material = Enum.Material.Wood })
+		for index = 0, 3 do
+			part(folder, { Name = "HireNote", Size = Vector3.new(0.9, 1.1, 0.05), CFrame = at(-8.4 + index * 0.8, 3.7 + (index % 2) * 0.4, -1.2), Color = Color3.fromRGB(240, 228, 196), Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		end
+		part(folder, { Name = "MercShield", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 2.4, 2.4), CFrame = at(1.8, 4.2, -3) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(150, 40, 40), Material = Enum.Material.Metal })
+		for _, a in ipairs({ -35, 35 }) do
+			part(folder, { Name = "MercSword", Size = Vector3.new(0.2, 3.2, 0.5), CFrame = at(-1.4, 4, -3) * CFrame.Angles(0, 0, math.rad(a)), Color = Color3.fromRGB(200, 204, 214), Material = Enum.Material.Metal, CanCollide = false })
+		end
 	elseif kind == "RuneCarver" then
 		-- glowing rune stones on the counter and a carved standing stone with motes drifting round it
 		local runeColors = { Color3.fromRGB(150, 110, 255), Color3.fromRGB(90, 200, 255), Color3.fromRGB(255, 120, 200), Color3.fromRGB(120, 255, 190) }
@@ -536,6 +547,9 @@ function Hub.Build(handlers)
 			local gem = part(folder, { Name = "SunGem", Shape = Enum.PartType.Ball, Size = Vector3.new(0.8, 0.8, 0.8), CFrame = storeCf * CFrame.new(1 + index * 0.9, 3.4, -3), Color = Color3.fromRGB(255, 150, 40), Material = Enum.Material.Neon })
 			table.insert(pulsers, { Part = gem, Phase = index, Base = 0.05, Amount = 0.2 })
 		end
+	end
+	if handlers.Mercenary then
+		shopNpc("Mercenary Captain", "Hire mercenaries", "Mercenary", { Shirt = Color3.fromRGB(120, 40, 40), Pants = Color3.fromRGB(50, 44, 40), Hair = Color3.fromRGB(60, 40, 30), Apron = Color3.fromRGB(150, 150, 160), Held = "Hammer" }, "Hire", handlers.Mercenary, centre, Color3.fromRGB(170, 60, 50))
 	end
 	if handlers.RuneCarver then
 		shopNpc("Rune Carver", "Carve runes onto gear", "RuneCarver", { Shirt = Color3.fromRGB(60, 40, 90), Pants = Color3.fromRGB(40, 30, 60), Skin = Color3.fromRGB(220, 200, 190), Robe = Color3.fromRGB(70, 46, 110), Trim = Color3.fromRGB(150, 110, 255), Hood = Color3.fromRGB(56, 36, 92), Held = "Staff", Glow = Color3.fromRGB(150, 110, 255) }, "Carve runes", handlers.RuneCarver, centre, Color3.fromRGB(110, 70, 180))

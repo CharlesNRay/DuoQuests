@@ -759,6 +759,9 @@ local function teammateInfo(entry, partnerId, snapshot, isCompanion)
 		CanRevert = not isCompanion and #(snapshot.History or {}) > 0,
 		SubclassId = snapshot.SubclassId,
 		Sheet = sheetOfSnapshot(snapshot),
+		Merc = snapshot.MercId ~= nil, -- a mercenary (docs/MERCENARIES.md): only its owner edits its bar
+		MercRarity = snapshot.MercRarity,
+		GearScale = snapshot.GearScale,
 	}
 end
 
@@ -1630,6 +1633,14 @@ function PartyService.GetState(player)
 		GhostLoadout = partnerSnapshot and table.clone(partnerSnapshot.GhostLoadout),
 		PartnerPassives = partnerSnapshot and table.clone(partnerSnapshot.PassiveIds or {}),
 		UltimateId = record.UltimateId,
+		-- whose mercenaries fill the free seats ("Use my mercenaries": the last one to press it)
+		MercOwner = record.MercOwner,
+		MercsMine = record.MercOwner == tostring(player.UserId),
+		MercOwnerName = (function()
+			local snap = record.MercOwner and record.Snapshots[record.MercOwner]
+			return snap and snap.Name or nil
+		end)(),
+		Seats = #record.Members, -- players in the party (the rest are mercenaries)
 	}
 end
 

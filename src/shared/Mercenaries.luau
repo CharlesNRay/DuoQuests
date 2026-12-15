@@ -559,7 +559,8 @@ function Mercenaries.Rows(profile, now)
 		if merc then
 			local ranks = {}
 			for abilityId in pairs(merc.Owned) do
-				ranks[abilityId] = { Rank = (merc.Ranks and merc.Ranks[abilityId]) or 0, Price = Mercenaries.RankPrice(profile, merc, abilityId) }
+				local rank = (merc.Ranks and merc.Ranks[abilityId]) or 0
+				ranks[abilityId] = { Rank = rank, Max = Config.MaxSkillRank, Price = if rank < Config.MaxSkillRank then Mercenaries.RankPrice(profile, merc, abilityId) else nil }
 			end
 			table.insert(out.Roster, {
 				Id = id, Name = merc.Name, ClassId = merc.ClassId, PathId = merc.PathId, Path = Mercenaries.PathAt(merc, profile.Season.Level),

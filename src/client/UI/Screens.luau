@@ -1929,7 +1929,7 @@ function Screens.Party(container, state, call, extra)
 	local me = state.Player
 	memberCard(cards, 0, { Name = me.Name, ClassId = me.ClassId, Level = me.Level, Tag = "you" }, false, function() end)
 	for index, mate in ipairs(mates) do
-		local tag = if mate.IsCompanion then "companion" elseif mate.Online then "online" else "ghost"
+		local tag = if mate.Merc then "mercenary" elseif mate.IsCompanion then "companion" elseif mate.Online then "online" else "ghost"
 		memberCard(cards, index, { Name = mate.Name, ClassId = mate.ClassId, Level = mate.Level, Tag = tag }, index == pick and paneTab == "Skills", function()
 			extra.PartyMate = index
 			extra.PartySlot = 1
@@ -1939,6 +1939,25 @@ function Screens.Party(container, state, call, extra)
 	end
 	if #mates == 0 then
 		Kit.label({ Size = UDim2.new(1, -6, 0, 40), LayoutOrder = 10, Text = "Waiting for players to join (up to 4).", TextSize = 12, TextColor3 = C.Dim, Parent = cards })
+	end
+	-- mercenaries (docs/MERCENARIES.md): whose fill the free seats; the last player to press "Use my mercenaries" wins
+	do
+		local box = Kit.frame({ Size = UDim2.new(1, -6, 0, if (party.Seats or 1) > 1 then 86 else 54), LayoutOrder = 20, BackgroundColor3 = C.Panel, Parent = cards })
+		local whose = if party.MercsMine or (party.Seats or 1) <= 1 then "your" elseif party.MercOwnerName then (party.MercOwnerName .. "'s") else "a teammate's"
+		Kit.label({ Size = UDim2.new(1, -10, 0, 18), Position = UDim2.fromOffset(5, 2), Text = ("Free seats: %s mercenaries"):format(whose), TextSize = 11, TextColor3 = C.Dim, TextTruncate = Enum.TextTruncate.AtEnd, Parent = box })
+		Kit.button({ Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(5, 22), Text = "⚔ My mercenaries", TextSize = 12, BackgroundColor3 = C.PanelLight, Parent = box }, function()
+			if extra.OpenMercs then
+				extra.OpenMercs("Roster")
+			end
+		end)
+		if (party.Seats or 1) > 1 then
+			local mine = party.MercsMine == true
+			Kit.button({ Size = UDim2.new(1, -10, 0, 28), Position = UDim2.fromOffset(5, 54), Text = if mine then "Your mercenaries are in" else "Use my mercenaries", TextSize = 12, BackgroundColor3 = if mine then C.Panel else C.Accent, TextColor3 = if mine then C.Dim else DARK_TEXT, Parent = box }, function()
+				if not mine then
+					call("PartyUseMercs")
+				end
+			end)
+		end
 	end
 
 	-- right pane: their skills / party ultimate
