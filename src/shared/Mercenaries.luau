@@ -364,19 +364,26 @@ function Mercenaries.SetLoadout(profile, mercId, ids)
 	if merc == nil then
 		return false, "NoMerc"
 	end
-	if type(ids) ~= "table" or #ids ~= Skills.SLOTS then
+	if type(ids) ~= "table" then
 		return false, "NeedFullLoadout"
 	end
-	for _, id in ipairs(ids) do
-		if type(id) ~= "string" then
-			return false, "BadSkill"
+	-- a clean list of exactly SLOTS strings (a remote can deliver { nil, "a", "b", "c" }, whose # may still say 4:
+	-- saved as is, that bar made the hero unsavable)
+	local clean = {}
+	for index = 1, Skills.SLOTS do
+		if type(ids[index]) ~= "string" then
+			return false, "NeedFullLoadout"
 		end
+		clean[index] = ids[index]
 	end
-	local ok, reason = Skills.ValidateLoadout(merc.ClassId, ids, merc.Owned, Mercenaries.PathAt(merc, profile.Season.Level))
+	if ids[Skills.SLOTS + 1] ~= nil then
+		return false, "NeedFullLoadout"
+	end
+	local ok, reason = Skills.ValidateLoadout(merc.ClassId, clean, merc.Owned, Mercenaries.PathAt(merc, profile.Season.Level))
 	if not ok then
 		return false, reason
 	end
-	merc.Loadout = table.clone(ids)
+	merc.Loadout = clean
 	return true
 end
 
@@ -483,7 +490,17 @@ function Mercenaries.Ensure(profile, seed)
 	local list = {}
 	for _, snap in ipairs(seed or {}) do
 		if type(snap) == "table" and Classes[snap.ClassId] then
-			table.insert(list, { ClassId = snap.ClassId, Name = snap.Name, Loadout = if #(snap.History or {}) > 0 then snap.GhostLoadout else nil, Owned = snap.Owned })
+			local bar = nil
+			if #(snap.History or {}) > 0 and type(snap.GhostLoadout) == "table" then
+				bar = {}
+				for index = 1, Skills.SLOTS do
+					if type(snap.GhostLoadout[index]) == "string" then
+						table.insert(bar, snap.GhostLoadout[index])
+					end
+				end
+				bar = if #bar == Skills.SLOTS then bar else nil
+			end
+			table.insert(list, { ClassId = snap.ClassId, Name = if type(snap.Name) == "string" then snap.Name else nil, Loadout = bar, Owned = snap.Owned })
 		end
 	end
 	if #list == 0 then

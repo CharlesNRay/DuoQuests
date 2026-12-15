@@ -234,6 +234,21 @@ return function(modulesOverride)
 	check("Gear at quality 0.5 gives about half its stats", half.Stats.Attack < full.Stats.Attack and math.abs((half.Stats.Attack - none.Stats.Attack) - 0.5 * (full.Stats.Attack - none.Stats.Attack)) < 1e-6 * full.Stats.Attack + 1e-6)
 	check("Quality does not change the gear item itself", gear.Weapon.Power == 60 and gear.Weapon.Roll == 1)
 
+	------------------------------------------------------------ lists with holes (a remote can deliver them)
+	local holey = {}
+	holey[2], holey[3], holey[4] = own[2], own[3], own[4]
+	check("A merc bar with a hole is refused", select(1, Mercs.SetLoadout(p, mm.Id, holey)) == false)
+	local extraKey = { own[1], own[2], own[3], own[4], x = "y" }
+	Mercs.SetLoadout(p, mm.Id, extraKey)
+	check("A merc bar with extra keys is saved without them", mm.Loadout.x == nil and #DataSafety.Problems(mm) == 0)
+	local ghostParty = Party.NewOpen("ph", 1, 701, 0)
+	local gp = hero(12, 10)
+	Party.RefreshSnapshot(ghostParty, 701, "G", gp, 0)
+	local gh = {}
+	local starters = gp.Season.Loadouts[gp.Season.ClassId]
+	gh[2], gh[3], gh[4] = starters[2], starters[3], starters[4]
+	check("A ghost bar with a hole is refused (party record stays savable)", select(1, Party.SetGhostLoadout(ghostParty, 701, 701, gh, 5)) == false and #DataSafety.Problems(ghostParty) == 0)
+
 	------------------------------------------------------------ saving
 	check("A hero with a full roster saves cleanly", #DataSafety.Problems(p) == 0)
 	check("A hero with starters saves cleanly", #DataSafety.Problems(old) == 0)

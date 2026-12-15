@@ -711,7 +711,7 @@ function Party.SyncCompanions(party, ownerProfile, now, classes, ownerUserId)
 			break
 		end
 		local old = previous[merc.Id]
-		if old and #(old.History or {}) > 0 and old.GhostLoadout then
+		if old and #(old.History or {}) > 0 and old.GhostLoadout and Skills.ValidateLoadout(old.ClassId, old.GhostLoadout, old.Owned, old.SubclassId) then
 			merc.Loadout = table.clone(old.GhostLoadout) -- the owner edited the seat's bar (Party.SetGhostLoadout): keep it on the merc
 		end
 		local snapshot

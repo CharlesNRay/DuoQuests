@@ -641,8 +641,41 @@ function PartyService.SetUltimate(player, ultimateId)
 	return ok, reason
 end
 
+-- Mercenaries (2026-12-14): after the player changed their roster, rebuild the seats now if they are theirs (else the
+-- next fight does it). The first look also turns the party's old companions into this hero's starter mercs.
+function PartyService.RefreshMercs(player, profile)
+	local entry = entryFor(player)
+	local Mercenaries = require(Shared.Mercenaries)
+	if not entry then
+		Mercenaries.Ensure(profile)
+		return
+	end
+	Mercenaries.Ensure(profile, entry.Record.Companions)
+	local mine = entry.Record.MercOwner == tostring(player.UserId) or entry.Record.MercOwner == nil
+	if mine then
+		local ok, err = pcall(Party.SyncCompanions, entry.Record, profile, now(), nil, player.UserId)
+		if not ok then
+			warn("[PartyService] merc sync failed: " .. tostring(err))
+		end
+		entry.Dirty = true
+	end
+end
+
+-- "Use my mercenaries": the caller's mercs take the party's free seats (the last one to press it wins)
+function PartyService.UseMercs(player, profile)
+	local entry = entryFor(player)
+	if not entry then
+		return false, "NoParty"
+	end
+	local ok, reason = Party.UseMercs(entry.Record, player.UserId, profile, now())
+	if ok then
+		entry.Dirty = true
+	end
+	return ok, reason
+end
+
 -- Either member may edit the skills (and their order) of either member's ghost.
--- Passives, pets and gear stay view only.
+-- Passives, pets and gear stay view only. A mercenary's bar only its owner edits (kept on the merc).
 function PartyService.SetGhostLoadout(player, targetUserId, abilityIds)
 	local entry = entryFor(player)
 	if not entry then
@@ -651,6 +684,11 @@ function PartyService.SetGhostLoadout(player, targetUserId, abilityIds)
 	local ok, reason = Party.SetGhostLoadout(entry.Record, player.UserId, targetUserId, abilityIds, now())
 	if ok then
 		entry.Dirty = true
+		local seat = Party.CompanionById(entry.Record, targetUserId)
+		local online = entry.Online[player.UserId]
+		if seat and seat.MercId and online then
+			require(Shared.Mercenaries).SetLoadout(online.Profile, seat.MercId, abilityIds)
+		end
 	end
 	return ok, reason
 end

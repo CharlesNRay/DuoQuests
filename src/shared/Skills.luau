@@ -115,6 +115,20 @@ function Skills.ValidateLoadout(classId, abilityIds, owned, subclassId)
 	if #abilityIds > Skills.SLOTS then
 		return false, "TooMany"
 	end
+	-- a plain list only: keys 1..n, no holes, nothing else (a remote can deliver { nil, "a", "b", "c" }, which ipairs
+	-- below would not even look at; saved as is, it made the save or party record unsavable, 2026-12-14)
+	local count = 0
+	for k in pairs(abilityIds) do
+		if type(k) ~= "number" or k % 1 ~= 0 or k < 1 or k > Skills.SLOTS then
+			return false, "NotAList"
+		end
+		count += 1
+	end
+	for index = 1, count do
+		if abilityIds[index] == nil then
+			return false, "NotAList"
+		end
+	end
 
 	local inPool = {}
 	for _, id in ipairs(class.AbilityPool) do

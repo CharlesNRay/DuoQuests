@@ -37,6 +37,7 @@ local World = require("./World")
 local Tutorial = require("./Tutorial")
 local Gifts = require("./Gifts")
 local Paragon = require("./Paragon")
+local Mercenaries = require("./Mercenaries")
 
 local args = { ... }
 local STEPS = tonumber(args[1]) or 20000
@@ -225,6 +226,41 @@ local ACTIONS = {
 	function() return "Pouch", Runes.BuyPouch(profile, math.random) end,
 	function() return "LevelSlot", Economy.LevelSlot(profile, "Warrior", some({ 1, 2, 3, 4 })) end,
 	function() return "LevelPassive", Economy.LevelPassiveSlot(profile, "Warrior", some({ 1, 2, 3 })) end,
+	-- mercenaries (2026-12-14)
+	function() return "MercEnsure", Mercenaries.Ensure(profile) ~= nil end,
+	function() return "MercHire", Mercenaries.Hire(profile, some({ 1, 2, 3, 4, 5, 0, -1 }), now) end,
+	function() return "MercRefresh", Mercenaries.Refresh(profile, now) end,
+	function() return "MercDismiss", Mercenaries.Dismiss(profile, some(Mercenaries.State(profile).Order)) end,
+	function()
+		local ids = {}
+		for _ = 1, rng:NextInteger(0, 4) do
+			table.insert(ids, some(Mercenaries.State(profile).Order))
+		end
+		return "MercSetParty", Mercenaries.SetParty(profile, ids)
+	end,
+	function()
+		local id = some(Mercenaries.State(profile).Order)
+		local merc = Mercenaries.Get(profile, id)
+		local ids = {}
+		for skill in pairs(merc and merc.Owned or {}) do
+			if #ids < 4 then
+				table.insert(ids, skill)
+			end
+		end
+		if rng:NextNumber() < 0.3 then
+			ids[1] = some(Skills.AllSkills("Mage"))
+		end
+		return "MercLoadout", Mercenaries.SetLoadout(profile, id, ids)
+	end,
+	function() return "MercQuality", Mercenaries.RaiseQuality(profile, some(Mercenaries.State(profile).Order)) end,
+	function()
+		local list = {}
+		for _ = 1, rng:NextInteger(0, 6) do
+			table.insert(list, some(itemIds()))
+		end
+		return "MercFeed", Mercenaries.Feed(profile, some(Mercenaries.State(profile).Order), list)
+	end,
+	function() return "MercRank", Mercenaries.RankSkill(profile, some(Mercenaries.State(profile).Order), some(Skills.AllSkills("Cleric"))) end,
 	function()
 		local ids = {}
 		for _ = 1, rng:NextInteger(0, 5) do
@@ -287,7 +323,7 @@ local ACTIONS = {
 		if rng:NextNumber() < 0.05 then
 			season.Level = math.max(season.Level, Paragon.OpenLevel())
 			season.Paragon = season.Paragon or { Level = 0, XP = 0 }
-			season.Paragon.Level = rng:NextInteger(0, 80)
+			season.Paragon.Level = math.max(season.Paragon.Level or 0, rng:NextInteger(0, 80)) -- levels only go up in play (lowering it here made spent > level)
 		end
 		return "ParaSpend", Paragon.Spend(season, some({ "Attack", "Health", "Defense", "Crit", "Haste", "Pet", "Nope", junk() }), some({ 1, 10, 999, -3, 0.5, "1e999", junk() }))
 	end,

@@ -996,6 +996,87 @@ function handlers.RuneChoose(player, profile, itemId, keepNew)
 	return ok, rune
 end
 
+-- Mercenaries (docs/MERCENARIES.md): the board and hiring at the Mercenary NPC; the roster is managed anywhere.
+-- Every change rebuilds the party seats when they are this player's (PartyService.RefreshMercs).
+local Mercenaries = require(Shared.Mercenaries)
+
+local function mercsChanged(player, profile, ok, data)
+	if ok then
+		PartyService.RefreshMercs(player, profile)
+	end
+	return ok, data
+end
+
+function handlers.MercState(player, profile)
+	PartyService.RefreshMercs(player, profile) -- the first look turns the old companions into starter mercs
+	return true, Mercenaries.Rows(profile, os.time())
+end
+
+function handlers.MercHire(player, profile, index)
+	if type(index) ~= "number" or index ~= index or index % 1 ~= 0 then
+		return false, "BadArgs"
+	end
+	if not nearShop(player, "Mercenary") then
+		return false, "TooFar"
+	end
+	PartyService.RefreshMercs(player, profile)
+	return mercsChanged(player, profile, Mercenaries.Hire(profile, index, os.time()))
+end
+
+function handlers.MercRefresh(player, profile)
+	if not nearShop(player, "Mercenary") then
+		return false, "TooFar"
+	end
+	return Mercenaries.Refresh(profile, os.time())
+end
+
+function handlers.MercDismiss(player, profile, mercId)
+	if type(mercId) ~= "string" then
+		return false, "BadArgs"
+	end
+	return mercsChanged(player, profile, Mercenaries.Dismiss(profile, mercId))
+end
+
+function handlers.MercSetParty(player, profile, ids)
+	if type(ids) ~= "table" then
+		return false, "BadArgs"
+	end
+	return mercsChanged(player, profile, Mercenaries.SetParty(profile, ids))
+end
+
+function handlers.MercLoadout(player, profile, mercId, ids)
+	if type(mercId) ~= "string" or type(ids) ~= "table" then
+		return false, "BadArgs"
+	end
+	return mercsChanged(player, profile, Mercenaries.SetLoadout(profile, mercId, ids))
+end
+
+function handlers.MercQuality(player, profile, mercId)
+	if type(mercId) ~= "string" then
+		return false, "BadArgs"
+	end
+	return mercsChanged(player, profile, Mercenaries.RaiseQuality(profile, mercId))
+end
+
+function handlers.MercFeed(player, profile, mercId, itemIds)
+	if type(mercId) ~= "string" or type(itemIds) ~= "table" then
+		return false, "BadArgs"
+	end
+	return mercsChanged(player, profile, Mercenaries.Feed(profile, mercId, itemIds))
+end
+
+function handlers.MercRank(player, profile, mercId, abilityId)
+	if type(mercId) ~= "string" or type(abilityId) ~= "string" then
+		return false, "BadArgs"
+	end
+	return mercsChanged(player, profile, Mercenaries.RankSkill(profile, mercId, abilityId))
+end
+
+function handlers.PartyUseMercs(player, profile)
+	PartyService.RefreshMercs(player, profile)
+	return PartyService.UseMercs(player, profile)
+end
+
 function handlers.BuyRunePouch(player, profile)
 	if not nearShop(player, "RuneCarver") then
 		return false, "TooFar"

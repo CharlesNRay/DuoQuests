@@ -110,6 +110,8 @@ World.PlazaSpots = {
 	Blacksmith = { Market = 220 },
 	RuneCarver = { Market = 270 }, -- carves runes onto gear, sells rune pouches
 	Store = { Market = 320 }, -- the Store (Sunstones, packs, cosmetics); not distance-checked
+	-- (2026-12-14) the mercenary captain hires out mercenaries (docs/MERCENARIES.md): in the Combat Arena, beside the ring
+	Mercenary = { District = "Training", X = 30, Z = 22 },
 	Map = { Angle = -68, Radius = 55 },
 	Rankings = { Angle = 68, Radius = 55 },
 	Season = { Angle = 112, Radius = 55 }, -- the season rewards board
@@ -248,6 +250,9 @@ function World.PlazaPoint(name)
 		local a = math.rad(spot.Market)
 		return World.DistrictToWorld("Market", math.sin(a) * World.MARKET_RING, -math.cos(a) * World.MARKET_RING)
 	end
+	if spot.District then
+		return World.DistrictToWorld(spot.District, spot.X, spot.Z)
+	end
 	local a = math.rad(spot.Angle)
 	return World.PLAZA.X + math.sin(a) * spot.Radius, World.PLAZA.Z - math.cos(a) * spot.Radius
 end
@@ -257,6 +262,9 @@ function World.ShopLook(name)
 	local spot = World.PlazaSpots[name]
 	if spot and spot.Market then
 		return World.DistrictPoint("Market")
+	end
+	if spot and spot.District then -- a vendor in a district faces its middle
+		return World.DistrictPoint(spot.District)
 	end
 	return World.PLAZA.X, World.PLAZA.Z
 end
