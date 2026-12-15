@@ -1,7 +1,7 @@
 # Idle Party Quest Roadmap
 
 > Living document. Updated whenever we finish or reprioritise something.
-> **Last updated:** 2026-12-05
+> **Last updated:** 2026-12-15
 
 **Jump to:** [Now](#now) · [Next up](#next-up) · [Later](#later) · [Done](#done) · [Open questions](#open-questions) · [Known gaps](#known-gaps)
 
@@ -35,6 +35,14 @@ In rough order.
 
 ## Done
 Newest first.
+
+### 2026-12-14 to 2026-12-15 (mercenaries, shops, slot runes)
+- Mercenaries replace the companions (hire board at the Mercenary Captain, roster of 6, quality, ranks, own pets, a 2nd pet
+  with the hero's 2nd slot); the sim bot hires and upgrades them (smart planner).
+- Shops ask Buy or Sell; auto-sell by rarity for gear and pet gear; Daily Store NPC and Premium Store; no timed boosts.
+- Runes and Blacksmith upgrades belong to the worn slot; roll / exchange with roll quality; rolls 4x cheaper.
+- Boss fights: one bar that never hits 0% early, small Skip, no prompts. Battle cards shrink with distance.
+- Sim bot SHARE probe: how much gear, runes, skills, pets, pet gear, talents and Ascension each add to a hero.
 
 ### 2026-11-25 to 2026-11-27 (slow pacing, seasons, gold, Bonds)
 - Balance: late-game runaway fixed, fights ~3.5x longer, slow upgrade loop (`Economy.LevelPace`), boss traps eased,
