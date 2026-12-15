@@ -981,3 +981,19 @@ Duelist 148 (130), Priest 150 (83), Assassin 160 (155), Berserker 160 (130), Fro
 Necromancer 170 (237), Guardian 172 (88). Stage spread is tight (126-172, was 101-237 on 2026-12-03). The spread is in HOURS:
 Necromancer 237 h vs Templar 66 h to L80 (3.6x), Assassin 155, Beastmaster 141. Single seeds are noisy (a path can swing
 +-30% between seeds): re-run Necromancer / Assassin / Templar with 3 seeds before touching anything. Nothing changed.
+
+## Starter mercenaries vs the old companions (2026-12-14)
+
+`abl.sh <tag> 60 full <Class> companion`, 2 seeds, old code (7a62e68, auto-scaling companions at 100% gear, owner's pet
+rank) vs the merc build (3 starters: 85% gear, own pet Chirpy rank 1). The bot keeps the starters (does not hire).
+
+| Run | Frontier at L60 | Hours to L60 |
+|---|---|---|
+| Pyromancer, old companions | 90 / 105 | 50.3 / 54.0 |
+| Pyromancer, starter mercs | 84 / 90 | 50.2 / 55.8 |
+| Berserker, old companions | 90 / 106 | 30.3 / 27.9 |
+| Berserker, starter mercs | 84 / 100 | 45.2 / 52.2 |
+
+Starters are ~6-15 stages behind the old companions at L60, and the Berserker reaches L60 much later. Owner to decide:
+raise the starters to match (quality / pet rank), or keep them weaker so hiring matters (then the bot must hire before
+the numbers mean anything).
