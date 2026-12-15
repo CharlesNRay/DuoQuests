@@ -647,6 +647,25 @@ local function shareProbe(classId, pathId, profile, team)
 		if part[1]:sub(1, 5) ~= "Level" then total += logf end -- (level is the base everything sits on: shown, not shared)
 		table.insert(rows, { part[1], factor, logf })
 	end
+	-- who does the damage (one recorded fight it wins): basic attacks, skills (with their DoTs), pets and summons
+	local split = { Basic = 0, Skills = 0, Pets = 0 }
+	local heroId = team[1].Id
+	for k = 1, 3 do
+		local foes = m.Stages.NewEnemies(stage, full * 0.7)
+		local foeIds = {}
+		for _, foe in ipairs(foes) do foeIds[foe.Id] = true end
+		local o = m.StageRunner.Run(with(profile), stage, 9140000 + k, nil, true, { NoRewards = true, Enemies = foes })
+		for _, e in ipairs(o.Events or {}) do
+			if e.Type == "Damage" and e.Source ~= e.Target and not e.Sacrifice then
+				if foeIds[e.Target] or (type(e.Target) == "string" and e.Target:find("^e")) then -- (adds a boss calls in are enemies too)
+					local key = if e.Source ~= heroId or (type(e.Tag) == "string" and e.Tag:sub(1, 4) == "Pet_") then "Pets" elseif e.Tag == "BasicAttack" then "Basic" else "Skills"
+					split[key] += e.Amount or 0
+				end
+			end
+		end
+	end
+	local dealt = math.max(1, split.Basic + split.Skills + split.Pets)
+	print(("SPLIT	%s	%s	lv %d	basic %.0f%%	skills %.0f%%	pets+summons %.0f%%"):format(classId, pathId, profile.Season.Level, 100 * split.Basic / dealt, 100 * split.Skills / dealt, 100 * split.Pets / dealt))
 	for _, r in ipairs(rows) do
 		local pct = if r[1]:sub(1, 5) == "Level" then "-" else ("%.0f%%"):format(100 * r[3] / math.max(1e-9, total))
 		print(("SHARE	%s	%s	lv %d	stage %d	full x%.3g	%s	power x%.2f	%s"):format(classId, pathId, profile.Season.Level, stage, full, r[1], r[2], pct))
