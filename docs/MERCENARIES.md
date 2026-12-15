@@ -1,6 +1,6 @@
 # Mercenaries (plan + as built, 2026-12-14)
 
-Status: BUILT 2026-12-14 (tests green, fuzz clean; the screen loads in Studio 2026-12-15, hiring NOT clicked through yet). The plan below is kept; "As built" says where the
+Status: BUILT 2026-12-14 (tests green, fuzz clean; the client loads it without errors in Studio 2026-12-15; the screen itself NOT opened yet). The plan below is kept; "As built" says where the
 build differs from it.
 
 ## As built (2026-12-14)
