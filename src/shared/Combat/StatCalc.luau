@@ -20,6 +20,7 @@ local Entity = require(script.Parent.Entity)
 local SkillBoost = require(script.Parent.SkillBoost)
 local AbilityDefs = require(script.Parent.Parent.Config.Abilities)
 local EconomyConfig = require(script.Parent.Parent.Config.Economy)
+local SkillLevelConfig = require(script.Parent.Parent.Config.SkillProgress)
 
 local StatCalc = {}
 
@@ -180,11 +181,19 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 		pet2Id = if #abilities > before then options.Pet2Id else nil
 	end
 
-	-- talent skill upgrades (Talents.Boosts): the slot fights with a boosted copy of its ability (Combat/SkillBoost)
-	if options.SkillBoosts then
-		for _, slot in ipairs(abilities) do
-			local boost = options.SkillBoosts[slot.Id]
-			if boost and not slot.Pet2 then
+	-- talent skill upgrades (Talents.Boosts): the slot fights with a boosted copy of its ability (Combat/SkillBoost).
+	-- 2026-12-16: a skill's level also adds Config/SkillProgress PowerPerLevel per level above 1 to its damage, heals and
+	-- shields (the level is read back from the combat level; pet slots carry their own power already)
+	local perLevel = SkillLevelConfig.PowerPerLevel or 0
+	for _, slot in ipairs(abilities) do
+		if not slot.Pet2 and type(slot.Id) == "string" and slot.Id:sub(1, 4) ~= "Pet_" then
+			local boost = options.SkillBoosts and options.SkillBoosts[slot.Id]
+			local levelPower = perLevel * math.max(0, ((slot.Level or 1) - 1) / SkillLevelConfig.CombatPerLevel)
+			if levelPower > 0 then
+				boost = table.clone(boost or {})
+				boost.Power = (boost.Power or 0) + levelPower
+			end
+			if boost and next(boost) ~= nil then
 				slot.Def = SkillBoost.Apply(AbilityDefs[slot.Id], boost)
 			end
 		end

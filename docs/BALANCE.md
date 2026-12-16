@@ -1045,3 +1045,36 @@ damage to that one skill. Skill collection (`Config/SkillProgress.Collection`, +
 of every owned skill, through `Pets.Collection` mods) lifts skills to 3-9% at L60; ~+40% (PerLevel 0.005) would put skills
 level with pets. Skills or pets as big as gear needs either far more copies or weaker gear numbers (gear x6-12 at L60):
 an owner decision (pace changes).
+
+## Pet ladder (2026-12-16)
+
+Owner rule: a rank 1 Legendary beats every Epic below max rank, a max-rank Epic beats a rank 1 Legendary; Legendaries are
+the endgame. Ranks were weak (a Frostwing went x1.7 -> x2.3 from rank 1 to 6) and rarity hardly mattered (healers and
+season-prize Epics beat most Legendaries). Now each rank multiplies a pet's stats AND its strike + skill power by
+(1 + `Config/Pets.RankGrowth[rarity]`) (`Pets.RankMult`, `Pets.SkillPower`, StatCalc gives the pet slots a boosted copy),
+and every Epic / Legendary has a `Power` set by `tools/sim/runners/petcalib.luau` (worth at rank 1: Epic x1.9, Spiritling
+x1.65 since it grows fastest, Legendary x3.95). Measure: `runners/petladder.luau` (hero alone, Epic gear, L60, stage 60,
+enemy health + attack multiplier it still beats, mean over Mage / Warrior / Ranger).
+
+| | rank 1 | rank 5 | rank 6 |
+|---|---|---|---|
+| Epics (wish, guild, prize) | x1.65-1.92 | x3.24-3.89 | x3.96-4.87 |
+| Legendaries | x3.93-4.03 | x7.7-14.0 | x9.3-19.5 |
+
+Season prize pets are no longer above every wishable pet (they are plain pets of their rarity). Common / Rare pets were
+not recalibrated (owner: skip balancing below Epic). In a party of four the same pets add far less (x1.05-1.6 at rank 1):
+the pet sits on one hero of four.
+
+## Skill levels to the hero's level (2026-12-16)
+
+Owner: most wishes go to pets, so skills must be easier to max. A skill levels with GOLD up to the hero's level (cap 120,
+`SkillProgress.LevelUpGold`, price = `Config/SkillProgress.Gold` wins' gold at stage 1.5 x level); a spare copy of the
+skill or a Skill Tome (consumable, any skill) gives one level at once, only below the hero's level (`UseCopy`, `UseTome`).
+Tomes: stage boss first clear 1, dungeon full clear 1, daily quest bonus 2. Skill Trainer slot levels are gone, their gold
+refunded once per character (`RetireSlotLevels`). Combat level = 1 + (level - 1) x 39/119 (level 120 fights like the old
+40). Skill collection dropped to 0.015% a level.
+
+Bot (smart, full, companion), one seed: bar skills at hero level 60 sit at 47-58, at 90 at 88-90 (before: 5-9 and 11-13).
+Pace unchanged: L60 stage 79-119 (before 79-102), L90 130-229. Gold to skills: ~10-30% of income. Skill levels still add
+only ~5-6% of a hero's strength at L60-90 (a level adds little to its skill's numbers); `PowerPerLevel` (StatCalc: +x
+damage / heals / shields per level) is there to raise that, 0 until tested.

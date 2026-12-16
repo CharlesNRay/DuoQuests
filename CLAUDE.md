@@ -441,6 +441,15 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   last page, pet gear "Sold 0" message, main menu showed "Not chosen yet" for advanced paths. Prompts only show when the
   NPC is on screen (a teleport that leaves the camera facing away shows none: not a bug). NOT seen: auto-sell selling a
   real drop, Merchant ★ lock click, the boss bar End text ("your party dealt X%").
+- **Skill levels + pet ladder + weekly relics 2026-12-16** (tests green, 65 suites; NOT seen in Studio): skills level with
+  GOLD up to the hero's level (cap 120; `SkillProgress.LevelUpGold/UseCopy/UseTome`, handler `LevelUpSkill(id, "Gold"|"Copy"|
+  "Tome", n|"Max")`); a spare copy or a Skill Tome (consumable `SkillTome`: stage boss first clear, dungeon full clear, daily
+  bonus) = one level at once, only below the hero's level. Combat level = `SkillProgress.CombatLevel` (120 -> old 40, fractional;
+  `Skills.ClampSkillLevel` no longer rounds). Skill Trainer slot levels gone, gold refunded once (`RetireSlotLevels` in
+  buildState); the Trainer lists skills with Train / Max. Skills screen: Level up (gold) / Max / Use copy / Use tome.
+  Pets: ranks multiply stats AND strike/skill power per rarity (`Config/Pets.RankGrowth`, `Pets.RankMult/SkillPower`), every
+  Epic/Legendary `Power` from `runners/petcalib.luau`; owner rule holds in `runners/petladder.luau` (BALANCE.md "Pet ladder").
+  Town relics: once a WEEK per account (`Permanent.Relics`, Monday UTC). `Config/SkillProgress.PowerPerLevel` (0) under test.
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

@@ -1,7 +1,7 @@
 # Idle Party Quest Roadmap
 
 > Living document. Updated whenever we finish or reprioritise something.
-> **Last updated:** 2026-12-15
+> **Last updated:** 2026-12-16
 
 **Jump to:** [Now](#now) · [Next up](#next-up) · [Later](#later) · [Done](#done) · [Open questions](#open-questions) · [Known gaps](#known-gaps)
 
@@ -35,6 +35,12 @@ In rough order.
 
 ## Done
 Newest first.
+
+### 2026-12-16 (skill levels, pet ladder, weekly relics)
+- Skills level with gold up to the hero's level; spare copies and Skill Tomes give a level at once (below the cap); slot levels refunded.
+- Pet ranks multiply stats and pet hits per rarity; every Epic / Legendary recalibrated: a rank 1 Legendary beats any Epic below max rank.
+- Town relics reset every Monday, per account.
+- Sim tools: SHARE probe (what each part adds to a hero), petladder, petcalib.
 
 ### 2026-12-14 to 2026-12-15 (mercenaries, shops, slot runes)
 - Mercenaries replace the companions (hire board at the Mercenary Captain, roster of 6, quality, ranks, own pets, a 2nd pet

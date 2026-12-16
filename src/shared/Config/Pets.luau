@@ -263,7 +263,7 @@ return {
 			Skill = { Name = "Arcane Echo", Text = "A wave of arcane energy hits every enemy." },
 		},
 		Skyhawk = {
-			Id = "Skyhawk", DisplayName = "Skyhawk", Rarity = "Epic", Reward = true, Power = 1.18, -- petladder 2026-12-16: Power 1.18 (stats AND strike/skill)
+			Id = "Skyhawk", DisplayName = "Skyhawk", Rarity = "Epic", Reward = true, Power = 1.26, -- petladder 2026-12-16: Power 1.18, raised to 1.26 so its rank 6 beats a rank 1 Legendary (stats AND strike/skill)
 			Look = { Shape = "Bird", Color = { 120, 190, 240 }, Size = 1.3 },
 			Stats = { { Stat = "AttackSpeed", Share = 0.7 }, { Stat = "Haste", Share = 0.5 } },
 			Skill = { Name = "Hawk Strike", Text = "Dives on an enemy and marks it to take more damage." },
