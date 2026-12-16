@@ -97,7 +97,7 @@ return {
 	},
 	QuestsPerDay = 3,
 	QuestReward = { GoldClears = 6, Wishstones = 2, PassXP = 40 },
-	BonusReward = { Wishstones = 5, PassXP = 60, Tickets = { PetWish = 1, SkillWish = 1 } },
+	BonusReward = { Wishstones = 5, PassXP = 60, Tickets = { PetWish = 1, SkillWish = 1, SkillTome = 2 } }, -- SkillTome: 2026-12-16
 
 	-- WEEKLY QUESTS: every Monday (UTC) four bigger quests are drawn (one per event kind). Each pays Wishstones, Pass XP
 	-- and an item; finishing all four unlocks the weekly bonus (both wish tickets). Never gold.

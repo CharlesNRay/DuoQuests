@@ -121,6 +121,13 @@ return function(modulesOverride)
 			okR, infoR = TL.TakeRelic(p, "Relic" .. n)
 		end
 		check("Finding them all gives the bonus and the title", okR and infoR.All == true and p.Permanent.Titles[TL.ALL_TITLE] == true)
+		-- weekly (2026-12-16): a new Monday hides them again; the same week does not
+		local t0 = 1800000000
+		local pw = PT.New()
+		TL.TakeRelic(pw, "Relic1", t0)
+		check("A found relic stays found the same week", select(2, TL.TakeRelic(pw, "Relic1", t0 + 3600)) == "Found")
+		local nextWeek = (TL.WeekOf(t0) + 1) * 7 * 86400 - 3 * 86400 + 60
+		check("A new week hides every relic again", TL.TakeRelic(pw, "Relic1", nextWeek) == true and TL.Relics(pw, nextWeek).Count == 1)
 		local q = PT.New()
 		local hadPet = m.Pets.Active(q) ~= nil
 		if not hadPet then

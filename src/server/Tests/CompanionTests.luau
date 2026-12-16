@@ -64,7 +64,7 @@ return function(modulesOverride)
 		profile.Season.SkillState[id] = { Rank = 5, Copies = 0 }
 	end
 	Party.OnlineTick(party, { { UserId = OWNER, Name = "Owner", Profile = profile } }, 8, 300)
-	check("The companion matches its owner's level and slots", first(party).Level == 12 and first(party).SlotLevels[1] == 5)
+	check("The companion matches its owner's level and slots", first(party).Level == 12 and first(party).SlotLevels[1] == math.floor(m.SkillProgress.CombatLevel(5))) -- (2026-12-16: skill level 5 fights at combat level ~2.3)
 	check("Its subclass path comes at the unlock stage", first(party).SubclassId == nil)
 	profile.Season.Level = 30
 	Party.OnlineTick(party, { { UserId = OWNER, Name = "Owner", Profile = profile } }, 9, 400)

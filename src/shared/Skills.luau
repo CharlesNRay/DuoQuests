@@ -44,7 +44,12 @@ local function rarityOf(abilityId)
 end
 
 function Skills.ClampSkillLevel(level)
-	return math.clamp(math.floor(level or 1), 1, Skills.MAX_LEVEL)
+	-- (2026-12-16) not rounded: a skill's combat level is fractional (SkillProgress.CombatLevel: level 120 = 40)
+	local n = tonumber(level) or 1
+	if n ~= n then
+		n = 1
+	end
+	return math.clamp(n, 1, Skills.MAX_LEVEL)
 end
 
 function Skills.ClampSlotLevel(level)

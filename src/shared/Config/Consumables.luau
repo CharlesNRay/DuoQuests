@@ -7,6 +7,7 @@
 	  Kind      "Buff"    use it to start a timed boost (Season.Buffs[id] = expiry time)
 	            "PetFood" use it on a pet to give it XP
 	            "Ticket"  a wish ticket, spent at the Wishing Tree in the plaza
+	            "Tome"    a Skill Tome: one level for any skill below your level (Hero > Skills; SkillProgress.UseTome)
 	  Effects   Buff only: { Stat, Mode = "Mul"|"Add", Value }. Stats XPGain / GoldGain change rewards,
 	            the rest are combat stats (StatCalc).
 	  Duration  seconds a Buff lasts (using another one extends it, up to MaxStack seconds)
@@ -21,7 +22,7 @@ return {
 	DropChance = 0.1, -- per won fight
 	BossDropChance = 0.6,
 
-	Order = { "XPTonic", "PowerElixir", "IronTonic", "HasteDraught", "PetFood", "GrandPetFood", "PetWish", "SkillWish" },
+	Order = { "XPTonic", "PowerElixir", "IronTonic", "HasteDraught", "PetFood", "GrandPetFood", "PetWish", "SkillWish", "SkillTome" },
 
 	Defs = {
 		XPTonic = {
@@ -65,6 +66,11 @@ return {
 		SkillWish = {
 			Id = "SkillWish", DisplayName = "Skill Wish", Kind = "Ticket", Glyph = "📖", Rarity = "Epic",
 			Description = "One wish for a skill. Spend it at the Wishing Tree in the plaza.",
+		},
+		-- 2026-12-16 (owner): skills level with gold up to your level; a tome (or a spare copy of the skill) is a level at once
+		SkillTome = {
+			Id = "SkillTome", DisplayName = "Skill Tome", Kind = "Tome", Glyph = "📘", Rarity = "Rare",
+			Description = "One level for any skill below your level. Use it on the skill in Hero > Skills.",
 		},
 	},
 }

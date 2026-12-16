@@ -97,10 +97,25 @@ function Pets.Active(profile)
 	return nil
 end
 
+-- What a pet's rank multiplies its stats and its strike + skill power by (2026-12-15): (1 + RankGrowth[rarity]) per rank above 1
+function Pets.RankMult(rarity, rank)
+	local growth = Config.RankGrowth and Config.RankGrowth[rarity] or 0
+	return (1 + growth) ^ (math.clamp(math.floor(rank or 1), 1, Config.MaxRank) - 1)
+end
+
+-- What the pet's strike and skill hit / heal / shield for, against the plain ability numbers: its Power x its rank
+function Pets.SkillPower(petId, rank)
+	local def = Config.Defs[petId]
+	if def == nil then
+		return 1
+	end
+	return (def.SkillPower or def.Power or 1) * Pets.RankMult(def.Rarity, rank)
+end
+
 -- One stat line of a pet at a level and rank: { Stat, Mode, Value }
 local function statValue(def, entry, level, rank)
 	local unit = Config.StatUnits[entry.Stat]
-	local scale = (Config.RarityMult[def.Rarity] or 1) * (def.Power or 1) * entry.Share * (1 + Config.RankBonus * (math.clamp(rank or 1, 1, Config.MaxRank) - 1))
+	local scale = (Config.RarityMult[def.Rarity] or 1) * (def.Power or 1) * entry.Share * Pets.RankMult(def.Rarity, rank)
 	return unit.Base * scale + unit.PerLevel * scale * (math.clamp(level or 1, 1, Config.MaxLevel) - 1)
 end
 

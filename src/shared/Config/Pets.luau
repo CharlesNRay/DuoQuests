@@ -33,7 +33,12 @@ return {
 	-- raises its skill level by one. Pets level separately from food/fighting.
 	MaxRank = 6,
 	RankCost = { 1, 1, 2, 2, 3 }, -- copies to go from rank r to r+1 (9 copies for a max rank pet)
-	RankBonus = 0.4,
+	RankBonus = 0.4, -- (old: linear +40% stats per rank; replaced by RankGrowth 2026-12-15, kept for old callers)
+	-- 2026-12-15 (owner): ranks are the long pet goal. Each rank multiplies the pet's stats AND its strike + skill power by
+	-- (1 + RankGrowth[rarity]) (Pets.RankMult), and still adds +1 skill level. Owner rule: a rank 1 Legendary beats every
+	-- Epic below max rank, a max-rank Epic beats a rank 1 Legendary; Legendaries are the endgame (huge at max rank).
+	-- Measured with tools/sim/runners/petladder.luau (BALANCE.md "Pet ladder").
+	RankGrowth = { Common = 0.25, Rare = 0.25, Epic = 0.2, Legendary = 0.2 },
 	DupFallbackXP = 80, -- (old) pet XP for a duplicate of a maxed pet; duplicates past what ranking needs are now shards
 	-- Pet shards: once a pet has all the copies it needs to reach max rank, every further duplicate becomes one shard of
 	-- its rarity. PetCost shards of a rarity buy a pet of that rarity (a copy, or the pet itself if not owned yet).
@@ -135,50 +140,50 @@ return {
 			Skill = { Name = "Tailwind", Text = "Speeds up the whole party's attacks for a while." },
 		},
 		Frostwing = {
-			Id = "Frostwing", DisplayName = "Frostwing", Rarity = "Epic", Wish = true,
+			Id = "Frostwing", DisplayName = "Frostwing", Rarity = "Epic", Power = 1.32, Wish = true, -- petladder 2026-12-15: Power 1.32 (stats AND strike/skill)
 			Look = { Shape = "Bird", Color = { 190, 230, 255 }, Size = 1.35, Glow = true },
 			Stats = { { Stat = "CritMultiplier", Share = 0.7 }, { Stat = "AttackSpeed", Share = 0.5 } },
 			Skill = { Name = "Cold Snap", Text = "Freezing wind hits every enemy." },
 		},
 		Starbun = {
-			Id = "Starbun", DisplayName = "Starbun", Rarity = "Epic", Wish = true,
+			Id = "Starbun", DisplayName = "Starbun", Rarity = "Epic", Power = 0.86, Wish = true, -- petladder 2026-12-15: Power 0.86 (stats AND strike/skill)
 			Look = { Shape = "Bunny", Color = { 200, 160, 255 }, Size = 1.2, Glow = true },
 			Stats = { { Stat = "Attack", Share = 1.25 } },
 			Skill = { Name = "Star Wish", Text = "Heals the whole party." },
 		},
 		Thornback = {
-			Id = "Thornback", DisplayName = "Thornback", Rarity = "Epic", Wish = true,
+			Id = "Thornback", DisplayName = "Thornback", Rarity = "Epic", Power = 1.68, Wish = true, -- petladder 2026-12-15: Power 1.68 (stats AND strike/skill)
 			Look = { Shape = "Turtle", Color = { 70, 120, 70 }, Size = 1.5, Spikes = true },
 			Stats = { { Stat = "Defense", Share = 0.7 }, { Stat = "MaxHealth", Share = 0.5 } },
 			Skill = { Name = "Thorn Armor", Text = "Toughens its owner against hits." },
 		},
 		EmberDrake = {
-			Id = "EmberDrake", DisplayName = "Ember Drake", Rarity = "Legendary", Wish = true,
+			Id = "EmberDrake", DisplayName = "Ember Drake", Rarity = "Legendary", Power = 2.18, Wish = true, -- petladder 2026-12-16: Power 2.18 (stats AND strike/skill)
 			Look = { Shape = "Drake", Color = { 230, 70, 40 }, Size = 1.6, Glow = true },
 			Stats = { { Stat = "Attack", Share = 0.7 }, { Stat = "CritMultiplier", Share = 0.5 } },
 			Skill = { Name = "Dragonfire", Text = "Breathes fire on every enemy." },
 		},
 		Colossling = {
-			Id = "Colossling", DisplayName = "Colossling", Rarity = "Legendary", Boss = true,
+			Id = "Colossling", DisplayName = "Colossling", Rarity = "Legendary", Power = 3.00, Boss = true, -- petladder 2026-12-16: Power 3.00 (stats AND strike/skill)
 			Look = { Shape = "Golem", Color = { 80, 150, 95 }, Size = 1.5 },
 			Stats = { { Stat = "MaxHealth", Share = 0.7 }, { Stat = "Defense", Share = 0.5 } },
 			Skill = { Name = "Colossal Stomp", Text = "Stomps every enemy and braces its owner." },
 		},
 		Aurora = {
-			Id = "Aurora", DisplayName = "Aurora", Rarity = "Legendary", Wish = true, Power = 1.25, -- below Epics (petrank 2026-11-26)
+			Id = "Aurora", DisplayName = "Aurora", Rarity = "Legendary", Wish = true, Power = 1.15, -- petladder 2026-12-16: Power 1.15 (stats AND strike/skill)
 			Look = { Shape = "Aurora", Color = { 120, 255, 200 }, Size = 1.4 }, -- its own shape since 2026-12-01 (was a plain Wisp)
 			Stats = { { Stat = "MaxHealth", Share = 0.6 }, { Stat = "Haste", Share = 0.6 } }, -- was Haste 0.7 + Crit 0.5 (2026-11-26: worth +41% to a Mage, +17% to a Warrior)
 			Skill = { Name = "Aurora Veil", Text = "Heals and shields the whole party." },
 		},
 		-- Banner Legendaries (owner 2026-12-01): each Wishing Tree banner features two (Config/Wishing Featured)
 		Moonlynx = {
-			Id = "Moonlynx", DisplayName = "Moonlynx", Rarity = "Legendary", Wish = true, Power = 1.15, -- petrank 2026-12-01: worth +37%, lifted toward EmberDrake and Aurora
+			Id = "Moonlynx", DisplayName = "Moonlynx", Rarity = "Legendary", Wish = true, Power = 1.73, -- petladder 2026-12-16: Power 1.73 (stats AND strike/skill)
 			Look = { Shape = "Lynx", Color = { 58, 46, 104 }, Size = 2.2, Accent = { 150, 100, 255 } },
 			Stats = { { Stat = "CritChance", Share = 0.7 }, { Stat = "Haste", Share = 0.5 } },
 			Skill = { Name = "Eclipse Pounce", Text = "Pounces on your target: a heavy blow, far harder on a weakened foe, that leaves it Exposed." },
 		},
 		Stormhorn = {
-			Id = "Stormhorn", DisplayName = "Stormhorn", Rarity = "Legendary", Wish = true, Power = 1.25, -- petrank 2026-12-01: worth +36%, lifted
+			Id = "Stormhorn", DisplayName = "Stormhorn", Rarity = "Legendary", Wish = true, Power = 2.96, -- petladder 2026-12-16: Power 2.96 (stats AND strike/skill)
 			Look = { Shape = "Stag", Color = { 238, 226, 196 }, Size = 2.0, Accent = { 110, 200, 255 } },
 			Stats = { { Stat = "AttackSpeed", Share = 0.7 }, { Stat = "MaxHealth", Share = 0.5 } },
 			Skill = { Name = "Thunder Stampede", Text = "Charges through every enemy on a crack of lightning and stuns your target." },
@@ -203,74 +208,74 @@ return {
 			Skill = { Name = "Mimic Bite", Text = "A snapping bite on one enemy." },
 		},
 		Wardenowl = {
-			Id = "Wardenowl", DisplayName = "Warden Owl", Rarity = "Epic", Guild = true, Power = 1.2, -- below Rares (petrank 2026-11-26)
+			Id = "Wardenowl", DisplayName = "Warden Owl", Rarity = "Epic", Guild = true, Power = 0.93, -- petladder 2026-12-15: Power 0.93 (stats AND strike/skill)
 			Look = { Shape = "Bird", Color = { 120, 150, 200 }, Size = 1.35, Glow = true },
 			Stats = { { Stat = "MaxHealth", Share = 0.8 }, { Stat = "Defense", Share = 0.4 } },
 			Skill = { Name = "Watchful Mend", Text = "Heals every ally." },
 		},
 		Charterfox = {
-			Id = "Charterfox", DisplayName = "Charterfox", Rarity = "Epic", Guild = true,
+			Id = "Charterfox", DisplayName = "Charterfox", Rarity = "Epic", Power = 1.10, Guild = true, -- petladder 2026-12-15: Power 1.10 (stats AND strike/skill)
 			Look = { Shape = "Cat", Color = { 250, 120, 50 }, Size = 1.3 },
 			Stats = { { Stat = "Attack", Share = 0.8 }, { Stat = "CritMultiplier", Share = 0.4 } },
 			Skill = { Name = "Charter Flame", Text = "Fire sweeps over every enemy." },
 		},
 		Hearthdrake = {
-			Id = "Hearthdrake", DisplayName = "Hearthdrake", Rarity = "Legendary", Guild = true,
+			Id = "Hearthdrake", DisplayName = "Hearthdrake", Rarity = "Legendary", Power = 1.96, Guild = true, -- petladder 2026-12-16: Power 1.96 (stats AND strike/skill)
 			Look = { Shape = "Drake", Color = { 255, 120, 60 }, Size = 1.6, Glow = true },
 			Stats = { { Stat = "Attack", Share = 0.7 }, { Stat = "MaxHealth", Share = 0.5 } },
 			Skill = { Name = "Hearthstorm", Text = "Scorches every enemy." },
 		},
 		Oathgriffin = {
-			Id = "Oathgriffin", DisplayName = "Oathkeeper Griffin", Rarity = "Legendary", Guild = true, Power = 1.6, -- weakest Legendary (petrank 2026-11-26)
+			Id = "Oathgriffin", DisplayName = "Oathkeeper Griffin", Rarity = "Legendary", Guild = true, Power = 1.86, -- petladder 2026-12-16: Power 1.86 (stats AND strike/skill)
 			Look = { Shape = "Bird", Color = { 240, 210, 120 }, Size = 1.6, Glow = true },
 			Stats = { { Stat = "Defense", Share = 0.6 }, { Stat = "CritChance", Share = 0.5 } },
 			Skill = { Name = "Oath Mantle", Text = "Heals and shields the whole party." },
 		},
 		-- Season prizes (see Config/SeasonRewards): not wishable, only earned by placing at the end of a season.
 		Crownling = {
-			Id = "Crownling", DisplayName = "Crownling", Rarity = "Legendary", Reward = true, Power = 1.3, -- was 1.7 (petrank: +109%, twice any other Legendary; its skill was trimmed too). Season prizes must out-stat every wishable pet (SeasonRewardsTests)
+			Id = "Crownling", DisplayName = "Crownling", Rarity = "Legendary", Reward = true, Power = 1.77, -- petladder 2026-12-16: Power 1.77 (stats AND strike/skill)
 			Look = { Shape = "Drake", Color = { 255, 205, 70 }, Size = 1.6, Glow = true },
 			Stats = { { Stat = "Attack", Share = 0.8 }, { Stat = "CritChance", Share = 0.5 } },
 			Skill = { Name = "Royal Decree", Text = "Strikes every enemy and shields the party." },
 		},
 		Laurelwing = {
-			Id = "Laurelwing", DisplayName = "Laurelwing", Rarity = "Legendary", Reward = true, Power = 1.7,
+			Id = "Laurelwing", DisplayName = "Laurelwing", Rarity = "Legendary", Reward = true, Power = 3.08, -- petladder 2026-12-16: Power 3.08 (stats AND strike/skill)
 			Look = { Shape = "Wisp", Color = { 160, 220, 110 }, Size = 1.4 },
 			Stats = { { Stat = "AttackSpeed", Share = 0.7 }, { Stat = "Attack", Share = 0.5 } },
 			Skill = { Name = "Victory March", Text = "Whips the whole party into a frenzy: attack and attack speed up." },
 		},
 		Bannerhound = {
-			Id = "Bannerhound", DisplayName = "Bannerhound", Rarity = "Epic", Reward = true, Power = 2.0,
+			Id = "Bannerhound", DisplayName = "Bannerhound", Rarity = "Epic", Reward = true, Power = 0.96, -- petladder 2026-12-16: Power 0.96 (stats AND strike/skill)
 			Look = { Shape = "Cat", Color = { 200, 80, 70 }, Size = 1.3 },
 			Stats = { { Stat = "Defense", Share = 0.7 }, { Stat = "MaxHealth", Share = 0.5 } },
 			Skill = { Name = "Banner Guard", Text = "Raises the whole party's defense and shields it." },
 		},
 		Haloette = {
-			Id = "Haloette", DisplayName = "Haloette", Rarity = "Epic", Reward = true, Power = 2.0,
+			Id = "Haloette", DisplayName = "Haloette", Rarity = "Epic", Reward = true, Power = 0.50, -- petladder 2026-12-16: Power 0.50 (stats AND strike/skill)
 			Look = { Shape = "Wisp", Color = { 255, 240, 170 }, Size = 1.3, Glow = true },
 			Stats = { { Stat = "MaxHealth", Share = 0.8 }, { Stat = "CritMultiplier", Share = 0.4 } },
 			Skill = { Name = "Halo Mend", Text = "Heals the most hurt ally a lot and the rest a little." },
 		},
 		Arcanix = {
-			Id = "Arcanix", DisplayName = "Arcanix", Rarity = "Epic", Reward = true, Power = 2.0,
+			Id = "Arcanix", DisplayName = "Arcanix", Rarity = "Epic", Reward = true, Power = 1.12, -- petladder 2026-12-16: Power 1.12 (stats AND strike/skill)
 			Look = { Shape = "Wisp", Color = { 170, 120, 255 }, Size = 1.3, Glow = true },
 			Stats = { { Stat = "Attack", Share = 0.8 }, { Stat = "CritMultiplier", Share = 0.4 } },
 			Skill = { Name = "Arcane Echo", Text = "A wave of arcane energy hits every enemy." },
 		},
 		Skyhawk = {
-			Id = "Skyhawk", DisplayName = "Skyhawk", Rarity = "Epic", Reward = true, Power = 2.0,
+			Id = "Skyhawk", DisplayName = "Skyhawk", Rarity = "Epic", Reward = true, Power = 1.18, -- petladder 2026-12-16: Power 1.18 (stats AND strike/skill)
 			Look = { Shape = "Bird", Color = { 120, 190, 240 }, Size = 1.3 },
 			Stats = { { Stat = "AttackSpeed", Share = 0.7 }, { Stat = "Haste", Share = 0.5 } },
 			Skill = { Name = "Hawk Strike", Text = "Dives on an enemy and marks it to take more damage." },
 		},
 		Shadowcat = {
-			Id = "Shadowcat", DisplayName = "Shadowcat", Rarity = "Epic", Reward = true, Power = 2.0,
+			Id = "Shadowcat", DisplayName = "Shadowcat", Rarity = "Epic", Reward = true, Power = 0.91, -- petladder 2026-12-16: Power 0.91 (stats AND strike/skill)
 			Look = { Shape = "Cat", Color = { 80, 70, 110 }, Size = 1.3 },
 			Stats = { { Stat = "Attack", Share = 0.7 }, { Stat = "CritChance", Share = 0.5 } },
 			Skill = { Name = "Shadow Pounce", Text = "Pounces on an enemy; its owner attacks faster for a moment." },
 		},
 		Spiritling = {
-			Id = "Spiritling", DisplayName = "Spiritling", Rarity = "Epic", Reward = true, Power = 1.6, -- was 2.0 (beat most Legendaries)
+			Id = "Spiritling", DisplayName = "Spiritling", Rarity = "Epic", Reward = true, Power = 0.35, -- petladder 2026-12-16: Power 0.35 (stats AND strike/skill)
 			Look = { Shape = "Wisp", Color = { 120, 230, 210 }, Size = 1.3, Glow = true },
 			Stats = { { Stat = "MaxHealth", Share = 0.7 }, { Stat = "Attack", Share = 0.5 } },
 			Skill = { Name = "Spirit Link", Text = "Heals the most hurt ally and shields them." },

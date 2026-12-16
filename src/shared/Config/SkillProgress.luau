@@ -24,9 +24,20 @@
 ]]
 
 return {
-	MaxRank = 20,
+	-- 2026-12-16 (owner): a skill's level goes up to the HERO's level (MaxRank = the level cap, 120). Gold levels it one level
+	-- at a time (Gold below); a spare copy of that skill or a Skill Tome (any skill) gives a level at once, but only below the
+	-- hero's level. Copies of a skill at 120 pay Skill Shards. The Skill Trainer's slot levels are gone (gold refunded).
+	MaxRank = 120,
+	-- gold for level L -> L+1 = Wins(L) wins' gold at stage StagePerLevel * L (Progression.GoldCurve, like merc prices), so the
+	-- price follows the gold a hero of that level earns: Wins = Base + PerLevel * L
+	Gold = { Base = 2, PerLevel = 0.5, StagePerLevel = 1.5 },
+	CopyLevels = 1, -- levels a spare copy gives
+	TomeLevels = 1, -- levels a Skill Tome gives (any skill)
+	-- a skill's COMBAT level (what its numbers use, Config/Abilities PerLevel) = 1 + (level - 1) * CombatPerLevel: level 120
+	-- fights like the old level 40 (rank 20 + slot 20), so the skills' own per-level numbers did not need retuning
+	CombatPerLevel = 39 / 119,
 	-- the skill's COMBAT level = rank + tier head start + (the level of the SLOT it sits in - 1); the slot is leveled with gold at the Skill Trainer
-	MaxLevel = 40,
+	MaxLevel = 40, -- the top COMBAT level
 	-- slow at the top: each rank costs ~24 percent more than the one before (3663 XP from rank 1 to 20)
 	RankXP = { 15, 19, 23, 29, 35, 44, 55, 68, 84, 104, 129, 160, 198, 246, 305, 378, 469, 581, 721 },
 	TierBonus = { Common = 0, Rare = 2, Epic = 5, Legendary = 9 }, -- a higher TIER is a head start of several ranks (each rank adds to the skill's numbers)
@@ -46,5 +57,9 @@ return {
 	-- 2026-12-15 (owner: skills should matter like gear and pets): SKILL COLLECTION. Every level above 1 of every skill the
 	-- hero owns (worn or not) adds PerLevel to these stats, like the pet collection. Skill levels used to add damage to the
 	-- worn skills only (~0-6% of a hero's strength at L60 in the sim bot's SHARE lines); this makes every copy count.
-	Collection = { PerLevel = 0.002, Stats = { "Attack", "MaxHealth" } },
+	-- 2026-12-16: levels now go to 120 by gold, so a level is worth far less here (25 skills at 120 = +45%)
+	Collection = { PerLevel = 0.00015, Stats = { "Attack", "MaxHealth" } },
+	-- Skill Tomes (consumable "SkillTome" in Season.Stash): from stage bosses (every BossEvery-th frontier stage), dungeon full clears and
+	-- the daily quest bonus
+	Tomes = { Boss = 1, Dungeon = 1, DailyBonus = 2 },
 }

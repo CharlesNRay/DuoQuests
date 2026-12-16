@@ -62,6 +62,9 @@ function Consumables.Use(profile, id, now, petId, force)
 	if def.Kind == "Ticket" then
 		return false, "UseAtTree"
 	end
+	if def.Kind == "Tome" then
+		return false, "UseOnSkill"
+	end
 	if def.Kind == "PetFood" then
 		if type(petId) ~= "string" then
 			return false, "NoPet"

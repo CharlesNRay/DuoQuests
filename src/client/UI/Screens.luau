@@ -677,7 +677,7 @@ function Screens.Errands(container, state, call)
 	Kit.label({ Size = UDim2.new(1, -20, 0, 20), Position = UDim2.fromOffset(10, 4), Text = "More to do in town", TextSize = 15, Font = Enum.Font.GothamBold, Parent = more })
 	Kit.label({
 		Size = UDim2.new(1, -20, 0, 36), Position = UDim2.fromOffset(10, 24), TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.Dim, Parent = more,
-		Text = ("💎 Relics found: %d / %d (glowing crystals hidden round town)   🎣 Paid catches left today: %d   🐾 Pet park: %s"):format(
+		Text = ("💎 Relics found: %d / %d (hidden round town, new every Monday)   🎣 Paid catches left today: %d   🐾 Pet park: %s"):format(
 			relics and relics.Count or 0, relics and relics.Total or 10, fishing and fishing.Left or 0, if state.Player.PetPlayed then "played today" else "ready"),
 	})
 end

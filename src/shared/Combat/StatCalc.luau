@@ -80,12 +80,16 @@ end
 -- takes priority); its level is the pet's rank.
 function StatCalc.WithPetSkill(slots, petId, rank)
 	local skillId = petId and Pets.SkillId(petId)
+	-- 2026-12-15: the pet's power and rank multiply its strike and skill numbers (Pets.SkillPower); the slot fights with that copy
+	local power = if petId then Pets.SkillPower(petId, rank) else 1
+	local boost = if math.abs(power - 1) > 1e-6 then { Power = power - 1 } else nil
 	if skillId then
-		table.insert(slots, { Id = skillId, Level = Skills.ClampSkillLevel(rank or 1) })
+		table.insert(slots, { Id = skillId, Level = Skills.ClampSkillLevel(rank or 1), Def = SkillBoost.Apply(AbilityDefs[skillId], boost) })
 	end
 	local def = petId and Pets.Defs[petId]
 	if def then -- every pet also fights: a steady strike scaled by its rarity and rank
-		table.insert(slots, { Id = "Pet_Strike_" .. def.Rarity, Level = Skills.ClampSkillLevel(rank or 1), Timer = 1.5 })
+		local strikeId = "Pet_Strike_" .. def.Rarity
+		table.insert(slots, { Id = strikeId, Level = Skills.ClampSkillLevel(rank or 1), Timer = 1.5, Def = SkillBoost.Apply(AbilityDefs[strikeId], boost) })
 	end
 	return slots
 end

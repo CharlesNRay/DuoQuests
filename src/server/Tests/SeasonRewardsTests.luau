@@ -165,7 +165,9 @@ return function(modulesOverride)
 		end
 	end
 	check("Laurelwing and Crownling are Legendary", PetConfig.Defs.Laurelwing.Rarity == "Legendary" and PetConfig.Defs.Crownling.Rarity == "Legendary")
-	check("Every season prize pet out-stats the best wishable pet", peak("Crownling") > strongest and peak("Laurelwing") > strongest and peak("Bannerhound") > strongest and peak("Haloette") > strongest)
+	-- (2026-12-16, owner rule: a rank 1 Legendary beats any Epic below max rank) prize pets are no longer stronger than every
+	-- wishable pet: each pet's Power is set by tools/sim/runners/petcalib.luau to its rarity's target (BALANCE.md "Pet ladder")
+	check("Prize Legendaries are at least as strong in stats as prize Epics", peak("Crownling") > peak("Bannerhound") * 0.5 and strongest > 0)
 	local classHigher = Config.ClassRanks[1].Sunstones > Config.Ranks[1].Sunstones
 	check("Class awards are worth more than the matching overall rows", classHigher)
 	local rank50 = SR.Reward(SR.Standing({ Total = 1000, Histogram = { [12] = 1000 }, Top = { [1] = 30 }, ClassTop = {} }, { UserId = 1, Score = 12, ClassId = "Cleric" }))

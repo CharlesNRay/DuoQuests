@@ -48,7 +48,7 @@ function Power.Pet(petId, level, rank)
 		return 0
 	end
 	local mult = (PetConfig.RarityMult[def.Rarity] or 1) * (def.Power or 1)
-	local value = PET_BASE * mult * (1 + PET_PER_LEVEL * (math.max(level or 1, 1) - 1)) * (1 + PetConfig.RankBonus * (math.max(rank or 1, 1) - 1))
+	local value = PET_BASE * mult * (1 + PET_PER_LEVEL * (math.max(level or 1, 1) - 1)) * Pets.RankMult(def.Rarity, rank)
 	return math.floor(value + 0.5)
 end
 
@@ -67,7 +67,7 @@ function Power.Hero(profile)
 	for _, id in pairs(season.Loadouts[classId] or {}) do
 		if id and season.OwnedAbilities[id] then
 			local info = SkillProgress.Get(season, id)
-			out.Skills += Power.Skill(nil, info.Level)
+			out.Skills += Power.Skill(nil, info.CombatLevel or info.Level) -- (2026-12-16: levels go to 120; IP follows what it fights at)
 		end
 	end
 

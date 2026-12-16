@@ -106,38 +106,67 @@ local function stateOf(season, id, create)
 	return s
 end
 
--- spare copies one level up from `rank` costs (nil at the top)
+-- (old) copies one level cost before 2026-12-16; a copy is now one level (Config.CopyLevels)
 function SkillProgress.CopyCost(rank)
-	local xp = Config.RankXP[rank]
-	return xp and math.max(1, math.ceil(xp / Config.CopyXP)) or nil
+	return if (rank or 1) < Config.MaxRank then 1 else nil
 end
 
-function SkillProgress.XPNeeded(rank) -- kept for old callers: the cost in copies
+function SkillProgress.XPNeeded(rank) -- kept for old callers
 	return SkillProgress.CopyCost(rank)
+end
+
+-- the highest level a skill can be raised to now: the hero's level (never above MaxRank)
+function SkillProgress.Cap(season)
+	return math.clamp(math.floor(season and season.Level or 1), 1, Config.MaxRank)
+end
+
+-- gold for level -> level + 1 (Config.Gold): the gold of Wins(level) wins at the stage a hero of that level fights
+local Progression -- (required late: Progression requires modules that require this one)
+function SkillProgress.GoldCost(level)
+	Progression = Progression or require(script.Parent.Progression)
+	local Economy = require(script.Parent.Config.Economy)
+	local g = Config.Gold
+	local stage = math.max(1, math.floor(g.StagePerLevel * level + 0.5))
+	local perWin = Progression.GoldCurve(stage) * (Economy.RewardScale or 1) * (Economy.FightPay or 1)
+	return math.max(1, math.floor((g.Base + g.PerLevel * level) * perWin + 0.5))
+end
+
+-- the level a skill's numbers use (Config/Abilities PerLevel): level 120 = combat level 40
+function SkillProgress.CombatLevel(level)
+	return math.clamp(1 + (math.max(1, level or 1) - 1) * Config.CombatPerLevel, 1, Config.MaxLevel)
 end
 
 function SkillProgress.Get(season, id)
 	local s = stateOf(season, id, false) or { Rank = 1, Copies = 0 }
 	local rank = s.Rank
-	local cost = SkillProgress.CopyCost(rank)
+	local cap = SkillProgress.Cap(season)
 	local owned = season.OwnedAbilities[id] ~= nil
+	local below = owned and rank < cap
+	local gold = if rank < Config.MaxRank then SkillProgress.GoldCost(rank) else nil
+	local tomes = season.Stash and season.Stash.SkillTome or 0
 	return {
-		Rank = rank, MaxRank = Config.MaxRank, Level = rank, Copies = s.Copies, Cost = cost,
-		CanLevel = owned and cost ~= nil and s.Copies >= cost,
-		CanRank = owned and cost ~= nil and s.Copies >= cost, -- (old name)
+		Rank = rank, MaxRank = Config.MaxRank, Level = rank, Cap = cap, Copies = s.Copies, Cost = if below then 1 else nil,
+		GoldCost = gold, Tomes = tomes, CombatLevel = SkillProgress.CombatLevel(rank),
+		CanGold = below and gold ~= nil and (season.Currencies and season.Currencies.Gold or 0) >= gold,
+		CanCopy = below and s.Copies > 0,
+		CanTome = below and tomes > 0,
+		CanLevel = below and s.Copies > 0, -- (the red dot: a spare copy can be used)
+		CanRank = below and s.Copies > 0, -- (old name)
 		CanUpgrade = false, CanConsume = false,
 	}
 end
 
+-- the skill's level (1..120, what the player sees)
 function SkillProgress.Level(season, id)
-	return math.clamp(SkillProgress.Get(season, id).Level, 1, Config.MaxRank) -- capped at 20 (slot levels add on top)
+	return math.clamp(SkillProgress.Get(season, id).Level, 1, Config.MaxRank)
 end
 
+-- { [id] = COMBAT level } for every owned skill (what fights and ghost snapshots use)
 function SkillProgress.LevelMap(season)
 	local map = {}
 	for id in pairs(season.OwnedAbilities) do
 		if Abilities[id] then
-			map[id] = SkillProgress.Level(season, id)
+			map[id] = SkillProgress.CombatLevel(SkillProgress.Level(season, id))
 		end
 	end
 	return map
@@ -171,14 +200,38 @@ function SkillProgress.Collection(season)
 	return { Levels = levels, Percent = value * 100, Mods = mods }
 end
 
--- The extra levels each slot adds (slot level - 1), leveled with gold at the Skill Trainer
-function SkillProgress.SlotBonus(season, classId, count)
-	local levels = season.SlotLevels and season.SlotLevels[classId or season.ClassId] or {}
+-- (old) Skill Trainer slot levels: gone 2026-12-16 (they add nothing now; RetireSlotLevels refunds them)
+function SkillProgress.SlotBonus(_season, _classId, count)
 	local bonus = {}
 	for index = 1, count do
-		bonus[index] = math.max(0, math.floor((levels[index] or 1) - 1))
+		bonus[index] = 0
 	end
 	return bonus
+end
+
+-- Gold the old slot levels cost (Economy.SlotLevelCost / PassiveSlotLevelCost are not touched: passive slots stay)
+function SkillProgress.RetireSlotLevels(season)
+	if season.SlotLevelsRefunded then
+		return 0
+	end
+	local EconomyConfig = require(script.Parent.Config.Economy)
+	local gold = 0
+	for _, levels in pairs(season.SlotLevels or {}) do
+		if type(levels) == "table" then
+			for index, level in pairs(levels) do
+				level = math.floor(tonumber(level) or 1)
+				for l = 1, level - 1 do
+					gold += (EconomyConfig.SlotCostPerLevel or 0) * l
+				end
+				levels[index] = 1
+			end
+		end
+	end
+	season.SlotLevelsRefunded = true
+	if gold > 0 and season.Currencies then
+		season.Currencies.Gold = (season.Currencies.Gold or 0) + gold
+	end
+	return gold
 end
 
 -- levels (by slot) plus the slot bonus, capped at the max skill level
@@ -207,7 +260,8 @@ function SkillProgress.Info(season)
 end
 
 -- A copy of a skill was won (the rarity argument is ignored since 2026-12-13). "New": the first copy. "Copy": a spare copy,
--- banked until the player presses Level up. "Excess": the skill is at max level, the copy pays Skill Shards (amount).
+-- banked until the player uses it (one level, below the hero's level). "Excess": the skill is at 120, the copy pays Skill
+-- Shards (amount).
 function SkillProgress.Receive(season, id, _rarity)
 	if season.OwnedAbilities[id] == nil then
 		season.OwnedAbilities[id] = true
@@ -223,10 +277,15 @@ function SkillProgress.Receive(season, id, _rarity)
 	return "Copy", 1
 end
 
--- Old call (the Consume button is gone): copies at max level become shards, anything else does nothing.
+local function owned(profile, id)
+	local season = profile.Season
+	return type(id) == "string" and Abilities[id] ~= nil and season.OwnedAbilities[id] ~= nil
+end
+
+-- Old call (the Consume button is gone): copies of a skill at 120 become shards.
 function SkillProgress.Consume(profile, id, _rarity)
 	local season = profile.Season
-	if type(id) ~= "string" or Abilities[id] == nil or season.OwnedAbilities[id] == nil then
+	if not owned(profile, id) then
 		return false, "NotOwned"
 	end
 	local s = stateOf(season, id, true)
@@ -242,25 +301,77 @@ function SkillProgress.Consume(profile, id, _rarity)
 	return false, "NoCopies"
 end
 
--- Level up: spend the copies this level costs, one level at a time. Reasons: "NotOwned", "MaxRank", "NotEnoughCopies"
-function SkillProgress.LevelUp(profile, id)
-	local season = profile.Season
-	if type(id) ~= "string" or Abilities[id] == nil or season.OwnedAbilities[id] == nil then
-		return false, "NotOwned"
+-- shared checks: owned, and below the hero's level. -> state or nil, reason
+local function raisable(profile, id)
+	if not owned(profile, id) then
+		return nil, "NotOwned"
 	end
-	local s = stateOf(season, id, true)
+	local s = stateOf(profile.Season, id, true)
 	if s.Rank >= Config.MaxRank then
-		return false, "MaxRank"
+		return nil, "MaxRank"
 	end
-	local cost = SkillProgress.CopyCost(s.Rank)
-	if s.Copies < cost then
-		return false, "NotEnoughCopies"
+	if s.Rank >= SkillProgress.Cap(profile.Season) then
+		return nil, "AtHeroLevel"
 	end
-	s.Copies -= cost
+	return s
+end
+
+-- Level up with gold (one level). Reasons: "NotOwned", "MaxRank", "AtHeroLevel", "NotEnough"
+function SkillProgress.LevelUpGold(profile, id)
+	local s, reason = raisable(profile, id)
+	if not s then
+		return false, reason
+	end
+	local cost = SkillProgress.GoldCost(s.Rank)
+	local currencies = profile.Season.Currencies
+	if type(currencies.Gold) ~= "number" or not (currencies.Gold >= cost) then
+		return false, "NotEnough"
+	end
+	currencies.Gold -= cost
 	s.Rank += 1
 	return true, s.Rank
 end
-SkillProgress.RankUp = SkillProgress.LevelUp -- old name
+
+-- Use a spare copy of the skill: CopyLevels levels at once (never past the hero's level). Reasons: as above, "NoCopies"
+function SkillProgress.UseCopy(profile, id)
+	local s, reason = raisable(profile, id)
+	if not s then
+		return false, reason
+	end
+	if s.Copies < 1 then
+		return false, "NoCopies"
+	end
+	s.Copies -= 1
+	s.Rank = math.min(s.Rank + Config.CopyLevels, SkillProgress.Cap(profile.Season))
+	return true, s.Rank
+end
+SkillProgress.LevelUp = SkillProgress.UseCopy -- (old name: the button that spent copies)
+SkillProgress.RankUp = SkillProgress.UseCopy -- old name
+
+-- Use a Skill Tome on any owned skill: TomeLevels levels at once (never past the hero's level). Reasons: as above, "NoTomes"
+function SkillProgress.UseTome(profile, id)
+	local s, reason = raisable(profile, id)
+	if not s then
+		return false, reason
+	end
+	local stash = profile.Season.Stash
+	if type(stash) ~= "table" or (stash.SkillTome or 0) < 1 then
+		return false, "NoTomes"
+	end
+	stash.SkillTome -= 1
+	s.Rank = math.min(s.Rank + Config.TomeLevels, SkillProgress.Cap(profile.Season))
+	return true, s.Rank
+end
+
+-- Skill Tomes won (stage bosses, dungeons, daily quests): the consumable "SkillTome" in Season.Stash
+function SkillProgress.GrantTomes(season, n)
+	n = math.max(0, math.floor(n or 0))
+	if n > 0 then
+		season.Stash = season.Stash or {}
+		season.Stash.SkillTome = (season.Stash.SkillTome or 0) + n
+	end
+	return n
+end
 
 function SkillProgress.Upgrade(_profile, _id) -- tiers are gone
 	return false, "NothingWaiting"
@@ -270,7 +381,8 @@ end
 function SkillProgress.AnyReady(season)
 	for id in pairs(season.OwnedAbilities) do
 		if Abilities[id] then
-			if SkillProgress.Get(season, id).CanLevel then
+			local info = SkillProgress.Get(season, id)
+			if info.CanCopy then
 				return true
 			end
 		end

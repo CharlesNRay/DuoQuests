@@ -624,7 +624,7 @@ local function followOwner(companion, ownerProfile, merc)
 		for index = 1, Skills.SLOTS do
 			local id = companion.GhostLoadout and companion.GhostLoadout[index]
 			local rank = id and merc.Ranks and merc.Ranks[id] or 0
-			companion.SlotLevels[index] = Skills.ClampSlotLevel(level + rank)
+			companion.SlotLevels[index] = Skills.ClampSkillLevel(level + rank) -- (2026-12-16: owner skill levels reach combat level 40)
 		end
 	else
 		local pathId = COMPANION_PATHS[companion.ClassId]

@@ -231,6 +231,7 @@ local function buildState(player)
 	end
 	local season = profile.Season
 	local classId = season.ClassId
+	SkillProgress.RetireSlotLevels(season) -- (2026-12-16) the old Skill Trainer slot levels: gold back once per character
 
 	local state = {
 		Player = {
@@ -259,6 +260,7 @@ local function buildState(player)
 			AutoSell = table.clone(profile.Permanent.AutoSell or {}), -- { Gear = rarity?, PetGear = rarity? }: that rarity and below sells as it drops
 			SlotBase = table.clone((season.SlotLevels or {})[classId] or {}),
 			SkillInfo = SkillProgress.Info(season),
+			SkillTomes = season.Stash and season.Stash.SkillTome or 0,
 			SkillCollection = (function() local c = SkillProgress.Collection(season) return { Levels = c.Levels, Percent = c.Percent } end)(),
 			SkillReady = SkillProgress.AnyReady(season),
 			Owned = table.clone(season.OwnedAbilities or {}),
@@ -314,7 +316,7 @@ local function buildState(player)
 			Mastery = ClassMastery.Status(profile), -- per-class mastery, kept every season (Shared/ClassMastery)
 			Fishing = Fishing.Status(profile, Daily.DayNumber(os.time())), -- the fishing pond (catches left today, fish log)
 			DummyBest = profile.Season.DummyBest or 0, -- best party DPS on the training dummy
-			Relics = TownLeisure.Relics(profile), -- hidden relics found this season
+			Relics = TownLeisure.Relics(profile, os.time()), -- hidden relics found this week (account)
 			PetPlayed = TownLeisure.PetPlayed(profile, Daily.DayNumber(os.time())), -- the pet park today
 			Sparring = Sparring.Stats(profile), -- duels won and lost in the sparring ring
 		},
@@ -493,12 +495,34 @@ function handlers.EquipSkills(player, profile, ids)
 	return ok, reason
 end
 
--- Skills grow by hand: Level up spends spare copies for one level (SkillProgress; no rarity since 2026-12-13).
-function handlers.LevelUpSkill(player, profile, abilityId)
-	if type(abilityId) ~= "string" then
+-- Skills grow by hand (2026-12-16): gold buys a level, a spare copy or a Skill Tome gives one at once; never past the
+-- hero's level. how = "Gold" | "Copy" | "Tome" (nil = "Copy", the old button). "Gold" takes n (1..10, or "Max" = as many
+-- as the gold and the hero's level allow).
+function handlers.LevelUpSkill(player, profile, abilityId, how, n)
+	if type(abilityId) ~= "string" or (how ~= nil and how ~= "Gold" and how ~= "Copy" and how ~= "Tome") then
 		return false, "BadArgs"
 	end
-	local ok, reason = SkillProgress.LevelUp(profile, abilityId)
+	local ok, reason
+	if how == "Gold" then
+		local times = if n == "Max" then 200 elseif type(n) == "number" and n == math.floor(n) then math.clamp(n, 1, 10) else 1
+		local done = 0
+		for _ = 1, times do
+			local step, why = SkillProgress.LevelUpGold(profile, abilityId)
+			if not step then
+				reason = why
+				break
+			end
+			done += 1
+		end
+		ok = done > 0
+		if ok then
+			reason = done
+		end
+	elseif how == "Tome" then
+		ok, reason = SkillProgress.UseTome(profile, abilityId)
+	else
+		ok, reason = SkillProgress.UseCopy(profile, abilityId)
+	end
 	if ok then
 		afterBuildChange(player)
 	end
@@ -965,14 +989,7 @@ function handlers.LevelSlot(player, profile, slotIndex)
 	if type(slotIndex) ~= "number" then
 		return false, "BadArgs"
 	end
-	if not nearShop(player, "Trainer") then
-		return false, "TooFar"
-	end
-	local ok, reason = Economy.LevelSlot(profile, profile.Season.ClassId, slotIndex)
-	if ok then
-		afterBuildChange(player)
-	end
-	return ok, reason
+	return false, "Retired" -- (2026-12-16) slot levels are gone: skills level with gold themselves (LevelUpSkill "Gold")
 end
 
 -- Runes: carve one onto a gear piece (anywhere, from the Bag); buy a random one at the Blacksmith.
@@ -2005,7 +2022,7 @@ function handlers.TakeRelic(player, profile, id)
 	if not nearSpot(player, id) then
 		return false, "TooFar"
 	end
-	return TownLeisure.TakeRelic(profile, id)
+	return TownLeisure.TakeRelic(profile, id, os.time())
 end
 
 -- Sparring ring: duel another hero on this server, or one of your party's companions (Shared/Sparring).

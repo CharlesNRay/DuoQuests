@@ -27,6 +27,7 @@ local TideConfig = require(Shared.Config.Tides)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
 local Tips = require(script.Parent.Tips)
+local Short = require(Shared.Util.NumberFormat).Short
 local C = Kit.Colors
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -618,11 +619,12 @@ function SkillsScreen.Skills(container, state, call, extra)
 	end
 	local isEquipped = sel.Slot ~= nil
 	local isOwned = ownedSet[selectedId] == true
-	local level = if isEquipped then (levels[sel.Slot] or 1) else 1
 	local info = if isPartner then nil else (me.SkillInfo or {})[selectedId]
+	local level = if isEquipped then (levels[sel.Slot] or 1) elseif info and info.CombatLevel then info.CombatLevel else 1
 	local header = ""
 	if info and isOwned then
-		header = ("%s   %s\n"):format(Kit.tint("Level " .. info.Rank .. " / " .. info.MaxRank, C.Dim), if level > info.Rank then Kit.tint("+" .. (level - info.Rank) .. " from its trained slot", C.Dim) else "")
+		-- (2026-12-16) a skill levels up to the hero's level: gold, a spare copy or a Skill Tome
+		header = ("%s\n"):format(Kit.tint(("Level %d / %d  (your level caps it)"):format(info.Rank, info.Cap or info.MaxRank), C.Dim))
 	end
 	local attuneRow = tidesOn and isEquipped
 	local bottom = (if isOwned and not isPartner then 128 else 104)
@@ -672,29 +674,56 @@ function SkillsScreen.Skills(container, state, call, extra)
 		end
 	end
 
-	-- ONE button (owner 2026-12-13): Level up spends the copies this level costs, one level at a time
+	-- 2026-12-16 (owner): gold levels a skill up to your level; a spare copy of it or a Skill Tome is a level at once
 	local function progressButtons()
 		if not info then
 			return
 		end
-		local bar = Kit.frame({ Size = UDim2.new(1, -16, 0, 6), Position = UDim2.new(0, 8, 1, -124), BackgroundColor3 = Color3.fromRGB(20, 22, 34), NoCorner = true, Parent = right })
-		Kit.frame({ Size = UDim2.fromScale(if info.Cost then math.clamp(info.Copies / info.Cost, 0, 1) else 1, 1), BackgroundColor3 = if info.CanLevel then C.Up else C.Accent, NoCorner = true, Parent = bar })
-		local text
-		if not info.Cost then
-			text = "Max level"
-		elseif info.CanLevel then
-			text = ("Level up!  (%d/%d copies)"):format(info.Copies, info.Cost)
+		local atCap = info.Rank >= (info.Cap or info.MaxRank)
+		local goldText
+		if info.Rank >= info.MaxRank then
+			goldText = "Max level"
+		elseif atCap then
+			goldText = "At your level"
 		else
-			text = ("Level up  (%d/%d copies)"):format(info.Copies, info.Cost)
+			goldText = ("Level up  %sg"):format(Short(info.GoldCost or 0))
 		end
-		local levelBtn = actionButton(right, text, 0, if info.CanLevel then C.Up else C.Panel, function()
-			if info.CanLevel then
-				call("LevelUpSkill", selectedId)
+		local goldBtn = actionButton(right, goldText, 0, if info.CanGold then C.Up else C.Panel, function()
+			if info.CanGold then
+				call("LevelUpSkill", selectedId, "Gold", 1)
 			end
 		end)
-		levelBtn.Position = UDim2.new(0, 8, 1, -114)
-		levelBtn.Active = info.CanLevel == true
-		Kit.Hover(levelBtn, function() return "Wish for skills at the Wishing Tree: a copy of a skill you own is saved here. Level up spends the copies this level costs (more each level) and raises the skill by one level. A copy of a max level skill pays Skill Shards. Slot levels are trained at the Skill Trainer in the plaza." end)
+		goldBtn.Size = UDim2.new(0.62, -10, 0, 28)
+		goldBtn.Position = UDim2.new(0, 8, 1, -118)
+		goldBtn.Active = info.CanGold == true
+		Kit.Hover(goldBtn, function() return "Gold raises the skill one level, up to your hero's level. Each level costs a bit more." end)
+		local maxBtn = actionButton(right, "Max", 0, if info.CanGold then C.Up else C.Panel, function()
+			if info.CanGold then
+				call("LevelUpSkill", selectedId, "Gold", "Max")
+			end
+		end)
+		maxBtn.Size = UDim2.new(0.38, -6, 0, 28)
+		maxBtn.Position = UDim2.new(0.62, -2, 1, -118)
+		maxBtn.Active = info.CanGold == true
+		Kit.Hover(maxBtn, function() return "As many levels as your gold buys, up to your hero's level." end)
+		local copyBtn = actionButton(right, ("Use copy (%d)"):format(info.Copies or 0), 0, if info.CanCopy then C.Up else C.Panel, function()
+			if info.CanCopy then
+				call("LevelUpSkill", selectedId, "Copy")
+			end
+		end)
+		copyBtn.Size = UDim2.new(0.5, -10, 0, 28)
+		copyBtn.Position = UDim2.new(0, 8, 1, -86)
+		copyBtn.Active = info.CanCopy == true
+		Kit.Hover(copyBtn, function() return "A spare copy of this skill (from skill wishes) gives one level at once, free. Only below your hero's level: copies wait here until you level up." end)
+		local tomeBtn = actionButton(right, ("ðŸ“˜ Use tome (%d)"):format(info.Tomes or 0), 0, if info.CanTome then C.Up else C.Panel, function()
+			if info.CanTome then
+				call("LevelUpSkill", selectedId, "Tome")
+			end
+		end)
+		tomeBtn.Size = UDim2.new(0.5, -6, 0, 28)
+		tomeBtn.Position = UDim2.new(0.5, -2, 1, -86)
+		tomeBtn.Active = info.CanTome == true
+		Kit.Hover(tomeBtn, function() return "A Skill Tome gives one level to ANY skill below your hero's level. Tomes come from stage bosses (first clear), dungeon full clears and the daily quest bonus." end)
 	end
 
 	if isEquipped then

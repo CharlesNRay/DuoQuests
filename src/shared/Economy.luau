@@ -92,6 +92,7 @@ function Economy.UnlockAbilityWithPick(profile, classId, abilityId)
 	return true
 end
 
+-- (2026-12-16: no longer reachable from the client: handlers.LevelSlot refuses; skills level with gold themselves)
 function Economy.LevelSlot(profile, classId, slotIndex)
 	if type(classId) ~= "string" or Classes[classId] == nil then
 		return false, "UnknownClass"

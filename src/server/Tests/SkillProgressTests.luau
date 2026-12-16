@@ -55,7 +55,7 @@ return function(modulesOverride)
 	-- a starter skill: level 1
 	local starter = season.Loadouts.Warrior[1]
 	local g = SP.Get(season, starter)
-	check("A skill with no history is level 1 (no rarity)", g.Rank == 1 and g.Level == 1 and g.Tier == nil and not g.CanLevel)
+	check("A skill with no history is level 1 (no rarity)", g.Rank == 1 and g.Level == 1 and g.Tier == nil and not g.CanCopy)
 
 	-- first copy
 	local got = SP.Receive(season, common, "Common")
@@ -63,18 +63,42 @@ return function(modulesOverride)
 	local got2 = SP.Receive(season, rare, "Epic")
 	check("The rarity a copy dropped as does not matter", got2 == "New" and SP.Get(season, rare).Level == 1)
 
-	-- spare copies are banked until Level up
-	local cost1 = SP.CopyCost(1)
-	for _ = 1, cost1 - 1 do SP.Receive(season, common, "Common") end
-	check("A spare copy is banked", SP.Get(season, common).Copies == cost1 - 1 and SP.Get(season, common).Rank == 1)
-	check("Not enough copies: Level up is not ready", not SP.Get(season, common).CanLevel and select(2, SP.LevelUp(profile, common)) == "NotEnoughCopies")
-	check("An unowned skill cannot level up", select(2, SP.LevelUp(profile, "Nope")) == "NotOwned")
+	-- (2026-12-16) a skill levels with gold, a spare copy or a Skill Tome, never past the hero's level
+	season.Level = 5
+	check("The cap is the hero's level", SP.Get(season, common).Cap == 5)
 	SP.Receive(season, common, "Common")
-	check("Enough copies make Level up ready, nothing levels by itself", SP.Get(season, common).CanLevel and SP.Get(season, common).Rank == 1)
-	local ok, rank = SP.LevelUp(profile, common)
-	check("Level up is manual, one level, and spends the cost", ok and rank == 2 and SP.Get(season, common).Copies == 0 and SP.Get(season, common).Level == 2)
+	check("A spare copy is banked", SP.Get(season, common).Copies == 1 and SP.Get(season, common).Rank == 1 and SP.Get(season, common).CanCopy)
+	check("An unowned skill cannot level up", select(2, SP.UseCopy(profile, "Nope")) == "NotOwned")
+	local ok, rank = SP.UseCopy(profile, common)
+	check("A copy is one level at once and is spent", ok and rank == 2 and SP.Get(season, common).Copies == 0)
+	check("No copy left: refused", select(2, SP.UseCopy(profile, common)) == "NoCopies")
+	season.Currencies.Gold = 0
+	check("Gold level: refused without the gold", select(2, SP.LevelUpGold(profile, common)) == "NotEnough")
+	local price = SP.GoldCost(2)
+	season.Currencies.Gold = price
+	local okG, rankG = SP.LevelUpGold(profile, common)
+	check("Gold level: one level for its price", okG and rankG == 3 and season.Currencies.Gold == 0)
+	season.Stash = season.Stash or {}
+	season.Stash.SkillTome = 1
+	local okT = SP.UseTome(profile, common)
+	check("A Skill Tome is one level and is spent", okT and SP.Get(season, common).Rank == 4 and season.Stash.SkillTome == 0)
+	check("No tome left: refused", select(2, SP.UseTome(profile, common)) == "NoTomes")
+	season.Currencies.Gold = 1e15
+	SP.LevelUpGold(profile, common)
+	check("Gold reaches the hero's level", SP.Get(season, common).Rank == 5)
+	check("Gold stops at the hero's level", select(2, SP.LevelUpGold(profile, common)) == "AtHeroLevel")
+	SP.Receive(season, common, "Common")
+	season.Stash.SkillTome = 2
+	check("A copy waits at the hero's level", select(2, SP.UseCopy(profile, common)) == "AtHeroLevel" and SP.Get(season, common).Copies == 1 and not SP.Get(season, common).CanCopy)
+	check("A tome waits at the hero's level", select(2, SP.UseTome(profile, common)) == "AtHeroLevel" and season.Stash.SkillTome == 2)
+	season.Level = 6
+	check("A level up opens the next level for the waiting copy", SP.UseCopy(profile, common) == true and SP.Get(season, common).Rank == 6)
+	season.Level = 1
 	check("Consume is gone (nothing to consume below max level)", select(2, SP.Consume(profile, common, "All")) == "NoCopies")
 	check("Upgrade is gone (no tiers)", select(2, SP.Upgrade(profile, common)) == "NothingWaiting")
+	check("Gold costs grow with the level", SP.GoldCost(60) > SP.GoldCost(30) and SP.GoldCost(30) > SP.GoldCost(5))
+	check("Combat level: 1 at level 1, the old 40 at 120", SP.CombatLevel(1) == 1 and math.abs(SP.CombatLevel(120) - 40) < 1e-6)
+	check("A Skill Tome cannot be 'used' from the bag", select(2, m.Consumables.Use(profile, "SkillTome", 0)) ~= nil)
 
 	-- an old save (tier, XP, copies by rarity) keeps its level and worth
 	local old = ProfileTemplate.New()
@@ -93,16 +117,16 @@ return function(modulesOverride)
 	check("Levels follow the skill, not the slot", levels[1] == map[common] and levels[2] == map[starter])
 	local swapped = SP.LevelsFor({ starter, common }, map)
 	check("Moving a skill keeps its level", swapped[2] == levels[1])
-	check("No level exceeds the cap", SP.Level(season, common) <= m.Skills.MAX_SLOT_LEVEL)
+	check("No level exceeds the cap", SP.Level(season, common) <= Cfg.MaxRank)
 	check("Anything ready is reported for the badge", SP.AnyReady(season) == false or SP.AnyReady(season) == true)
 
 	-- snapshot (ghost) levels
 	local snap = m.Party.MakeSnapshot(profile, 7, "P", nil, 0)
-	check("A snapshot carries per-skill levels for the ghost", snap.SkillLevels[common] == SP.Level(season, common))
+	check("A snapshot carries per-skill COMBAT levels for the ghost", snap.SkillLevels[common] == SP.CombatLevel(SP.Level(season, common)))
 	check("Ghost levels follow the ghost's loadout", m.Party.GhostLevels(snap)[1] == (snap.SkillLevels[snap.GhostLoadout[1]] or 1))
 
 
-	-- slot levels (trained with gold at the Skill Trainer) add on top of the skill's own level
+	-- (2026-12-16) the old Skill Trainer slot levels: they add nothing now and their gold comes back once
 	local slotProfile = m.ProfileTemplate.New()
 	slotProfile.Permanent.UnlockedClasses.Warrior = true
 	m.ProfileTemplate.GrantStarterAbilities(slotProfile)
@@ -110,16 +134,13 @@ return function(modulesOverride)
 	local sSeason = slotProfile.Season
 	local sLoadout = sSeason.Loadouts.Warrior
 	local before = SP.SlotLevelsFor(sSeason, sLoadout, "Warrior")
-	sSeason.Currencies.Gold = 1e9
-	check("Training a slot works", m.Economy.LevelSlot(slotProfile, "Warrior", 1) == true)
+	sSeason.SlotLevels.Warrior[1] = 4
 	local after = SP.SlotLevelsFor(sSeason, sLoadout, "Warrior")
-	check("A trained slot adds one level to its skill", after[1] == before[1] + 1 and after[2] == before[2])
-	local swappedLoadout = { sLoadout[2], sLoadout[1] }
-	local swappedLevels = SP.SlotLevelsFor(sSeason, swappedLoadout, "Warrior")
-	check("The level stays with the SLOT when skills are swapped", swappedLevels[1] == SP.Level(sSeason, sLoadout[2]) + 1)
-	check("Slot bonus lists one entry per slot", #SP.SlotBonus(sSeason, "Warrior", 4) == 4 and SP.SlotBonus(sSeason, "Warrior", 4)[1] == 1)
-	local snapS = m.Party.MakeSnapshot(slotProfile, 8, "P", nil, 0)
-	check("A snapshot carries the slot bonus for the ghost", snapS.SlotBonus[1] == 1 and m.Party.GhostLevels(snapS)[1] == after[1])
+	check("An old slot level adds nothing now", after[1] == before[1])
+	local goldBefore = sSeason.Currencies.Gold
+	local refund = SP.RetireSlotLevels(sSeason)
+	check("Old slot levels are refunded (levels 1-3 paid)", refund == m.EconomyConfig.SlotCostPerLevel * 6 and sSeason.Currencies.Gold == goldBefore + refund and sSeason.SlotLevels.Warrior[1] == 1)
+	check("The refund is paid once", SP.RetireSlotLevels(sSeason) == 0)
 	check("Combined levels never pass the max skill level", SP.WithBonus({ 20 }, { 99 })[1] == m.Skills.MAX_LEVEL)
 
 	-- spare copies of a maxed skill pay Skill Shards instead of banking
@@ -135,12 +156,8 @@ return function(modulesOverride)
 	check("Copies banked before max level cash in for shards", cashed == true and kind == "Shards" and paid == 3 * Cfg.CopyShards)
 	check("A max level skill cannot level up", select(2, SP.LevelUp(profile, maxId)) == "MaxRank")
 
-	-- pacing maths
-	local total = 0
-	for r = 1, Cfg.MaxRank - 1 do total += SP.CopyCost(r) end
-	check("A max level skill needs about 100-200 copies in all", Cfg.MaxRank == 20 and total >= 100 and total <= 200)
-	check("The last level costs far more copies than the first", SP.CopyCost(Cfg.MaxRank - 1) >= 20 * SP.CopyCost(1))
-	check("Copies per level never shrink", (function() for r = 2, Cfg.MaxRank - 1 do if SP.CopyCost(r) < SP.CopyCost(r - 1) then return false end end return true end)())
+	-- the level cap
+	check("Skills go to the hero level cap (120)", Cfg.MaxRank == 120)
 
 	-- starter skills are never forced to a state
 	check("Season reset clears skill progress", next(ProfileTemplate.NewSeasonData(2).SkillState) == nil)

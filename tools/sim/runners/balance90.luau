@@ -119,9 +119,19 @@ local function wishAll(profile)
 		end
 	end
 	for abilityId in pairs(if doSkill then profile.Season.OwnedAbilities else {}) do
-		m.SkillProgress.Upgrade(profile, abilityId)
 		m.SkillProgress.Consume(profile, abilityId, "All")
-		local n = 0 while m.SkillProgress.RankUp(profile, abilityId) do n += 1 if n > 50 then error("skill rankup loop") end end
+		local n = 0 while m.SkillProgress.UseCopy(profile, abilityId) do n += 1 if n > 200 then error("skill copy loop") end end
+	end
+	-- Skill Tomes (2026-12-16): each on the lowest skill of the bar that is below the hero's level
+	if doSkill then
+		for _ = 1, 500 do
+			local low, lowRank
+			for _, abilityId in ipairs(profile.Season.Loadouts[profile.Season.ClassId] or {}) do
+				local info = profile.Season.OwnedAbilities[abilityId] and m.SkillProgress.Get(profile.Season, abilityId)
+				if info and info.CanTome and (lowRank == nil or info.Rank < lowRank) then low, lowRank = abilityId, info.Rank end
+			end
+			if not low or not m.SkillProgress.UseTome(profile, low) then break end
+		end
 	end
 	local best, bestScore, second, secondScore = nil, -1, nil, -1
 	for petId in pairs(if doPet then (profile.Permanent.Pets or {}) else {}) do
@@ -334,17 +344,17 @@ local function goldSpend(profile, classId, now, skipCore)
 	end
 	for _ = 1, if skipCore then 0 else 60 do
 		local did = false
-		local levels = profile.Season.SlotLevels[classId] or {}
-		local bestSlot, bestCost
-		for slot = 1, m.Skills.SLOTS do
-			if levels[slot] and levels[slot] < m.Skills.MAX_SLOT_LEVEL then
-				local c = m.Economy.SlotLevelCost(levels[slot])
-				if bestCost == nil or c < bestCost then bestSlot, bestCost = slot, c end
+		-- (2026-12-16) gold levels the cheapest bar skill below the hero's level (slot levels are gone; "Slot" in the ledger)
+		local bestSkill, bestCost
+		for _, abilityId in ipairs(if doSkill then (profile.Season.Loadouts[classId] or {}) else {}) do
+			local info = profile.Season.OwnedAbilities[abilityId] and m.SkillProgress.Get(profile.Season, abilityId)
+			if info and info.Rank < info.Cap and info.GoldCost and (bestCost == nil or info.GoldCost < bestCost) then
+				bestSkill, bestCost = abilityId, info.GoldCost
 			end
 		end
-		if bestSlot and cur.Gold >= bestCost and cur.Gold - bestCost >= budget * 0.5 - 0 then
+		if bestSkill and cur.Gold >= bestCost and cur.Gold - bestCost >= budget * 0.5 - 0 then
 			local before = cur.Gold
-			if m.Economy.LevelSlot(profile, classId, bestSlot) then did = true end
+			if m.SkillProgress.LevelUpGold(profile, bestSkill) then did = true end
 			gnote(profile, "Slot", before - cur.Gold)
 		end
 		local bestItem, bestUp
@@ -718,10 +728,15 @@ local function planCandidates(profile, classId, now)
 	local list = {}
 	local S = profile.Season
 	if doGold then
-		for slot = 1, m.Skills.SLOTS do
-			table.insert(list, { Key = "skill slot " .. slot, Repeat = true,
-				Cost = function(p) local lv = (p.Season.SlotLevels[classId] or {})[slot] return if lv and lv < m.Skills.MAX_SLOT_LEVEL then m.Economy.SlotLevelCost(lv) else nil end,
-				Do = function(p) return m.Economy.LevelSlot(p, classId, slot) end })
+		-- (2026-12-16) skill slot levels are gone: gold levels the bar's skills themselves, up to the hero's level
+		for _, abilityId in ipairs(if doSkill then (S.Loadouts[classId] or {}) else {}) do
+			table.insert(list, { Key = "skill level " .. abilityId, Repeat = true,
+				Cost = function(p)
+					if not p.Season.OwnedAbilities[abilityId] then return nil end
+					local info = m.SkillProgress.Get(p.Season, abilityId)
+					return if info.Rank < info.Cap then info.GoldCost else nil
+				end,
+				Do = function(p) return m.SkillProgress.LevelUpGold(p, abilityId) end })
 		end
 		for slot = 1, m.Passives.SlotsAt(S.HighestStage) do
 			table.insert(list, { Key = "passive slot " .. slot, Repeat = true,

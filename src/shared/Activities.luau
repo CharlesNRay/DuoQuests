@@ -264,6 +264,7 @@ local function chestFor(dungeon, floors, full)
 	if full then
 		rewards.Items.SkillWish = 1
 		rewards.Items.PetWish = 1
+		rewards.Items.SkillTome = 1 -- 2026-12-16 (Config/SkillProgress Tomes.Dungeon)
 		rewards.Gear = if dungeon.SetId then setPiece(dungeon) else { Rarity = "Epic", Bonus = 4 }
 	end
 	return rewards

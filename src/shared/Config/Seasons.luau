@@ -68,7 +68,7 @@ return {
 
 	SeasonParts = {
 		"Pass", -- the season pass (levels and claims)
-		"Relics", -- the town relics are hidden again (TownLeisure)
+		"Relics", -- (old per-character relics; since 2026-12-16 they are Permanent.Relics and reset every Monday)
 		"PremiumBought", -- "once a season" shop limits
 		"Bonds", "BondNames", -- season 1's mechanic (titles already won stay: they are account titles)
 		"Attune", -- season 2's mechanic (Tides attunement)

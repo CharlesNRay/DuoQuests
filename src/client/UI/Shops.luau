@@ -276,34 +276,62 @@ function Shops.Blacksmith(container, state, call)
 end
 
 -- Skill Trainer ---------------------------------------------------------------
--- A slot's level stays with the SLOT: swap the skill in it and the level stays. Skill rank (from copies) adds on top.
+-- (2026-12-16, owner) gold levels a SKILL up to your hero's level (slot levels are gone, their gold was refunded). A spare
+-- copy of the skill or a Skill Tome is a level at once (Hero > Skills).
 function Shops.Trainer(container, state, call)
 	local me = state.Player
-	local Skills = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Skills)
-	local Economy = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Economy)
 	local Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Abilities)
 	local scroll = list(container, 40)
-	Kit.label({ Size = UDim2.new(1, 0, 0, 38), Text = ("Gold: %s\nEach slot level adds +1 to the skill in it. Rank (from spare copies) adds on top."):format(Short(gold(state))), TextColor3 = C.Accent, TextSize = 13, TextWrapped = true, Parent = container })
-	for slot, id in ipairs(me.Loadout) do
-		local def = Abilities[id]
-		local base = (me.SlotBase or {})[slot] or 1
+	Kit.label({ Size = UDim2.new(1, 0, 0, 38), Text = ("Gold: %s   📘 Skill Tomes: %d\nGold levels a skill up to your level (%d). Your bar skills first."):format(Short(gold(state)), me.SkillTomes or 0, me.Level or 1), TextColor3 = C.Accent, TextSize = 13, TextWrapped = true, Parent = container })
+	local info = me.SkillInfo or {}
+	local ids, onBar = {}, {}
+	for _, id in ipairs(me.Loadout or {}) do
+		if info[id] then
+			table.insert(ids, id)
+			onBar[id] = true
+		end
+	end
+	local rest = {}
+	for id in pairs(info) do
+		if not onBar[id] then
+			table.insert(rest, id)
+		end
+	end
+	table.sort(rest, function(a, b)
+		local la, lb = info[a].Rank or 1, info[b].Rank or 1
+		if la ~= lb then
+			return la > lb
+		end
+		return a < b
+	end)
+	for _, id in ipairs(rest) do
+		table.insert(ids, id)
+	end
+	for _, id in ipairs(ids) do
+		local def, row_ = Abilities[id], info[id]
 		local r = row(scroll, 60)
 		if def then
-			Icons.Skill(r, def, { Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(8, 8), Level = me.SlotLevels[slot] })
-			Kit.Hover(r, function() return Tips.Skill(def, me.SlotLevels[slot], ((me.SkillInfo or {})[id] or {}).Tier) end)
+			Icons.Skill(r, def, { Size = UDim2.fromOffset(44, 44), Position = UDim2.fromOffset(8, 8), Level = row_.Rank })
+			Kit.Hover(r, function() return Tips.Skill(def, row_.CombatLevel or 1) end)
 		end
-		Kit.label({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(60, 0), Text = ("Slot %d  -  Lv %d / %d\n%s"):format(slot, base, Skills.MAX_SLOT_LEVEL, def and def.DisplayName or "?"), TextColor3 = C.Text, TextSize = 13, Parent = r })
-		if base >= Skills.MAX_SLOT_LEVEL then
-			Kit.label({ Size = UDim2.fromOffset(104, 40), Position = UDim2.new(1, -110, 0.5, -20), Text = "Maxed", TextColor3 = C.Good, TextXAlignment = Enum.TextXAlignment.Center, Parent = r })
+		Kit.label({ Size = UDim2.new(1, -240, 1, 0), Position = UDim2.fromOffset(60, 0), Text = ("%s%s\nLv %d / %d"):format(def and def.DisplayName or id, if onBar[id] then "  (on your bar)" else "", row_.Rank or 1, row_.Cap or 1), TextColor3 = C.Text, TextSize = 13, Parent = r })
+		if (row_.Rank or 1) >= (row_.Cap or 1) then
+			Kit.label({ Size = UDim2.fromOffset(170, 40), Position = UDim2.new(1, -176, 0.5, -20), Text = if (row_.Rank or 1) >= (row_.MaxRank or 120) then "Maxed" else "At your level", TextColor3 = C.Good, TextXAlignment = Enum.TextXAlignment.Center, Parent = r })
 		else
-			local cost = Economy.SlotLevelCost(base)
-			local can = gold(state) >= cost
-			local b = Kit.button({ Size = UDim2.fromOffset(104, 42), Position = UDim2.new(1, -110, 0.5, -21), Text = "Train\n" .. Short(cost) .. "g", BackgroundColor3 = if can then C.Up else C.Panel, TextColor3 = if can then C.Text else C.Dim, Parent = r }, function()
+			local can = row_.CanGold == true
+			local b = Kit.button({ Size = UDim2.fromOffset(104, 42), Position = UDim2.new(1, -176, 0.5, -21), Text = "Train\n" .. Short(row_.GoldCost or 0) .. "g", BackgroundColor3 = if can then C.Up else C.Panel, TextColor3 = if can then C.Text else C.Dim, Parent = r }, function()
 				if can then
-					call("LevelSlot", slot)
+					call("LevelUpSkill", id, "Gold", 1)
 				end
 			end)
 			b.Active = can
+			local m = Kit.button({ Size = UDim2.fromOffset(60, 42), Position = UDim2.new(1, -66, 0.5, -21), Text = "Max", BackgroundColor3 = if can then C.Up else C.Panel, TextColor3 = if can then C.Text else C.Dim, Parent = r }, function()
+				if can then
+					call("LevelUpSkill", id, "Gold", "Max")
+				end
+			end)
+			m.Active = can
+			Kit.Hover(m, function() return "As many levels as your gold buys, up to your level." end)
 		end
 	end
 end
