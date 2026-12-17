@@ -348,7 +348,7 @@ return {
 		Pet_EmberDrake = A({ Area = "Wave", Color = { 235, 80, 40 }, Color2 = { 255, 190, 80 }, Glyph = "🐲" }),
 		Pet_Moonlynx = A({ Hit = "Claws", Color = { 120, 90, 200 }, Color2 = { 210, 190, 255 }, Glyph = "🌛" }),
 		Pet_Stormhorn = A({ Area = "Wave", Hit = "Lightning", Color = { 110, 200, 255 }, Color2 = { 255, 250, 200 }, Glyph = "🦄" }),
-		Pet_Colossling = A({ Area = "Quake", Color = { 150, 110, 80 }, Color2 = { 220, 180, 130 }, Glyph = "👣" }),
+		Pet_Colossling = A({ Area = "Quake", Shield = "Dome", Color = { 150, 110, 80 }, Color2 = { 220, 180, 130 }, Glyph = "👣" }),
 		Pet_Crownling = A({ Area = "Starfall", Shield = "Dome", Color = { 255, 205, 80 }, Color2 = { 255, 245, 190 }, Glyph = "👑" }),
 		Pet_Laurelwing = A({ Buff = "Chevrons", Color = { 150, 210, 110 }, Glyph = "🏆" }),
 		Pet_Bannerhound = A({ Shield = "Barrier", Color = { 210, 90, 80 }, Glyph = "🚩" }),

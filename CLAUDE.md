@@ -455,6 +455,8 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   red "+" badge = spare copies, Skill Trainer list with Train / Max; fixed then: tome button showed a garbled emoji (SEEN fixed), Trainer
   title "level your skills" (NOT re-seen). In plaza fights the Colossling does 57-59% of the party's damage (owner to judge).
   NOT seen: weekly relic text, retired slot-level refund message. Away rewards stop after 7 days (`Config/Offline.MaxAwaySeconds`, owner 2026-12-17).
+  Colossling is a TANK pet (owner 2026-12-17): `SkillPower` 1.0 (its strike/skill; stats keep Power 3.00), Colossal Stomp hits less and shields its owner for
+  8% of max health. Party damage share at rank 1 ~44% -> ~18% (`runners/colossshare.luau`); petladder Warrior rank 1 still x4.02 (Epics below max <= 4.08). Owner wants every pet built for a role or class.
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

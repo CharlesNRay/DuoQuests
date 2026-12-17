@@ -164,10 +164,10 @@ return {
 			Skill = { Name = "Dragonfire", Text = "Breathes fire on every enemy." },
 		},
 		Colossling = {
-			Id = "Colossling", DisplayName = "Colossling", Rarity = "Legendary", Power = 3.00, Boss = true, -- petladder 2026-12-16: Power 3.00 (stats AND strike/skill)
+			Id = "Colossling", DisplayName = "Colossling", Rarity = "Legendary", Power = 3.00, SkillPower = 1.0, Boss = true, -- petladder 2026-12-16: Power 3.00; owner 2026-12-17: a TANK pet, its strike/skill at SkillPower 1.0 (was 3.00: ~58% of a party's damage)
 			Look = { Shape = "Golem", Color = { 80, 150, 95 }, Size = 1.5 },
 			Stats = { { Stat = "MaxHealth", Share = 0.7 }, { Stat = "Defense", Share = 0.5 } },
-			Skill = { Name = "Colossal Stomp", Text = "Stomps every enemy and braces its owner." },
+			Skill = { Name = "Colossal Stomp", Text = "Stomps every enemy, shields its owner from its health and braces them." },
 		},
 		Aurora = {
 			Id = "Aurora", DisplayName = "Aurora", Rarity = "Legendary", Wish = true, Power = 1.15, -- petladder 2026-12-16: Power 1.15 (stats AND strike/skill)

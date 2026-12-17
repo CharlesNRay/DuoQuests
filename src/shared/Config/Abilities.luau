@@ -1275,15 +1275,16 @@ local Abilities = {
 	Pet_Colossling = {
 		Id = "Pet_Colossling",
 		DisplayName = "Colossal Stomp",
-		Description = "Stomps every enemy and braces its owner.",
+		Description = "Stomps every enemy, shields its owner from its health and braces them.",
 		Class = "Pet",
 		Pet = true,
 		Rarity = "Legendary",
 		Cooldown = 16,
 		CooldownPerLevel = -0.3,
 		MinCooldown = 8,
-		Effects = {
-			{ Type = "Damage", Target = "AllEnemies", Multiplier = 2.88, PerLevel = { Multiplier = 0.24 } },
+		Effects = { -- owner 2026-12-17: a tank pet (shield from the owner's max health), less damage
+			{ Type = "Damage", Target = "AllEnemies", Multiplier = 1.6, PerLevel = { Multiplier = 0.12 } },
+			{ Type = "Shield", Target = "Self", PercentMaxHealth = 0.08, Duration = 8, PerLevel = { PercentMaxHealth = 0.006, Duration = 0.3 } },
 			{ Type = "ApplyStatus", Target = "Self", Status = "Fortified", Duration = 6, PerLevel = { Duration = 0.4 } },
 		},
 	},
