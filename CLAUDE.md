@@ -450,6 +450,11 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   Pets: ranks multiply stats AND strike/skill power per rarity (`Config/Pets.RankGrowth`, `Pets.RankMult/SkillPower`), every
   Epic/Legendary `Power` from `runners/petcalib.luau`; owner rule holds in `runners/petladder.luau` (BALANCE.md "Pet ladder").
   Town relics: once a WEEK per account (`Permanent.Relics`, Monday UTC). `Config/SkillProgress.PowerPerLevel` 0.01 (+1% skill damage/heals/shields a level, 2026-12-17).
+  SEEN in Studio 2026-12-17 (test season, owner's Rogue L120): Hero > Skills "Level 3 / 120 (your level caps it)", Level up (3 -> 4,
+  damage 209% -> 214%), Max (4 -> 119 for ~14.5M gold, damage 741%), Use copy, Use tome (a stage 170 boss first clear gave a tome),
+  red "+" badge = spare copies, Skill Trainer list with Train / Max; fixed then: tome button showed a garbled emoji (SEEN fixed), Trainer
+  title "level your skills" (NOT re-seen). In plaza fights the Colossling does 57-59% of the party's damage (owner to judge).
+  NOT seen: weekly relic text, retired slot-level refund message. Away rewards stop after 7 days (`Config/Offline.MaxAwaySeconds`, owner 2026-12-17).
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

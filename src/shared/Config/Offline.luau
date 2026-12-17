@@ -3,9 +3,8 @@
 	Location: ReplicatedStorage > Shared > Config > Offline
 
 	How much a party earns while BOTH players are logged out. Offline farming is
-	always reduced, and it never moves the frontier. There is no hard cap: the
-	longer the party is away, the lower the rate gets, so a partner who plays
-	less does not fall far behind. Starting values, adjust with data.
+	always reduced, and it never moves the frontier. The longer the party is away,
+	the lower the rate gets, and nothing more is paid past MaxAwaySeconds (7 days). Starting values, adjust with data.
 ]]
 
 return {
@@ -22,6 +21,7 @@ return {
 
 	Intermission = 2, -- seconds between fights, the same pause the live loop uses
 	MinAwaySeconds = 60, -- shorter gaps are ignored
+	MaxAwaySeconds = 7 * 86400, -- owner 2026-12-17: away rewards stop after 7 days (gold, XP, loot, bond XP)
 	-- Away loot (owner 2026-12-03: players should log back in to loot to upgrade with). Away fights roll gear at the
 	-- replay drop chance (leaning toward stale item types like live drops) and consumables at their drop chance. At
 	-- the best upgrade for each item type is always kept (even past the bag size); other pieces fill free bag space up

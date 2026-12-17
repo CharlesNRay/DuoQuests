@@ -6,7 +6,7 @@
 
 	  Merchant   NPC: sell gear
 	  Blacksmith NPC: upgrade gear
-	  Skill Trainer NPC: level skill slots
+	  Skill Trainer NPC: level skills with gold
 	  Pet Store NPC: eggs, pet gear, pet food
 	  Rune Carver NPC: carve runes onto gear, rune pouches
 	  Every stall shows what it sells (crates and coins, eggs and a cage, a training dummy, a forge, rune stones)

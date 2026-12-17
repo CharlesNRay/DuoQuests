@@ -67,7 +67,8 @@ return function(modulesOverride)
 	check("First 12 hours pay 25%", near(Offline.EffectiveSeconds(6 * H), 1.5 * H) and near(Offline.EffectiveSeconds(12 * H), 3 * H))
 	check("12-24 hours pay 12%", near(Offline.EffectiveSeconds(24 * H), 3 * H + 0.12 * 12 * H))
 	check("24-72 hours pay 6%", near(Offline.EffectiveSeconds(72 * H), 3 * H + 0.12 * 12 * H + 0.06 * 48 * H))
-	check("After 72 hours it still earns (no hard cap)", Offline.EffectiveSeconds(200 * H) > Offline.EffectiveSeconds(72 * H))
+	check("After 72 hours it still earns", Offline.EffectiveSeconds(150 * H) > Offline.EffectiveSeconds(72 * H))
+	check("Nothing more after 7 days", near(Offline.EffectiveSeconds(30 * 24 * H), Offline.EffectiveSeconds(7 * 24 * H)) and Offline.EffectiveSeconds(7 * 24 * H) > Offline.EffectiveSeconds(6 * 24 * H))
 	check("Every extra hour earns less than the one before", (Offline.EffectiveSeconds(13 * H) - Offline.EffectiveSeconds(12 * H)) < (Offline.EffectiveSeconds(12 * H) - Offline.EffectiveSeconds(11 * H)) and (Offline.EffectiveSeconds(100 * H) - Offline.EffectiveSeconds(99 * H)) < (Offline.EffectiveSeconds(30 * H) - Offline.EffectiveSeconds(29 * H)))
 
 	-- Snapshots and the ghost loadout ----------------------------------------
@@ -182,7 +183,7 @@ return function(modulesOverride)
 	local ratio = est12.Rewards["1001"].Gold / (liveFights * livePerClear)
 	check("12 hours offline pays about 25% of playing live", ratio > 0.23 and ratio < 0.27)
 	local est200 = Offline.Estimate(members, 5, 200 * H)
-	check("Longer gaps always pay more, with no cap", est200.Rewards["1001"].XP > est12.Rewards["1001"].XP)
+	check("Longer gaps pay more (up to the 7 day cap)", est200.Rewards["1001"].XP > est12.Rewards["1001"].XP)
 	check("But much less than live play would", est200.Rewards["1001"].Gold < 200 * H / (est12.FightSeconds + OfflineConfig.Intermission) * livePerClear * 0.2)
 	check("Gaps under the minimum are ignored", Offline.Estimate(members, 5, 30) == nil)
 

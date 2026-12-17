@@ -715,7 +715,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 		copyBtn.Position = UDim2.new(0, 8, 1, -86)
 		copyBtn.Active = info.CanCopy == true
 		Kit.Hover(copyBtn, function() return "A spare copy of this skill (from skill wishes) gives one level at once, free. Only below your hero's level: copies wait here until you level up." end)
-		local tomeBtn = actionButton(right, ("ðŸ“˜ Use tome (%d)"):format(info.Tomes or 0), 0, if info.CanTome then C.Up else C.Panel, function()
+		local tomeBtn = actionButton(right, ("📘 Use tome (%d)"):format(info.Tomes or 0), 0, if info.CanTome then C.Up else C.Panel, function()
 			if info.CanTome then
 				call("LevelUpSkill", selectedId, "Tome")
 			end

@@ -34,6 +34,7 @@ local Stages = require(script.Parent.Stages)
 local Offline = {}
 
 function Offline.EffectiveSeconds(elapsed)
+	elapsed = math.min(elapsed, Config.MaxAwaySeconds or math.huge) -- away rewards stop after 7 days
 	local total, previousEnd = 0, 0
 	for _, tier in ipairs(Config.Tiers) do
 		if elapsed <= previousEnd then

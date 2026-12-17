@@ -790,7 +790,7 @@ Hub.Build({
 		shopOpen("Merchant", "Merchant")
 	end,
 	Blacksmith = function() shopOpen("Blacksmith", "Blacksmith - upgrade gear") end,
-	Trainer = function() shopOpen("Trainer", "Skill Trainer - level skill slots") end,
+	Trainer = function() shopOpen("Trainer", "Skill Trainer - level your skills") end,
 	PetStore = function()
 		extra.PetStoreMode = nil
 		shopOpen("PetStore", "Pet Store")
