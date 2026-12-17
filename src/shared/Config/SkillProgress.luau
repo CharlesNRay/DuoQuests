@@ -37,7 +37,7 @@ return {
 	-- fights like the old level 40 (rank 20 + slot 20), so the skills' own per-level numbers did not need retuning
 	CombatPerLevel = 39 / 119,
 	-- each level above 1 also adds this to the skill's damage, heals and shields (StatCalc; on top of its own PerLevel numbers)
-	PowerPerLevel = 0,
+	PowerPerLevel = 0.01, -- 2026-12-17: +1% a level (sim: skills 7-11% of a Mage/Warrior at L90, pace in range)
 	-- the skill's COMBAT level = rank + tier head start + (the level of the SLOT it sits in - 1); the slot is leveled with gold at the Skill Trainer
 	MaxLevel = 40, -- the top COMBAT level
 	-- slow at the top: each rank costs ~24 percent more than the one before (3663 XP from rank 1 to 20)

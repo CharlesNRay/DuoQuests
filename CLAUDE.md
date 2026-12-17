@@ -449,7 +449,7 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   buildState); the Trainer lists skills with Train / Max. Skills screen: Level up (gold) / Max / Use copy / Use tome.
   Pets: ranks multiply stats AND strike/skill power per rarity (`Config/Pets.RankGrowth`, `Pets.RankMult/SkillPower`), every
   Epic/Legendary `Power` from `runners/petcalib.luau`; owner rule holds in `runners/petladder.luau` (BALANCE.md "Pet ladder").
-  Town relics: once a WEEK per account (`Permanent.Relics`, Monday UTC). `Config/SkillProgress.PowerPerLevel` (0) under test.
+  Town relics: once a WEEK per account (`Permanent.Relics`, Monday UTC). `Config/SkillProgress.PowerPerLevel` 0.01 (+1% skill damage/heals/shields a level, 2026-12-17).
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

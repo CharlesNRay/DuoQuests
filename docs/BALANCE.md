@@ -1077,4 +1077,4 @@ refunded once per character (`RetireSlotLevels`). Combat level = 1 + (level - 1)
 Bot (smart, full, companion), one seed: bar skills at hero level 60 sit at 47-58, at 90 at 88-90 (before: 5-9 and 11-13).
 Pace unchanged: L60 stage 79-119 (before 79-102), L90 130-229. Gold to skills: ~10-30% of income. Skill levels still add
 only ~5-6% of a hero's strength at L60-90 (a level adds little to its skill's numbers); `PowerPerLevel` (StatCalc: +x
-damage / heals / shields per level) is there to raise that, 0 until tested.
+damage / heals / shields per level) raises that: set to 0.01 on 2026-12-17 (one seed each at L90: Mage 7%, Warrior 11%, stages 198-214; at 0.005 Mage 3% Warrior 13%; Ranger 0% either way, its damage is mostly auto attacks: to look at).
