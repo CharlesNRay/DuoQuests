@@ -4,10 +4,13 @@
 	  PetFollower.new(getPetIds)    getPetIds() -> list of pet ids (usually one) to follow the local player
 	The pets are local models (other players see no pet yet). They hide while a scripted camera is in use: the main menu,
 	the boss arena, and any watched battle.
+	Movement (2026-12-17): walking pets hop, lean into the step and waddle; standing still they breathe, sway, now and
+	then look around or do a happy double hop. Rarity effects come from PetFx.
 ]]
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Models = require(script.Parent.Models)
+local PetFx = require(script.Parent.PetFx)
 
 local PetFollower = {}
 
@@ -58,6 +61,53 @@ local function flap(pet, t, speed)
 	end
 end
 
+-- Walking pets: a hop per step, a lean forward while moving and a side-to-side waddle in time with the hops. Standing
+-- still: slow breathing, a gentle sway, and now and then a little act (look round left and right, or a happy double hop).
+local function groundPose(pet, t, moving)
+	if pet.Trot then
+		pet.Act = nil
+		pet.NextAct = t + 2 + math.random() * 3
+		local phase = t * 11 + pet.Phase
+		local hop = math.abs(math.sin(phase)) * 0.5
+		local lean = math.rad(-7 * math.clamp(moving / 16, 0, 1))
+		local waddle = math.rad(math.sin(phase) * 6)
+		local squash = math.rad(math.cos(phase * 2) * 3) -- nose dips as it lands
+		return hop, CFrame.Angles(lean + squash, 0, waddle)
+	end
+	pet.NextAct = pet.NextAct or (t + 3 + math.random() * 4)
+	if pet.Act == nil and t >= pet.NextAct then
+		pet.Act = { Kind = if math.random() < 0.55 then "Look" else "Hop", Start = t }
+	end
+	local breathe = math.sin(t * 2 + pet.Phase) * 0.06
+	local sway = math.rad(math.sin(t * 1.1 + pet.Phase) * 3)
+	local lift, turn, pitch = breathe, 0, math.rad(math.sin(t * 2 + pet.Phase) * 1.5)
+	local act = pet.Act
+	if act then
+		local k = t - act.Start
+		if act.Kind == "Look" then -- turn the head-end left, hold, right, hold, back (2.4 s)
+			local dur = 2.4
+			if k >= dur then
+				pet.Act = nil
+			else
+				local x = k / dur
+				turn = math.rad(28) * math.sin(x * math.pi * 2) * math.sin(x * math.pi)
+			end
+		else -- two quick happy hops (0.8 s)
+			local dur = 0.8
+			if k >= dur then
+				pet.Act = nil
+			else
+				lift += math.abs(math.sin(k / dur * math.pi * 2)) * 0.9
+				pitch += math.rad(-8) * math.abs(math.sin(k / dur * math.pi * 2))
+			end
+		end
+		if pet.Act == nil then
+			pet.NextAct = t + 4 + math.random() * 6
+		end
+	end
+	return lift, CFrame.Angles(pitch, turn, sway)
+end
+
 function PetFollower.new(getPetIds)
 	local self = { Pets = {} }
 	local folder = Instance.new("Folder")
@@ -73,7 +123,7 @@ function PetFollower.new(getPetIds)
 				have = nil
 			end
 			if want and not have then
-				local model = Models.Pet(want)
+				local model = PetFx.Apply(Models.Pet(want), want, "Town") -- rarity glow, sparkles, ring, tag (before prepare: it may scale)
 				local wings = prepare(model)
 				model.Parent = folder
 				self.Pets[i] = { Id = want, Model = model, Pos = nil, Phase = i * 1.7, Flies = model:GetAttribute("Flies") == true, Wings = wings }
@@ -140,9 +190,11 @@ function PetFollower.new(getPetIds)
 					pet.Model:PivotTo(face * tilt + pet.Pos + lift)
 					flap(pet, t, speed)
 				else
-					local bob = if pet.Trot then math.abs(math.sin(t * 11 + pet.Phase)) * 0.5 else math.sin(t * 2 + pet.Phase) * 0.05
-					pet.Model:PivotTo(face + pet.Pos + Vector3.new(0, bob, 0))
+					local lift, pose = groundPose(pet, t, moving)
+					pet.Model:PivotTo(face * pose + pet.Pos + Vector3.new(0, lift, 0))
 				end
+				-- the ring stays flat on the ground under the pet, whatever it does (hops, waddles, flies)
+				PetFx.Spin(pet.Model, t, pet.Pos - Vector3.new(0, (pet.Model:GetAttribute("GroundOffset") or 0.4) - 0.05, 0))
 			end
 		end
 	end)

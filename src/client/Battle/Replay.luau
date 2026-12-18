@@ -29,6 +29,7 @@ local StatusLook = require(script.Parent.StatusLook)
 local CosmeticsVisuals = require(script.Parent.CosmeticsVisuals)
 local SkillEffects = require(script.Parent.SkillEffects)
 local Models = require(script.Parent.Models)
+local PetFx = require(script.Parent.PetFx)
 local StagesCfg = require(Shared.Stages)
 local Zones = require(Shared.Zones) -- zones past 200: the monsters' tint
 local TideLook = require(script.Parent.TideLook) -- season mechanic Tides: monster elements, the Maelstrom's orbs
@@ -331,7 +332,7 @@ function Replay:_hero(entry, index)
 		if hero.Mine then
 			self.HasMe = true
 		end
-		hero.Pet = Actor.new(self.Scene, Models.Pet(entry.PetId), { Name = "Pet", Facing = 1, MaxHealth = 1 })
+		hero.Pet = Actor.new(self.Scene, PetFx.Apply(Models.Pet(entry.PetId), entry.PetId, "Arena"), { Name = "Pet", Facing = 1, MaxHealth = 1 })
 		hero.PetId = entry.PetId
 		hero.Pet.Bar.Enabled = false
 		self.Heroes[entry.Id] = hero
@@ -350,7 +351,7 @@ function Replay:_hero(entry, index)
 	end
 	if hero.PetId ~= entry.PetId then
 		hero.PetId = entry.PetId
-		hero.Pet:SetModel(Models.Pet(entry.PetId))
+		hero.Pet:SetModel(PetFx.Apply(Models.Pet(entry.PetId), entry.PetId, "Arena"))
 	end
 	-- Beastmaster: the second pet fights too; it stands a little further back and to the side of the first
 	if hero.Pet2Id ~= entry.Pet2Id then
@@ -360,7 +361,7 @@ function Replay:_hero(entry, index)
 		end
 		hero.Pet2Id = entry.Pet2Id
 		if entry.Pet2Id then
-			hero.Pet2 = Actor.new(self.Scene, Models.Pet(entry.Pet2Id), { Name = "Pet", Facing = 1, MaxHealth = 1 })
+			hero.Pet2 = Actor.new(self.Scene, PetFx.Apply(Models.Pet(entry.Pet2Id), entry.Pet2Id, "Arena"), { Name = "Pet", Facing = 1, MaxHealth = 1 })
 			hero.Pet2.Bar.Enabled = false
 		end
 	end

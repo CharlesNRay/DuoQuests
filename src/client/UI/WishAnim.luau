@@ -15,6 +15,7 @@
 	deep boom and an orchestra hit with choir; a NEW Legendary adds a harp sweep and a fanfare.
 ]]
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Short = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Util.NumberFormat).Short
@@ -28,6 +29,7 @@ local WishAnim = {}
 
 local RANK = { Common = 1, Rare = 2, Epic = 3, Legendary = 4 }
 local WHITE = Color3.fromRGB(255, 255, 255)
+local showcase -- defined below Play's helpers
 
 local function tween(inst, time, props, style, direction)
 	local t = TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quad, direction or Enum.EasingDirection.Out), props)
@@ -83,6 +85,68 @@ local function tagText(row)
 		return "+" .. tostring(row.Shards or 1) .. " shard"
 	end
 	return ("+%s xp"):format(Short(row.DupXP or 0))
+end
+
+-- The big pet reveal: rays, the pet's 3D model turning, its name and rarity. Waits until done() is true or 3.5 s.
+showcase = function(stage, row, done)
+	local Models = require(script.Parent.Parent.Battle.Models)
+	local color = Kit.rarityColor(row.Rarity)
+	local legend = row.Rarity == "Legendary"
+	local box = Kit.new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(4, 6, 14), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 41, Parent = stage })
+	tween(box, 0.25, { BackgroundTransparency = 0.12 })
+	-- light rays: thin wedges round the centre, turning slowly
+	local rays = Kit.new("Frame", { Size = UDim2.fromOffset(10, 10), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -14), BackgroundTransparency = 1, ZIndex = 42, Parent = box })
+	local count = if legend then 14 else 10
+	for i = 1, count do
+		local ray = Kit.new("Frame", { Size = UDim2.fromOffset(if legend then 26 else 18, 420), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = (i - 1) * 180 / count, BackgroundColor3 = if i % 2 == 0 and legend then WHITE else color, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 42, Parent = rays })
+		Kit.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90, Parent = ray })
+		tween(ray, 0.35, { BackgroundTransparency = if legend then 0.55 else 0.7 })
+	end
+	local glow = Kit.new("Frame", { Size = UDim2.fromOffset(0, 0), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -14), BackgroundColor3 = color, BackgroundTransparency = 0.55, BorderSizePixel = 0, ZIndex = 42, Parent = box })
+	Kit.new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = glow })
+	tween(glow, 0.4, { Size = UDim2.fromOffset(150, 150) }, Enum.EasingStyle.Back)
+	local holder = Kit.new("Frame", { Size = UDim2.fromOffset(190, 190), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -14), BackgroundTransparency = 1, ZIndex = 43, Parent = box })
+	local okView, vp, setYaw = pcall(Models.PetViewport, holder, row.Id)
+	if okView and vp then
+		vp.ZIndex = 43
+		vp.Size = UDim2.fromScale(0.2, 0.2)
+		vp.Position = UDim2.fromScale(0.4, 0.4)
+		tween(vp, 0.45, { Size = UDim2.fromScale(1, 1), Position = UDim2.fromScale(0, 0) }, Enum.EasingStyle.Back)
+	end
+	local def = PetConfig.Defs[row.Id] or {}
+	Kit.label({ Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 0.5, 84), Text = def.DisplayName or row.Id, TextSize = 24, Font = Enum.Font.GothamBlack, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 44, Parent = box })
+	local sub = string.upper(tostring(row.Rarity)) .. (if row.New then "  ·  NEW!" else "")
+	Kit.label({ Size = UDim2.new(1, 0, 0, 18), Position = UDim2.new(0, 0, 0.5, 110), Text = sub, TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 44, Parent = box })
+	local t0 = os.clock()
+	local conn = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - t0
+		rays.Rotation = t * (if legend then 22 else 14)
+		glow.BackgroundTransparency = 0.55 + math.sin(t * 3) * 0.1
+		if okView and setYaw then
+			setYaw(t * 1.1)
+		end
+	end)
+	if legend then
+		sparkles(box, 0, -14, color, 26, 170, 1.1)
+		ring(box, 0, -14, WHITE, 240, 0.8)
+	end
+	while not done() and os.clock() - t0 < 3.5 do
+		task.wait(0.05)
+	end
+	conn:Disconnect()
+	tween(box, 0.2, { BackgroundTransparency = 1 })
+	for _, d in ipairs(box:GetDescendants()) do
+		if d:IsA("ViewportFrame") then
+			tween(d, 0.2, { ImageTransparency = 1 })
+		elseif d:IsA("GuiObject") then
+			tween(d, 0.2, { BackgroundTransparency = 1 })
+			if d:IsA("TextLabel") then
+				tween(d, 0.2, { TextTransparency = 1 })
+			end
+		end
+	end
+	task.wait(0.2)
+	box:Destroy()
 end
 
 function WishAnim.Play(parent, kind, rows, onDone)
@@ -373,6 +437,20 @@ function WishAnim.Play(parent, kind, rows, onDone)
 		end
 		if not alive() then
 			return
+		end
+		-- 5. pet showcase (2026-12-17): the best Epic or Legendary pet turns slowly in front of spinning light rays, so a
+		-- big pull shows the real pet, not only a card. Shown after a skip too when it is NEW; a tap (or 3.5 s) ends it.
+		if kind == "Pet" then
+			local star = order[#order] and order[#order].Row
+			if star and RANK[star.Rarity] and RANK[star.Rarity] >= 3 and (not skipped or star.New) then
+				skipped = false
+				showcase(stage, star, function()
+					return skipped or not alive()
+				end)
+				if not alive() then
+					return
+				end
+			end
 		end
 		finished = true
 		hint.Text = "Tap to continue"
