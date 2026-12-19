@@ -845,7 +845,10 @@ Town.OnPlace = function(id)
 			if ok and type(data) == "table" then
 				Sound.Play(if data.All then "LevelUp" else "Reward")
 				Celebrate.Sparkle(Color3.fromRGB(120, 230, 255))
-				Celebrate.Show(root, if data.All then "ALL RELICS FOUND!" else ("RELIC %d / %d"):format(data.Found, data.Total), table.concat(data.Lines or {}, "  "), Color3.fromRGB(120, 230, 255))
+				-- relics hide again every Monday (weekly per account since 2026-12-16): say so on the card
+				local lines = table.clone(data.Lines or {})
+				table.insert(lines, "(new relics every Monday)")
+				Celebrate.Show(root, if data.All then "ALL RELICS FOUND!" else ("RELIC %d / %d"):format(data.Found, data.Total), table.concat(lines, "  "), Color3.fromRGB(120, 230, 255))
 				local fresh, newState = api:InvokeServer("GetState")
 				if fresh and newState then
 					state = newState

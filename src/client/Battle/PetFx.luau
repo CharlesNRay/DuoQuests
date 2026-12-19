@@ -49,6 +49,7 @@ local function sparkles(parent, color, rate, size, speed, life)
 	e.Texture = SPARKLE
 	e.Color = ColorSequence.new(color)
 	e.LightEmission = 1
+	e.Brightness = 1.5
 	e.LightInfluence = 0
 	e.Rate = rate
 	e.Lifetime = NumberRange.new(life * 0.7, life)
@@ -58,6 +59,11 @@ local function sparkles(parent, color, rate, size, speed, life)
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) })
 	e.Rotation = NumberRange.new(0, 360)
 	e.RotSpeed = NumberRange.new(-90, 90)
+	-- born on the body's surface, not at its centre: from the centre they died inside a big body (Thornback's shell
+	-- hid every Epic sparkle, Studio 2026-12-19)
+	e.Shape = Enum.ParticleEmitterShape.Box
+	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	e.ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward
 	e.Parent = parent
 	return e
 end
@@ -128,6 +134,23 @@ local function trail(body, color, width)
 	t.Parent = body
 end
 
+-- Epic: three small neon orbs that circle the pet (PetFx.Spin moves them)
+local function orbs(model, color, accent, width)
+	local _, extents = model:GetBoundingBox()
+	for i = 1, 3 do
+		local orb = Instance.new("Part")
+		orb.Name = "PetFxOrb"
+		orb.Shape = Enum.PartType.Ball
+		orb.Size = Vector3.one * math.clamp(0.14 * width, 0.18, 0.4)
+		orb.Material = Enum.Material.Neon
+		orb.Color = if i == 2 then accent:Lerp(color, 0.5) else color
+		orb.Anchored, orb.CanCollide, orb.CanQuery, orb.CanTouch, orb.CastShadow = true, false, false, false, false
+		orb:SetAttribute("Radius", width * 0.55 + 0.4)
+		orb:SetAttribute("Height", extents.Y * 0.55)
+		orb.Parent = model
+	end
+end
+
 -- a flat glowing ring at the pet's feet (a flying pet gets it under its hover point: a little magic circle)
 local function ring(model, color, radius)
 	local box, extents = model:GetBoundingBox()
@@ -139,7 +162,7 @@ local function ring(model, color, radius)
 	ringPart.CFrame = CFrame.new(bottom) * CFrame.Angles(0, 0, math.rad(90))
 	ringPart.Material = Enum.Material.Neon
 	ringPart.Color = color
-	ringPart.Transparency = 0.82
+	ringPart.Transparency = 0.62
 	ringPart.Anchored, ringPart.CanCollide, ringPart.CanQuery, ringPart.CanTouch, ringPart.CastShadow = true, false, false, false, false
 	ringPart.Parent = model
 	-- a brighter rim: a slightly bigger, thinner disc would hide the inner glow, so the rim is 8 small sparks round the edge
@@ -218,23 +241,26 @@ function PetFx.Apply(model, petId, mode)
 	model:SetAttribute("PetRarity", rarity)
 	if rarity == "Rare" then
 		if town and not low then
-			sparkles(body, Color3.fromRGB(190, 220, 255), 1.2, 0.18 * width, 0.8, 1.1)
+			sparkles(body, Color3.fromRGB(190, 220, 255), 1.5, 0.4 * width, 0.8, 1.1)
 		end
 	elseif rarity == "Epic" then
 		light(body, accent:Lerp(EPIC, 0.4), 0.7, 6 + width * 2)
 		if not low or town then
-			sparkles(body, accent:Lerp(EPIC, 0.3), if town then 3 else 1.5, 0.22 * width, 1.2, 1.2)
+			-- a saturated purple: accent:Lerp(EPIC) came out grey for green pets, and grey glow vanishes on light ground
+			sparkles(body, EPIC, if town then 5 else 1.5, (if town then 0.6 else 0.45) * width, 1.2, 1.2)
 		end
 		if town then
+			-- the particles alone were invisible by day in Studio (2026-12-19): three small neon orbs circle the pet
+			orbs(model, EPIC, accent, width)
 			tag(model, body, rarity, def.DisplayName or petId, EPIC)
 		end
 	elseif rarity == "Legendary" then
 		light(body, accent:Lerp(GOLD, 0.35), 1.3, 9 + width * 2)
 		glowEyes(model, accent:Lerp(Color3.new(1, 1, 1), 0.3))
-		sparkles(body, accent, if town then 6 else 2.5, 0.28 * width, 1.6, 1.3)
+		sparkles(body, accent, if town then 6 else 2.5, 0.65 * width, 1.6, 1.3)
 		if town then
 			if not low then
-				sparkles(body, GOLD, 3, 0.2 * width, 2.2, 1)
+				sparkles(body, GOLD, 3, 0.45 * width, 2.2, 1)
 				trail(body, accent, width)
 			end
 			ring(model, accent, width * 0.75)
@@ -247,13 +273,24 @@ end
 -- the Legendary ring: kept flat at `ground` (a point on the ground under the pet), its sparks circle slowly and the disc
 -- pulses. Call after the model is moved.
 function PetFx.Spin(model, t, ground)
+	-- Epic orbs: circle at mid height, bobbing a little out of step
+	local k = 0
+	for _, orb in ipairs(model:GetChildren()) do
+		if orb.Name == "PetFxOrb" and ground then
+			local radius, height = orb:GetAttribute("Radius") or 1, orb:GetAttribute("Height") or 1
+			local a = k * (2 * math.pi / 3) + t * 1.4
+			orb.CFrame = CFrame.new(ground + Vector3.new(math.cos(a) * radius, height + math.sin(t * 2.6 + k * 2) * 0.18, math.sin(a) * radius))
+			k += 1
+		end
+	end
 	local ringPart = model:FindFirstChild("PetFxRing")
 	if ringPart == nil then
 		return
 	end
 	local at = ground or ringPart.Position
-	ringPart.CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90))
-	ringPart.Transparency = 0.78 + math.sin(t * 2.2) * 0.06
+	-- a little above the ground point and less see-through: at 0.78 it was nearly invisible on the light plaza stone (Studio 2026-12-19)
+	ringPart.CFrame = CFrame.new(at + Vector3.new(0, 0.04, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	ringPart.Transparency = 0.62 + math.sin(t * 2.2) * 0.06
 	local base = model:FindFirstChild("PetFxMoteBase")
 	if base then
 		base.CFrame = CFrame.new(at)

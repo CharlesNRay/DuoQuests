@@ -125,8 +125,14 @@ function PetFollower.new(getPetIds)
 			if want and not have then
 				local model = PetFx.Apply(Models.Pet(want), want, "Town") -- rarity glow, sparkles, ring, tag (before prepare: it may scale)
 				local wings = prepare(model)
+				-- a second pet's name tag sits higher: walking sideways the two pets line up and the tags read as one
+				-- ("ColCrownling", Studio 2026-12-19)
+				local tag = if i > 1 then model:FindFirstChild("PetFxTag", true) else nil
+				if tag and tag:IsA("BillboardGui") then
+					tag.StudsOffsetWorldSpace += Vector3.new(0, 1.6 * (i - 1), 0)
+				end
 				model.Parent = folder
-				self.Pets[i] = { Id = want, Model = model, Pos = nil, Phase = i * 1.7, Flies = model:GetAttribute("Flies") == true, Wings = wings }
+				self.Pets[i] = { Id = want, Model = model, Pos = nil, Phase = i * 1.7, Flies = model:GetAttribute("Flies") == true, Wings = wings, Tag = model:FindFirstChild("PetFxTag", true) }
 			end
 		end
 	end
@@ -192,6 +198,10 @@ function PetFollower.new(getPetIds)
 				else
 					local lift, pose = groundPose(pet, t, moving)
 					pet.Model:PivotTo(face * pose + pet.Pos + Vector3.new(0, lift, 0))
+				end
+				-- name tags only while the pets stand: walking, two pets line up toward the camera and the tags overlap
+				if pet.Tag then
+					pet.Tag.Enabled = not pet.Walks
 				end
 				-- the ring stays flat on the ground under the pet, whatever it does (hops, waddles, flies)
 				PetFx.Spin(pet.Model, t, pet.Pos - Vector3.new(0, (pet.Model:GetAttribute("GroundOffset") or 0.4) - 0.05, 0))

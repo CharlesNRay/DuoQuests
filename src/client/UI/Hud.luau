@@ -430,6 +430,9 @@ function Hud.new(root)
 			TweenService:Create(self.Fight, info, { Position = UDim2.new(0.5, -90, 0, 124) }):Play()
 			TweenService:Create(self.Watching, info, { Position = UDim2.new(0.5, -210, 0, 6) }):Play()
 		end
+		-- the boss bar goes under the centred watching bar + stage card + timer (it covered them in Studio 2026-12-19)
+		local centred = self.Watching.Visible and not compact
+		self.BossView.Frame.Position = UDim2.new(0.5, -240, 0, if centred then 150 else 8)
 	end
 
 	-- text = nil: not watching. The combat layer (skill bar, stage pill, timer) shows only while watching.
