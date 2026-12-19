@@ -1078,3 +1078,38 @@ Bot (smart, full, companion), one seed: bar skills at hero level 60 sit at 47-58
 Pace unchanged: L60 stage 79-119 (before 79-102), L90 130-229. Gold to skills: ~10-30% of income. Skill levels still add
 only ~5-6% of a hero's strength at L60-90 (a level adds little to its skill's numbers); `PowerPerLevel` (StatCalc: +x
 damage / heals / shields per level) raises that: set to 0.01 on 2026-12-17 (one seed each at L90: Mage 7%, Warrior 11%, stages 198-214; at 0.005 Mage 3% Warrior 13%; Ranger 0% either way, its damage is mostly auto attacks: to look at).
+
+## Pet damage in a party (2026-12-19, measured only, nothing changed: owner decision)
+
+`runners/petroles.luau` (args: enemy scale, pet strike + skill power scale): owner Mage + Warrior + Cleric + Ranger, L60,
+Epic gear, every skill at level 60, ONE pet on the Mage, stage 57 enemies x0.35 (at x1 the party wipes in ~9 s), 3 seeds.
+Share = the pet's part of the whole PARTY's damage; time = fight length (no pet: 71 s). `runners/splitprobe.luau`: a hero
+alone with skills at its level, no pet: skills deal 44-85% of its damage (Warrior 48, Cleric 44, Mage 78, Ranger 82,
+Rogue 85, Summoner 60 + 13 minions), so skills are not weak once levelled; pets are big.
+
+| Pet (rank 1) | share | time | share at rank 6 | rank 1 with pet damage x0.4 |
+|---|---|---|---|---|
+| Ember Drake, Moonlynx, Crownling, Hearthdrake, Stormhorn | 53-60% | 11-22 s | 64-75% | 28-43%, 15-32 s |
+| Laurelwing | 42% | 14 s | 62% | 24%, 20 s |
+| Oathgriffin, Colossling, Aurora | 19-31% | 31-39 s | 52-60% | 9-14%, 37-46 s |
+| Epic damage pets (Arcanix, Charterfox, Frostwing, Shadowcat, Skyhawk, Thornback) | 19-29% | 29-42 s | 47-62% | 9-15% |
+| Epic support / tank (Starbun, Bannerhound, Wardenowl, Haloette, Spiritling) | 5-14% | 34-44 s | 18-43% | 2-6% |
+
+One rank 1 damage Legendary on ONE of four heroes out-damages the other three heroes together and makes the party's
+fights 3-6x shorter. The bot sees the same from the inside: a L30 Sharpshooter's pet dealt 65% of the hero's own damage
+(METRIC PetDealt 3147 of 4812), and that is why skill levels add ~0% to a Ranger. In Studio the owner's party showed
+Colossling 27-30% and Thornback 22% of party damage at stage 164 (after the tank change).
+
+Why it matters: the owner wants pets built for ROLES and Beastmaster pets as the big damage dealers; today every
+damage pet on any class is already bigger than a hero, so the Beastmaster (PetDamage 1.1) has little room left, and
+skills / gear feel small next to the pet. The pet ladder rule (hero ALONE: Legendary rank 1 x3.95) was measured solo,
+where a pet is half the fighters; in a party it is one of eight.
+
+Options for the owner (none applied):
+1. Pet strike + skill power x0.4-0.5 for every pet (stats unchanged), Beastmaster PetDamage raised to keep its pets
+   where they are now. Pets stay strong through stats; damage pets become ~25-40% of party damage; pace drops (to
+   re-run `abl.sh` before choosing the number).
+2. Same cut but only for damage-role pets (Ember Drake, Moonlynx, Crownling, Hearthdrake, Stormhorn, Laurelwing and the
+   Epic damage pets); support and tank pets keep their numbers (they already sit at 5-30%).
+3. Keep it: pets are the main power source by design (the 12-16 ladder), and accept that skills and the Beastmaster
+   identity matter less.
