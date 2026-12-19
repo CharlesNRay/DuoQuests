@@ -1113,3 +1113,23 @@ Options for the owner (none applied):
    Epic damage pets); support and tank pets keep their numbers (they already sit at 5-30%).
 3. Keep it: pets are the main power source by design (the 12-16 ladder), and accept that skills and the Beastmaster
    identity matter less.
+
+What option 1 costs (pet strike + skill power x0.45, `abl.sh` PATCH on `Pets.SkillPower`, smart bot, companion, ONE seed
+each, to L60): Sharpshooter frontier at L60 130 -> 109 (28 h -> 44 h), Pyromancer 104 -> 108 (37 h -> 57 h), Berserker
+100 -> 100 (47 h -> 37 h). Hours are noisy at one seed; the frontier says the cut hurts pet-leaning paths (Ranger) and
+barely touches the rest. Beastmaster at L60 without the cut: frontier 128, 32.5 h; Assassin 129, 15.3 h.
+
+Where a hero's damage comes from in the bot (SPLIT / SHARE at L45, smart bot, companion, one seed; its pets are mostly
+Commons and Rares at rank 1-2, one Epic):
+
+| Path | basic | skills | pets | skill levels' share of power | pets' share |
+|---|---|---|---|---|---|
+| Sharpshooter | 13% | 39% | 47% | 8% | 16% |
+| Beastmaster | 3% | 8% | 88% | 0% (x0.77) | 40% |
+| Pyromancer | 9% | 46% | 45% | 6% | 18% |
+| Assassin | 17% | 38% | 45% | 3% | 26% |
+
+The old note "Ranger skill levels 0%" is the BEASTMASTER: its pets do 88% of its damage (by design), so its skill levels
+add nothing (the x0.77 means the probe did slightly better without them: noise, or skills that spend time not buffing
+the pet). Idea for the owner: Beastmaster skills that scale its pet (each skill level adds pet power) would make its
+skill levels matter. Sharpshooter skills are fine (39%).
