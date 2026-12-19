@@ -462,6 +462,13 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   motes, "★ LEGENDARY ★" name tag); arena pets get light + sparkles only (`Replay`, mode "Arena"); low graphics drops trail/extra sparkles.
   PetFollower: walk hop + lean + waddle, idle breathing/sway, random look-around or double hop. WishAnim: Epic/Legendary pet showcase
   after the cards (3D pet turning, rotating rays, name + rarity, tap or 3.5 s).
+  SEEN in Studio 2026-12-19 (test season): Legendary tags + ground sparks + ring disc (disc was nearly invisible, now
+  0.62), Epic tag + purple ground light, Rare glint, Legendary and Epic wish showcases (WishAnim.Play from the client command
+  bar), arena pets. Fixed then: name tags hide while the pet walks (two tags overlapped), boss bar sits under the watching
+  bar + stage card in battle view (y 150; it covered them), Epic pets get 3 circling neon orbs (sparkle particles were
+  invisible by day: soft texture, grey colour), relic card "(new relics every Monday)", Trainer title seen, boss bar end
+  text seen. Not judged: movement hop/waddle (stills only). Pet damage in a party: BALANCE.md "Pet damage in a party"
+  (a rank 1 damage Legendary = 53-60% of the PARTY's damage; options for the owner, nothing changed).
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a
