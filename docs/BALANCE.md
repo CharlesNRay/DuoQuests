@@ -1133,3 +1133,39 @@ The old note "Ranger skill levels 0%" is the BEASTMASTER: its pets do 88% of its
 add nothing (the x0.77 means the probe did slightly better without them: noise, or skills that spend time not buffing
 the pet). Idea for the owner: Beastmaster skills that scale its pet (each skill level adds pet power) would make its
 skill levels matter. Sharpshooter skills are fine (39%).
+
+## Pet roles + Beastmaster rework (2026-12-19/20, owner: "cut the damage pets", Beastmaster skills work with every kind of pet)
+
+Built:
+- Every pet has a `Role` (Config/Pets): Damage, Tank or Support. Damage pets' strike AND skill use `DamageRolePower` 0.45 of
+  their Power; every pet's plain strike uses `StrikePower` 0.45 (`Pets.StrikePower`); tank and support SKILLS keep full
+  power. Stats (Attack, crit, health...) keep the full Power. Colossling keeps its own SkillPower 1.0 (owner 2026-12-17).
+- Pet power (`PetDamage`, label "pet power") now also scales a pet's own heals and shields (`supportAmount`) and, at half
+  strength, its buffs on allies (`Simulation.PET_BUFF_SHARE`).
+- Beastmaster: Beast Command (was Guardian Beast, same id): the pets use their own skills now (`PetCommand` effect), then
+  by role (`IfPetRole` effects): damage pet = a pet-hit pounce, tank pet = shield + Fortified on the most hurt ally,
+  support pet = heal every ally. Two pets of different roles do both. Feral Bond: + Fortified (tank pet) / a heal (support
+  pet). Call of the Wild and Primal Surge also command the pets. Stampede is a pet hit. Skill levels feed pet power
+  (`PetPowerFromSkills` 0.4 of the bar's average skill-level power). Removed: the flat PetDamage +1.1 and the pet stat
+  boost (x2.25 on stats: Ember Drake's crit damage became x5.5); pet skill levels +3 (was +8); own damage -30% (was -35%);
+  Wildlord PetDamage 0.25 (was 0.8). Skill rows show "(tank pet)" etc.; pet cards show the role.
+
+Measured (runners/petroles.luau, Mage owner in a party of four, L60, stage 57 x0.35): rank 1 share of party damage, before -> after:
+damage Legendaries 53-60% -> 31-40%, damage Epics 19-29% -> 12-16%, tank/support Epics 5-19% -> 2-10%, Aurora 19 -> 10%,
+Oathgriffin 31 -> 16%, Laurelwing 42 -> 26%, Colossling 23% (unchanged).
+
+Beastmaster vs Sharpshooter with the same pet (runners/bmroles.luau, fight time, lower = stronger): before the rework the
+Beastmaster party was 2-5x faster with any Epic/Legendary (Thornback 9 s vs 33 s). After: roughly equal with Epic tank /
+support pets (Thornback 37 vs 38 s, Starbun 33 vs 31 s, Frostwing 30 vs 29 s), 20-50% faster with Legendaries (Ember Drake
+10 vs 13 s, Stormhorn 14 vs 30 s, Oathgriffin 25 vs 31 s), slower with no pet (58 vs 42 s).
+
+Bot (smart, companion, L60, one seed each; noise is about +-15 stages): frontier at L60 Beastmaster 104 / 105 / 119 / 122
+(own damage -30%; at -15% it was 130 / 135; before the rework 128), Sharpshooter 106 / 110 (130 before, it held a Stormhorn),
+Assassin 100 (129 before, Stormhorn), Pyromancer 101 (104), Berserker 107 (100), Guardian 129. Beastmaster damage at L45:
+skills 19-29% (was 8%), pets 56-69% (was 88%).
+
+Pet ladder after the cut: a hero ALONE (petladder.luau Warrior) breaks the owner rule now: a rank 1 damage Legendary
+(Ember Drake x2.9, Moonlynx 3.0, Stormhorn 3.2) is below some rank 5 Epics (Starbun 3.8, Haloette 4.2) and support
+Legendaries lead (Aurora 4.6, Oathgriffin 4.0). In a PARTY (petladder party) the ladder was always small (Mage rank 1:
+x1.05-1.6 before and after); the cut mostly took the top off damage pets at rank 6 (Ember Drake x5.4 -> x2.6, Crownling
+4.6 -> 2.6). To decide (owner): re-tune damage pets' Power up for the solo ladder (that raises their Attack/crit stats).

@@ -469,6 +469,15 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   invisible by day: soft texture, grey colour), relic card "(new relics every Monday)", Trainer title seen, boss bar end
   text seen. Not judged: movement hop/waddle (stills only). Pet damage in a party: BALANCE.md "Pet damage in a party"
   (a rank 1 damage Legendary = 53-60% of the PARTY's damage; options for the owner, nothing changed).
+- **Pet roles + Beastmaster rework 2026-12-20** (tests green, 65 suites; NOT seen in Studio): owner: cut damage pets,
+  Beastmaster skills work with every kind of pet. Pets have `Role` Damage/Tank/Support (`Pets.Role`, shown on pet cards);
+  damage pets' strike + skill at `Config/Pets.DamageRolePower` 0.45, every strike at `StrikePower` 0.45 (`Pets.StrikePower`).
+  Pet power (`PetDamage`, "pet power") also scales pet heals/shields and half their buffs. Beastmaster: Beast Command (id
+  `GuardianBeast`: `PetCommand` effect = pets' skills ready now, then `IfPetRole` effects pounce / shield / heal), role
+  extras on Feral Bond, Call of the Wild + Primal Surge command, Stampede a pet hit, `Subclasses.PetPowerFromSkills` 0.4,
+  no flat PetDamage, no pet stat boost, +3 pet skill levels, own damage -30%. Bot L60: Beastmaster 104-122 (others
+  100-110, Guardian 129). Solo pet ladder rule now broken for damage Legendaries (owner to decide). BALANCE.md "Pet roles
+  + Beastmaster rework"; probe `runners/bmroles.luau`. STUDIO CHECK: Beast Command look (claws/barrier/bloom), role tags.
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

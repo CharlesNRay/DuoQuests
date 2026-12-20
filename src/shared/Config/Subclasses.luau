@@ -143,7 +143,7 @@ local Subclasses = {
 				{ Stat = "Defense", Mode = "Mul", Value = 0.2 },
 				{ Stat = "Attack", Mode = "Mul", Value = 0.15 },
 				-- PetDamage +1.1 removed 2026-12-19 (pet roles): with an Epic / Legendary pet the stack (this, +8 pet skill levels, x2.25 pet stats, passives, Call of the Wild) made the party 2-4x faster than with a Sharpshooter holding the same pet (runners/bmroles.luau). Was 1.7, 1.3, 1.2, 1.1.
-				{ Stat = "DamageDealt", Mode = "Mul", Value = -0.15 }, -- 2026-12-19 -0.15 (smaller pet stack, its own hits matter more); was -0.35, -0.500, then -0.42 (2026-11-26: lowest at L100)
+				{ Stat = "DamageDealt", Mode = "Mul", Value = -0.3 }, -- 2026-12-19 -0.3 (bot L60: -0.15 put it at 130-135, -0.3 at 104-122, others 100-110); was -0.35, -0.500, then -0.42 (2026-11-26: lowest at L100)
 			},
 			PetBoost = { Stats = 0, SkillLevels = 3 }, -- 2026-12-19 (pet roles): no stat boost (x2.25 on a flat stat like Ember Drake's crit damage made crit damage x5.5); was 1.25 / 8, before that 0.75 / 4 (owner 2026-11-26)
 			PetPowerFromSkills = 0.4, -- 2026-12-19: 40% of the bar's average skill-level power is added to pet power (Subclasses.PetPowerFromSkills)
