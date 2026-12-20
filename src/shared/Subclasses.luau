@@ -95,6 +95,15 @@ function Subclasses.PetBoost(subclassId)
 	return total
 end
 
+-- Beastmaster: share of the bar's skill-level power (SkillProgress PowerPerLevel) added to pet power
+function Subclasses.PetPowerFromSkills(subclassId)
+	local total = 0
+	for _, def in ipairs(Subclasses.Chain(subclassId)) do
+		total += def.PetPowerFromSkills or 0
+	end
+	return total
+end
+
 -- Beastmaster: the second pet slot is open (no VIP needed) and that pet fights beside the main one
 function Subclasses.SecondPetFights(subclassId)
 	for _, def in ipairs(Subclasses.Chain(subclassId)) do

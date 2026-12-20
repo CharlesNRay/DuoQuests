@@ -174,7 +174,7 @@ return {
 		AlphaCall = A({ Buff = "Chevrons", Color = { 230, 190, 100 } }),
 		FeralBond = A({ Buff = "Pulse", Heal = "Spiral", Color = { 240, 150, 70 } }),
 		Rend = A({ Hit = "Claws", Color = { 200, 40, 50 }, Color2 = { 255, 140, 140 } }),
-		GuardianBeast = A({ Shield = "Barrier", Color = { 190, 150, 100 } }),
+		GuardianBeast = A({ Hit = "Claws", Shield = "Barrier", Heal = "Bloom", Color = { 190, 150, 100 }, Color2 = { 255, 220, 170 } }), -- Beast Command: by the pet's role
 		PackTakedown = A({ Hit = "Smash", Color = { 230, 140, 60 }, Color2 = { 255, 220, 150 } }),
 		CallOfTheWild = A({ Buff = "Glyph", Color = { 120, 200, 110 }, Glyph = "🌕" }),
 		AimedShot = A({ Hit = "Beam", Color = { 170, 210, 255 }, Color2 = { 255, 255, 255 } }),

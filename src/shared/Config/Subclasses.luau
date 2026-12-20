@@ -137,15 +137,16 @@ local Subclasses = {
 			Class = "Ranger",
 			Parent = "Ranger",
 			UnlockLevel = 30,
-			Description = "Fights beside the wild. The equipped pet's bonuses are far stronger and its skill hits harder and sooner.",
+			Description = "Fights beside the wild. Far stronger pets: their hits, heals, shields and buffs, both pets fight, and skills that command each kind of pet (damage, tank or support). Levelling your skills makes your pets stronger.",
 			Mods = {
 				{ Stat = "MaxHealth", Mode = "Mul", Value = -0.15 }, -- was -0.236 (2026-11-26 long fights)
 				{ Stat = "Defense", Mode = "Mul", Value = 0.2 },
 				{ Stat = "Attack", Mode = "Mul", Value = 0.15 },
-				{ Stat = "PetDamage", Mode = "Mul", Value = 1.1 }, -- 2026-12-03 talent trees: 1.7 put L80 at 183-240 (median ~130); 1.3 -> 183-221, 1.2 -> 168-237, 1.1 -> 121-183; owner picked 1.1 (1.2 was still on top). The pet is the main damage dealer (was 1.2; owner 2026-11-26: 2.0; 2026-11-29: 1.7 with two pets and pet skills, L100 frontier 179/141 in 78-109 h)
-				{ Stat = "DamageDealt", Mode = "Mul", Value = -0.35 }, -- was -0.500, then -0.42 (2026-11-26: lowest at L100)
+				-- PetDamage +1.1 removed 2026-12-19 (pet roles): with an Epic / Legendary pet the stack (this, +8 pet skill levels, x2.25 pet stats, passives, Call of the Wild) made the party 2-4x faster than with a Sharpshooter holding the same pet (runners/bmroles.luau). Was 1.7, 1.3, 1.2, 1.1.
+				{ Stat = "DamageDealt", Mode = "Mul", Value = -0.15 }, -- 2026-12-19 -0.15 (smaller pet stack, its own hits matter more); was -0.35, -0.500, then -0.42 (2026-11-26: lowest at L100)
 			},
-			PetBoost = { Stats = 1.25, SkillLevels = 8 }, -- was 0.75 / 4 (owner 2026-11-26)
+			PetBoost = { Stats = 0, SkillLevels = 3 }, -- 2026-12-19 (pet roles): no stat boost (x2.25 on a flat stat like Ember Drake's crit damage made crit damage x5.5); was 1.25 / 8, before that 0.75 / 4 (owner 2026-11-26)
+			PetPowerFromSkills = 0.4, -- 2026-12-19: 40% of the bar's average skill-level power is added to pet power (Subclasses.PetPowerFromSkills)
 			SecondPetFights = true, -- owner 2026-11-29: a Beastmaster's second pet fights too (and the 2nd slot is free for them)
 			Skills = { "PackHowl", "Stampede", "NaturesBond" },
 		},
@@ -284,7 +285,7 @@ local Subclasses = {
 			Parent = "Beastmaster",
 			UnlockLevel = 90,
 			Description = "The final form of the Beastmaster: the wild answers every call.",
-			Mods = { { Stat = "MaxHealth", Mode = "Mul", Value = 0.15 }, { Stat = "Attack", Mode = "Mul", Value = 0.12 }, { Stat = "DamageDealt", Mode = "Mul", Value = 0.08 }, { Stat = "PetDamage", Mode = "Mul", Value = 0.8 } }, -- PetDamage was 0.5
+			Mods = { { Stat = "MaxHealth", Mode = "Mul", Value = 0.15 }, { Stat = "Attack", Mode = "Mul", Value = 0.12 }, { Stat = "DamageDealt", Mode = "Mul", Value = 0.08 }, { Stat = "PetDamage", Mode = "Mul", Value = 0.25 } }, -- PetDamage 0.25 since 2026-12-19 (Beastmaster pet stack cut); was 0.8, 0.5
 			Skills = { "PrimalSurge" },
 		},
 		Nightblade = {

@@ -542,7 +542,7 @@ local LABELS = {
 	MaxHealth = "health", Attack = "attack", Defense = "defense", AttackSpeed = "attack speed", CritChance = "crit chance",
 	CritMultiplier = "crit damage", DamageDealt = "damage", DamageTaken = "damage taken", Haste = "faster skills",
 	HealingDealt = "healing done", HealingTaken = "healing received", Lifesteal = "lifesteal", MagicalDamageDealt = "magic damage",
-	PhysicalDamageDealt = "physical damage", PetDamage = "pet damage", PetHaste = "faster pet strikes", PetBleed = "chance pet hits bleed",
+	PhysicalDamageDealt = "physical damage", PetDamage = "pet power", PetHaste = "faster pet strikes", PetBleed = "chance pet hits bleed",
 	PetLifesteal = "of pet damage heals you", MinionPower = "minion power", OpeningStrike = "damage on your first hit on each enemy",
 	BackRowDamage = "damage to the back row", DotDamage = "damage over time (poison, bleed, burn)", DebuffDuration = "debuff and damage over time duration",
 	DebuffPower = "debuff strength", ExecuteDamage = "damage to foes under 35% health", ControlDamage = "damage to stunned, frozen, chilled or snared foes",

@@ -115,7 +115,10 @@ function AbilityStats.Rows(ability, level)
 
 	for _, effect in ipairs(ability.Effects or {}) do
 		local kind = effect.Type
-		if kind == "Damage" then
+		local start = #rows
+		if kind == "PetCommand" then
+			add("Pets", "use their own skills now")
+		elseif kind == "Damage" then
 			add("Damage", pct(AbilityStats.Value(ability, effect, "Multiplier", level)))
 			if effect.PercentTargetHealth then
 				add("Bonus", ("+%.1f%% of its max HP"):format(effect.PercentTargetHealth * (1 + 0.05 * math.max(0, (level or 1) - 1)) * 100))
@@ -167,6 +170,11 @@ function AbilityStats.Rows(ability, level)
 			add("Heals", pct(AbilityStats.Value(ability, effect, "PercentMaxHealth", level)) .. " max HP + " .. pct(AbilityStats.Value(ability, effect, "MinionLife", level)) .. " of its life")
 		elseif kind == "Revive" then
 			add("Revives at", pct(AbilityStats.Value(ability, effect, "HealthFraction", level)) .. " HP")
+		end
+		if effect.IfPetRole then -- Beastmaster: only with a pet of that role
+			for i = start + 1, #rows do
+				rows[i].Label ..= " (" .. string.lower(effect.IfPetRole) .. " pet)"
+			end
 		end
 	end
 

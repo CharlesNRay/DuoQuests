@@ -150,8 +150,24 @@ local function supportAmount(sim, castCtx, effect, target)
 	local ability, level = castCtx.Ability, castCtx.Level
 	local flat = AbilityStats.Value(ability, effect, "Multiplier", level) or 0
 	local percent = AbilityStats.Value(ability, effect, "PercentMaxHealth", level) or 0
-	return flat * sim:GetStat(castCtx.Caster, "Attack") + percent * sim:GetStat(target, "MaxHealth")
+	local amount = flat * sim:GetStat(castCtx.Caster, "Attack") + percent * sim:GetStat(target, "MaxHealth")
+	if ability.Pet then -- a pet's own heal / shield: pet power (PetDamage: Beastmaster, runes, talents) counts like on its hits
+		amount *= sim:GetStat(castCtx.Caster, "PetDamage")
+	end
+	return amount
 end
+
+-- Pet roles (Config/Pets Role): true when one of the entity's fighting pets has this role (Beastmaster IfPetRole effects)
+function Simulation.PetHasRole(entity, role)
+	for _, petId in ipairs({ entity.PetId, entity.Pet2Id }) do
+		local def = petId and PetConfig.Defs[petId]
+		if def and def.Role == role then
+			return true
+		end
+	end
+	return false
+end
+Simulation.PET_BUFF_SHARE = 0.5 -- a pet's buffs on allies gain this share of the owner's extra pet power
 
 -- Percent-of-max-health damage ("PercentTargetHealth" on a Damage effect, "PercentMaxHealth" on a Dot). It is capped by the
 -- attacker's Attack (capAttack x Attack) so it can never be broken against huge health pools, and bosses (StunImmune) take only
@@ -293,6 +309,11 @@ Simulation.Effects = {
 				if stronger ~= 1 then
 					strength = (strength or 1) * stronger
 				end
+			elseif castCtx.Ability.Pet then -- a pet's buff on its own side: part of the owner's pet power
+				local power = sim:GetStat(castCtx.Caster, "PetDamage")
+				if power ~= 1 then
+					strength = (strength or 1) * math.max(0.25, 1 + Simulation.PET_BUFF_SHARE * (power - 1))
+				end
 			end
 			sim:ApplyStatus(
 				target,
@@ -342,6 +363,16 @@ Simulation.Effects = {
 
 	-- Brings a fallen ally back with a fraction of max health. Combine with
 	-- UsesPerCombat on the ability to limit it (Resurrection: once per fight).
+	-- The caster's pets use their own skills at once (Beastmaster commands): their skill timers are set to ready.
+	PetCommand = function(sim, castCtx, _effect)
+		for _, slot in ipairs(castCtx.Caster.Abilities) do
+			local def = slot.Def or sim.AbilityDefs[slot.Id]
+			if def and def.Pet and type(def.Id) == "string" and def.Id:sub(1, 11) ~= "Pet_Strike_" then
+				slot.Timer = 0
+			end
+		end
+	end,
+
 	Revive = function(sim, castCtx, effect)
 		local fraction = AbilityStats.Value(castCtx.Ability, effect, "HealthFraction", castCtx.Level)
 		for _, target in ipairs(sim:ResolveTargets(castCtx, effect.Target)) do
@@ -1266,7 +1297,9 @@ function Simulation:_resolveCast(ctx, def)
 	for _, effect in ipairs(def.Effects) do
 		local handler = Simulation.Effects[effect.Type]
 		assert(handler ~= nil, "Unknown effect type: " .. tostring(effect.Type))
-		handler(self, ctx, effect)
+		if effect.IfPetRole == nil or Simulation.PetHasRole(ctx.Caster, effect.IfPetRole) then -- Beastmaster: by the pet's role
+			handler(self, ctx, effect)
+		end
 	end
 	if def.Interrupts and ctx.Primary and ctx.Caster.Team == "Party" then
 		self:Interrupt(ctx.Primary, ctx.Caster)

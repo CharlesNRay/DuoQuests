@@ -109,7 +109,24 @@ function Pets.SkillPower(petId, rank)
 	if def == nil then
 		return 1
 	end
-	return (def.SkillPower or def.Power or 1) * Pets.RankMult(def.Rarity, rank)
+	local power = def.SkillPower or ((def.Power or 1) * (if def.Role == "Damage" then Config.DamageRolePower or 1 else 1))
+	return power * Pets.RankMult(def.Rarity, rank)
+end
+
+-- What the pet's plain strike hits for (2026-12-19): StrikePower x its Power x its rank, or its explicit SkillPower
+function Pets.StrikePower(petId, rank)
+	local def = Config.Defs[petId]
+	if def == nil then
+		return 1
+	end
+	local power = def.SkillPower or ((def.Power or 1) * (Config.StrikePower or 1))
+	return power * Pets.RankMult(def.Rarity, rank)
+end
+
+-- "Damage", "Tank" or "Support" (Config/Pets Role); nil for an unknown pet
+function Pets.Role(petId)
+	local def = petId and Config.Defs[petId]
+	return def and def.Role
 end
 
 -- One stat line of a pet at a level and rank: { Stat, Mode, Value }

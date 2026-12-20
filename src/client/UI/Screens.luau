@@ -1013,7 +1013,7 @@ function Screens.Pets(container, state, call, extra)
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = info })
 	Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Text = pet.Text or "", TextSize = 11, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = info })
 	if pet.Skill then
-		Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, RichText = true, TextSize = 11, TextYAlignment = Enum.TextYAlignment.Top, Text = ("<b>%s</b> (Lv %d)\n%s"):format(pet.Skill.Name, pet.Rank or 1, pet.Skill.Text), Parent = info })
+		Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, RichText = true, TextSize = 11, TextYAlignment = Enum.TextYAlignment.Top, Text = ("<b>%s</b> (Lv %d)%s\n%s"):format(pet.Skill.Name, pet.Rank or 1, if PetsLib.Role(pet.Id) then "  ·  " .. PetsLib.Role(pet.Id) .. " pet" else "", pet.Skill.Text), Parent = info })
 	end
 	local maxed = (pet.Rank or 1) >= (pet.MaxRank or 1)
 	Kit.label({ Size = UDim2.new(1, -20, 0, 16), Position = UDim2.new(0, 10, 1, -56), TextSize = 11, TextColor3 = C.Dim, Text = if maxed then "Max rank - spare copies become shards" else ("Copies %d / %d for the next rank"):format(pet.Copies or 0, pet.RankCost or 1), Parent = detail })
@@ -1232,7 +1232,7 @@ local function petDetailOverlay(container, petId, onClose)
 		Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, RichText = true, TextWrapped = true, Text = text, TextSize = size or 12, TextColor3 = color or C.Text, Font = if bold then Enum.Font.GothamBold else Enum.Font.Gotham, ZIndex = 22, Parent = info })
 	end
 	Kit.label({ Size = UDim2.new(0.58, -90, 0, 26), Position = UDim2.new(0.42, 4, 0, 6), Text = (def and def.DisplayName or petId), TextSize = 20, Font = Enum.Font.GothamBlack, TextColor3 = Kit.rarityColor("Legendary"), ZIndex = 22, Parent = overlay })
-	line("LEGENDARY PET  ·  only from its banner", 11, Kit.rarityColor("Legendary"), true)
+	line(("LEGENDARY %s PET  ·  only from its banner"):format(string.upper(PetsLib.Role(petId) or "")), 11, Kit.rarityColor("Legendary"), true)
 	line("<b>Stats</b> (they add to your hero)", 13)
 	line("Level 1, rank 1:  " .. PetsLib.Describe(petId, 1, 1), 11, C.Dim)
 	line(("Level %d, rank %d:  %s"):format(PetCfg.MaxLevel, PetCfg.MaxRank, PetsLib.Describe(petId, PetCfg.MaxLevel, PetCfg.MaxRank)), 11, C.Good)

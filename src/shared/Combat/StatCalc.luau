@@ -82,15 +82,16 @@ end
 function StatCalc.WithPetSkill(slots, petId, rank)
 	local skillId = petId and Pets.SkillId(petId)
 	-- 2026-12-15: the pet's power and rank multiply its strike and skill numbers (Pets.SkillPower); the slot fights with that copy
-	local power = if petId then Pets.SkillPower(petId, rank) else 1
-	local boost = if math.abs(power - 1) > 1e-6 then { Power = power - 1 } else nil
+	local function boostOf(power)
+		return if math.abs(power - 1) > 1e-6 then { Power = power - 1 } else nil
+	end
 	if skillId then
-		table.insert(slots, { Id = skillId, Level = Skills.ClampSkillLevel(rank or 1), Def = SkillBoost.Apply(AbilityDefs[skillId], boost) })
+		table.insert(slots, { Id = skillId, Level = Skills.ClampSkillLevel(rank or 1), Def = SkillBoost.Apply(AbilityDefs[skillId], boostOf(Pets.SkillPower(petId, rank))) })
 	end
 	local def = petId and Pets.Defs[petId]
-	if def then -- every pet also fights: a steady strike scaled by its rarity and rank
+	if def then -- every pet also fights: a steady strike scaled by its rarity and rank (Pets.StrikePower, 2026-12-19)
 		local strikeId = "Pet_Strike_" .. def.Rarity
-		table.insert(slots, { Id = strikeId, Level = Skills.ClampSkillLevel(rank or 1), Timer = 1.5, Def = SkillBoost.Apply(AbilityDefs[strikeId], boost) })
+		table.insert(slots, { Id = strikeId, Level = Skills.ClampSkillLevel(rank or 1), Timer = 1.5, Def = SkillBoost.Apply(AbilityDefs[strikeId], boostOf(Pets.StrikePower(petId, rank))) })
 	end
 	return slots
 end
@@ -185,10 +186,14 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 	-- 2026-12-16: a skill's level also adds Config/SkillProgress PowerPerLevel per level above 1 to its damage, heals and
 	-- shields (the level is read back from the combat level; pet slots carry their own power already)
 	local perLevel = SkillLevelConfig.PowerPerLevel or 0
+	local fromSkills = if options.SubclassId then Subclasses.PetPowerFromSkills(options.SubclassId) else 0
+	local levelSum, levelCount = 0, 0
 	for _, slot in ipairs(abilities) do
 		if not slot.Pet2 and type(slot.Id) == "string" and slot.Id:sub(1, 4) ~= "Pet_" then
 			local boost = options.SkillBoosts and options.SkillBoosts[slot.Id]
 			local levelPower = perLevel * math.max(0, ((slot.Level or 1) - 1) / SkillLevelConfig.CombatPerLevel)
+			levelSum += levelPower
+			levelCount += 1
 			if levelPower > 0 then
 				boost = table.clone(boost or {})
 				boost.Power = (boost.Power or 0) + levelPower
@@ -197,6 +202,11 @@ function StatCalc.NewPartyMember(id, name, classId, level, options)
 				slot.Def = SkillBoost.Apply(AbilityDefs[slot.Id], boost)
 			end
 		end
+	end
+	-- Beastmaster (2026-12-19): the skill levels of the bar feed pet power too (pet hits, heals, shields, buffs), so
+	-- levelling skills matters to a class whose damage is mostly its pets'
+	if fromSkills > 0 and levelCount > 0 then
+		stats.PetDamage = (stats.PetDamage or 1) * (1 + fromSkills * levelSum / levelCount)
 	end
 	local entity = Entity.new({
 		Id = id,

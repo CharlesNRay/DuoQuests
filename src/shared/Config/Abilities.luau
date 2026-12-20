@@ -801,9 +801,9 @@ local Abilities = {
 		Effects = { { Type = "Damage", Target = "AllEnemies", Multiplier = 4.48, PerLevel = { Multiplier = 0.29 } }, { Type = "ApplyStatus", Target = "AllEnemies", Status = "Bleeding", Duration = 6, PerLevel = { Duration = 0.1 } } },
 	},
 	PrimalSurge = {
-		Id = "PrimalSurge", DisplayName = "Primal Surge", Description = "The whole party surges with speed and is healed.", Class = "Ranger", Subclass = "Wildlord", Rarity = "Legendary",
+		Id = "PrimalSurge", DisplayName = "Primal Surge", Description = "The whole party surges with speed and is healed, and your pets use their own skills at once.", Class = "Ranger", Subclass = "Wildlord", Rarity = "Legendary",
 		Cooldown = 18, CooldownPerLevel = -0.3, MinCooldown = 10,
-		Effects = { { Type = "ApplyStatus", Target = "AllAllies", Status = "Hasted", Duration = 8, PerLevel = { Duration = 0.3, PerLevel = { Duration = 0.1 } } }, { Type = "Heal", Target = "AllAllies", Multiplier = 0.6, PerLevel = { Multiplier = 0.05 } } },
+		Effects = { { Type = "PetCommand", Target = "Self" }, { Type = "ApplyStatus", Target = "AllAllies", Status = "Hasted", Duration = 8, PerLevel = { Duration = 0.3, PerLevel = { Duration = 0.1 } } }, { Type = "Heal", Target = "AllAllies", Multiplier = 0.6, PerLevel = { Multiplier = 0.05 } } },
 	},
 	VanishingStrike = {
 		Id = "VanishingStrike", DisplayName = "Vanishing Strike", Description = "A huge strike from the shadows, then the Rogue vanishes (takes far less damage).", Class = "Rogue", Subclass = "Nightblade", Rarity = "Legendary",
@@ -1750,7 +1750,7 @@ local Abilities = {
 	Stampede = {
 		Id = "Stampede",
 		DisplayName = "Stampede",
-		Description = "The beasts stampede through every enemy and knock them down.",
+		Description = "Your beasts stampede through every enemy and knock them down (a pet hit: pet power counts).",
 		Class = "Ranger",
 		Subclass = "Beastmaster",
 		Rarity = "Rare",
@@ -1759,7 +1759,7 @@ local Abilities = {
 		MinCooldown = 5,
 		Conditions = { MinEnemies = 2 },
 		Effects = {
-			{ Type = "Damage", Target = "AllEnemies", Multiplier = 2.29, PerLevel = { Multiplier = 0.16 } },
+			{ Type = "Damage", Target = "AllEnemies", PetHit = true, Multiplier = 1.1, PerLevel = { Multiplier = 0.077 } }, -- 2026-12-19 a pet hit (was 2.29 / 0.16 as the hero's own)
 			{ Type = "ApplyStatus", Target = "AllEnemies", Status = "Stunned", Duration = 1, PerLevel = { Duration = 0.1 } },
 		},
 	},

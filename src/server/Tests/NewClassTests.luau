@@ -153,7 +153,7 @@ return function(modulesOverride)
 	check("Bosses cannot be frozen", sim:ApplyStatus(boss, "Frozen", 3, hero) == false and not sim:HasStatus(boss, "Frozen"))
 
 	-- Beastmaster ---------------------------------------------------------------------------------
-	check("Beastmaster boosts pets and Sharpshooter does not", Subclasses.PetBoost("Beastmaster").Stats > 0 and Subclasses.PetBoost("Beastmaster").SkillLevels > 0 and Subclasses.PetBoost("Sharpshooter").Stats == 0)
+	check("Beastmaster boosts pets and Sharpshooter does not", Subclasses.PetPowerFromSkills("Beastmaster") > 0 and Subclasses.PetBoost("Beastmaster").SkillLevels > 0 and Subclasses.PetBoost("Sharpshooter").SkillLevels == 0 and Subclasses.PetPowerFromSkills("Sharpshooter") == 0)
 	local plain = StatCalc.NewPartyMember("p", "P", "Ranger", 20, { PetId = "Arcanix", PetLevel = 5, PetRank = 1 })
 	local beast = StatCalc.NewPartyMember("b", "B", "Ranger", 20, { PetId = "Arcanix", PetLevel = 5, PetRank = 1, SubclassId = "Beastmaster" })
 	local petless = StatCalc.NewPartyMember("n", "N", "Ranger", 20, { SubclassId = "Beastmaster" })

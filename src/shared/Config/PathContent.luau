@@ -27,7 +27,7 @@ local Abilities = {
 	},
 	AlphaCall = {
 		Id = "AlphaCall", DisplayName = "Alpha Call", Class = "Ranger", Subclass = "Beastmaster", Rarity = "Rare",
-		Description = "Your pets strike much more often for a while.",
+		Description = "Your pets act much more often for a while: strikes, and their own skills (heals, shields, buffs) too.",
 		Cooldown = 18, CooldownPerLevel = -0.2, MinCooldown = 10,
 		Conditions = { SelfLacksStatus = "AlphaCalled" },
 		Effects = {
@@ -36,11 +36,13 @@ local Abilities = {
 	},
 	FeralBond = {
 		Id = "FeralBond", DisplayName = "Feral Bond", Class = "Ranger", Subclass = "Beastmaster", Rarity = "Rare",
-		Description = "For a while, a share of your pets' damage heals you.",
+		Description = "For a while, a share of your pets' damage heals you. Tank pet: you are Fortified too. Support pet: it mends you at once.",
 		Cooldown = 18, CooldownPerLevel = -0.2, MinCooldown = 10,
 		Conditions = { SelfLacksStatus = "FeralBonded", SelfHealthBelow = 0.85 },
 		Effects = {
 			{ Type = "ApplyStatus", Target = "Self", Status = "FeralBonded", Duration = 8, PerLevel = { Duration = 0.2, Strength = 0.03 } },
+			{ Type = "ApplyStatus", Target = "Self", Status = "Fortified", Duration = 8, IfPetRole = "Tank", PerLevel = { Duration = 0.2 } },
+			{ Type = "Heal", Target = "Self", Multiplier = 1.2, IfPetRole = "Support", PerLevel = { Multiplier = 0.08 } },
 		},
 	},
 	Rend = {
@@ -53,14 +55,17 @@ local Abilities = {
 			{ Type = "ApplyStatus", Target = "Primary", Status = "Savaged", Duration = 10, PerLevel = { Duration = 0.2 } },
 		},
 	},
+	-- 2026-12-19 (owner: Beastmaster skills work with every kind of pet): was "Guardian Beast" (a plain shield). Id kept for saves.
 	GuardianBeast = {
-		Id = "GuardianBeast", DisplayName = "Guardian Beast", Class = "Ranger", Subclass = "Beastmaster", Rarity = "Epic",
-		Description = "Your main pet stands over the most wounded ally and shields them.",
-		Cooldown = 16, CooldownPerLevel = -0.2, MinCooldown = 9,
-		Conditions = { AllyHealthBelow = 0.65 },
+		Id = "GuardianBeast", DisplayName = "Beast Command", Class = "Ranger", Subclass = "Beastmaster", Rarity = "Epic", Reach = "Any",
+		Description = "Your pets use their own skills at once, then act on their nature. Damage pet: a savage pounce on the target. Tank pet: shields and fortifies the most hurt ally. Support pet: heals every ally.",
+		Cooldown = 14, CooldownPerLevel = -0.2, MinCooldown = 8,
 		Effects = {
-			{ Type = "Shield", Target = "LowestAlly", PercentMaxHealth = 0.2, Duration = 6, PerLevel = { PercentMaxHealth = 0.008, Duration = 0.2 } },
-			{ Type = "ApplyStatus", Target = "LowestAlly", Status = "Fortified", Duration = 6, PerLevel = { Duration = 0.2 } },
+			{ Type = "PetCommand", Target = "Self" },
+			{ Type = "Damage", Target = "Primary", PetHit = true, IfPetRole = "Damage", Multiplier = 1.4, PerLevel = { Multiplier = 0.1 } },
+			{ Type = "Shield", Target = "LowestAlly", IfPetRole = "Tank", PercentMaxHealth = 0.18, Duration = 6, PerLevel = { PercentMaxHealth = 0.008, Duration = 0.2 } },
+			{ Type = "ApplyStatus", Target = "LowestAlly", Status = "Fortified", IfPetRole = "Tank", Duration = 6, PerLevel = { Duration = 0.2 } },
+			{ Type = "Heal", Target = "AllAllies", IfPetRole = "Support", Multiplier = 0.8, PerLevel = { Multiplier = 0.06 } },
 		},
 	},
 	PackTakedown = {
@@ -73,10 +78,11 @@ local Abilities = {
 	},
 	CallOfTheWild = {
 		Id = "CallOfTheWild", DisplayName = "Call of the Wild", Class = "Ranger", Subclass = "Beastmaster", Rarity = "Epic",
-		Description = "The wild answers: your pets strike far more often and hit harder for a while.",
+		Description = "The wild answers: your pets use their own skills at once, then act far more often with more power for a while.",
 		Cooldown = 28, CooldownPerLevel = -0.3, MinCooldown = 16,
 		Conditions = { SelfLacksStatus = "WildCall" },
 		Effects = {
+			{ Type = "PetCommand", Target = "Self" },
 			{ Type = "ApplyStatus", Target = "Self", Status = "WildCall", Duration = 10, PerLevel = { Duration = 0.2, Strength = 0.03 } },
 		},
 	},
@@ -335,10 +341,10 @@ local Statuses = {
 		Description = "Combo layers: Pack Takedown hits 30% harder per layer and uses them up (up to 5).",
 		Stacks = { Max = 5 }, Combo = true,
 	},
-	AlphaCalled = { Id = "AlphaCalled", DisplayName = "Alpha Call", Description = "Pets strike 40% more often.", Mods = { { Stat = "PetHaste", Mode = "Add", Value = 0.4 } } },
+	AlphaCalled = { Id = "AlphaCalled", DisplayName = "Alpha Call", Description = "Pets act 40% more often.", Mods = { { Stat = "PetHaste", Mode = "Add", Value = 0.4 } } },
 	FeralBonded = { Id = "FeralBonded", DisplayName = "Feral Bond", Description = "30% of pet damage heals you.", Mods = { { Stat = "PetLifesteal", Mode = "Add", Value = 0.3 } } },
 	WildCall = {
-		Id = "WildCall", DisplayName = "Call of the Wild", Description = "Pets strike 80% more often and hit 30% harder.",
+		Id = "WildCall", DisplayName = "Call of the Wild", Description = "Pets act 80% more often with 30% more power.",
 		Mods = { { Stat = "PetHaste", Mode = "Add", Value = 0.8 }, { Stat = "PetDamage", Mode = "Mult", Value = 1.3 } },
 	},
 	CalledShot = { Id = "CalledShot", DisplayName = "Called Shot", Description = "Every hit is a crit.", Mods = { { Stat = "CritChance", Mode = "Add", Value = 1 } } },
