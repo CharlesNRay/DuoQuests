@@ -192,7 +192,7 @@ return {
 		Moonlynx = {
 			Id = "Moonlynx", Role = "Damage", DisplayName = "Moonlynx", Rarity = "Legendary", Wish = true, Power = 1.73, -- petladder 2026-12-16: Power 1.73 (stats AND strike/skill)
 			Look = { Shape = "Lynx", Color = { 58, 46, 104 }, Size = 2.2, Accent = { 150, 100, 255 } },
-			Stats = { { Stat = "CritChance", Share = 0.7 }, { Stat = "Haste", Share = 0.5 } },
+			Stats = { { Stat = "CritChance", Share = 0.4 }, { Stat = "CritMultiplier", Share = 0.4 } }, -- 2026-12-23: was CritChance 0.7 + Haste 0.5: the crit chance sat at the cap (more stats did nothing)
 			Skill = { Name = "Eclipse Pounce", Text = "Pounces on your target: a heavy blow, far harder on a weakened foe, that leaves it Exposed." },
 		},
 		Stormhorn = {

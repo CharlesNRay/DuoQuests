@@ -1187,5 +1187,7 @@ x4.0); single ladders are noisy (+-10%).
 
 petroles.luau (party of four, L60): rank 1 damage Legendaries' share of the PARTY's damage 1.0 -> 1.5: Ember Drake 40 ->
 45%, Crownling 32 -> 38%, Hearthdrake 32 -> 37%, Stormhorn 31 -> 31%, Moonlynx 38 -> 26% (noise). Before the cut 53-60%.
+Moonlynx stats changed (its crit chance sat at the cap): CritChance 0.7 + Haste 0.5 -> CritChance 0.4 + CritMultiplier
+0.4; rank 1 worth x3.0/2.1 -> x3.6/3.4 (Warrior / Mage), rank 6 x11.2/12.8.
 Bot pace NOT re-run with the factor.
 
