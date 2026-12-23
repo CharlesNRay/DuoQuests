@@ -984,6 +984,7 @@ local function sampleMetrics(classId, pathId, profile, team, stage, seed, ultima
 end
 local function run(classId, pathId, seedBase, goalLevel)
 	lcg = 12345 + seedBase * 7919
+	math.randomseed(seedBase * 7919 + 7) -- luau seeds math.random from the clock (gear drops, runes use it): fix it per seed
 	local profile = m.ProfileTemplate.New()
 	profile.Permanent.UnlockedClasses[classId] = true
 	profile.Season.ClassId = classId
@@ -1003,6 +1004,10 @@ local function run(classId, pathId, seedBase, goalLevel)
 		end
 	end
 	PLAN = { Profile = profile, Team = team, Party = companionParty, Classes = { classId, partnerClass } } -- the smart bot's context
+	-- the merc board seed comes from os.clock() on the server: fix it per seed so two runs of one seed match (2026-12-23:
+	-- runs of the same seed differed from the first hire, hours to L60 33-63)
+	profile.Season.Mercs = profile.Season.Mercs or { Next = 0, Roster = {}, Order = {}, Party = {} }
+	profile.Season.Mercs.Salt = seedBase * 7919 + 101
 	planState = {}
 	local clock, stage, seed, fights = 0, 1, seedBase * 1000, 0
 	local tideStat = { Rising = { 0, 0, 0, 0 }, Calm = { 0, 0, 0, 0 } } -- fights, wins, hours, gold
