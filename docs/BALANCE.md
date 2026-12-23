@@ -1169,3 +1169,23 @@ Pet ladder after the cut: a hero ALONE (petladder.luau Warrior) breaks the owner
 Legendaries lead (Aurora 4.6, Oathgriffin 4.0). In a PARTY (petladder party) the ladder was always small (Mage rank 1:
 x1.05-1.6 before and after); the cut mostly took the top off damage pets at rank 6 (Ember Drake x5.4 -> x2.6, Crownling
 4.6 -> 2.6). To decide (owner): re-tune damage pets' Power up for the solo ladder (that raises their Attack/crit stats).
+
+## Pet ladder after the damage pet cut (2026-12-23, owner asleep: "work on stuff")
+
+Damage pets' STATS now get `Config/Pets.DamageRoleStatPower` 1.5 on top of their Power (their strike and skill stay cut).
+Tried first: a per-pet stat calibration to the old ladder targets (petcalib.luau, field StatPower): it asked for absurd
+values (Moonlynx x11.8 = ~390% crit chance) and overshot its targets, so a flat factor instead.
+
+petladder.luau solo, rank 1 worth (Warrior / Mage), factor 1.0 -> 1.5 -> 2.0:
+Ember Drake 2.9/3.1 -> 3.2/3.7 -> 3.5/4.6, Stormhorn 3.2/2.9 -> 4.0/3.2 -> 4.6/3.8, Hearthdrake 3.1/2.8 -> 3.9/3.4 ->
+4.5/4.1, Crownling 2.9/2.6 -> 3.3/3.5 -> 3.8/3.8, Moonlynx 3.0/2.1 -> 3.3/2.6 -> 3.3/2.6 (its crit chance is already at
+the cap: more stats do nothing; the pet needs other stats if it should climb). Rank 5 Epics: Starbun 3.8/3.1, Haloette
+4.2/3.2, damage Epics 2.9-3.3 at 1.5. So at 1.5 the solo rule holds again for the Mage and roughly for the Warrior, except
+Haloette (a support Epic, Warrior rank 5 x4.2) and Moonlynx. Support Legendaries (Aurora 4.6, Oathgriffin 4.0 Warrior) lead.
+Part two of the rule (a max Epic beats a rank 1 Legendary) does not hold for every pair (Skyhawk rank 6 x3.2 < Stormhorn
+x4.0); single ladders are noisy (+-10%).
+
+petroles.luau (party of four, L60): rank 1 damage Legendaries' share of the PARTY's damage 1.0 -> 1.5: Ember Drake 40 ->
+45%, Crownling 32 -> 38%, Hearthdrake 32 -> 37%, Stormhorn 31 -> 31%, Moonlynx 38 -> 26% (noise). Before the cut 53-60%.
+Bot pace NOT re-run with the factor.
+

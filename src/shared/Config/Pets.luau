@@ -57,6 +57,10 @@ return {
 	-- Power (owner 2026-12-19: one rank 1 damage Legendary dealt 53-60% of a whole party's damage; BALANCE.md
 	-- "Pet damage in a party"). Their stats keep the full Power.
 	DamageRolePower = 0.45,
+	-- Damage pets' stats get this much more than their Power (2026-12-23): it gives back part of the solo worth their hits
+	-- lost, through the hero's own numbers, so the pet's share of a party's damage stays low (BALANCE.md "Pet ladder after
+	-- the damage pet cut")
+	DamageRoleStatPower = 1.5,
 	-- Every pet's plain strike uses this share of its Power (tank and support pets too: their job is their skill, which
 	-- keeps full power; a Thornback's strike out-hit an Ember Drake's once damage pets were cut). An explicit SkillPower
 	-- (Colossling, set by the owner 2026-12-17) is used as it is.

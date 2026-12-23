@@ -132,7 +132,9 @@ end
 -- One stat line of a pet at a level and rank: { Stat, Mode, Value }
 local function statValue(def, entry, level, rank)
 	local unit = Config.StatUnits[entry.Stat]
-	local scale = (Config.RarityMult[def.Rarity] or 1) * (def.Power or 1) * entry.Share * Pets.RankMult(def.Rarity, rank)
+	-- damage pets' stats x DamageRoleStatPower (2026-12-23): back some of the worth their hits lost, without the hits
+	local role = if def.Role == "Damage" then Config.DamageRoleStatPower or 1 else 1
+	local scale = (Config.RarityMult[def.Rarity] or 1) * (def.Power or 1) * role * entry.Share * Pets.RankMult(def.Rarity, rank)
 	return unit.Base * scale + unit.PerLevel * scale * (math.clamp(level or 1, 1, Config.MaxLevel) - 1)
 end
 
