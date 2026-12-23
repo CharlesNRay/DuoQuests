@@ -1189,5 +1189,18 @@ petroles.luau (party of four, L60): rank 1 damage Legendaries' share of the PART
 45%, Crownling 32 -> 38%, Hearthdrake 32 -> 37%, Stormhorn 31 -> 31%, Moonlynx 38 -> 26% (noise). Before the cut 53-60%.
 Moonlynx stats changed (its crit chance sat at the cap): CritChance 0.7 + Haste 0.5 -> CritChance 0.4 + CritMultiplier
 0.4; rank 1 worth x3.0/2.1 -> x3.6/3.4 (Warrior / Mage), rank 6 x11.2/12.8.
-Bot pace NOT re-run with the factor.
+Bot pace with the factor (L60, full, companion; the bot is deterministic per seed since 35d095d, so A/B on one seed is fair):
+
+| path | seed 1 x1.0 | seed 1 x1.5 | seed 2 x1.5 | seed 3 x1.5 |
+|---|---|---|---|---|
+| Beastmaster | 140 (44.2 h) | 149 (44.9 h) | 118 (60.8 h) | 102 (29.8 h) |
+| Sharpshooter | 107 (44.9 h) | 110 (44.8 h) | 141 (51.3 h) | 94 (28.4 h) |
+| Pyromancer | 105 (46.0 h) | 98 (46.6 h) | 100 (52.5 h) | 95 (38.9 h) |
+| Berserker | 109 (59.2 h) | 110 (70.3 h) | - | - |
+
+The x1.5 factor moves a path by at most ~9 stages. Seed-to-seed spread (Sharpshooter 94-141) is bigger than the gap between
+paths. Beastmaster is the strongest on average (~123 against ~115 / ~98), which the owner allows ("okay if its the strongest class,
+close to the others"). Beastmaster with `PetPowerFromSkills` 0.2 gave 129 / 99 and with 0 gave 109 / 100 (seeds 2 / 3), so the
+skill-level link is not what pulls seed 1 ahead. Kept 0.4. Three seeds are still few: re-check with SEEDS=5 if Beastmaster
+reports come in hot.
 

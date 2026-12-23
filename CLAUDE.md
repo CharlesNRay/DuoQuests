@@ -478,6 +478,12 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   no flat PetDamage, no pet stat boost, +3 pet skill levels, own damage -30%. Bot L60: Beastmaster 104-122 (others
   100-110, Guardian 129). Solo pet ladder rule now broken for damage Legendaries (owner to decide). BALANCE.md "Pet roles
   + Beastmaster rework"; probe `runners/bmroles.luau`. STUDIO CHECK: Beast Command look (claws/barrier/bloom), role tags.
+- **Damage pet stats + deterministic bot 2026-12-23** (tests green, 65 suites; NOT seen in Studio): damage-role pets' STATS x
+  `Config/Pets.DamageRoleStatPower` 1.5 (their hits stay at 0.45), so the solo pet ladder mostly holds again; Moonlynx = crit chance
+  0.4 + crit damage 0.4 (its crit chance sat at the cap). The sim bot is now the same run for the same seed (`balance90.luau`
+  math.randomseed + merc board Salt from the seed; before, one seed gave L60 in 33-63 h). L60 over 3 seeds: Beastmaster ~123,
+  Sharpshooter ~115, Pyromancer ~98 (seed spread is bigger than the path gap). BALANCE.md "Pet ladder after the damage pet cut".
+  The Studio check of role tags + Beast Command is still queued.
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a
