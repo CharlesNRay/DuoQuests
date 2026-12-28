@@ -1204,3 +1204,27 @@ close to the others"). Beastmaster with `PetPowerFromSkills` 0.2 gave 129 / 99 a
 skill-level link is not what pulls seed 1 ahead. Kept 0.4. Three seeds are still few: re-check with SEEDS=5 if Beastmaster
 reports come in hot.
 
+
+## Skill stars + shard shop (2026-12-28, owner: "build it, stars and shards first")
+
+Gold and Skill Tomes level a skill (to the hero's level). Spare COPIES now buy stars 1-5 (`Config/SkillProgress.Stars`):
+2 / 3 / 4 / 6 / 8 copies (23 for 5 stars). Boosts add up: +6% power, +6% power, cooldown -10%, +8% power, then AWAKENED
+(+10% power, effects +1 s, +10% stronger). Skill Shards (earned from every stage, never spent before) buy a copy of any skill
+in your class + path wish pool (`ShardShop.CopyCost` 2000, unlocks an unowned skill); spare copies salvage at 250, a copy of a
+5-star skill pays 250 (`CopyShards`).
+
+Copy and shard income from the bot (`SKILLCOPIES` lines, seed 1, with a companion; copies counted before stars existed):
+
+| level | spare copies (all skills) | skills owned | shards held |
+|---|---|---|---|
+| 30 | 5-11 | 14-17 | 105-272 |
+| 40 | 29-34 | 21-25 | 2.2K-3.0K |
+| 50 | 62-72 | 21-25 | 14.4K-14.8K |
+| 60 | 110-122 | 21-25 | 40.7K-41.5K |
+| 70 | 180-191 | 21-25 | 91.6K-93.5K |
+
+Copies fall evenly over ~21-25 skills, so a 5-skill bar gets ~1/5 of them (~37 by L70 = 1.6 skills at 5 stars). At the first
+draft price (600) the L70 shards bought ~155 copies = everything maxed, so CopyCost went to 2000: by L70 shards buy ~46 copies
+aimed at the bar, together ~83 of the 115 a full 5-star bar needs (L70 is ~80-100 h of bot play). Shard income keeps growing
+with stage, so watch it past L80. The bot stars with copies but never buys copies with shards (frontier numbers below are a
+floor).

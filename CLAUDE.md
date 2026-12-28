@@ -484,6 +484,13 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   math.randomseed + merc board Salt from the seed; before, one seed gave L60 in 33-63 h). L60 over 3 seeds: Beastmaster ~123,
   Sharpshooter ~115, Pyromancer ~98 (seed spread is bigger than the path gap). BALANCE.md "Pet ladder after the damage pet cut".
   The Studio check of role tags + Beast Command is still queued.
+- **Skill stars + shard shop 2026-12-28** (tests green, 65 suites, fuzz clean; NOT seen in Studio): spare copies no longer give
+  levels (gold + tomes do); they buy STARS 1-5 (`Config/SkillProgress.Stars`, 2/3/4/6/8 copies: +6/+6% power, cooldown -10%,
+  +8%, then AWAKENED +10% / effects +1 s / +10% stronger), `SkillProgress.StarUp/Boosts/MergeBoosts`, merged with talent
+  boosts in StageRunner and ghost snapshots (companions/mercs get none). Skill Shards buy a copy of any class + path pool skill
+  (`ShardShop.CopyCost` 2000, unlocks it), salvage 250, 5-star copies pay 250. Handlers `LevelUpSkill(id,"Star")`,
+  `BuySkillCopy`, `SalvageSkillCopies(id, n|"All")`. Skills screen star row + Star up / Buy copy / Salvage, stars on tiles.
+  Prices from bot `SKILLCOPIES` lines (BALANCE.md "Skill stars + shard shop"). Next (owner order): wish pool choice Class vs Path.
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

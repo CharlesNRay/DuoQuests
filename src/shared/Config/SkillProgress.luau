@@ -55,7 +55,7 @@ return {
 	-- Level up, spends CopyCost[rank] copies for one level. RankXP / CopyXP (about the old average copy) gives the cost.
 	-- Old saves (Tier, XP, Copies by rarity) are turned into rank + copy count by SkillProgress on first read.
 	CopyXP = 25,
-	CopyShards = 120, -- a copy of a skill with every star pays this many Skill Shards (= ShardShop.SalvageShards; was 5 for a skill at level 120)
+	CopyShards = 250, -- a copy of a skill with every star pays this many Skill Shards (= ShardShop.SalvageShards; was 5 for a skill at level 120)
 	-- 2026-12-15 (owner: skills should matter like gear and pets): SKILL COLLECTION. Every level above 1 of every skill the
 	-- hero owns (worn or not) adds PerLevel to these stats, like the pet collection. Skill levels used to add damage to the
 	-- worn skills only (~0-6% of a hero's strength at L60 in the sim bot's SHARE lines); this makes every copy count.
@@ -84,7 +84,7 @@ return {
 	-- (class + path skills; a skill not owned yet is unlocked by it), so bad luck never blocks the one skill a build needs.
 	-- Spare copies of skills you do not want can be salvaged into shards.
 	ShardShop = {
-		CopyCost = 600, -- shards for one copy of a chosen skill
-		SalvageShards = 120, -- shards one spare copy gives when salvaged (1/5 of a bought copy)
+		CopyCost = 2000, -- shards for one copy of a chosen skill (bot: ~2.5K shards at L40, ~41K at L60, ~93K at L70; at 2000 shards buy ~1 in 4 copies)
+		SalvageShards = 250, -- shards one spare copy gives when salvaged (1/8 of a bought copy)
 	},
 }
