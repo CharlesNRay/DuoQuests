@@ -22,7 +22,6 @@ Market.Items = {
 	-- (2026-12-15, owner) no timed boosts in an idle game: XP Tonic and Power Elixir left the Market
 	{ Id = "PetSnack", Name = "Pet Snack", Glyph = "🍖", Window = "Day", Limit = 5, Price = 20000, Grant = { Items = { PetFood = 1 } } },
 	{ Id = "Wishstones", Name = "10 Wishstones", Glyph = "💎", Window = "Season", Limit = 3, Price = 630000, Grant = { Wishstones = 10 } },
-	{ Id = "SkillPick", Name = "Skill Pick", Glyph = "🎯", Window = "Season", Limit = 2, Price = 1500000, Grant = { SkillPicks = 1 } },
 	{ Id = "EpicChest", Name = "Epic Gear Chest", Glyph = "🎁", Window = "Season", Limit = 1, Price = 3200000, Grant = { Gear = { Rarity = "Epic", Bonus = 8 } } },
 }
 

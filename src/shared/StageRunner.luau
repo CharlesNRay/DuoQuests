@@ -115,12 +115,15 @@ function StageRunner.NewParty(members)
 			gearScale = snapshot.GearScale -- a mercenary wears its owner's gear at its quality
 			extraMods = snapshot.CollectionMods
 		end
-		if #partyMods > 0 or member.BondMods then
+		if #partyMods > 0 or member.BondMods or member.RunMods then
 			extraMods = if extraMods then table.clone(extraMods) else {}
 			for _, mod in ipairs(partyMods) do
 				table.insert(extraMods, mod)
 			end
 			for _, mod in ipairs(member.BondMods or {}) do -- season mechanic Bonds (Party.OnlineTick sets them)
+				table.insert(extraMods, mod)
+			end
+			for _, mod in ipairs(member.RunMods or {}) do -- dungeon run boons (Shared/DungeonRun)
 				table.insert(extraMods, mod)
 			end
 		end

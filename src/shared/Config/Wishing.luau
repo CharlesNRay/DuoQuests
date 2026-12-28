@@ -2,7 +2,9 @@
 	Wishing (ModuleScript, data only)
 	Location: ReplicatedStorage > Shared > Config > Wishing
 
-	The Wishing Tree in the plaza. Two kinds of wish:
+	The Wishing Tree in the plaza. 2026-12-28 (owner): ONLY PET WISHES, as eggs: every pet banner is an egg on a pedestal in
+	front of the tree (Egg colours below; Battle/Hub builds them); walk up, Inspect egg shows the pets inside and their odds,
+	then Hatch x1 / x10. Skill wishes are retired (skills unlock with progress, Shared/SkillUnlocks). The old notes:
 	  Pet    pays a PetWish ticket or Wishstones; gives a pet (Config/Pets with Wish = true)
 	  Skill  pays a SkillWish ticket or Wishstones (the same currency); gives any skill of your class (copies of owned
 	         skills become XP or a waiting tier upgrade, see SkillProgress)
@@ -32,11 +34,13 @@ return {
 				Id = "Blaze", Name = "Blazing Eclipse", Theme = "Fire and shadow", UnlockStage = 1, Cost = 6, Tickets = 1,
 				Odds = { Common = 45, Rare = 38, Epic = 13, Legendary = 4 },
 				Featured = { "EmberDrake", "Moonlynx" },
+				Egg = { Shell = { 70, 34, 80 }, Spots = { 255, 130, 50 }, Glow = { 255, 150, 70 } }, -- the egg at the tree (colours 0-255)
 			},
 			{
 				Id = "Lights", Name = "Northern Lights", Theme = "Sky and storm", UnlockStage = 1, Cost = 6, Tickets = 1,
 				Odds = { Common = 45, Rare = 38, Epic = 13, Legendary = 4 },
 				Featured = { "Aurora", "Stormhorn" },
+				Egg = { Shell = { 36, 92, 120 }, Spots = { 130, 255, 210 }, Glow = { 120, 230, 255 } },
 			},
 		},
 		-- One skill wish, open from the start: any class skill (and your path's) can come up with the same chance.

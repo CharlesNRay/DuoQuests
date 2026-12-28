@@ -22,7 +22,7 @@ return {
 	DropChance = 0.1, -- per won fight
 	BossDropChance = 0.6,
 
-	Order = { "XPTonic", "PowerElixir", "IronTonic", "HasteDraught", "PetFood", "GrandPetFood", "PetWish", "SkillWish", "SkillTome" },
+	Order = { "XPTonic", "PowerElixir", "IronTonic", "HasteDraught", "PetFood", "GrandPetFood", "PetWish", "SkillTome" }, -- (SkillWish retired 2026-12-28: old tickets become Pet Wishes)
 
 	Defs = {
 		XPTonic = {
@@ -65,7 +65,7 @@ return {
 		},
 		SkillWish = {
 			Id = "SkillWish", DisplayName = "Skill Wish", Kind = "Ticket", Glyph = "📖", Rarity = "Epic",
-			Description = "One wish for a skill. Spend it at the Wishing Tree in the plaza.",
+			Description = "Retired: skills unlock with progress now. Old tickets turn into Pet Wishes.",
 		},
 		-- 2026-12-16 (owner): skills level with gold up to your level; a tome (or a spare copy of the skill) is a level at once
 		SkillTome = {

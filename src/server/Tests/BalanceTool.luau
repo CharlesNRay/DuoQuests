@@ -31,42 +31,15 @@ local function rand()
 	return lcg / 2147483648
 end
 
--- Skills grow from wishes now: spend Wishstones on the best skill tier it can afford, then press every Rank up /
--- Upgrade button (a real player does this by hand; the bot does it at once).
-local function wishForSkills(m, profile)
-	for _ = 1, 400 do
-		local info = m.Wishing.Info(profile, "Skill")
-		local pick
-		for _, tier in ipairs(info.Tiers) do
-			if tier.Unlocked and info.Currency >= tier.Cost then
-				pick = tier
-			end
-		end
-		if pick == nil or not m.Wishing.Wish(profile, "Skill", pick.Id, "Currency", 1, rand) then
-			break
-		end
-	end
-	for abilityId in pairs(profile.Season.OwnedAbilities) do
-		m.SkillProgress.Upgrade(profile, abilityId)
-		m.SkillProgress.Consume(profile, abilityId, "All")
-		while m.SkillProgress.RankUp(profile, abilityId) do
-		end
-	end
-end
-
+-- Skills unlock with progress (2026-12-28: stage bosses, SkillUnlocks inside Progression.ApplyClear); this bot buys
+-- stars with its Skill Shards on the skills it owns, the cheapest first. (It used to unlock skills with shards through
+-- Economy.UnlockAbility, which no player could ever do: no handler calls it, so it owned every skill too early.)
 local function spend(m, profile, classId)
-	local subclassId = m.Subclasses and m.Subclasses.Current(profile, classId)
-	local progressed = true
-	while progressed do
-		progressed = false
-		for _, abilityId in ipairs(m.Skills.Pool(classId, subclassId)) do
-			if not profile.Season.OwnedAbilities[abilityId] and m.Economy.UnlockAbility(profile, classId, abilityId) then
-				progressed = true
-				break
-			end
+	local _ = classId
+	for abilityId in pairs(profile.Season.OwnedAbilities) do
+		while m.SkillProgress.StarUp(profile, abilityId) do
 		end
 	end
-	wishForSkills(m, profile)
 end
 
 local function equipBest(m, profile, classId)

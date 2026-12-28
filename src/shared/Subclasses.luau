@@ -249,10 +249,8 @@ function Subclasses.Choose(profile, classId, subclassId)
 	profile.Season.Subclasses = profile.Season.Subclasses or {}
 	profile.Season.Subclasses[classId] = subclassId
 	profile.Season.OwnedAbilities = profile.Season.OwnedAbilities or {}
-	local granted = def.Skills[1]
-	if granted then
-		SkillProgress.Receive(profile.Season, granted, "Legendary") -- the path's signature skill comes as Legendary
-	end
+	-- 2026-12-28: the path's first skills come now, the rest with the frontier (SkillUnlocks)
+	require(script.Parent.SkillUnlocks).Sync(profile)
 	Subclasses.CleanLoadouts(profile, classId)
 	return true
 end

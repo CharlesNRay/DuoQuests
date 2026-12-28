@@ -52,6 +52,7 @@ local Passives = require(Shared.Passives)
 local Progression = require(Shared.Progression)
 local Skills = require(Shared.Skills)
 local SkillProgress = require(Shared.SkillProgress)
+local SkillUnlocks = require(Shared.SkillUnlocks)
 local Party = require(Shared.Party)
 local Pets = require(Shared.Pets)
 local Power = require(Shared.Power)
@@ -87,6 +88,9 @@ local Character = require(Shared.Character)
 local Characters = require(Shared.Characters)
 local Tutorial = require(Shared.Tutorial)
 local Activities = require(Shared.Activities)
+local DungeonRun = require(Shared.DungeonRun)
+local TableUtil = require(Shared.Util.TableUtil)
+local StageRunner = require(Shared.StageRunner)
 local Errands = require(Shared.Errands)
 local Talents = require(Shared.Talents)
 local Paragon = require(Shared.Paragon)
@@ -232,6 +236,7 @@ local function buildState(player)
 	local season = profile.Season
 	local classId = season.ClassId
 	SkillProgress.RetireSlotLevels(season) -- (2026-12-16) the old Skill Trainer slot levels: gold back once per character
+	SkillUnlocks.Sync(profile) -- (2026-12-28) skills unlock with progress; old skill wish tickets / picks / copies convert
 
 	local state = {
 		Player = {
@@ -263,6 +268,8 @@ local function buildState(player)
 			SkillTomes = season.Stash and season.Stash.SkillTome or 0,
 			SkillCollection = (function() local c = SkillProgress.Collection(season) return { Levels = c.Levels, Percent = c.Percent } end)(),
 			SkillReady = SkillProgress.AnyReady(season),
+			SkillLocked = SkillUnlocks.Locked(profile), -- { [id] = stage to beat }
+			NextSkill = SkillUnlocks.Next(profile),
 			Owned = table.clone(season.OwnedAbilities or {}),
 			PassiveIds = table.clone((season.PassiveLoadouts or {})[classId] or {}),
 			PassiveLevels = table.clone((season.PassiveSlotLevels or {})[classId] or {}),
@@ -279,7 +286,7 @@ local function buildState(player)
 			GiftTargets = giftTargets(player, profile),
 			GiftsLeft = Gifts.Left(profile, os.time()),
 			Giftable = Gifts.Giftable,
-			Wishing = { Pet = Wishing.Info(profile, "Pet"), Skill = Wishing.Info(profile, "Skill") },
+			Wishing = { Pet = Wishing.Info(profile, "Pet") }, -- (skill wishes retired 2026-12-28)
 			ActivePet = (Pets.Active(profile)),
 			SecondPet = (Pets.Second(profile)), -- VIP second pet slot (nil when empty or not VIP)
 			HasSecondPetSlot = Pets.HasSecondSlot(profile),
@@ -529,30 +536,6 @@ function handlers.LevelUpSkill(player, profile, abilityId, how, n)
 	return ok, reason
 end
 
--- Skill Shards buy a copy of a chosen skill from the hero's wish pool (2026-12-28; unlocks it when not owned yet)
-function handlers.BuySkillCopy(player, profile, abilityId)
-	if type(abilityId) ~= "string" then
-		return false, "BadArgs"
-	end
-	local ok, reason = SkillProgress.BuyCopy(profile, abilityId)
-	if ok then
-		afterBuildChange(player)
-	end
-	return ok, reason
-end
-
--- Salvage spare copies of a skill into Skill Shards: n = 1.. or "All"
-function handlers.SalvageSkillCopies(player, profile, abilityId, n)
-	if type(abilityId) ~= "string" or (n ~= "All" and type(n) ~= "number") then
-		return false, "BadArgs"
-	end
-	local ok, reason = SkillProgress.Salvage(profile, abilityId, n)
-	if ok then
-		afterBuildChange(player)
-	end
-	return ok, reason
-end
-
 function handlers.RankUpSkill(player, profile, abilityId)
 	if type(abilityId) ~= "string" then
 		return false, "BadArgs"
@@ -723,6 +706,241 @@ function handlers.DungeonRun(player, profile, id)
 		afterBuildChange(player)
 	end
 	return ok, result
+end
+
+-- Party dungeon runs (Shared/DungeonRun, docs/DUNGEON_RUNS.md, 2026-12-28): floors one after another, a card pick between
+-- floors (boon or loot) for every player of the party who is on this server. The fights play in the boss arena.
+local runs = {} -- [runKey] = { Run, Leader (Player), Players = { Player... }, Ultimate, WaitUntil, ChooseBy, Done }
+local runOf = {} -- [userId] = runKey
+local RUN_REPLAY_PAD = 6 -- seconds after a floor's replay before its cards count down
+
+local function runKeyOf(player)
+	local partyId = PartyService.PartyIdOf(player)
+	return if partyId then "p:" .. tostring(partyId) else "u:" .. tostring(player.UserId)
+end
+
+local function pushRun(entry, kind, extraFor)
+	for _, p in ipairs(entry.Players) do
+		if p.Parent and pushRemote then
+			local view = DungeonRun.View(entry.Run, tostring(p.UserId))
+			if extraFor then
+				view.Lines = extraFor[p.UserId]
+			end
+			pushRemote:FireClient(p, kind, view)
+		end
+	end
+end
+
+local function runMembers(entry)
+	local leader = entry.Leader
+	local inRun = {}
+	for _, p in ipairs(entry.Players) do
+		inRun[tostring(p.UserId)] = p
+	end
+	local members = {}
+	local leaderProfile = DataService.GetProfile(leader)
+	if leaderProfile then
+		table.insert(members, { Id = tostring(leader.UserId), Name = leader.Name, Profile = TableUtil.DeepCopy(leaderProfile), RunKey = tostring(leader.UserId) })
+	end
+	for _, mate in ipairs(PartyService.GetTeamSnapshots(leader)) do
+		local p = inRun[mate.Id]
+		local profile = p and p.Parent and DataService.GetProfile(p)
+		if profile then
+			table.insert(members, { Id = mate.Id, Name = p.Name, Profile = TableUtil.DeepCopy(profile), RunKey = mate.Id })
+		else
+			table.insert(members, { Id = mate.Id, Name = mate.Name, Snapshot = mate.Snapshot })
+		end
+	end
+	return members
+end
+
+local function payRun(entry, player, leaving)
+	local profile = DataService.GetProfile(player)
+	if not profile then
+		return {}
+	end
+	local lines = DungeonRun.Payout(profile, entry.Run, tostring(player.UserId), os.time(), leaving)
+	afterBuildChange(player)
+	return lines
+end
+
+local function fightRunFloor(entry)
+	local run = entry.Run
+	local members = runMembers(entry)
+	if #members == 0 then
+		entry.Done = true
+		return
+	end
+	local frontier = 0
+	for _, m in ipairs(members) do
+		frontier = math.max(frontier, if m.Profile then m.Profile.Season.HighestStage else 0)
+	end
+	local dungeon = Activities.Dungeon(run.DungeonId)
+	local ultimate = StageRunner.UltimateFor(members, math.max(frontier, dungeon.Stage), entry.Ultimate)
+	local outcome = DungeonRun.Fight(run, members, math.random(1, 1e9), true, ultimate)
+	local label = ("%s - floor %d / %d"):format(dungeon.Name, run.Floor, run.Floors)
+	local fight = { Roster = outcome.Roster, Events = outcome.Events, Duration = outcome.Duration, Won = outcome.Won }
+	for _, p in ipairs(entry.Players) do
+		if p.Parent then
+			playBossFight(p, fight, label, 0, nil, "Dungeon")
+		end
+	end
+	DungeonRun.AfterFloor(run, outcome.Won)
+	entry.WaitUntil = os.clock() + (outcome.Duration or 0) + RUN_REPLAY_PAD
+	entry.ChooseBy = entry.WaitUntil + DungeonRun.Config.ChoiceSeconds
+	if run.State == "Choose" then
+		pushRun(entry, "Run")
+	else
+		-- the run is over: pay now (a player may leave while the replay plays), tell them when the replay is done
+		entry.Lines = {}
+		for _, p in ipairs(entry.Players) do
+			if p.Parent then
+				entry.Lines[p.UserId] = payRun(entry, p)
+			end
+		end
+	end
+end
+
+local function endRun(key)
+	local entry = runs[key]
+	if not entry then
+		return
+	end
+	runs[key] = nil
+	for _, p in ipairs(entry.Players) do
+		if runOf[p.UserId] == key then
+			runOf[p.UserId] = nil
+		end
+	end
+end
+
+local function tickRuns()
+	local t = os.clock()
+	for key, entry in pairs(runs) do
+		local run = entry.Run
+		if entry.Done then
+			endRun(key)
+		elseif run.State == "Choose" then
+			if t >= entry.WaitUntil and (DungeonRun.AllChosen(run) or t >= entry.ChooseBy) then
+				DungeonRun.AutoChoose(run)
+				DungeonRun.NextFloor(run)
+				local ok, err = pcall(fightRunFloor, entry)
+				if not ok then
+					warn("[IdlePartyQuest] dungeon run floor failed: " .. tostring(err))
+					run.State = "Lost"
+					entry.WaitUntil = t
+					entry.Lines = {}
+					for _, p in ipairs(entry.Players) do
+						if p.Parent then
+							entry.Lines[p.UserId] = payRun(entry, p)
+						end
+					end
+				end
+			end
+		elseif run.State == "Lost" or run.State == "Cleared" then
+			if t >= entry.WaitUntil then
+				pushRun(entry, "RunDone", entry.Lines)
+				endRun(key)
+			end
+		end
+	end
+end
+ApiService._TickRuns = tickRuns
+
+function handlers.RunStart(player, profile, id)
+	if type(id) ~= "string" then
+		return false, "BadArgs"
+	end
+	local dungeon = Activities.Dungeon(id)
+	if not dungeon then
+		return false, "BadArgs"
+	end
+	if not Activities.Unlocked(profile, dungeon) then
+		return false, "Locked"
+	end
+	local key = runKeyOf(player)
+	if runs[key] or runOf[player.UserId] then
+		return false, "Busy"
+	end
+	if Activities.Of(profile, os.time()).Keys <= 0 then
+		return false, "NoKeys"
+	end
+	-- everyone of the party on this server (in a hero, not busy elsewhere) comes along; a mate with no key helps for free
+	local players = { player }
+	for _, mate in ipairs(PartyService.GetTeammates(player)) do
+		local other = (not mate.IsCompanion) and Players:GetPlayerByUserId(mate.UserId)
+		local theirs = other and other ~= player and DataService.GetProfile(other)
+		if theirs and not runOf[other.UserId] and Characters.Active(theirs) > 0 then
+			table.insert(players, other)
+		end
+	end
+	local list = {}
+	for _, p in ipairs(players) do
+		local prof = DataService.GetProfile(p)
+		table.insert(list, { Key = tostring(p.UserId), Paid = prof ~= nil and Activities.SpendKey(prof, os.time()) })
+	end
+	local run = DungeonRun.New(id, list, math.random(1, 1e9))
+	local entry = { Run = run, Leader = player, Players = players, Ultimate = PartyService.UltimateIdOf(player) }
+	runs[key] = entry
+	for _, p in ipairs(players) do
+		runOf[p.UserId] = key
+		if p ~= player and pushRemote then
+			pushRemote:FireClient(p, "PartyNotice", { Text = ("%s started a run: %s! You are in."):format(player.Name, dungeon.Name) })
+		end
+	end
+	local ok, err = pcall(fightRunFloor, entry)
+	if not ok then
+		warn("[IdlePartyQuest] dungeon run start failed: " .. tostring(err))
+		endRun(key)
+		return false, "ServerError"
+	end
+	afterBuildChange(player)
+	return true, DungeonRun.View(run, tostring(player.UserId))
+end
+
+function handlers.RunChoose(player, _, index)
+	local key = runOf[player.UserId]
+	local entry = key and runs[key]
+	if not entry then
+		return false, "NoRun"
+	end
+	if type(index) ~= "number" then
+		return false, "BadArgs"
+	end
+	local ok, card = DungeonRun.Choose(entry.Run, tostring(player.UserId), math.floor(index))
+	if not ok then
+		return false, card
+	end
+	return true, DungeonRun.View(entry.Run, tostring(player.UserId))
+end
+
+function handlers.RunState(player)
+	local key = runOf[player.UserId]
+	local entry = key and runs[key]
+	return true, entry and DungeonRun.View(entry.Run, tostring(player.UserId)) or nil
+end
+
+-- leaving the server mid-run: paid what was earned so far, the others go on
+local function leaveRun(player)
+	local key = runOf[player.UserId]
+	local entry = key and runs[key]
+	runOf[player.UserId] = nil
+	if not entry then
+		return
+	end
+	pcall(payRun, entry, player, true)
+	for i, p in ipairs(entry.Players) do
+		if p == player then
+			table.remove(entry.Players, i)
+			break
+		end
+	end
+	entry.Run.Players[tostring(player.UserId)] = nil
+	if #entry.Players == 0 then
+		endRun(key)
+	elseif entry.Leader == player then
+		entry.Leader = entry.Players[1]
+	end
 end
 
 function handlers.ExpeditionStart(_, profile, id)
@@ -2271,7 +2489,7 @@ function ApiService.Init()
 	api.OnServerInvoke = function(player, action, ...)
 		local now = os.clock()
 		-- cheap read-only calls are not throttled, so a refresh right after an action is never refused
-		local readOnly = action == "GetState" or action == "BossState" or action == "GuildState" or action == "GuildSearch" or action == "GetWorld" or action == "ReportError" or action == "WatchLot" or action == "CurrentFight" -- ReportError has its own limit
+		local readOnly = action == "GetState" or action == "BossState" or action == "GuildState" or action == "GuildSearch" or action == "GetWorld" or action == "ReportError" or action == "WatchLot" or action == "CurrentFight" or action == "RunState" -- ReportError has its own limit
 		if not readOnly then
 			if lastCall[player.UserId] and now - lastCall[player.UserId] < MIN_INTERVAL then
 				return false, "TooFast"
@@ -2401,7 +2619,7 @@ function ApiService.Init()
 					Wait = waitSeconds,
 					Roster = outcome.Roster,
 					Events = events,
-					Reward = reward and { Gold = reward.Gold, XP = reward.XP, Shards = reward.Shards, Wishstones = reward.Wishstones, Item = reward.Item and Gear.Name(reward.Item, member.Profile and member.Profile.Season.ClassId) or nil, Pets = reward.PetsGained, Tutorial = tutorialText, Rune = reward.Rune, Lucky = reward.LuckyFind, MasteryUp = reward.MasteryUp } or nil,
+					Reward = reward and { Gold = reward.Gold, XP = reward.XP, Shards = reward.Shards, Wishstones = reward.Wishstones, Item = reward.Item and Gear.Name(reward.Item, member.Profile and member.Profile.Season.ClassId) or nil, Pets = reward.PetsGained, Tutorial = tutorialText, Rune = reward.Rune, Lucky = reward.LuckyFind, MasteryUp = reward.MasteryUp, NewSkills = reward.NewSkills } or nil,
 					Bestiary = outcome.Bestiary and outcome.Bestiary[tostring(member.UserId)] or nil, -- bestiary tiers this fight reached
 					BondUps = outcome.BondUps and outcome.BondUps[tostring(member.UserId)] or nil, -- season mechanic Bonds: { { Name, Level } }
 				})
@@ -2421,6 +2639,16 @@ function ApiService.Init()
 		lastInvite[player.UserId] = nil
 		characterBusy[player.UserId] = nil
 		actionBusy[player.UserId] = nil
+		leaveRun(player)
+	end)
+	task.spawn(function() -- party dungeon runs: card timers and the next floor
+		while true do
+			task.wait(0.5)
+			local ok, err = pcall(tickRuns)
+			if not ok then
+				warn("[IdlePartyQuest] dungeon runs: " .. tostring(err))
+			end
+		end
 	end)
 end
 

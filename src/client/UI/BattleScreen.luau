@@ -5,6 +5,7 @@
 ]]
 local Kit = require(script.Parent.Kit)
 local Activities = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Activities)
+local DungeonRunConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.DungeonRuns)
 local C = Kit.Colors
 
 local BattleScreen = {}
@@ -17,7 +18,7 @@ local function clock(t)
 	return ("%d:%02d"):format(t // 60, t % 60)
 end
 
-local DUNGEON_REASONS = { Locked = "Not unlocked yet.", NoKeys = "No keys left today.", BadArgs = "Could not enter." }
+local DUNGEON_REASONS = { Locked = "Not unlocked yet.", NoKeys = "No keys left today.", BadArgs = "Could not enter.", Busy = "Your party is already in a run." }
 
 local function card(parent, index, cols, title, glyph, status, statusColor, buttonText, onClick, enabled)
 	local w, h, gap = 1 / cols, 108, 8
@@ -60,13 +61,13 @@ local function dungeons(container, state, call, extra, redraw)
 			return ("<b>%s rewards</b>\n%s\n%s\nPartial clears pay for the floors you beat.%s"):format(d.Name, rewardText, bonusText, if entry.Next then ("\n%s (harder, stronger set pieces) opens at stage %d."):format(entry.Next.Name, entry.Next.Unlock) else "")
 		end)
 		Kit.label({ Size = UDim2.new(1, -170, 0, 20), Position = UDim2.fromOffset(12, 6), Text = d.Name, TextSize = 15, Font = Enum.Font.GothamBold, TextColor3 = if open then C.Text else C.Dim, Parent = f })
-		Kit.label({ Size = UDim2.new(1, -170, 0, 32), Position = UDim2.fromOffset(12, 26), Text = if open then ("Recommended level %d  ·  %d waves, then a boss, no healing between.\n%s %s"):format(d.Level, d.Waves, d.Blurb, if act.Daily and act.Daily[d.Id] then "Daily bonus taken." else "Daily bonus ready: +2 skill, +2 pet wishes.") else ("Recommended level %d  ·  reach stage %d to unlock."):format(d.Level, d.Unlock), TextSize = 11, TextColor3 = if open and (state.Player.Level or 1) < d.Level then C.Bad else C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = f })
+		Kit.label({ Size = UDim2.new(1, -170, 0, 32), Position = UDim2.fromOffset(12, 26), Text = if open then ("Recommended level %d  ·  %d floors, the boss last. Pick a boon or loot after each floor; party mates in town come along.\n%s %s"):format(d.Level, DungeonRunConfig.Floors, d.Blurb, if act.Daily and act.Daily[d.Id] then "Daily bonus taken." else "Daily bonus ready (first full clear).") else ("Recommended level %d  ·  reach stage %d to unlock."):format(d.Level, d.Unlock), TextSize = 11, TextColor3 = if open and (state.Player.Level or 1) < d.Level then C.Bad else C.Dim, TextYAlignment = Enum.TextYAlignment.Top, Parent = f })
 		local can = open and act.Keys > 0
 		Kit.button({ Size = UDim2.fromOffset(130, 36), Position = UDim2.new(1, -142, 0.5, -18), Text = if not open then "Locked" elseif act.Keys <= 0 then "No keys" else "Enter", TextSize = 14, BackgroundColor3 = if can then C.Accent else C.Panel, TextColor3 = if can then Color3.fromRGB(30, 22, 6) else C.Dim, Parent = f }, function()
 			if not can then
 				return
 			end
-			local ok, result = call("DungeonRun", d.Id)
+			local ok, result = call("RunStart", d.Id) -- 2026-12-28: a party run (floors + a card pick between them)
 			extra.BattleMsg = if ok then nil else (DUNGEON_REASONS[result] or "Could not enter.")
 			if not ok then
 				redraw()

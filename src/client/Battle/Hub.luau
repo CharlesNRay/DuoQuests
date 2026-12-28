@@ -37,6 +37,7 @@ local walkers = {}
 local waterRings = {}
 local orbiters = {} -- circling lanterns around the Wishing Tree
 local pulsers = {} -- glowing parts that breathe
+local eggs = {} -- the pet eggs at the Wishing Tree: { Model, Base (CFrame), Phase }
 local clock = 0
 
 local STONE = Color3.fromRGB(168, 160, 146)
@@ -309,9 +310,80 @@ local function wishingTree(position, lookAt, handler)
 		local crystal = part(model, { Name = "Crystal", Size = Vector3.new(0.7, 2, 0.7), CFrame = CFrame.new(position + Vector3.new(math.sin(a) * 7 * K, 10.5 * K, math.cos(a) * 7 * K)) * CFrame.Angles(0, a, 0), Color = if index % 2 == 0 then glow else pink, Material = Enum.Material.Neon, Transparency = 0.2, CanCollide = false })
 		table.insert(pulsers, { Part = crystal, Phase = index * 0.9, Base = 0.2, Amount = 0.25 })
 	end
-	nameTag(trunk, "WISHING TREE", "Wish for pets & skills", Color3.fromRGB(160, 235, 255), 27 * K) -- above the canopy, not inside it
-	prompt(trunk, "Make a wish", "Wishing Tree", handler).MaxActivationDistance = 26
+	nameTag(trunk, "WISHING TREE", "Hatch pet eggs here", Color3.fromRGB(160, 235, 255), 27 * K) -- above the canopy, not inside it
+	prompt(trunk, "See the eggs", "Wishing Tree", function() handler() end).MaxActivationDistance = 26
 	return model
+end
+
+-- 2026-12-28 (owner): the pet banners are EGGS on pedestals in front of the tree. Inspect one: its pets, odds, Hatch.
+-- They stand inside World.SHOP_RANGE of the tree spot (the server checks the wish there).
+local function petEggs(position, lookAt, handler)
+	local WishingConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Wishing"))
+	local banners = WishingConfig.Tiers.Pet or {}
+	local forward = Vector3.new(lookAt.X - position.X, 0, lookAt.Z - position.Z)
+	forward = if forward.Magnitude > 0.1 then forward.Unit else Vector3.new(0, 0, 1)
+	local baseAngle = math.atan2(forward.X, forward.Z)
+	local function rgb(t, fallback)
+		return if t then Color3.fromRGB(t[1], t[2], t[3]) else fallback
+	end
+	for index, banner in ipairs(banners) do
+		local a = baseAngle + math.rad((index - (#banners + 1) / 2) * 30)
+		local spot = position + Vector3.new(math.sin(a) * 19, 0, math.cos(a) * 19)
+		local look = CFrame.lookAt(spot, Vector3.new(lookAt.X, spot.Y, lookAt.Z))
+		local colours = banner.Egg or {}
+		local shell = rgb(colours.Shell, Color3.fromRGB(230, 220, 200))
+		local spotsColour = rgb(colours.Spots, Color3.fromRGB(255, 200, 90))
+		local glow = rgb(colours.Glow, spotsColour)
+		local stand = Instance.new("Model")
+		stand.Name = "PetEggStand_" .. banner.Id
+		stand.Parent = folder
+		-- a carved stone pedestal with a glowing rim
+		disc(stand, spot, 4.2, 1.2, 0.2, STONE_DARK, Enum.Material.Slate)
+		part(stand, { Name = "Column", Shape = Enum.PartType.Cylinder, Size = Vector3.new(3.2, 4.4, 4.4), CFrame = CFrame.new(spot + Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = STONE, Material = Enum.Material.Slate })
+		local rim = disc(stand, spot, 3.4, 0.25, 4.55, glow, Enum.Material.Neon)
+		rim.Transparency = 0.3
+		table.insert(pulsers, { Part = rim, Phase = index * 1.3, Base = 0.3, Amount = 0.2 })
+		-- the egg (an oval) with glowing spots, floating a little above the pedestal
+		local model = Instance.new("Model")
+		model.Name = "PetEgg_" .. banner.Id
+		model.Parent = stand
+		local base = CFrame.new(spot + Vector3.new(0, 8.6, 0))
+		local body = part(model, { Name = "Shell", Shape = Enum.PartType.Ball, Size = Vector3.new(5.4, 7, 5.4), CFrame = base, Color = shell, Material = Enum.Material.SmoothPlastic, CanCollide = false })
+		model.PrimaryPart = body
+		for i = 1, 11 do
+			local theta = i * 2.39996 -- golden angle: spots spread evenly
+			local lat = math.asin(((i - 0.5) / 11) * 1.6 - 0.8)
+			local offset = Vector3.new(math.sin(theta) * math.cos(lat) * 2.62, math.sin(lat) * 3.4, math.cos(theta) * math.cos(lat) * 2.62)
+			local size = 0.7 + (i % 3) * 0.25
+			part(model, { Name = "Spot", Shape = Enum.PartType.Ball, Size = Vector3.new(size, size, size), CFrame = base * CFrame.new(offset), Color = spotsColour, Material = Enum.Material.Neon, CanCollide = false })
+		end
+		local light = Instance.new("PointLight")
+		light.Color = glow
+		light.Range = 16
+		light.Brightness = 1.2
+		light.Parent = body
+		local sparkle = Instance.new("ParticleEmitter")
+		sparkle.Rate = 8
+		sparkle.Lifetime = NumberRange.new(1.5, 3)
+		sparkle.Speed = NumberRange.new(0.5, 1.5)
+		sparkle.SpreadAngle = Vector2.new(180, 180)
+		sparkle.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+		sparkle.Color = ColorSequence.new(glow, Color3.new(1, 1, 1))
+		sparkle.LightEmission = 1
+		sparkle.Parent = body
+		table.insert(eggs, { Model = model, Base = base * (look - look.Position), Phase = index * 2.1 })
+		local featured = {}
+		for _, petId in ipairs(banner.Featured or {}) do
+			local ok, PetConfig = pcall(function() return require(ReplicatedStorage.Shared.Config.Pets) end)
+			local def = ok and PetConfig.Defs[petId]
+			table.insert(featured, def and def.DisplayName or petId)
+		end
+		nameTag(body, string.upper(banner.Name or banner.Id) .. " EGG", if #featured > 0 then ("★ " .. table.concat(featured, " & ")) else nil, glow, 6.2)
+		local pr = prompt(body, "Inspect egg", banner.Name or banner.Id, function()
+			handler(banner.Id)
+		end)
+		pr.MaxActivationDistance = 12
+	end
 end
 
 local function bench(position, lookAt)
@@ -499,6 +571,7 @@ function Hub.Build(handlers)
 	table.clear(waterRings)
 	table.clear(orbiters)
 	table.clear(pulsers)
+	table.clear(eggs)
 	folder = Instance.new("Folder")
 	folder.Name = "IdlePartyPlaza"
 	folder.Parent = workspace
@@ -572,6 +645,7 @@ function Hub.Build(handlers)
 	fire.Parent = coals
 
 	wishingTree(pointOf("Tree"), centre, handlers.Tree)
+	petEggs(pointOf("Tree"), centre, handlers.Tree) -- 2026-12-28: one egg per pet banner, in front of the tree
 	Town.Build(folder, pulsers, { villager = villager, nameTag = nameTag, TORSO_HEIGHT = TORSO_HEIGHT }) -- the districts round the plaza (Wishing Grove, Town Gate, Training Grounds) and the roads to them
 
 	-- boards and the daily chest
@@ -691,6 +765,11 @@ function Hub.Update(dt)
 		if o.Part.Parent then
 			local a = o.Phase + clock * o.Speed
 			o.Part.Position = o.Centre + Vector3.new(math.sin(a) * o.Radius, o.Height + math.sin(clock * 1.3 + o.Phase * 3) * 0.9, math.cos(a) * o.Radius)
+		end
+	end
+	for _, e in ipairs(eggs) do
+		if e.Model.Parent then
+			e.Model:PivotTo(e.Base * CFrame.new(0, math.sin(clock * 1.4 + e.Phase) * 0.35, 0) * CFrame.Angles(0, clock * 0.35 + e.Phase, math.sin(clock * 0.9 + e.Phase) * 0.05))
 		end
 	end
 	for _, p in ipairs(pulsers) do

@@ -21,7 +21,7 @@ local Consumables = require(script.Parent.Consumables)
 local Tutorial = {}
 
 Tutorial.BossStage = 10
-Tutorial.Reward = { PetWish = 10, SkillWish = 10 } -- wish tickets (Consumables), paid once for beating the first boss
+Tutorial.Reward = { PetWish = 10, SkillTome = 3 } -- Consumables, paid once for beating the first boss (skill wishes retired 2026-12-28)
 
 Tutorial.Steps = {
 	{ Id = "Welcome", Title = "Welcome to Idle Party Quest!", Text = "Your party of up to four heroes fights together, even while you are away.", Target = nil, Kind = "next" },
@@ -32,12 +32,12 @@ Tutorial.Steps = {
 	{ Id = "PetsOpen", Title = "Your pet", Text = "Tap Hero, then Pets. Your pet fights for you too.", Target = "Hero", Kind = "open", Goal = "Pets" },
 	{ Id = "QuestsOpen", Title = "Quests", Text = "Tap Quests to collect free rewards.", Target = "Quests", Kind = "open", Goal = "Quests" },
 	{ Id = "Level", Title = "Keep climbing", Text = "Let the fights run. Reach stage 8.", Target = "Stage", Kind = "frontier", Goal = 8 },
-	{ Id = "Boss", Title = "Beat the boss!", Text = "Stage 10 is a boss. Win to get 10 pet wishes and 10 skill wishes.", Target = "Stage", Kind = "frontier", Goal = 11 },
-	-- after the boss (the wishes are paid when it falls): spend them, then learn you can watch the fight
-	{ Id = "Wish", Title = "Make your wishes", Text = "Your wishes are here! Visit the Wishing Tree for new pets and skills.", Target = "Go", Kind = "open", Goal = "SkillWish", Go = "Tree", GoText = "Take me there",
-		NearText = "You are at the tree. Press E to make a wish.", NearTouchText = "You are at the tree. Tap the hand: Make a wish.", -- standing at Go
-		Page = "Wish", PageText = "Tap Skill wishes, then Wish x10. New skills make you stronger." }, -- done by a skill wish, not by opening the tree: the Equip step needs a new skill
-	{ Id = "Equip", Title = "Equip your new skills", Text = "Wishes gave you new skills. Tap Hero, then Skills, and drag one onto a slot.", TouchText = "Wishes gave you new skills. Tap Hero, then Skills, tap a new skill and Equip it.", Target = "Hero", Kind = "equip" },
+	{ Id = "Boss", Title = "Beat the boss!", Text = "Stage 10 is a boss. Win to unlock a new skill and get 10 pet wishes.", Target = "Stage", Kind = "frontier", Goal = 11 },
+	-- after the boss (it unlocks a class skill and pays the wishes): equip the skill, spend the wishes, then watch the fight
+	{ Id = "Equip", Title = "Equip your new skill", Text = "The boss unlocked a new skill! Tap Hero, then Skills, and drag it onto a slot.", TouchText = "The boss unlocked a new skill! Tap Hero, then Skills, tap the new skill and Equip it.", Target = "Hero", Kind = "equip" },
+	{ Id = "Wish", Title = "Hatch your eggs", Text = "Your pet wishes are here! Visit the pet eggs at the Wishing Tree.", Target = "Go", Kind = "open", Goal = "PetWish", Go = "Tree", GoText = "Take me there",
+		NearText = "Walk up to an egg and press E to look inside.", NearTouchText = "Walk up to an egg and tap the hand: Inspect egg.", -- standing at Go
+		Page = "Wish", PageText = "Tap Hatch, then Hatch x10. Pets fight beside you and make you stronger." }, -- done by a pet wish
 	{ Id = "Watch", Title = "Watch your battle", Text = "Tap Arena to watch your team fight live. You can watch other parties too.", Target = "Home", Kind = "open", Goal = "Watch" },
 	-- 2026-11-30 (playtests): companions fill empty seats, but real players are better: show where to team up
 	{ Id = "PartyOpen", Title = "Play with friends", Text = "Tap Party, then Find & invite: share your code, invite friends or join an open party.", Target = "Party", Kind = "open", Goal = "Party" },

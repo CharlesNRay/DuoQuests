@@ -61,7 +61,7 @@ return function(modulesOverride)
 	check("Higher frontier raises the bar", #Bosses.TiersReached(Cfg.World, scale * 6.5, 30) < 3)
 
 	local lines = Bosses.GrantRewards(p, Cfg.World.Tiers[3].Rewards, 5)
-	check("Rewards land in the stash", Consumables.Count(p, "SkillWish") == 1 and Consumables.Count(p, "GrandPetFood") == 1 and #lines == 2)
+	check("Rewards land in the stash", Consumables.Count(p, "SkillTome") == 1 and Consumables.Count(p, "GrandPetFood") == 1 and #lines == 2)
 	Bosses.GrantRewards(p, Cfg.World.Tiers[6].Rewards, 5)
 	check("Top tier gives gear", #p.Season.Equipment.Inventory >= 1)
 

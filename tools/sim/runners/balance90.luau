@@ -53,6 +53,7 @@ do
 end
 -- SKILLCOPIES (2026-12-28, skill stars): copies won per kind of result, printed with the METRIC lines
 local skillGot = { New = 0, Copy = 0, Excess = 0 }
+local SKILLSTARS = 0 -- stars bought with shards
 do
 	local receive = m.SkillProgress.Receive
 	m.SkillProgress.Receive = function(season, id, rarity)
@@ -63,8 +64,8 @@ do
 end
 -- wish tickets (tutorial, bosses, Pet Store eggs): each ticket buys one wish on the best tier unlocked (2026-11-19)
 local function spendTickets(profile)
-	for _, kind in ipairs({ "Pet", "Skill" }) do
-		if (kind == "Pet" and doPet) or (kind == "Skill" and doSkill) then
+	for _, kind in ipairs({ "Pet" }) do -- (skill wishes retired 2026-12-28)
+		if kind == "Pet" and doPet then
 			for _ = 1, 200 do
 				local pick
 				for _, tier in ipairs(m.Wishing.Info(profile, kind).Tiers) do
@@ -106,15 +107,14 @@ local function petCare(profile)
 	end
 end
 local function wishAll(profile)
-	-- split the Wishstones on hand evenly between pet and skill wishes (pets matter: they add damage and stats)
+	-- every Wishstone goes to pet wishes (skill wishes retired 2026-12-28: skills unlock with progress)
 	local start = profile.Season.Currencies.Wishstones or 0
-	for _, kind in ipairs({ "Pet", "Skill" }) do
-		if (kind == "Pet" and not doPet) or (kind == "Skill" and not doSkill) then
-			profile.Season.Currencies.Wishstones = (profile.Season.Currencies.Wishstones or 0) - math.floor(start / 2) -- this half is simply not spent on progress
+	for _, kind in ipairs({ "Pet" }) do
+		if not doPet then
+			profile.Season.Currencies.Wishstones = 0 -- simply not spent on progress
 			continue
 		end
-		local floorLeft = start - math.floor(start / 2) -- what must remain after this kind's half is spent... (kind 1 spends half)
-		local budget = math.floor(start / 2)
+		local budget = start
 		local spentTotal = 0
 		for _ = 1, 200 do
 			local info = m.Wishing.Info(profile, kind)
@@ -128,9 +128,17 @@ local function wishAll(profile)
 			spentTotal += before - m.Wishing.Info(profile, kind).Currency
 		end
 	end
-	for abilityId in pairs(if doSkill then profile.Season.OwnedAbilities else {}) do
-		m.SkillProgress.Consume(profile, abilityId, "All")
-		local n = 0 while m.SkillProgress.StarUp(profile, abilityId) do n += 1 if n > 200 then error("skill star loop") end end
+	-- Skill stars (2026-12-28): Skill Shards on the bar's skills, the cheapest next star first
+	if doSkill then
+		for _ = 1, 100 do
+			local best, bestCost
+			for _, abilityId in ipairs(profile.Season.Loadouts[profile.Season.ClassId] or {}) do
+				local info = profile.Season.OwnedAbilities[abilityId] and m.SkillProgress.Get(profile.Season, abilityId)
+				if info and info.CanStar and (bestCost == nil or info.StarCost < bestCost) then best, bestCost = abilityId, info.StarCost end
+			end
+			if not best or not m.SkillProgress.StarUp(profile, best) then break end
+			SKILLSTARS += 1
+		end
 	end
 	-- Skill Tomes (2026-12-16): each on the lowest skill of the bar that is below the hero's level
 	if doSkill then
@@ -160,13 +168,7 @@ local function wishAll(profile)
 end
 local function spend(profile, classId)
 	local sub = m.Subclasses.Current(profile, classId)
-	local progressed = doSkill
-	while progressed do
-		progressed = false
-		for _, id in ipairs(m.Skills.Pool(classId, sub)) do
-			if not profile.Season.OwnedAbilities[id] and m.Economy.UnlockAbility(profile, classId, id) then progressed = true break end
-		end
-	end
+	local _ = sub -- (skills unlock with progress since 2026-12-28: Progression.ApplyClear -> SkillUnlocks.Sync)
 	wishAll(profile)
 end
 -- Dungeons (2026-12-02: the only source of set pieces): the 3 daily keys go to the hardest open dungeon whose
@@ -993,8 +995,8 @@ local function sampleMetrics(classId, pathId, profile, team, stage, seed, ultima
 	print(("STATUSFX	%s	%s	lv%d	%s"):format(classId, pathId, profile.Season.Level, table.concat(fx, " ")))
 	local owned = 0
 	for _ in pairs(profile.Season.OwnedAbilities or {}) do owned += 1 end
-	print(("SKILLCOPIES	%s	%s	lv%d	new=%d copies=%d excess=%d owned=%d shards=%d tomes=%d"):format(classId, pathId, profile.Season.Level,
-		skillGot.New or 0, skillGot.Copy or 0, skillGot.Excess or 0, owned, profile.Season.Currencies.Shards or 0, (profile.Season.Stash or {}).SkillTome or 0))
+	print(("SKILLCOPIES	%s	%s	lv%d	new=%d copies=%d excess=%d owned=%d shards=%d tomes=%d stars=%d"):format(classId, pathId, profile.Season.Level,
+		skillGot.New or 0, skillGot.Copy or 0, skillGot.Excess or 0, owned, profile.Season.Currencies.Shards or 0, (profile.Season.Stash or {}).SkillTome or 0, SKILLSTARS))
 end
 local function run(classId, pathId, seedBase, goalLevel)
 	lcg = 12345 + seedBase * 7919

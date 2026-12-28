@@ -54,7 +54,7 @@ return {
 				{ Spot = "Tavern", Text = "Fetch a roast boar from Greta at the Sleepy Griffin (Old Town).", Prompt = "Take the roast boar", Carry = "Boar" },
 				{ Spot = "Altar", Text = "Lay the boar on the offering stone at the Giant Bosses (outside the north-east gate).", Prompt = "Make the offering" },
 			},
-			Reward = { Wishstones = 3, Items = { SkillWish = 1 } },
+			Reward = { Wishstones = 3, Items = { SkillTome = 1 } },
 		},
 		{
 			Id = "Bones", Name = "Bones from the Deep", Giver = "Warden",
@@ -64,7 +64,7 @@ return {
 				{ Spot = "Bones", Text = "Gather bones by the Dungeon, in the east wall past the Market.", Prompt = "Gather bones", Carry = "Bones" },
 				{ Spot = "Altar", Text = "Lay the bones on the offering stone at the Giant Bosses.", Prompt = "Offer the bones" },
 			},
-			Reward = { Wishstones = 4, Items = { SkillWish = 1 } },
+			Reward = { Wishstones = 4, Items = { SkillTome = 1 } },
 		},
 		{
 			Id = "GuildAle", Name = "A Thirsty Guild", Giver = "Guildmaster",

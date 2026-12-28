@@ -22,6 +22,6 @@ return {
 		{ Gold = 18000, Shards = 3, Wishstones = 3 },
 		{ Gold = 21000, Shards = 4, Wishstones = 4 },
 		{ Gold = 25000, Shards = 4, Wishstones = 4 },
-		{ Gold = 40000, Shards = 8, SkillPicks = 1, Wishstones = 10 },
+		{ Gold = 40000, Shards = 8, Wishstones = 15 }, -- (a skill pick until 2026-12-28: +5 Wishstones instead)
 	},
 }

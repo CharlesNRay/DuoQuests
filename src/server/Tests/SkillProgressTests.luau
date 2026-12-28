@@ -15,6 +15,7 @@ local function loadModules(override)
 		SkillProgress = require(Shared.SkillProgress), SkillConfig = require(Shared.Config.SkillProgress),
 		ProfileTemplate = require(Shared.ProfileTemplate), Abilities = require(Shared.Config.Abilities),
 		Skills = require(Shared.Skills), Wishing = require(Shared.Wishing), Party = require(Shared.Party),
+		SkillUnlocks = require(Shared.SkillUnlocks), Subclasses = require(Shared.Subclasses), Classes = require(Shared.Config.Classes),
 	}
 end
 
@@ -140,7 +141,7 @@ return function(modulesOverride)
 	check("The refund is paid once", SP.RetireSlotLevels(sSeason) == 0)
 	check("Combined levels never pass the max skill level", SP.WithBonus({ 20 }, { 99 })[1] == m.Skills.MAX_LEVEL)
 
-	-- (2026-12-28) SKILL STARS: spare copies buy stars; each star boosts the skill in fights
+	-- (2026-12-28) SKILL STARS: Skill Shards buy stars; each star boosts the skill in fights
 	do
 		local sp = ProfileTemplate.New()
 		sp.Permanent.UnlockedClasses.Warrior = true
@@ -148,62 +149,103 @@ return function(modulesOverride)
 		sp.Season.ClassId = "Warrior"
 		local ss = sp.Season
 		local id = ss.Loadouts.Warrior[1]
-		check("Stars: a skill starts with none", SP.Stars(ss, id) == 0 and SP.Get(ss, id).Stars == 0 and SP.Get(ss, id).StarCost == Cfg.Stars.Copies[1])
+		ss.Currencies.Shards = 0
+		check("Stars: a skill starts with none", SP.Stars(ss, id) == 0 and SP.Get(ss, id).Stars == 0 and SP.Get(ss, id).StarCost == Cfg.Stars.Shards[1])
 		check("Stars: an unowned skill is refused", select(2, SP.StarUp(sp, "Nope")) == "NotOwned")
-		check("Stars: no copies, refused", select(2, SP.StarUp(sp, id)) == "NoCopies")
-		for _ = 1, Cfg.Stars.Copies[1] - 1 do SP.Receive(ss, id) end
-		check("Stars: one copy short, refused and nothing spent", select(2, SP.StarUp(sp, id)) == "NoCopies" and SP.Get(ss, id).Copies == Cfg.Stars.Copies[1] - 1)
-		SP.Receive(ss, id)
-		check("Stars: ready shows on the badge", SP.Get(ss, id).CanStar and SP.AnyReady(ss))
+		check("Stars: no shards, refused", select(2, SP.StarUp(sp, id)) == "NotEnough")
+		ss.Currencies.Shards = Cfg.Stars.Shards[1] - 1
+		check("Stars: one shard short, refused and nothing spent", select(2, SP.StarUp(sp, id)) == "NotEnough" and ss.Currencies.Shards == Cfg.Stars.Shards[1] - 1)
+		ss.Currencies.Shards = Cfg.Stars.Shards[1]
+		check("Stars: ready shows on the badge (a bar skill)", SP.Get(ss, id).CanStar and SP.AnyReady(ss))
 		local level = SP.Level(ss, id)
 		local okS, stars = SP.StarUp(sp, id)
-		check("Stars: the copies are spent for one star", okS and stars == 1 and SP.Get(ss, id).Copies == 0 and SP.Level(ss, id) == level)
+		check("Stars: the shards are spent for one star", okS and stars == 1 and ss.Currencies.Shards == 0)
 		check("Stars: a star does not change the level", SP.Level(ss, id) == level)
 		local total = 0
-		for _, n in ipairs(Cfg.Stars.Copies) do total += n end
-		for _ = 1, total do SP.Receive(ss, id) end
+		for _, n in ipairs(Cfg.Stars.Shards) do total += n end
+		ss.Currencies.Shards = total
 		while SP.StarUp(sp, id) do end
-		check("Stars: the max is reached", SP.Stars(ss, id) == Cfg.Stars.Max and select(2, SP.StarUp(sp, id)) == "MaxStars")
-		local shardsBefore = ss.Currencies.Shards
-		local spare = SP.Get(ss, id).Copies
-		local got, amount = SP.Receive(ss, id)
-		check("Stars: a copy of a skill with every star pays shards, not banked", got == "Excess" and amount == Cfg.CopyShards and ss.Currencies.Shards == shardsBefore + amount and SP.Get(ss, id).Copies == spare)
+		check("Stars: the max is reached for the listed price", SP.Stars(ss, id) == Cfg.Stars.Max and ss.Currencies.Shards == Cfg.Stars.Shards[1] and select(2, SP.StarUp(sp, id)) == "MaxStars")
+		ss.Currencies.Shards = 1e9
+		local off
+		for oid in pairs(ss.OwnedAbilities) do if not table.find(ss.Loadouts.Warrior, oid) then off = oid break end end
+		if off then
+			ss.Loadouts.Warrior = { id }
+			check("Stars: the badge ignores skills off the bar", not SP.AnyReady(ss))
+			ss.Loadouts.Warrior = ProfileTemplate.New().Season.Loadouts.Warrior or { id }
+		end
+		ss.Currencies.Shards = 0
 		-- boosts
 		local b5 = SP.StarBoost(Cfg.Stars.Max)
 		check("Stars: the boosts add up", b5.Power ~= nil and b5.Power > SP.StarBoost(1).Power and b5.Cooldown ~= nil and next(SP.StarBoost(0)) == nil)
-		check("Stars: Boosts lists starred skills only", SP.Boosts(ss)[id] ~= nil and SP.Boosts(ss)[ss.Loadouts.Warrior[2]] == nil)
+		check("Stars: Boosts lists starred skills only", SP.Boosts(ss)[id] ~= nil and SP.Boosts(ss)[ss.Loadouts.Warrior[2] or "x"] == nil)
 		local merged = SP.MergeBoosts({ [id] = { Power = 0.1 } }, { [id] = { Power = 0.2, Cooldown = 0.1 }, X = { Count = 1 } })
 		check("Stars: MergeBoosts adds per field", math.abs(merged[id].Power - 0.3) < 1e-9 and merged[id].Cooldown == 0.1 and merged.X.Count == 1)
-		-- stars reach the fight: the ghost snapshot carries them
 		local snap = m.Party.MakeSnapshot(sp, 9, "S", nil, 0)
 		check("Stars: a ghost snapshot carries the star boost", snap.TalentBoosts[id] ~= nil and (snap.TalentBoosts[id].Power or 0) >= b5.Power - 1e-9)
-		-- old name: the old Copy button now buys a star
 		check("Stars: UseCopy is StarUp now", SP.UseCopy == SP.StarUp)
+	end
 
-		-- SHARDS: buy a chosen copy, salvage spare copies
-		local pool = SP.ShopPool(sp)
-		check("Shard shop: the pool is the wish pool", #pool > 0 and table.find(pool, id) ~= nil)
-		local unowned
-		for _, pid in ipairs(pool) do if not ss.OwnedAbilities[pid] then unowned = pid break end end
-		ss.Currencies.Shards = Cfg.ShardShop.CopyCost - 1
-		check("Shard shop: refused without the shards", select(2, SP.BuyCopy(sp, ss.Loadouts.Warrior[2])) == "NotEnough" and ss.Currencies.Shards == Cfg.ShardShop.CopyCost - 1)
-		ss.Currencies.Shards = Cfg.ShardShop.CopyCost * 3
-		check("Shard shop: a skill outside the pool is refused", select(2, SP.BuyCopy(sp, "Fireball")) == "NotInPool" or not table.find(pool, "Fireball"))
-		check("Shard shop: a skill with every star is refused", select(2, SP.BuyCopy(sp, id)) == "MaxStars")
-		local okB, gotB = SP.BuyCopy(sp, ss.Loadouts.Warrior[2])
-		check("Shard shop: buys a spare copy for its price", okB and gotB == "Copy" and ss.Currencies.Shards == Cfg.ShardShop.CopyCost * 2 and SP.Get(ss, ss.Loadouts.Warrior[2]).Copies == 1)
-		if unowned then
-			local okN, gotN = SP.BuyCopy(sp, unowned)
-			check("Shard shop: an unowned skill is unlocked", okN and gotN == "New" and ss.OwnedAbilities[unowned] ~= nil)
-		end
-		local sid = ss.Loadouts.Warrior[2]
-		SP.Receive(ss, sid) SP.Receive(ss, sid)
-		local before = ss.Currencies.Shards
-		check("Salvage: bad counts refused", select(2, SP.Salvage(sp, sid, 0)) == "BadCount" and select(2, SP.Salvage(sp, sid, 1.5)) == "BadCount" and select(2, SP.Salvage(sp, sid, 0 / 0)) == "BadCount")
-		check("Salvage: more than owned refused", select(2, SP.Salvage(sp, sid, 99)) == "NoCopies" and ss.Currencies.Shards == before)
-		local okV, paid = SP.Salvage(sp, sid, "All")
-		check("Salvage: every spare copy becomes shards", okV and paid == 3 * Cfg.ShardShop.SalvageShards and ss.Currencies.Shards == before + paid and SP.Get(ss, sid).Copies == 0)
-		check("Salvage: buying back costs more than salvaging gives", Cfg.ShardShop.CopyCost > Cfg.ShardShop.SalvageShards)
+	-- (2026-12-28) SKILL UNLOCKS: no wishes; stage bosses and the path open skills
+	do
+		local SU = m.SkillUnlocks
+		local up = ProfileTemplate.New()
+		up.Permanent.UnlockedClasses.Warrior = true
+		ProfileTemplate.GrantStarterAbilities(up)
+		up.Season.ClassId = "Warrior"
+		local us = up.Season
+		local order = SU.ClassOrder("Warrior")
+		check("Unlocks: the class order skips the starters", #order > 0 and table.find(m.Classes.Warrior.DefaultLoadout, order[1]) == nil)
+		check("Unlocks: a new hero owns only the starters", not us.OwnedAbilities[order[1]] and #SU.Sync(up) == 0)
+		local nx = SU.Next(up)
+		check("Unlocks: the next one is the first class skill at the first boss", nx ~= nil and nx.Id == order[1] and nx.Stage == Cfg.Unlocks.ClassStages[1])
+		check("Unlocks: locked skills list their stage", SU.Locked(up)[order[1]] == Cfg.Unlocks.ClassStages[1])
+		us.HighestStage = Cfg.Unlocks.ClassStages[1] -- standing ON the boss: not beaten yet
+		check("Unlocks: standing on the boss is not enough", #SU.Sync(up) == 0)
+		us.HighestStage = Cfg.Unlocks.ClassStages[1] + 1
+		local got = SU.Sync(up)
+		check("Unlocks: beating the boss opens exactly one class skill", #got == 1 and got[1] == order[1] and us.OwnedAbilities[order[1]] ~= nil)
+		check("Unlocks: syncing again opens nothing", #SU.Sync(up) == 0)
+		us.HighestStage = 1000
+		SU.Sync(up)
+		local all = true
+		for _, cid in ipairs(order) do if not us.OwnedAbilities[cid] then all = false end end
+		check("Unlocks: far ahead, every class skill is open", all and SU.Next(up) == nil)
+		-- the path: two at the pick, then one per 10 stages from the boss before the pick's frontier
+		local pp = ProfileTemplate.New()
+		pp.Permanent.UnlockedClasses.Warrior = true
+		ProfileTemplate.GrantStarterAbilities(pp)
+		pp.Season.ClassId = "Warrior"
+		pp.Season.Level = 30
+		pp.Season.HighestStage = 46
+		check("Unlocks: the path pick works", (m.Subclasses.Choose(pp, "Warrior", "Berserker")))
+		local pskills = m.Subclasses.Defs.Berserker.Skills
+		check("Unlocks: the path's first two skills come at the pick", pp.Season.OwnedAbilities[pskills[1]] ~= nil and pp.Season.OwnedAbilities[pskills[2]] ~= nil and not pp.Season.OwnedAbilities[pskills[3]])
+		check("Unlocks: the pick remembers the frontier", pp.Season.PathUnlockFrom.Berserker == 46)
+		check("Unlocks: the third path skill waits for stage 50", SU.Locked(pp)[pskills[3]] == 50 and SU.Locked(pp)[pskills[4]] == 60)
+		pp.Season.HighestStage = 51
+		local pgot = SU.Sync(pp)
+		check("Unlocks: beating stage 50 opens the third path skill", table.find(pgot, pskills[3]) ~= nil and not pp.Season.OwnedAbilities[pskills[4]])
+		-- a late pick counts from its own frontier
+		local late = ProfileTemplate.New()
+		late.Permanent.UnlockedClasses.Warrior = true
+		ProfileTemplate.GrantStarterAbilities(late)
+		late.Season.ClassId = "Warrior"
+		late.Season.Level = 30
+		late.Season.HighestStage = 95
+		m.Subclasses.Choose(late, "Warrior", "Berserker")
+		check("Unlocks: a late pick gets the next path skill 10 stages on, not all at once", SU.Locked(late)[pskills[3]] == 100 and late.Season.OwnedAbilities[pskills[3]] == nil)
+		-- old saves: tickets, picks and copies convert
+		local old = ProfileTemplate.New()
+		old.Season.Currencies.SkillPicks = 3
+		old.Season.Stash = { SkillWish = 4, PetWish = 1 }
+		old.Season.SkillState = { Fireball = { Rank = 5, Copies = 2, Stars = 0 } }
+		local shards0 = old.Season.Currencies.Shards or 0
+		local conv = SU.Retire(old.Season)
+		check("Retire: picks x2 + tickets x1 become Pet Wishes", conv.PetWish == 3 * Cfg.Retired.SkillPickToPetWish + 4 and old.Season.Stash.PetWish == 1 + conv.PetWish and old.Season.Stash.SkillWish == nil and old.Season.Currencies.SkillPicks == 0)
+		check("Retire: spare copies become shards", conv.Shards == 2 * Cfg.CopyToShards and old.Season.Currencies.Shards == shards0 + conv.Shards and old.Season.SkillState.Fireball.Copies == 0)
+		local again = SU.Retire(old.Season)
+		check("Retire: runs once (nothing left the second time)", again.PetWish == 0 and again.Shards == 0)
 	end
 
 	-- the level cap

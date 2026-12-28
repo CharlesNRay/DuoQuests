@@ -491,6 +491,32 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   (`ShardShop.CopyCost` 2000, unlocks it), salvage 250, 5-star copies pay 250. Handlers `LevelUpSkill(id,"Star")`,
   `BuySkillCopy`, `SalvageSkillCopies(id, n|"All")`. Skills screen star row + Star up / Buy copy / Salvage, stars on tiles.
   Prices from bot `SKILLCOPIES` lines (BALANCE.md "Skill stars + shard shop"). Next (owner order): wish pool choice Class vs Path.
+- **Skills off wishes + pet eggs 2026-12-28** (owner: "remove skills from wishes altogether, only wish for pets"; tests
+  green, NOT seen in Studio): `Shared/SkillUnlocks` (Config/SkillProgress `Unlocks`): starters (DefaultLoadout, has the
+  interrupt) from L1, other class skills at the stage 10/20/30/40... bosses (ClassOrder or AbilityPool order), a path's
+  first 2 skills at the pick, then one per 10 stages from max(40, the boss before the frontier at the pick)
+  (`Season.PathUnlockFrom`). `Sync` runs in `Progression.ApplyClear` (fight push `Reward.NewSkills` -> "New skill!" note),
+  `Subclasses.Choose` and every GetState; it also RETIRES old saves: SkillWish tickets -> 1 Pet Wish, skill picks -> 2 Pet
+  Wishes, spare copies -> 1000 shards each. Stars cost SHARDS now (`Stars.Shards` 2K/3K/4K/6K/8K); the shard copy shop and
+  salvage are gone. Skill wish refused (`Wishing.Wish` kind ~= "Pet"), Skill Wish products gone from the Premium shop,
+  packs give Skill Tomes (a pack with wishes would be a paid random item), every Skill Wish reward -> Skill Tome, skill
+  picks -> Pet Wish (pass) / Wishstones (daily 7) / nothing (boss milestone, Market). Tutorial: boss -> Equip the new skill
+  -> hatch eggs. Skills screen: locked skills show "Stage N", "next: X at stage N". PET EGGS: one egg per pet banner on a
+  pedestal in front of the Wishing Tree (`Hub petEggs`, `Config/Wishing` tier `Egg` colours), "Inspect egg" opens the pool
+  ("Inside the X egg", `extra.WishEgg`), Hatch x1/x10, hatch intro is an egg (WishAnim). Next: party dungeon runs
+  (docs/DUNGEON_RUNS.md), then the one shape-shifting account weapon.
+- **Party dungeon runs 2026-12-28** (tests green, NOT seen in Studio; design docs/DUNGEON_RUNS.md): Battle > Dungeons "Enter"
+  now starts a RUN (handler `RunStart`): `Config/DungeonRuns.Floors` 5 fights in a row (4 monster floors a stage harder each,
+  then the dungeon boss; `Activities.FloorEnemies`), health resets every floor. After a won floor every player picks 1 of 3
+  cards (`RunChoose`, 30 s then the first card): a BOON (stat mods for their own hero for the rest of the run, via
+  `member.RunMods` in `StageRunner.NewParty`) or LOOT (gold / shards / pet food / tome / Epic gear, paid at the end).
+  `Shared/DungeonRun` is the pure state machine; ApiService holds one run per party (`runs`, `tickRuns` every 0.5 s).
+  Party mates on the same server who have a hero come along (each spends a key; without a key: helper, no loot); a leaver
+  is paid what was earned so far. Payout = the old chest for floors won (`Activities.PayRun`, gold kept equal) + set piece
+  on a full clear + daily bonus. Client: floor fights play in the boss arena (label "X - floor n / 5"), `UI/RunCards`
+  card pick after the replay closes, end card ("DUNGEON CLEARED!" / "RUN OVER"). The old one-fight `DungeonRun` handler
+  still exists (the sim bot uses it). Not built yet: cross-server queue, an active button in fights, weapon materials,
+  leader "party cards", bot runs.
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

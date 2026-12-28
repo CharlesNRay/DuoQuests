@@ -182,6 +182,9 @@ local function take(profile, id, n)
 end
 
 function Wishing.Wish(profile, kind, tierId, method, count, rng)
+	if kind ~= "Pet" then
+		return false, "BadArgs" -- (skill wishes retired 2026-12-28: skills unlock with progress, SkillUnlocks)
+	end
 	local tiers = tiersOf(kind)
 	if tiers == nil or (method ~= "Ticket" and method ~= "Currency") or (count ~= 1 and count ~= Config.TenPullCount) then
 		return false, "BadArgs"

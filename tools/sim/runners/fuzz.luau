@@ -25,6 +25,7 @@ local Cosmetics = require("./Cosmetics")
 local Premium = require("./Premium")
 local PremiumConfig = require("./Config/Premium")
 local SkillProgress = require("./SkillProgress")
+local SkillUnlocks = require("./SkillUnlocks")
 local Subclasses = require("./Subclasses")
 local Abilities = require("./Config/Abilities")
 local Characters = require("./Characters")
@@ -318,8 +319,7 @@ local ACTIONS = {
 	function() return "SkillUp", SkillProgress.Upgrade(profile, some(abilityIds)) end,
 	function() return "SkillEat", SkillProgress.Consume(profile, some(abilityIds), some({ "All", "Common", "Rare" })) end,
 	function() return "SkillStar", SkillProgress.StarUp(profile, some(abilityIds)) end,
-	function() return "SkillBuy", SkillProgress.BuyCopy(profile, some(abilityIds)) end,
-	function() return "SkillSalvage", SkillProgress.Salvage(profile, some(abilityIds), some({ "All", 1, 3, 0, -1, 0.5, 1e9 })) end,
+	function() return "SkillSync", true, SkillUnlocks.Sync(profile) end,
 	function() return "Path", Subclasses.Choose(profile, "Warrior", some(subclassIds)) end,
 	function() return "Relic", TownLeisure.TakeRelic(profile, some(spotIds)) end,
 	function() return "PetPlay", TownLeisure.PetPlay(profile, math.floor(now / 86400)) end,

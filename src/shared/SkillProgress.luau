@@ -7,15 +7,15 @@
 	Pure functions; each action returns true, or false plus a reason, and changes NOTHING when it fails.
 
 	LEVEL (1..120, never above the hero's level): gold (LevelUpGold) or a Skill Tome (UseTome).
-	STARS (0..5, 2026-12-28): spare copies of THAT skill (StarUp); each star boosts the skill in fights (StarBoost,
-	  Boosts -> StageRunner / ghost snapshots, merged with the talent upgrades). Copies won at 5 stars pay Skill Shards.
-	SHARDS: BuyCopy(profile, id) buys a copy of any skill in the wish pool (ShopPool); Salvage(profile, id, n|"All") turns
-	  spare copies into shards.
+	STARS (0..5, 2026-12-28): bought with Skill Shards (StarUp); each star boosts the skill in fights (StarBoost,
+	  Boosts -> StageRunner / ghost snapshots, merged with the talent upgrades).
+	Skills are no longer wished (2026-12-28): they unlock with progress (Shared/SkillUnlocks). Spare copies in old saves
+	  become shards once (SkillUnlocks.Retire).
 
 	  SkillProgress.Get(season, id)              -> { Level, Cap, Copies, Stars, StarCost, CanStar, CanGold, CanTome, ... }
 	  SkillProgress.LevelMap(season)             -> { [id] = combat level } for every owned skill
-	  SkillProgress.Receive(season, id)          a copy was won: "New" | "Copy" | "Excess" (Skill Shards paid), amount
-	  SkillProgress.StarUp / BuyCopy / Salvage / LevelUpGold / UseTome   (UseCopy, LevelUp, RankUp = StarUp, old names)
+	  SkillProgress.Receive(season, id)          grant a skill: "New" | "Copy" | "Excess" (Skill Shards paid), amount
+	  SkillProgress.StarUp / LevelUpGold / UseTome   (UseCopy, LevelUp, RankUp = StarUp, old names)
 ]]
 
 local Abilities = require(script.Parent.Config.Abilities)
@@ -109,13 +109,13 @@ local function stateOf(season, id, create)
 end
 
 -- Skill stars (2026-12-28) ---------------------------------------------------------------------------------------------
--- copies for the NEXT star (stars -> stars + 1), nil at max
+-- Skill Shards for the NEXT star (stars -> stars + 1), nil at max
 function SkillProgress.StarCost(stars)
 	stars = stars or 0
 	if stars >= Config.Stars.Max then
 		return nil
 	end
-	return Config.Stars.Copies[stars + 1]
+	return Config.Stars.Shards[stars + 1]
 end
 
 -- the summed boost of a skill with this many stars: { Power, Cooldown, Duration, Strength } (empty table at 0)
@@ -200,17 +200,17 @@ function SkillProgress.Get(season, id)
 	local gold = if rank < Config.MaxRank then SkillProgress.GoldCost(rank) else nil
 	local tomes = season.Stash and season.Stash.SkillTome or 0
 	local starCost = SkillProgress.StarCost(s.Stars or 0)
+	local shards = season.Currencies and season.Currencies.Shards or 0
+	local canStar = owned and starCost ~= nil and shards >= starCost
 	return {
-		Stars = s.Stars or 0, MaxStars = Config.Stars.Max, StarCost = starCost,
-		CanStar = owned and starCost ~= nil and s.Copies >= starCost,
-		CanSalvage = owned and s.Copies > 0, SalvageShards = Config.ShardShop.SalvageShards,
+		Stars = s.Stars or 0, MaxStars = Config.Stars.Max, StarCost = starCost, Shards = shards, CanStar = canStar,
 		Rank = rank, MaxRank = Config.MaxRank, Level = rank, Cap = cap, Copies = s.Copies, Cost = if below then 1 else nil,
 		GoldCost = gold, Tomes = tomes, CombatLevel = SkillProgress.CombatLevel(rank),
 		CanGold = below and gold ~= nil and (season.Currencies and season.Currencies.Gold or 0) >= gold,
 		CanCopy = false, -- (copies give stars now, not levels)
 		CanTome = below and tomes > 0,
-		CanLevel = owned and starCost ~= nil and s.Copies >= starCost, -- (the red dot: a star is ready)
-		CanRank = owned and starCost ~= nil and s.Copies >= starCost, -- (old name)
+		CanLevel = canStar, -- (old name)
+		CanRank = canStar, -- (old name)
 		CanUpgrade = false, CanConsume = false,
 	}
 end
@@ -400,75 +400,18 @@ function SkillProgress.StarUp(profile, id)
 	if cost == nil then
 		return false, "MaxStars"
 	end
-	if s.Copies < cost then
-		return false, "NoCopies"
-	end
-	s.Copies -= cost
-	s.Stars += 1
-	return true, s.Stars
-end
--- (2026-12-28: copies give stars, no longer levels; the old names spend copies the new way)
-SkillProgress.UseCopy = SkillProgress.StarUp
-SkillProgress.LevelUp = SkillProgress.StarUp
-SkillProgress.RankUp = SkillProgress.StarUp
-
--- the skills Skill Shards can buy a copy of: the hero's wish pool (class skills + the path's, minus what the path closes)
-function SkillProgress.ShopPool(profile)
-	local season = profile.Season
-	local Skills = require(script.Parent.Skills)
-	local Subclasses = require(script.Parent.Subclasses)
-	local out = {}
-	for _, id in ipairs(Skills.Pool(season.ClassId, Subclasses.Current(profile, season.ClassId))) do
-		if Abilities[id] then
-			table.insert(out, id)
-		end
-	end
-	return out
-end
-
--- Buy one copy of a chosen skill with Skill Shards (Config.ShardShop.CopyCost). A skill not owned yet is unlocked by it.
--- -> true, "New" | "Copy" | false, "NotInPool" | "MaxStars" | "NotEnough"
-function SkillProgress.BuyCopy(profile, id)
-	local season = profile.Season
-	if type(id) ~= "string" or table.find(SkillProgress.ShopPool(profile), id) == nil then
-		return false, "NotInPool"
-	end
-	if season.OwnedAbilities[id] and SkillProgress.Stars(season, id) >= Config.Stars.Max then
-		return false, "MaxStars"
-	end
-	local cost = Config.ShardShop.CopyCost
-	local currencies = season.Currencies
+	local currencies = profile.Season.Currencies
 	if type(currencies.Shards) ~= "number" or not (currencies.Shards >= cost) then
 		return false, "NotEnough"
 	end
 	currencies.Shards -= cost
-	local got = SkillProgress.Receive(season, id, nil)
-	return true, got
+	s.Stars += 1
+	return true, s.Stars
 end
-
--- Salvage n spare copies of a skill into Skill Shards (Config.ShardShop.SalvageShards each).
--- -> true, shards | false, "NotOwned" | "NoCopies" | "BadCount"
-function SkillProgress.Salvage(profile, id, n)
-	if not owned(profile, id) then
-		return false, "NotOwned"
-	end
-	local s = stateOf(profile.Season, id, true)
-	if n == "All" then
-		n = s.Copies
-	end
-	n = tonumber(n)
-	if n == nil or n ~= n or n < 1 or n ~= math.floor(n) then
-		return false, "BadCount"
-	end
-	if s.Copies < n then
-		return false, "NoCopies"
-	end
-	s.Copies -= n
-	local shards = n * Config.ShardShop.SalvageShards
-	local currencies = profile.Season.Currencies
-	currencies.Shards = (currencies.Shards or 0) + shards
-	return true, shards
-end
+-- (old names: copies gave levels, then stars; stars cost shards now)
+SkillProgress.UseCopy = SkillProgress.StarUp
+SkillProgress.LevelUp = SkillProgress.StarUp
+SkillProgress.RankUp = SkillProgress.StarUp
 
 -- Use a Skill Tome on any owned skill: TomeLevels levels at once (never past the hero's level). Reasons: as above, "NoTomes"
 function SkillProgress.UseTome(profile, id)
@@ -499,10 +442,11 @@ function SkillProgress.Upgrade(_profile, _id) -- tiers are gone
 	return false, "NothingWaiting"
 end
 
--- Is anything on the Skills page ready to be pressed? (a badge for the dock)
+-- Is anything on the Skills page ready to be pressed? (a badge for the dock): a skill on the bar can buy its next star
 function SkillProgress.AnyReady(season)
-	for id in pairs(season.OwnedAbilities) do
-		if Abilities[id] then
+	local bar = season.Loadouts and season.Loadouts[season.ClassId] or {}
+	for _, id in ipairs(bar) do
+		if Abilities[id] and season.OwnedAbilities[id] then
 			local info = SkillProgress.Get(season, id)
 			if info.CanStar then
 				return true

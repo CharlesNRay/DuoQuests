@@ -88,43 +88,28 @@ return {
 			Grants = { Items = { PetWish = 1 } },
 		},
 		{
-			Id = "SkillWish50", Name = "50 Skill Wishes", Tag = "SAVE 20%", Limit = nil, Cost = 1800, Odds = "Skill",
-			Text = "50 Skill Wish tickets for the Arcane Wish at the Wishing Tree.",
-			Grants = { Items = { SkillWish = 50 } },
-		},
-		{
-			Id = "SkillWish10", Name = "10 Skill Wishes", Tag = "SAVE 10%", Limit = nil, Cost = 405, Odds = "Skill",
-			Text = "10 Skill Wish tickets for the Arcane Wish at the Wishing Tree.",
-			Grants = { Items = { SkillWish = 10 } },
-		},
-		{
-			Id = "SkillWish1", Name = "Skill Wish", Limit = nil, Cost = 45, Odds = "Skill",
-			Text = "1 Skill Wish ticket for the Arcane Wish at the Wishing Tree.",
-			Grants = { Items = { SkillWish = 1 } },
-		},
-		{
 			Id = "StarterPack", Name = "Starter Pack", Limit = { Per = "Account", Count = 1 }, Cost = 120,
 			-- (2026-12-15, owner: timed boosts are gone from the game) the boosts became Pet Feasts and Pet Snacks
-			Text = "2 free skill picks, 6 Pet Feasts, 5 Pet Snacks and a bigger bag.",
-			Grants = { SkillPicks = 2, BagUpgrades = 1, Items = { GrandPetFood = 6, PetFood = 5 } },
+			Text = "5 Skill Tomes, 6 Pet Feasts, 5 Pet Snacks and a bigger bag.",
+			Grants = { BagUpgrades = 1, Items = { SkillTome = 5, GrandPetFood = 6, PetFood = 5 } }, -- (2 skill picks until 2026-12-28; tomes, not wishes: a pack with wishes is a paid random item)
 		},
 		{
 			Id = "EnhancedStarter", Name = "Enhanced Starter Pack", Tag = "BEST VALUE", Limit = { Per = "Account", Count = 1 }, Cost = 450,
-			Text = "4 free skill picks, 25 Pet Feasts, 15 Pet Snacks and 3 bag upgrades.",
-			Grants = { SkillPicks = 4, BagUpgrades = 3, Items = { GrandPetFood = 25, PetFood = 15 } },
+			Text = "15 Skill Tomes, 25 Pet Feasts, 15 Pet Snacks and 3 bag upgrades.",
+			Grants = { BagUpgrades = 3, Items = { SkillTome = 15, GrandPetFood = 25, PetFood = 15 } }, -- (4 skill picks until 2026-12-28)
 		},
 		{
 			-- shown on screen as a pop-up when the player reaches the subclass level; listed here once they close it
 			Id = "SubclassPack", Name = "Subclass Pack", Offer = "Subclass", Limit = { Per = "Season", Count = 1 }, Cost = 180,
-			Text = "4 free skill picks to unlock the skills you want (including subclass skills), plus 4 Pet Feasts.",
-			Grants = { SkillPicks = 4, Items = { GrandPetFood = 4 } },
+			Text = "10 Skill Tomes and 4 Pet Feasts to power up your path skills.",
+			Grants = { Items = { SkillTome = 10, GrandPetFood = 4 } }, -- (skill picks until 2026-12-28: path skills unlock by themselves now)
 			Title = "Subclass unlocked!",
 		},
 		{
 			-- owner 2026-11-28: a level 90 pack, offered by pop-up like the Subclass Pack (Mastery talents open at 81)
 			Id = "AdvancedClassPack", Name = "Advanced Class Pack", Offer = "Level", OfferLevel = 90, Limit = { Per = "Season", Count = 1 }, Cost = 360,
-			Text = "For the endgame push: 6 free skill picks and 15 Pet Feasts.",
-			Grants = { SkillPicks = 6, Items = { GrandPetFood = 15 } },
+			Text = "For the endgame push: 15 Skill Tomes and 15 Pet Feasts.",
+			Grants = { Items = { SkillTome = 15, GrandPetFood = 15 } }, -- (skill picks until 2026-12-28)
 			Title = "Level 90 reached!",
 		},
 		{

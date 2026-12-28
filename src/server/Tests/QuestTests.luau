@@ -105,20 +105,20 @@ return function(modulesOverride)
 		stones += r.Wishstones or 0
 		for id, n in pairs(r.Items or {}) do
 			items += n
-			if id == "SkillWish" then skillTickets += n end
+			if id == "SkillTome" then skillTickets += n end
 			if id == "PetWish" then petTickets += n end
 		end
 	end
 	check("The season pass pays no gold or shards", not goldy)
 	check("The pass gives Wishstones and consumables", stones > 40 and items > 15)
-	check("The pass gives both Skill and Pet wish tickets", skillTickets >= 3 and petTickets >= 3)
-	check("The daily bonus gives both ticket kinds", QuestConfig.BonusReward.Tickets.PetWish == 1 and QuestConfig.BonusReward.Tickets.SkillWish == 1)
+	check("The pass gives Skill Tomes and Pet wish tickets", skillTickets >= 3 and petTickets >= 3)
+	check("The daily bonus gives a Pet Wish and Skill Tomes", QuestConfig.BonusReward.Tickets.PetWish == 1 and QuestConfig.BonusReward.Tickets.SkillWish == nil and (QuestConfig.BonusReward.Tickets.SkillTome or 0) >= 1)
 	local pp = ProfileTemplate.New()
 	Quests.AddPassXP(pp, QuestConfig.Pass.XPPerLevel * 30)
 	local goldBefore = pp.Season.Currencies.Gold
 	Quests.ClaimAllPass(pp)
 	check("Claiming the whole pass leaves gold alone", pp.Season.Currencies.Gold == goldBefore)
-	check("Claiming the pass fills the stash with tickets", Consumables.Count(pp, "SkillWish") >= 3 and Consumables.Count(pp, "PetWish") >= 3)
+	check("Claiming the pass fills the stash with tickets", Consumables.Count(pp, "SkillTome") >= 3 and Consumables.Count(pp, "PetWish") >= 3)
 
 	-- weekly quests: four per week, a Monday-to-Sunday window, bigger goals, a bonus with both tickets
 	local monday = 86400 * 20000 + 0
@@ -146,7 +146,7 @@ return function(modulesOverride)
 	check("Weekly quests pay Wishstones and a consumable, never gold", (pw.Season.Currencies.Wishstones or 0) == stonesBefore + 4 * QuestConfig.Weekly.QuestReward.Wishstones and pw.Season.Currencies.Gold == goldNow and Consumables.Count(pw, "GrandPetFood") >= 4)
 	check("The weekly bonus is ready", Quests.Weekly(pw, monday).BonusReady)
 	local okB = Quests.ClaimWeeklyBonus(pw, monday)
-	check("The weekly bonus gives both wish tickets", okB and Consumables.Count(pw, "SkillWish") == 1 and Consumables.Count(pw, "PetWish") == 1)
+	check("The weekly bonus gives a Pet Wish and a Skill Tome", okB and Consumables.Count(pw, "SkillTome") >= 1 and Consumables.Count(pw, "PetWish") == 1)
 	check("The weekly bonus claims once", select(2, Quests.ClaimWeeklyBonus(pw, monday)) == "AlreadyClaimed")
 	local reset = Quests.Weekly(pw, monday + 7 * 86400)
 	check("Next week starts fresh", reset.Quests[1].Progress == 0 and not reset.BonusClaimed)
@@ -174,9 +174,9 @@ return function(modulesOverride)
 	for l = 1, 30 do
 		local it = QuestConfig.Pass.PremiumRewards[l].Items
 		pet += it.PetWish or 0
-		skill += it.SkillWish or 0
+		skill += it.SkillTome or 0
 	end
-	check("Premium gives both ticket kinds", pet >= 3 and skill >= 3)
+	check("Premium gives Pet Wishes and Skill Tomes", pet >= 3 and skill >= 3)
 	local pn = ProfileTemplate.New()
 	Quests.SetPremium(pn, true)
 	check("Premium levels still need the level reached", select(2, Quests.ClaimPass(pn, 3, "Premium")) == "NotReached")

@@ -169,7 +169,7 @@ function TutorialUI:_run(action, ...)
 end
 
 function TutorialUI:_celebrate(reward)
-	self.DoneText.Text = ("+%d Pet Wishes   +%d Skill Wishes"):format(reward.PetWish or 0, reward.SkillWish or 0)
+	self.DoneText.Text = ("New skill unlocked!   +%d Pet Wishes   +%d Skill Tomes"):format(reward.PetWish or 0, reward.SkillTome or 0)
 	self.DoneTitle.Text = "First boss beaten!"
 	self.DoneCard.Visible = true
 	task.delay(5, function()
@@ -279,9 +279,9 @@ function TutorialUI:Update(state, hidden)
 			end
 			equipDone = table.concat(player.Loadout or {}, ",") ~= self.LoadoutAtStart or not spare
 		end
-		-- the wish step is also done when the skill tickets are gone already (spent before a rejoin)
-		local skillWish = player.Wishing and player.Wishing.Skill
-		local wished = def ~= nil and def.Goal == "SkillWish" and t.Rewarded and skillWish ~= nil and (skillWish.Tickets or 0) == 0
+		-- the wish step is also done when the pet tickets are gone already (spent before a rejoin)
+		local petWish = player.Wishing and player.Wishing.Pet
+		local wished = def ~= nil and def.Goal == "PetWish" and t.Rewarded and petWish ~= nil and (petWish.Tickets or 0) == 0
 		if def and ((def.Kind == "frontier" and frontier >= def.Goal) or (def.Kind == "open" and self.Opened_[def.Goal]) or equipDone or wished) then
 			self:_run(if t.Step >= #Tutorial.Steps then "TutorialComplete" else "TutorialAdvance", t.Step)
 			return

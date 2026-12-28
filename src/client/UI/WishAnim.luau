@@ -6,7 +6,7 @@
 	    rows     the wish results ({ Id, Rarity, New?, Upgrade?, Copies?, DupXP? })
 	    onDone   called when the player closes it (or it closes itself)
 
-	A star falls into the tree's light, pulses and shakes (its colour hints at the best thing you got), rings spread,
+	A star (pets: an egg, 2026-12-28) falls into the tree's light, pulses and shakes (its colour hints at the best thing you got), rings spread,
 	then it bursts and the results flip face-up one at a time, rarest last. Rare and better pull a sparkle burst,
 	Legendary also flashes gold and shakes the stage. Tap anywhere to skip ahead; tap again to close.
 
@@ -230,6 +230,12 @@ function WishAnim.Play(parent, kind, rows, onDone)
 		-- 1. a star falls into the light, building up
 		local orb = Kit.new("Frame", { Size = UDim2.fromOffset(18, 18), AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45, BackgroundColor3 = WHITE, BorderSizePixel = 0, Position = UDim2.new(0.5, 0, -0.1, 0), ZIndex = 34, Parent = stage })
 		local glow = Kit.new("UIStroke", { Color = Color3.fromRGB(150, 210, 255), Thickness = 3, Parent = orb })
+		local egg = kind == "Pet" -- 2026-12-28: pets hatch from eggs: the falling star is an egg (an oval, upright)
+		if egg then
+			orb.Rotation = 0
+			orb.Size = UDim2.fromOffset(24, 31)
+			Kit.new("UICorner", { CornerRadius = UDim.new(0.5, 0), Parent = orb })
+		end
 		if not skipped then
 			Sound.Play("WishFall")
 			tween(orb, 0.85, { Position = UDim2.new(0.5, 0, 0.5, -10) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -252,7 +258,7 @@ function WishAnim.Play(parent, kind, rows, onDone)
 		orb.Position = UDim2.new(0.5, 0, 0.5, -10)
 		if not skipped then
 			hold(Sound.Play("WishCharge", { Pitch = 0.85 + 0.1 * RANK[best] }))
-			tween(orb, 1.1, { Size = UDim2.fromOffset(58, 58), BackgroundColor3 = bestColor }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			tween(orb, 1.1, { Size = if egg then UDim2.fromOffset(50, 64) else UDim2.fromOffset(58, 58), BackgroundColor3 = bestColor }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 			tween(glow, 1.1, { Color = bestColor, Thickness = 8 })
 			for i = 1, 3 do
 				ring(stage, 0, -10, bestColor, 150 + i * 40, 0.5)
@@ -277,7 +283,7 @@ function WishAnim.Play(parent, kind, rows, onDone)
 			hold(Sound.Play("WishHeart"))
 			hint.Text = "..."
 			tween(overlay, 0.6, { BackgroundColor3 = Color3.fromRGB(14, 10, 4) })
-			tween(orb, 1.2, { BackgroundColor3 = gold, Size = UDim2.fromOffset(74, 74) })
+			tween(orb, 1.2, { BackgroundColor3 = gold, Size = if egg then UDim2.fromOffset(62, 80) else UDim2.fromOffset(74, 74) })
 			tween(glow, 1.2, { Color = gold, Thickness = 12 })
 			for beat = 1, 4 do
 				if skipped or not alive() then

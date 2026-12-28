@@ -2,13 +2,13 @@
 	StageRewards (ModuleScript): every stage you clear leaves a reward to collect on the map (once per season).
 
 	Every stage pays gold, shards and Wishstones. Boss stages (every 10th) pay much more and ALWAYS include a Pet Wish and a
-	Skill Wish ticket (more at higher boss stages).
+	Skill Tome (more at higher boss stages; a Skill Wish until 2026-12-28).
 
-	  StageRewards.For(stage)                -> { Gold, Shards, Wishstones, PetWish, SkillWish, Boss }
+	  StageRewards.For(stage)                -> { Gold, Shards, Wishstones, PetWish, SkillTome, Boss }
 	  StageRewards.Text(stage)               -> "1.2K gold, 3 shards, 2 Wishstones, 1 Pet Wish ..."
 	  StageRewards.Status(profile, stage)    -> "Locked" (not cleared yet) | "Ready" | "Claimed"
 	  StageRewards.Claim(profile, stage)     -> true, reward   reasons: "BadStage", "NotCleared", "AlreadyClaimed"
-	  StageRewards.ClaimAll(profile)         -> true, { Count, Gold, Shards, Wishstones, PetWish, SkillWish } (Count may be 0)
+	  StageRewards.ClaimAll(profile)         -> true, { Count, Gold, Shards, Wishstones, PetWish, SkillTome } (Count may be 0)
 	  StageRewards.ReadyCount(profile)       -> how many are waiting
 ]]
 local Progression = require(script.Parent.Progression)
@@ -27,11 +27,11 @@ function StageRewards.For(stage)
 		Shards = clear.Shards * 2,
 		Wishstones = if boss then 6 else (if stage % 5 == 0 then 2 else 1),
 		PetWish = 0,
-		SkillWish = 0,
+		SkillTome = 0,
 	}
 	if boss then
 		local tickets = 1 + stage // 40 -- a boss always pays wishes: 1 of each, more on later bosses
-		reward.PetWish, reward.SkillWish = tickets, tickets
+		reward.PetWish, reward.SkillTome = tickets, tickets
 	end
 	return reward
 end
@@ -42,8 +42,8 @@ function StageRewards.Text(stage)
 	if r.PetWish > 0 then
 		table.insert(parts, ("%d Pet Wish"):format(r.PetWish))
 	end
-	if r.SkillWish > 0 then
-		table.insert(parts, ("%d Skill Wish"):format(r.SkillWish))
+	if r.SkillTome > 0 then
+		table.insert(parts, ("%d Skill Tome"):format(r.SkillTome))
 	end
 	return table.concat(parts, ", ")
 end
@@ -97,8 +97,8 @@ local function pay(profile, stage)
 	if r.PetWish > 0 then
 		Consumables.Grant(profile, "PetWish", r.PetWish)
 	end
-	if r.SkillWish > 0 then
-		Consumables.Grant(profile, "SkillWish", r.SkillWish)
+	if r.SkillTome > 0 then
+		Consumables.Grant(profile, "SkillTome", r.SkillTome)
 	end
 	claims(profile)[tostring(stage)] = true
 	return r
@@ -129,7 +129,7 @@ function StageRewards.ReadyCount(profile)
 end
 
 function StageRewards.ClaimAll(profile)
-	local total = { Count = 0, Gold = 0, Shards = 0, Wishstones = 0, PetWish = 0, SkillWish = 0 }
+	local total = { Count = 0, Gold = 0, Shards = 0, Wishstones = 0, PetWish = 0, SkillTome = 0 }
 	local done = claims(profile)
 	for stage = 1, profile.Season.HighestStage - 1 do
 		if not done[tostring(stage)] then
@@ -139,7 +139,7 @@ function StageRewards.ClaimAll(profile)
 			total.Shards += r.Shards
 			total.Wishstones += r.Wishstones
 			total.PetWish += r.PetWish
-			total.SkillWish += r.SkillWish
+			total.SkillTome += r.SkillTome
 		end
 	end
 	return true, total

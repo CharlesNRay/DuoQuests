@@ -44,10 +44,10 @@ return {
 	-- Pet (a season prize pet, Config/Pets Reward = true; a duplicate becomes a pet copy) and Tickets.
 	-- With stacking, #1 earns 300+200+150+100+60+40 = 850 Sunstones from ranks.
 	Ranks = {
-		{ MaxRank = 1, Label = "Champion", Sunstones = 300, Title = "Champion", Cosmetic = "Aura_Champion", Pet = "Crownling", Tickets = { PetWish = 3, SkillWish = 3 } },
-		{ MaxRank = 2, Label = "Runner-up", Sunstones = 200, Title = "Runner-up", Cosmetic = "Aura_Silver", Tickets = { PetWish = 2, SkillWish = 2 } },
-		{ MaxRank = 3, Label = "Third place", Sunstones = 150, Title = "Podium", Cosmetic = "Aura_Bronze", Pet = "Laurelwing", Tickets = { PetWish = 2, SkillWish = 2 } },
-		{ MaxRank = 10, Label = "Top 10", Sunstones = 100, Title = "Elite Ten", Cosmetic = "Aura_Elite", Tickets = { PetWish = 1, SkillWish = 1 } },
+		{ MaxRank = 1, Label = "Champion", Sunstones = 300, Title = "Champion", Cosmetic = "Aura_Champion", Pet = "Crownling", Tickets = { PetWish = 3, SkillTome = 3 } },
+		{ MaxRank = 2, Label = "Runner-up", Sunstones = 200, Title = "Runner-up", Cosmetic = "Aura_Silver", Tickets = { PetWish = 2, SkillTome = 2 } },
+		{ MaxRank = 3, Label = "Third place", Sunstones = 150, Title = "Podium", Cosmetic = "Aura_Bronze", Pet = "Laurelwing", Tickets = { PetWish = 2, SkillTome = 2 } },
+		{ MaxRank = 10, Label = "Top 10", Sunstones = 100, Title = "Elite Ten", Cosmetic = "Aura_Elite", Tickets = { PetWish = 1, SkillTome = 1 } },
 		{ MaxRank = 20, Label = "Top 20", Sunstones = 60, Title = "Elite Twenty", Cosmetic = "Kill_Sparks", Tickets = { PetWish = 1 } },
 		{ MaxRank = 50, Label = "Top 50", Sunstones = 40, Title = "Elite Fifty", Cosmetic = "Name_Laurel" },
 	},

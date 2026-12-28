@@ -64,9 +64,9 @@ return function(modulesOverride)
 	check("Buying without Sunstones is refused", select(2, Premium.Buy(s, "StarterPack")) == "NotEnough")
 	check("An unknown item is refused", select(2, Premium.Buy(s, "Nope")) == "BadItem")
 	Premium.AddSunstones(s, 5000)
-	local picksBefore, bagBefore = s.Season.Currencies.SkillPicks, Gear.Cap(s)
+	local tomesBefore, bagBefore = Consumables.Count(s, "SkillTome"), Gear.Cap(s)
 	local ok, res = Premium.Buy(s, "StarterPack")
-	check("The Starter Pack grants picks, consumables and a bag upgrade", ok and s.Season.Currencies.SkillPicks == picksBefore + 2 and Consumables.Count(s, "GrandPetFood") >= 6 and Gear.Cap(s) > bagBefore)
+	check("The Starter Pack grants tomes, consumables and a bag upgrade", ok and Consumables.Count(s, "SkillTome") == tomesBefore + 5 and Consumables.Count(s, "GrandPetFood") >= 6 and Gear.Cap(s) > bagBefore)
 	check("Buying spends Sunstones", Premium.Sunstones(s) == 5000 - res.Cost and res.Cost == 120)
 	check("The Starter Pack is once per account", select(2, Premium.Buy(s, "StarterPack")) == "LimitReached")
 
@@ -76,9 +76,9 @@ return function(modulesOverride)
 		if item.Id == "StarterPack" then starter = item end
 		if item.Id == "EnhancedStarter" then enhanced = item end
 	end
-	check("The Enhanced Starter Pack gives more and costs more", enhanced and enhanced.Cost > starter.Cost and enhanced.Grants.SkillPicks > starter.Grants.SkillPicks and enhanced.Grants.BagUpgrades > starter.Grants.BagUpgrades)
-	local picksE = s.Season.Currencies.SkillPicks
-	check("The Enhanced Starter Pack grants its skill picks", select(1, Premium.Buy(s, "EnhancedStarter")) and s.Season.Currencies.SkillPicks == picksE + enhanced.Grants.SkillPicks)
+	check("The Enhanced Starter Pack gives more and costs more", enhanced and enhanced.Cost > starter.Cost and enhanced.Grants.Items.SkillTome > starter.Grants.Items.SkillTome and enhanced.Grants.BagUpgrades > starter.Grants.BagUpgrades)
+	local tomesE = Consumables.Count(s, "SkillTome")
+	check("The Enhanced Starter Pack grants its tomes", select(1, Premium.Buy(s, "EnhancedStarter")) and Consumables.Count(s, "SkillTome") == tomesE + enhanced.Grants.Items.SkillTome)
 	check("The Enhanced Starter Pack is once per account", select(2, Premium.Buy(s, "EnhancedStarter")) == "LimitReached")
 	local hasLevelPack = false
 	for _, item in ipairs(Config.Items) do if item.Id == "LevelPack" or item.Id == "PassBoost" then hasLevelPack = true end end
@@ -100,7 +100,7 @@ return function(modulesOverride)
 	check("It is not in the shop list until the pop-up is closed", not listed(sub, "SubclassPack"))
 	Premium.DismissOffer(sub, "SubclassPack")
 	check("Closing the pop-up lists it in the shop", Premium.Offer(sub) == nil and listed(sub, "SubclassPack"))
-	check("The Subclass Pack gives skill picks", select(1, Premium.Buy(sub, "SubclassPack")) and sub.Season.Currencies.SkillPicks == 4)
+	check("The Subclass Pack gives Skill Tomes", select(1, Premium.Buy(sub, "SubclassPack")) and Consumables.Count(sub, "SkillTome") == 10)
 	check("The Subclass Pack is once per season", select(2, Premium.Buy(sub, "SubclassPack")) == "LimitReached")
 	local buyFirst = ProfileTemplate.New()
 	buyFirst.Season.Level = 30
@@ -112,8 +112,8 @@ return function(modulesOverride)
 	local adv = Premium.Offer(sub)
 	check("Level 90 pops the Advanced Class Pack up with its own title", adv ~= nil and adv.Id == "AdvancedClassPack" and adv.Title == "Level 90 reached!")
 	Premium.AddSunstones(sub, 400)
-	local picks = sub.Season.Currencies.SkillPicks
-	check("The Advanced Class Pack gives 6 skill picks, once a season", select(1, Premium.Buy(sub, "AdvancedClassPack")) and sub.Season.Currencies.SkillPicks == picks + 6 and select(2, Premium.Buy(sub, "AdvancedClassPack")) == "LimitReached")
+	local tomesA = Consumables.Count(sub, "SkillTome")
+	check("The Advanced Class Pack gives 15 Skill Tomes, once a season", select(1, Premium.Buy(sub, "AdvancedClassPack")) and Consumables.Count(sub, "SkillTome") == tomesA + 15 and select(2, Premium.Buy(sub, "AdvancedClassPack")) == "LimitReached")
 
 	-- pass: premium, max-out, and the cheaper bundle
 	local function cost(id)
@@ -195,7 +195,7 @@ return function(modulesOverride)
 	Premium.RestrictRandom(region, true)
 	check("Restricted players are not offered the pass items", not listed(region, "PremiumPass") and not listed(region, "PassMax") and not listed(region, "PassBundle") and listed(region, "BoostBundle"))
 	check("...and cannot buy them", select(2, Premium.Buy(region, "PremiumPass")) == "NotInRegion" and select(2, Premium.Buy(region, "PassBundle")) == "NotInRegion" and Premium.Sunstones(region) == 5000)
-	check("Restricted players are not offered wish tickets", not listed(region, "PetWish10") and not listed(region, "SkillWish1"))
+	check("Restricted players are not offered wish tickets", not listed(region, "PetWish10") and not listed(region, "PetWish1"))
 	check("...and cannot buy them", select(2, Premium.Buy(region, "PetWish1")) == "NotInRegion" and Premium.Sunstones(region) == 5000)
 	for _, item in ipairs(Config.Items) do
 		local items = item.Grants.Items or {}
@@ -213,12 +213,12 @@ return function(modulesOverride)
 	for _, row in ipairs(Premium.List(buyer)) do
 		rows[row.Id] = row
 	end
-	check("Wish rows show the odds", rows.PetWish10.OddsText ~= nil and rows.PetWish10.OddsText:find("Legendary 4%%", 1) ~= nil and rows.SkillWish1.OddsText:find("same chance", 1) ~= nil and rows.BoostBundle.OddsText == nil)
+	check("Wish rows show the odds", rows.PetWish10.OddsText ~= nil and rows.PetWish10.OddsText:find("Legendary 4%%", 1) ~= nil and rows.SkillWish1 == nil and rows.BoostBundle.OddsText == nil) -- (skill wishes retired 2026-12-28)
 	check("Pet odds name the Legendary pity", rows.PetWish1.OddsText:find("Legendary every 90", 1, true) ~= nil)
 	local before = buyer.Season.Stash.PetWish or 0
 	check("10 Pet Wishes can be bought", (Premium.Buy(buyer, "PetWish10")))
 	check("...and give 10 tickets for 540", (buyer.Season.Stash.PetWish or 0) == before + 10 and Premium.Sunstones(buyer) == 460)
-	check("...again and again (no limit)", (Premium.Buy(buyer, "SkillWish10")) and Premium.Sunstones(buyer) == 55 and select(2, Premium.Buy(buyer, "PetWish10")) == "NotEnough")
+	check("...again and again (no limit)", (Premium.Buy(buyer, "PetWish1")) and Premium.Sunstones(buyer) == 400 and select(2, Premium.Buy(buyer, "PetWish10")) == "NotEnough")
 
 	-- older saves: the flag sat on the character that bought it
 	local old = ProfileTemplate.New()

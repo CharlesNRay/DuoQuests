@@ -1040,7 +1040,7 @@ end
 -- Wishing Tree --------------------------------------------------------------
 local WISH_THEMES = {
 	Pet = {
-		Title = "🌳  THE WISHING TREE", Sub = "Companion wishes  -  find a loyal friend  🐾", C1 = Color3.fromRGB(26, 92, 78), C2 = Color3.fromRGB(122, 196, 98),
+		Title = "🥚  PET EGGS", Sub = "Hatch an egg  -  find a loyal friend  🐾", C1 = Color3.fromRGB(26, 92, 78), C2 = Color3.fromRGB(122, 196, 98),
 		Card = Color3.fromRGB(24, 44, 40), Panel = Color3.fromRGB(18, 34, 32), Stroke = Color3.fromRGB(110, 214, 150), Mark = "🌳",
 	},
 	Skill = {
@@ -1087,8 +1087,8 @@ end
 local function wishPoolOverlay(container, kind, tier, state, theme, onClose)
 	local overlay = Kit.frame({ Name = "WishPool", Size = UDim2.fromScale(1, 1), BackgroundColor3 = theme.Panel, ZIndex = 20, Parent = container })
 	Kit.new("UIStroke", { Color = theme.Stroke, Thickness = 2, Parent = overlay })
-	Kit.label({ Size = UDim2.new(1, -90, 0, 24), Position = UDim2.fromOffset(10, 4), Text = ("%s can give:"):format(tier.Name), TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = theme.Stroke, ZIndex = 21, Parent = overlay })
-	Kit.button({ Size = UDim2.fromOffset(70, 26), Position = UDim2.new(1, -78, 0, 4), Text = "Back", TextSize = 13, ZIndex = 21, Parent = overlay }, onClose)
+	Kit.label({ Size = UDim2.new(1, -90, 0, 24), Position = UDim2.fromOffset(10, 4), Text = (if kind == "Pet" then "Inside the %s egg:" else "%s can give:"):format(tier.Name), TextSize = 16, Font = Enum.Font.GothamBold, TextColor3 = theme.Stroke, ZIndex = 21, Parent = overlay })
+	Kit.button({ Size = UDim2.fromOffset(70, 26), Position = UDim2.new(1, -78, 0, 4), Text = if kind == "Pet" then "Hatch ▶" else "Back", TextSize = 13, ZIndex = 21, Parent = overlay }, onClose)
 	local scroll = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -16, 1, -36), Position = UDim2.fromOffset(8, 32), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ZIndex = 21, Parent = overlay })
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 6), Parent = scroll })
 	if kind == "Skill" then
@@ -1248,7 +1248,8 @@ end
 function Screens.Wish(container, state, call, extra)
 	Kit.clear(container)
 	extra = extra or {}
-	local kind = extra.WishKind or "Pet"
+	local kind = "Pet" -- (skill wishes retired 2026-12-28)
+	extra.WishKind = kind
 	local info = state.Player.Wishing and state.Player.Wishing[kind]
 	if not info then
 		return
@@ -1256,7 +1257,7 @@ function Screens.Wish(container, state, call, extra)
 	local function redraw()
 		Screens.Wish(container, extra.State or state, call, extra)
 	end
-	for index, name in ipairs({ "Pet", "Skill" }) do
+	for index, name in ipairs({ "Pet" }) do -- (skill wishes retired 2026-12-28)
 		Kit.button({ Size = UDim2.fromOffset(130, 28), Position = UDim2.fromOffset((index - 1) * 136, 0), Text = name .. " wishes", TextSize = 13, BackgroundColor3 = if name == kind then C.Accent else C.Panel, TextColor3 = if name == kind then Color3.fromRGB(30, 24, 10) else C.Text, Parent = container }, function()
 			extra.WishKind = name
 			extra.WishResults = nil
@@ -1323,6 +1324,9 @@ function Screens.Wish(container, state, call, extra)
 	end
 	local cardY = 0
 	for _, tier in ipairs(info.Tiers) do
+		if extra.WishEgg and tier.Id ~= extra.WishEgg then
+			continue -- opened at one egg: only that egg (the tree shows them all)
+		end
 		local featured = tier.Featured and #tier.Featured > 0
 		local card = Kit.frame({ Size = UDim2.new(1, -6, 0, if featured then 128 else 62), Position = UDim2.fromOffset(0, cardY), BackgroundColor3 = theme.Card, Parent = left })
 		cardY += (if featured then 128 else 62) + 6
@@ -1345,7 +1349,7 @@ function Screens.Wish(container, state, call, extra)
 			table.insert(odds, "Any skill of your class, equal chance")
 		end
 		local cost = if pay == "Ticket" then ("%d ticket"):format(tier.Tickets) else ("%s %s"):format(Short(tier.Cost), info.CurrencyName)
-		Kit.button({ Name = "PoolButton", Size = UDim2.fromOffset(56, 20), Position = UDim2.new(1, -206, 0, 5), Text = "📖 Pool", TextSize = 11, BackgroundColor3 = theme.C1, Parent = card }, function()
+		Kit.button({ Name = "PoolButton", Size = UDim2.fromOffset(56, 20), Position = UDim2.new(1, -206, 0, 5), Text = if kind == "Pet" then "🔍 Inside" else "📖 Pool", TextSize = 11, BackgroundColor3 = theme.C1, Parent = card }, function()
 			extra.WishPool = tier.Id
 			redraw()
 		end)
@@ -1358,10 +1362,10 @@ function Screens.Wish(container, state, call, extra)
 		if tier.Unlocked then
 			local canOne = (pay == "Ticket" and info.Tickets >= tier.Tickets) or (pay == "Currency" and info.Currency >= tier.Cost)
 			local canTen = (pay == "Ticket" and info.Tickets >= tier.Tickets * 10) or (pay == "Currency" and info.Currency >= tier.Cost * 10)
-			local b1 = Kit.button({ Size = UDim2.fromOffset(64, 46), Position = UDim2.new(1, -140, 0, 6), Text = "Wish\nx1", TextSize = 12, BackgroundColor3 = if canOne then C.Up else C.Panel, Parent = card }, function()
+			local b1 = Kit.button({ Size = UDim2.fromOffset(64, 46), Position = UDim2.new(1, -140, 0, 6), Text = if kind == "Pet" then "Hatch\nx1" else "Wish\nx1", TextSize = 12, BackgroundColor3 = if canOne then C.Up else C.Panel, Parent = card }, function()
 				wish(tier, 1)
 			end)
-			local b10 = Kit.button({ Size = UDim2.fromOffset(64, 46), Position = UDim2.new(1, -70, 0, 6), Text = "Wish\nx10", TextSize = 12, BackgroundColor3 = if canTen then C.Accent else C.Panel, TextColor3 = if canTen then Color3.fromRGB(30, 24, 10) else C.Text, Parent = card }, function()
+			local b10 = Kit.button({ Size = UDim2.fromOffset(64, 46), Position = UDim2.new(1, -70, 0, 6), Text = if kind == "Pet" then "Hatch\nx10" else "Wish\nx10", TextSize = 12, BackgroundColor3 = if canTen then C.Accent else C.Panel, TextColor3 = if canTen then Color3.fromRGB(30, 24, 10) else C.Text, Parent = card }, function()
 				wish(tier, 10)
 			end)
 			b1.Active, b10.Active = canOne, canTen
@@ -1396,7 +1400,7 @@ function Screens.Wish(container, state, call, extra)
 	Kit.label({ Size = UDim2.new(1, -12, 0, 30), Position = UDim2.new(0, 6, 1, -32), Text = pityText, TextSize = 10, TextColor3 = C.Dim, TextYAlignment = Enum.TextYAlignment.Bottom, Parent = right })
 	local res = extra.WishResults
 	if not res or res.Kind ~= kind then
-		Kit.label({ Size = UDim2.new(1, -16, 0, 80), Position = UDim2.fromOffset(8, 8), Text = if kind == "Pet" then "Wish for a companion. A duplicate is saved as a copy - spend copies on the Pets page to rank a pet up." else "Wish for skills. Every skill of your class has the same chance. A spare copy of a skill you own is saved; press Level up on the Skills page to spend copies.", TextColor3 = C.Dim, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
+		Kit.label({ Size = UDim2.new(1, -16, 0, 80), Position = UDim2.fromOffset(8, 8), Text = if kind == "Pet" then "Hatch an egg for a companion. A duplicate is saved as a copy - spend copies on the Pets page to rank a pet up." else "Wish for skills. Every skill of your class has the same chance. A spare copy of a skill you own is saved; press Level up on the Skills page to spend copies.", TextColor3 = C.Dim, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
 		return
 	end
 	local grid = Kit.frame({ Size = UDim2.new(1, -12, 1, -46), Position = UDim2.fromOffset(6, 6), BackgroundTransparency = 1, NoCorner = true, Parent = right })

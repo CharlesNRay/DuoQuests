@@ -34,7 +34,7 @@ return function(modulesOverride)
 		local r = StageRewards.For(stage)
 		check("Stage " .. stage .. " pays gold, shards and a Wishstone", r.Gold > 0 and r.Shards > 0 and r.Wishstones >= 1)
 		if Stages.IsBoss(stage) then
-			check("Boss stage " .. stage .. " always pays a Pet Wish and a Skill Wish", r.PetWish >= 1 and r.SkillWish >= 1)
+			check("Boss stage " .. stage .. " always pays a Pet Wish and a Skill Tome", r.PetWish >= 1 and r.SkillTome >= 1)
 		end
 	end
 
@@ -43,9 +43,9 @@ return function(modulesOverride)
 	check("Claiming pays the reward", ok and p.Season.Currencies.Gold == gold + r.Gold and (p.Season.Currencies.Wishstones or 0) == stones + r.Wishstones)
 	check("A stage can only be claimed once", select(2, StageRewards.Claim(p, 3)) == "AlreadyClaimed" and StageRewards.Status(p, 3) == "Claimed")
 
-	local pet, skill = Consumables.Count(p, "PetWish"), Consumables.Count(p, "SkillWish")
+	local pet, skill = Consumables.Count(p, "PetWish"), Consumables.Count(p, "SkillTome")
 	local okBoss, boss = StageRewards.Claim(p, 10)
-	check("Claiming boss 10 grants wish tickets", okBoss and Consumables.Count(p, "PetWish") == pet + boss.PetWish and Consumables.Count(p, "SkillWish") == skill + boss.SkillWish)
+	check("Claiming boss 10 grants wish tickets", okBoss and Consumables.Count(p, "PetWish") == pet + boss.PetWish and Consumables.Count(p, "SkillTome") == skill + boss.SkillTome)
 
 	local okAll, total = StageRewards.ClaimAll(p)
 	check("Claim all takes everything still waiting", okAll and total.Count == 9 and StageRewards.ReadyCount(p) == 0)

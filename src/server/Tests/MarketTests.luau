@@ -42,12 +42,7 @@ return function(modulesOverride)
 	Market.Buy(p, "PetWish", now, season)
 	check("A daily cap is enforced", select(2, Market.Buy(p, "PetWish", now, season)) == "SoldOut")
 	check("The cap resets the next day", Market.Of(p, now + 86400, season)[1].Bought == 0 and Market.Buy(p, "PetWish", now + 86400, season) == true)
-	local picks = p.Season.Currencies.SkillPicks or 0
-	Market.Buy(p, "SkillPick", now, season)
-	Market.Buy(p, "SkillPick", now, season)
-	check("Season items give currencies", (p.Season.Currencies.SkillPicks or 0) == picks + 2)
-	check("A season cap holds across days", select(2, Market.Buy(p, "SkillPick", now + 86400 * 3, season)) == "SoldOut")
-	check("A new season refills it", Market.Buy(p, "SkillPick", now + 86400 * 3, season + 1) == true)
+	check("The skill pick is gone from the Market (2026-12-28)", select(2, Market.Buy(p, "SkillPick", now, season)) ~= nil and (p.Season.Currencies.SkillPicks or 0) == 0)
 	local w = p.Season.Currencies.Wishstones or 0
 	Market.Buy(p, "Wishstones", now, season)
 	check("Wishstones are granted", (p.Season.Currencies.Wishstones or 0) == w + 10)

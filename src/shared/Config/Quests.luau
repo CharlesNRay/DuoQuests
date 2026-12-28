@@ -40,12 +40,12 @@ for level = 1, 30 do
 		end
 	end
 	if level % 10 == 5 then
-		r.Items.SkillWish = 1 + level // 25
+		r.Items.SkillTome = 1 + level // 25 -- (Skill Wish until 2026-12-28: skills unlock with progress)
 	elseif level % 10 == 0 then
 		r.Items.PetWish = if level == 30 then 2 else 1
 	end
 	if level == 15 or level == 30 then
-		r.SkillPicks = 1
+		r.Items.PetWish = (r.Items.PetWish or 0) + 1 -- (a skill pick until 2026-12-28)
 	end
 	if level == 30 then
 		r.Wishstones = 20
@@ -56,7 +56,7 @@ for level = 1, 30 do
 end
 
 -- The PREMIUM track pays alongside the free one at every level (same rule: never gold). It mirrors the free tickets:
--- Pet Wish on 5/15/25, Skill Wish on 10/20/30, a free skill pick at 20, and a big Wishstone pile at 30.
+-- Pet Wish on 5/15/25, Skill Tomes on 10/20/30, an extra Pet Wish at 20, and a big Wishstone pile at 30.
 local PREMIUM_CYCLE = {
 	{ GrandPetFood = 1 }, { PetFood = 4 }, { GrandPetFood = 2 }, { PetFood = 4 }, { PetFood = 3 },
 }
@@ -70,10 +70,10 @@ for level = 1, 30 do
 	if level % 10 == 5 then
 		r.Items.PetWish = 1 + level // 25
 	elseif level % 10 == 0 then
-		r.Items.SkillWish = if level == 30 then 2 else 1
+		r.Items.SkillTome = if level == 30 then 2 else 1
 	end
 	if level == 20 then
-		r.SkillPicks = 1
+		r.Items.PetWish = (r.Items.PetWish or 0) + 1 -- (a skill pick until 2026-12-28)
 	end
 	if level == 30 then
 		r.Wishstones = 30
@@ -97,7 +97,7 @@ return {
 	},
 	QuestsPerDay = 3,
 	QuestReward = { GoldClears = 6, Wishstones = 2, PassXP = 40 },
-	BonusReward = { Wishstones = 5, PassXP = 60, Tickets = { PetWish = 1, SkillWish = 1, SkillTome = 2 } }, -- SkillTome: 2026-12-16
+	BonusReward = { Wishstones = 5, PassXP = 60, Tickets = { PetWish = 1, SkillTome = 3 } }, -- SkillTome: 2026-12-16 (+1 for the retired Skill Wish, 2026-12-28)
 
 	-- WEEKLY QUESTS: every Monday (UTC) four bigger quests are drawn (one per event kind). Each pays Wishstones, Pass XP
 	-- and an item; finishing all four unlocks the weekly bonus (both wish tickets). Never gold.
@@ -113,7 +113,7 @@ return {
 		},
 		QuestsPerWeek = 4,
 		QuestReward = { Wishstones = 6, PassXP = 120, Items = { GrandPetFood = 1 } },
-		BonusReward = { Wishstones = 12, Sunstones = 10, PassXP = 250, Tickets = { PetWish = 1, SkillWish = 1 } },
+		BonusReward = { Wishstones = 12, Sunstones = 10, PassXP = 250, Tickets = { PetWish = 1, SkillTome = 1 } },
 	},
 
 	Pass = {

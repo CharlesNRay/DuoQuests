@@ -54,7 +54,9 @@ local WelcomeBack = require(script.Parent.UI.WelcomeBack)
 local ActivitiesShared = require(Shared:WaitForChild("Activities"))
 local FishingGame = require(script.Parent.UI.FishingGame)
 local StagesModule = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Stages"))
+local AbilitiesConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"):WaitForChild("Abilities"))
 local BossArena = require(script.Parent.Battle.BossArena)
+local RunCards = require(script.Parent.UI.RunCards)
 local PetFollower = require(script.Parent.Battle.PetFollower)
 local BattleCamera = require(script.Parent.Battle.BattleCamera)
 local ZoneLighting = require(script.Parent.Battle.ZoneLighting)
@@ -533,8 +535,8 @@ function call(action, ...)
 		end
 		if fresh then state = newState end
 		redraw()
-		if action == "Wish" and (...) == "Skill" and tutorial then
-			tutorial:Opened("SkillWish") -- after the refresh: the next step looks for the new skill in the state
+		if action == "Wish" and (...) == "Pet" and tutorial then
+			tutorial:Opened("PetWish") -- after the refresh
 		end
 	end
 	return ok, data
@@ -798,7 +800,12 @@ Hub.Build({
 	DailyStore = function() open("DailyStore", "Daily Store", true) end,
 	RuneCarver = function() shopOpen("RuneCarver", "Rune Carver - carve runes onto gear") end,
 	Mercenary = function() extra.OpenMercs("Hire") end,
-	Tree = function() open("Wish", "Wishing Tree", true) end,
+	Tree = function(bannerId) -- 2026-12-28: the pet eggs; an egg opens on its pets and odds (Inspect), then Hatch
+		extra.WishEgg = bannerId
+		extra.WishPool = bannerId
+		extra.WishResults = nil
+		open("Wish", "Pet Eggs", true)
+	end,
 	Store = function()
 		extra.StoreTab = extra.StoreTab or "Premium"
 		open("Store", "Premium Store", true)
@@ -1233,7 +1240,33 @@ task.spawn(function()
 	end
 end)
 
+-- party dungeon runs (UI/RunCards): the card pick waits until the floor's replay closes
+local runArenaOpen = false
+local runPending -- the latest "Run" / "RunDone" view not shown yet: { Kind, View }
+local function showRunPending()
+	local pending = runPending
+	if not pending or runArenaOpen then
+		return
+	end
+	runPending = nil
+	if pending.Kind == "Run" then
+		RunCards.Pick(pending.View, function(index)
+			local ok = api:InvokeServer("RunChoose", index)
+			return ok
+		end)
+	else
+		RunCards.Done(pending.View)
+		local ok, fresh = api:InvokeServer("GetState")
+		if ok and fresh then state = fresh end
+	end
+end
+
 push.OnClientEvent:Connect(function(kind, info)
+	if kind == "Run" or kind == "RunDone" then
+		runPending = { Kind = kind, View = info }
+		showRunPending()
+		return
+	end
 	if kind == "PartyInvite" then
 		showInvite(info)
 	elseif kind == "PartyInvites" then -- invites that came in from another server (or while you were away)
@@ -1284,6 +1317,11 @@ push.OnClientEvent:Connect(function(kind, info)
 		end
 	elseif kind == "BossFight" then
 		extra.BossMusic = info.Kind or "WorldBoss"
+		local isRun = type(info.Label) == "string" and info.Label:find(" %- floor %d+ / %d+$") ~= nil -- a party dungeon run floor
+		if isRun then
+			RunCards.Close() -- the next floor started: a card was taken for you if you had not picked
+			runArenaOpen = true
+		end
 		task.spawn(function()
 			current, lastDrawn = nil, nil
 			panel.Visible = false
@@ -1297,8 +1335,17 @@ push.OnClientEvent:Connect(function(kind, info)
 				if ok and fresh then state = fresh end
 				extra.Boss = nil
 				extra.RefreshBoss()
+				if isRun then
+					runArenaOpen = false
+					showRunPending()
+					return
+				end
 				open("Battle", "Battle", true)
 			end)
+			if not started and isRun then
+				runArenaOpen = false
+				showRunPending()
+			end
 			if not started then
 				hud:Notify(("You dealt %d damage to %s!"):format(info.Damage or 0, tostring(info.Label)))
 				extra.Boss = nil
@@ -1333,6 +1380,10 @@ push.OnClientEvent:Connect(function(kind, info)
 			local notes = {}
 			for _, r in ipairs(info.Bestiary or {}) do
 				table.insert(notes, ("🐾 %s: %s %s%s"):format(r.Name, string.rep("★", r.Tier), r.TierName or "", if (r.Wishstones or 0) > 0 then (" (weekly hunt +%d Wishstones)"):format(r.Wishstones) else ""))
+			end
+			for _, id in ipairs(info.Reward and info.Reward.NewSkills or {}) do -- (2026-12-28) skills unlock with stage bosses
+				local def = AbilitiesConfig[id]
+				table.insert(notes, ("✨ New skill: %s! (Hero > Skills)"):format(def and def.DisplayName or id))
 			end
 			local up = info.Reward and info.Reward.MasteryUp
 			if up then

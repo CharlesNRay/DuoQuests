@@ -206,8 +206,46 @@ end
 
 Activities.BossHealth = 1
 
+-- Party dungeon runs (Shared/DungeonRun, 2026-12-28): one floor = one fight. Floors 1..floors-1 are monster floors a stage
+-- harder each, the last is the dungeon boss (as the old waves + boss, but every floor starts at full health).
+function Activities.FloorEnemies(dungeon, floor, floors)
+	if floor < floors then
+		local stage = dungeon.Stage + floor - 1
+		if Stages.IsBoss(stage) then
+			stage -= 1
+		end
+		local list = {}
+		for _, entry in ipairs(Stages.Build(stage).Enemies) do
+			local enemy = StatCalc.NewEnemy(("f%d%s"):format(floor, entry.Id), entry.EnemyId, entry.Scale, entry.HealthMult, Stages.AttackMult())
+			enemy.DefenseScale = entry.Scale * Stages.DefenseScale(stage) / Stages.Scale(stage)
+			table.insert(list, enemy)
+		end
+		return list, StagesConfig.TimeLimit, stage
+	end
+	local bossAt = dungeon.Stage + floors - 1
+	local bossStage = math.max(1, math.ceil(bossAt / StagesConfig.BossEvery)) * StagesConfig.BossEvery
+	local bossEntry = Stages.Build(bossStage).Enemies[1]
+	local scale = Stages.Scale(bossAt) * (StagesConfig.BossScaleMult or 1)
+	local boss = StatCalc.NewEnemy("boss", bossEntry.EnemyId, scale, Stages.HealthMult(bossStage) * (Activities.BossHealth or 1), Stages.AttackMult(), bossEntry.Moves)
+	boss.DefenseScale = scale * Stages.DefenseScale(bossAt) / Stages.Scale(bossAt)
+	return { boss }, StagesConfig.BossTimeLimit, bossAt
+end
+
+function Activities.Dungeon(id)
+	return dungeonOf(id)
+end
+
+-- a dungeon key for a run (false when none is left today)
+function Activities.SpendKey(profile, now)
+	if Activities.Of(profile, now).Keys <= 0 then
+		return false
+	end
+	row(profile).Keys -= 1
+	return true
+end
+
 -- paid once a day per dungeon, on its first full clear (gold in stage clears of the dungeon's stage)
-Activities.DailyBonus = { GoldClears = 40, Items = { SkillWish = 2, PetWish = 2, PetFood = 2 } }
+Activities.DailyBonus = { GoldClears = 40, Items = { SkillTome = 2, PetWish = 2, PetFood = 2 } }
 
 local function countWaves(events)
 	local n = 0
@@ -256,13 +294,18 @@ local function setPiece(dungeon)
 	return { Rarity = "Set", SetId = dungeon.SetId, Bonus = Activities.SetPowerBonus }
 end
 
+-- one floor's gold of a dungeon (loot cards of a party run pay in these)
+function Activities.FloorGold(dungeon)
+	return math.floor(clearGold(dungeon.Stage) * Activities.GoldPerFloor)
+end
+
 local function chestFor(dungeon, floors, full)
 	local rewards = { Gold = math.floor(clearGold(dungeon.Stage) * Activities.GoldPerFloor * floors), Items = { PetFood = floors } }
 	if floors >= 2 then
 		rewards.Items.PetFood = (rewards.Items.PetFood or 0) + 2
 	end
 	if full then
-		rewards.Items.SkillWish = 1
+		rewards.Items.SkillTome = 1
 		rewards.Items.PetWish = 1
 		rewards.Items.SkillTome = 1 -- 2026-12-16 (Config/SkillProgress Tomes.Dungeon)
 		rewards.Gear = if dungeon.SetId then setPiece(dungeon) else { Rarity = "Epic", Bonus = 4 }
@@ -289,7 +332,7 @@ function Activities.ExpeditionRewards(def, frontier)
 		rewards.Items.PetWish = 1
 	end
 	if def.Power >= 10 then
-		rewards.Items.SkillWish = 2
+		rewards.Items.SkillTome = 2
 		rewards.Gear = { Rarity = "Epic", Bonus = 6 }
 	end
 	return rewards
@@ -377,6 +420,33 @@ function Activities.RunDungeon(profile, members, id, seed, now, record, ultimate
 		end
 	end
 	return true, { Name = dungeon.Name, Floors = floors, Cleared = cleared, Full = full, Lines = lines, Fight = fight, Keys = row(profile).Keys, Level = dungeon.Level, Daily = daily }
+end
+
+-- What a party run pays one player who used a key (Shared/DungeonRun): the floor gold and items of the old chest for
+-- `won` of `floors` floors (gold kept equal to the old 4-fight dungeon), the set piece on a full clear, the daily bonus on
+-- the first full clear of the day. Returns lines, daily.
+function Activities.PayRun(profile, dungeon, won, floors, now)
+	local full = won >= floors
+	local old = dungeon.Waves + 1
+	local lines = {}
+	if won > 0 then
+		local chest = chestFor(dungeon, math.max(1, math.floor(won * old / floors + 0.5)), full)
+		lines = Bosses.GrantRewards(profile, chest, dungeon.Stage)
+		Quests.Record(profile, "Strike", 1, now)
+		Quests.Record(profile, "Dungeon", 1, now)
+	end
+	local daily = false
+	Activities.Of(profile, now) -- a new day resets the daily bonuses
+	if full and not row(profile).Daily[dungeon.Id] then
+		row(profile).Daily[dungeon.Id] = true
+		daily = true
+		ClassMastery.Add(profile, profile.Season.ClassId, require(script.Parent.Config.ClassMastery).XP.Dungeon)
+		table.insert(lines, "Daily bonus:")
+		for _, line in ipairs(Bosses.GrantRewards(profile, Activities.DailyBonusRewards(dungeon), dungeon.Stage)) do
+			table.insert(lines, line)
+		end
+	end
+	return lines, daily
 end
 
 function Activities.StartExpedition(profile, id, now)

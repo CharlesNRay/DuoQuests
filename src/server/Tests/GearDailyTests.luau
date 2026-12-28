@@ -201,9 +201,9 @@ return function(modulesOverride)
 	for d = 6, 11 do
 		Daily.Claim(p, t0 + d * day)
 	end
-	local picksBefore = p.Season.Currencies.SkillPicks
+	local stonesBefore = p.Season.Currencies.Wishstones or 0
 	local seventh = Daily.Claim(p, t0 + 12 * day)
-	check("Day 7 gives a skill pick", p.Season.Currencies.SkillPicks >= picksBefore)
+	check("Day 7 gives Wishstones (a skill pick until 2026-12-28)", (p.Season.Currencies.Wishstones or 0) > stonesBefore)
 	check("The cycle wraps after day 7", select(2, Daily.Claim(p, t0 + 13 * day)).Day == 1 or seventh)
 	check("Rewards are flat (do not grow with the frontier)", Daily.RewardFor((function() local q = ProfileTemplate.New() q.Season.HighestStage = 50 return q end)(), 1).Gold == Daily.RewardFor((function() local q = ProfileTemplate.New() q.Season.HighestStage = 5 return q end)(), 1).Gold)
 

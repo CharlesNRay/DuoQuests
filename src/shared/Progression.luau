@@ -173,12 +173,10 @@ function Progression.ApplyClear(profile, stage, rand)
 	season.Currencies.Wishstones = (season.Currencies.Wishstones or 0) + wishstones
 	local levelsGained = Progression.AddXP(season, rewards.XP)
 
-	local skillPicks, skillTomes = 0, 0
+	local skillPicks, skillTomes = 0, 0 -- (skill picks retired 2026-12-28: boss clears unlock skills, SkillUnlocks)
 	-- string keys: a DataStore cannot hold a table keyed by stage numbers with gaps (10, 20, ...)
 	if Stages.IsBoss(stage) and not season.StageRewardsClaimed[tostring(stage)] then
 		season.StageRewardsClaimed[tostring(stage)] = true
-		skillPicks = Economy.MilestoneSkillPicks
-		season.Currencies.SkillPicks += skillPicks
 		-- 2026-12-16: a stage boss's first clear also gives Skill Tomes (one level for any skill below your level)
 		skillTomes = require(script.Parent.SkillProgress).GrantTomes(season, require(script.Parent.Config.SkillProgress).Tomes.Boss)
 	end
@@ -281,6 +279,8 @@ function Progression.ApplyClear(profile, stage, rand)
 		end
 		season.HighestStage = stage + 1
 	end
+	-- 2026-12-28: skills unlock with the frontier (stage bosses, the path's pace)
+	local newSkills = require(script.Parent.SkillUnlocks).Sync(profile)
 	local tutorialReward = Tutorial.PayIfSkipped(profile) -- a skipped tutorial still pays when the first boss falls
 
 	return {
@@ -291,6 +291,7 @@ function Progression.ApplyClear(profile, stage, rand)
 		Shards = rewards.Shards,
 		Wishstones = wishstones,
 		SkillPicks = skillPicks,
+		NewSkills = if #newSkills > 0 then newSkills else nil,
 		SkillTomes = if skillTomes > 0 then skillTomes else nil,
 		PetsGained = petsGained,
 		Item = item,

@@ -83,9 +83,10 @@ return function(modulesOverride)
 	local boss = ProfileTemplate.New()
 	boss.Season.HighestStage = 10
 	local bossClear = Progression.ApplyClear(boss, 10)
-	check("First boss clear grants a free skill pick", bossClear.SkillPicks == 1 and boss.Season.Currencies.SkillPicks == 1 and boss.Season.StageRewardsClaimed["10"] == true)
-	Progression.ApplyClear(boss, 10)
-	check("Repeating a boss never pays the pick again", boss.Season.Currencies.SkillPicks == 1)
+	-- 2026-12-28: skill picks retired; a stage boss unlocks the next class skill (SkillUnlocks)
+	check("First boss clear unlocks a class skill, no pick", bossClear.SkillPicks == 0 and bossClear.NewSkills ~= nil and #bossClear.NewSkills == 1 and boss.Season.OwnedAbilities[bossClear.NewSkills[1]] == true and boss.Season.StageRewardsClaimed["10"] == true)
+	local again = Progression.ApplyClear(boss, 10)
+	check("Repeating a boss unlocks nothing more", again.NewSkills == nil)
 	local nonBoss = ProfileTemplate.New()
 	nonBoss.Season.HighestStage = 9
 	Progression.ApplyClear(nonBoss, 9)
@@ -103,9 +104,7 @@ return function(modulesOverride)
 	check("Epic costs 3-4x Common", EconomyConfig.UnlockCost.Epic >= 3 * EconomyConfig.UnlockCost.Common and EconomyConfig.UnlockCost.Epic <= 4 * EconomyConfig.UnlockCost.Common)
 
 	local picks = ProfileTemplate.New()
-	check("Cannot use a pick without one", select(2, Economy.UnlockAbilityWithPick(picks, "Cleric", "Judgment")) == "NotEnough")
-	picks.Season.Currencies.SkillPicks = 1
-	check("A pick unlocks any skill of the class, whatever its rarity", Economy.UnlockAbilityWithPick(picks, "Cleric", "Judgment") and picks.Season.OwnedAbilities.Judgment == true and picks.Season.Currencies.SkillPicks == 0)
+	check("Cannot use a pick without one (picks retired 2026-12-28)", select(2, Economy.UnlockAbilityWithPick(picks, "Cleric", "Judgment")) == "NotEnough")
 
 	local lv = ProfileTemplate.New()
 	check("Cannot level a slot without gold", select(2, Economy.LevelSlot(lv, "Warrior", 1)) == "NotEnough" and lv.Season.SlotLevels.Warrior[1] == 1)

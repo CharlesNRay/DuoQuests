@@ -83,7 +83,7 @@ return {
 
 	-- Boss stages (every BossEvery) grant this many free skill picks the FIRST
 	-- time the player clears them.
-	MilestoneSkillPicks = 1,
+	MilestoneSkillPicks = 0, -- (retired 2026-12-28: stage bosses unlock skills, Shared/SkillUnlocks)
 
 	-- Unlocking skills (Skill Shards) ------------------------------------------
 	UnlockCost = { Common = 180, Rare = 360, Epic = 630 },

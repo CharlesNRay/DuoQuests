@@ -27,7 +27,7 @@
 	    (the inverse of T(s) = 2h * (s / 30) ^ 2.3: each new stage takes
 	    longer than the one before). That is about stage 12 at 15 min, 30 at
 	    2 h, 70 at 14 h and 152 at 84 h.
-	  * After week one: every class skill owned, slots about 20-60% of max.
+	  * After week one: the skills of every boss beaten (Shared/SkillUnlocks), slots about 20-60% of max.
 	  * A fully built party still has headroom: it cannot run out of stages
 	    before the target season end.
 ]]
@@ -110,7 +110,9 @@ return function(modulesOverride, options)
 	check("A gearless pair reaches stage 14 within 14 hours", snaps[3] ~= nil and snaps[3].Frontier >= 14)
 
 	check("15 minutes in: not every skill is owned yet", snaps[1].Owned < 8)
-	check("Week one: every Warrior skill owned", snaps[3].Owned == 8)
+	-- 2026-12-28: skills unlock at the stage 10/20/30... bosses (Shared/SkillUnlocks), not from wishes: this gearless pair
+	-- stalls before the stage 20 boss, so it owns the starters + the stage 10 skill
+	check("Week one: the starters and the stage 10 boss skill are owned", snaps[3].Owned >= 5)
 	check("Week one: slots at most 60% of the cap (gearless: low gold)", snaps[3].SlotAverage >= 1 and snaps[3].SlotAverage <= 0.6 * m.Skills.MAX_SLOT_LEVEL)
 	check("Progress never goes backwards (the frontier only grows between snapshots)", snaps[3].Frontier >= snaps[2].Frontier and snaps[2].Frontier >= snaps[1].Frontier)
 	if options.Full then

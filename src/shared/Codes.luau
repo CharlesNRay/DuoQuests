@@ -50,7 +50,7 @@ function Codes.Describe(rewards)
 		table.insert(lines, ("💎 %d Wishstones"):format(rewards.Wishstones))
 	end
 	if (rewards.SkillPicks or 0) > 0 then
-		table.insert(lines, ("%d free skill pick%s"):format(rewards.SkillPicks, if rewards.SkillPicks == 1 then "" else "s"))
+		table.insert(lines, ("%d Pet Wishes"):format(rewards.SkillPicks * 2)) -- (skill picks retired 2026-12-28: 2 Pet Wishes each)
 	end
 	local ids = {}
 	for id in pairs(rewards.Items or {}) do
@@ -79,8 +79,8 @@ local function pay(profile, rewards)
 	if (rewards.Wishstones or 0) > 0 then
 		currencies.Wishstones = (currencies.Wishstones or 0) + rewards.Wishstones
 	end
-	if (rewards.SkillPicks or 0) > 0 then
-		currencies.SkillPicks = (currencies.SkillPicks or 0) + rewards.SkillPicks
+	if (rewards.SkillPicks or 0) > 0 then -- (skill picks retired 2026-12-28: 2 Pet Wishes each)
+		Consumables.Grant(profile, "PetWish", rewards.SkillPicks * 2)
 	end
 	for id, count in pairs(rewards.Items or {}) do
 		Consumables.Grant(profile, id, count)

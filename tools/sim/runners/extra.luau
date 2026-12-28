@@ -38,6 +38,7 @@ require("./BossEventTests")(m)
 m.Quests = require("./Quests") m.QuestConfig = require("./Config/Quests")
 require("./QuestTests")(m)
 
+m.SkillUnlocks = require("./SkillUnlocks") m.Subclasses = m.Subclasses or require("./Subclasses") m.Classes = m.Classes or require("./Config/Classes")
 require("./SkillProgressTests")(m)
 
 m.Premium = require("./Premium") m.PremiumConfig = require("./Config/Premium") m.Characters = require("./Characters") m.SeasonRollover = require("./SeasonRollover")
@@ -91,6 +92,8 @@ require("./TutorialTests")(m)
 
 m.Activities = require("./Activities")
 require("./ActivitiesTests")(m)
+m.DungeonRun = require("./DungeonRun")
+require("./DungeonRunTests")(m)
 m.Market = require("./Market")
 require("./MarketTests")(m)
 m.Passes = require("./Passes") m.TableUtil = require("./Util/TableUtil")

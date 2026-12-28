@@ -55,7 +55,7 @@ return {
 	-- Level up, spends CopyCost[rank] copies for one level. RankXP / CopyXP (about the old average copy) gives the cost.
 	-- Old saves (Tier, XP, Copies by rarity) are turned into rank + copy count by SkillProgress on first read.
 	CopyXP = 25,
-	CopyShards = 250, -- a copy of a skill with every star pays this many Skill Shards (= ShardShop.SalvageShards; was 5 for a skill at level 120)
+	CopyShards = 250, -- (old wish path) a copy of a skill with every star pays this many Skill Shards
 	-- 2026-12-15 (owner: skills should matter like gear and pets): SKILL COLLECTION. Every level above 1 of every skill the
 	-- hero owns (worn or not) adds PerLevel to these stats, like the pet collection. Skill levels used to add damage to the
 	-- worn skills only (~0-6% of a hero's strength at L60 in the sim bot's SHARE lines); this makes every copy count.
@@ -65,13 +65,14 @@ return {
 	-- the daily quest bonus
 	Tomes = { Boss = 1, Dungeon = 1, DailyBonus = 2 },
 
-	-- 2026-12-28 (owner): SKILL STARS. Gold levels a skill (to the hero's level); spare COPIES give it stars, which gold
-	-- cannot buy. Star n costs Copies[n] spare copies of that skill (press Star up on the Skills page). Each star adds its
-	-- Boost (Combat/SkillBoost fields: Power, Cooldown, Duration, Strength); they add up. A copy won once the skill has
-	-- every star pays CopyShards Skill Shards instead.
+	-- 2026-12-28 (owner): SKILL STARS. Gold levels a skill (to the hero's level); Skill Shards give it stars, which gold
+	-- cannot buy. Star n costs Shards[n] Skill Shards (press Star up on the Skills page). Each star adds its Boost
+	-- (Combat/SkillBoost fields: Power, Cooldown, Duration, Strength); they add up.
+	-- Shard income from the sim bot: ~2.5K at L40, ~41K at L60, ~93K at L70 (stages pay more shards the further you are):
+	-- a 5-skill bar at 5 stars (115K) lands around L75.
 	Stars = {
 		Max = 5,
-		Copies = { 2, 3, 4, 6, 8 }, -- 23 copies from 0 to 5 stars
+		Shards = { 2000, 3000, 4000, 6000, 8000 }, -- 23K shards from 0 to 5 stars
 		Boosts = {
 			{ Power = 0.06 }, -- ★1 +6% damage, heals, shields
 			{ Power = 0.06 }, -- ★2 +6%
@@ -80,11 +81,21 @@ return {
 			{ Power = 0.1, Duration = 1, Strength = 0.1 }, -- ★5 AWAKENED: +10%, its effects last 1 s longer and are 10% stronger
 		},
 	},
-	-- Skill Shards (earned from every stage clear, quests, the daily gift) buy a copy of ANY skill in the hero's wish pool
-	-- (class + path skills; a skill not owned yet is unlocked by it), so bad luck never blocks the one skill a build needs.
-	-- Spare copies of skills you do not want can be salvaged into shards.
-	ShardShop = {
-		CopyCost = 2000, -- shards for one copy of a chosen skill (bot: ~2.5K shards at L40, ~41K at L60, ~93K at L70; at 2000 shards buy ~1 in 4 copies)
-		SalvageShards = 250, -- shards one spare copy gives when salvaged (1/8 of a bought copy)
+	-- Old saves (skill wishes gave copies until 2026-12-28): each spare copy becomes this many shards, once
+	CopyToShards = 1000,
+
+	-- 2026-12-28 (owner): SKILLS ARE NOT WISHED ANY MORE, they unlock with progress (Shared/SkillUnlocks).
+	-- A new hero owns its class's DefaultLoadout (role skill + interrupt). The other class skills open one per stage boss
+	-- (ClassStages[i] = the frontier stage for the i-th, in ClassOrder[class] or else AbilityPool order).
+	-- A path opens PathAtPick of its skills when picked, then one per PathEvery stages from max(PathFrom, the frontier at
+	-- the pick). Advanced paths the same, counted from their own pick.
+	Unlocks = {
+		ClassStages = { 10, 20, 30, 40, 50, 60 },
+		PathAtPick = 2,
+		PathFrom = 40,
+		PathEvery = 10,
+		ClassOrder = {}, -- [classId] = { ids... } to override AbilityPool order
 	},
+	-- Retired 2026-12-28 with skill wishes: held SkillWish tickets become PetWish (x1), held skill picks PetWish (x2)
+	Retired = { SkillWishToPetWish = 1, SkillPickToPetWish = 2 },
 }

@@ -39,8 +39,8 @@ return function(modulesOverride)
 	for index = Tutorial.BossStep + 1, #Tutorial.Steps do
 		wrap[Tutorial.Steps[index].Id] = Tutorial.Steps[index]
 	end
-	check("After the boss: make your wishes (with a way to the Wishing Tree), equip a new skill, then watch a battle and find the party screen",
-		wrap.Wish ~= nil and wrap.Wish.Goal == "SkillWish" and wrap.Wish.Page == "Wish" and wrap.Wish.PageText ~= nil and wrap.Wish.Go == "Tree" and wrap.Equip ~= nil and wrap.Equip.Kind == "equip" and wrap.Watch ~= nil and wrap.Watch.Goal == "Watch" and wrap.PartyOpen ~= nil and Tutorial.Steps[#Tutorial.Steps].Id == "PartyOpen")
+	check("After the boss: equip the unlocked skill, make pet wishes (with a way to the Wishing Tree), then watch a battle and find the party screen",
+		Tutorial.Steps[Tutorial.BossStep + 1].Id == "Equip" and wrap.Wish ~= nil and wrap.Wish.Goal == "PetWish" and wrap.Wish.Page == "Wish" and wrap.Wish.PageText ~= nil and wrap.Wish.Go == "Tree" and wrap.Equip ~= nil and wrap.Equip.Kind == "equip" and wrap.Watch ~= nil and wrap.Watch.Goal == "Watch" and wrap.PartyOpen ~= nil and Tutorial.Steps[#Tutorial.Steps].Id == "PartyOpen")
 
 	check("Advancing needs the right current step", select(2, Tutorial.Advance(p, 3)) == "WrongStep" and Tutorial.Of(p).Step == 1)
 	check("Advancing moves one step forward", Tutorial.Advance(p, 1) == true and Tutorial.Of(p).Step == 2)
@@ -51,10 +51,10 @@ return function(modulesOverride)
 	check("The reward is refused before the boss is beaten", select(2, Tutorial.Finish(p)) == "BossNotBeaten" and not Tutorial.Of(p).Done)
 	p.Season.HighestStage = Tutorial.BossStage + 1
 	local Consumables = m.Consumables
-	local petBefore, skillBefore = Consumables.Count(p, "PetWish"), Consumables.Count(p, "SkillWish")
+	local petBefore, skillBefore = Consumables.Count(p, "PetWish"), Consumables.Count(p, "SkillTome")
 	local ok, reward = Tutorial.Finish(p)
-	check("Beating the first boss pays but does not end the tutorial", ok == true and Tutorial.Of(p).Rewarded and not Tutorial.Of(p).Done and reward.PetWish == 10 and reward.SkillWish == 10)
-	check("10 pet wishes and 10 skill wishes land in the stash", Consumables.Count(p, "PetWish") == petBefore + 10 and Consumables.Count(p, "SkillWish") == skillBefore + 10)
+	check("Beating the first boss pays but does not end the tutorial", ok == true and Tutorial.Of(p).Rewarded and not Tutorial.Of(p).Done and reward.PetWish == 10 and reward.SkillTome == 3)
+	check("10 pet wishes and 3 Skill Tomes land in the stash", Consumables.Count(p, "PetWish") == petBefore + 10 and Consumables.Count(p, "SkillTome") == skillBefore + 3)
 	check("It pays only once", select(2, Tutorial.Finish(p)) == "AlreadyRewarded" and Consumables.Count(p, "PetWish") == petBefore + 10)
 	check("Completing is refused before the last step", select(2, Tutorial.Complete(p, Tutorial.BossStep)) == "WrongStep" and not Tutorial.Of(p).Done)
 	for step = Tutorial.BossStep, #Tutorial.Steps - 1 do
@@ -79,7 +79,7 @@ return function(modulesOverride)
 	check("Nothing is paid before the first boss falls", Tutorial.PayIfSkipped(q) == nil)
 	q.Season.HighestStage = Tutorial.BossStage + 1
 	local paid = Tutorial.PayIfSkipped(q)
-	check("A skipped tutorial pays the full reward when the first boss falls", paid ~= nil and paid.PetWish == 10 and paid.SkillWish == 10 and Consumables.Count(q, "PetWish") == 10 and Consumables.Count(q, "SkillWish") == 10)
+	check("A skipped tutorial pays the full reward when the first boss falls", paid ~= nil and paid.PetWish == 10 and paid.SkillTome == 3 and Consumables.Count(q, "PetWish") == 10 and Consumables.Count(q, "SkillTome") >= 3)
 	check("It pays only once", Tutorial.PayIfSkipped(q) == nil and Consumables.Count(q, "PetWish") == 10)
 	local fresh = ProfileTemplate.New()
 	fresh.Season.HighestStage = Tutorial.BossStage + 1

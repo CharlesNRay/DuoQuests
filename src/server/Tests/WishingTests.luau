@@ -112,73 +112,13 @@ return function(modulesOverride)
 	local _, d = Wishing.Wish(p3, "Pet", "Blaze", "Ticket", 1, seeded(9))
 	check("A duplicate pet is banked as a copy", d.Results[1].New == false and (d.Results[1].Copies or 0) >= 1 and Pets.Rank(p3, d.Results[1].Id) == 1)
 
-	-- skills
+	-- skills: retired 2026-12-28 (they unlock with progress, SkillUnlocks)
 	local sp = ProfileTemplate.New()
-	local info = Wishing.Info(sp, "Skill")
-	check("Skill wishes are one wish, open from the start (no rarity)", #info.Tiers == 1 and info.Remaining > 0 and info.Tiers[1].Unlocked)
 	sp.Season.Currencies.Wishstones = 500
-	local owned0 = 0
-	for _ in pairs(sp.Season.OwnedAbilities) do owned0 += 1 end
-	local sok, sdata = Wishing.Wish(sp, "Skill", "Arcane", "Currency", 10, seeded(5))
-	local owned1 = 0
-	for _ in pairs(sp.Season.OwnedAbilities) do owned1 += 1 end
-	local newRows = 0
-	for _, r in ipairs(sdata.Results) do
-		if r.New then newRows += 1 end
-	end
-	check("A skill ten-pull gives ten results; new rows match the skills gained", sok == true and #sdata.Results == 10 and owned1 == owned0 + newRows) -- Meadow gives Commons; a fresh Warrior may already own them all (copies)
-	check("Skill wishes spend the same Wishstones per wish", sp.Season.Currencies.Wishstones == 500 - 8 * #sdata.Results)
-	check("A skill wish is a skill of the class, with no waiting upgrade", (function()
-		for _, r in ipairs(sdata.Results) do
-			if r.Upgrade then return false end
-		end
-		return true
-	end)())
-	check("Skill wishes pay with SkillWish tickets, not pet tickets", Wishing.Config.TicketIds.Skill == "SkillWish" and Wishing.Config.TicketIds.Pet == "PetWish")
-	-- a fresh player can already wish at the top tier
-	local fresh = ProfileTemplate.New()
-	fresh.Season.Currencies.Wishstones = 100
-	check("A new player can make a skill wish", select(1, Wishing.Wish(fresh, "Skill", "Arcane", "Currency", 1, seeded(3))) == true)
-
-	-- subclass skills: wishable once the path is chosen, and they arrive Legendary
-	local SubclassConfig = m.SubclassConfig
-	local pathId = fresh.Season.ClassId == "Warrior" and "Berserker"
-	local pathDef
-	for id, def in pairs(SubclassConfig.Defs) do
-		if def.Class == fresh.Season.ClassId and def.Parent == def.Class and not pathDef then
-			pathDef = def
-			pathId = id
-		end
-	end
-	check("Subclass skills are Legendary on first copy", m.SkillProgress.IsSubclassSkill(pathDef.Skills[1]))
-	local sub = ProfileTemplate.New()
-	sub.Season.Subclasses = sub.Season.Subclasses or {}
-	sub.Season.Subclasses[sub.Season.ClassId] = pathId
-	sub.Season.Currencies.Wishstones = 100000
-	local gotPath = false
-	for i = 1, 400 do
-		local _, d2 = Wishing.Wish(sub, "Skill", "Arcane", "Currency", 1, seeded(100 + i))
-		local row = d2.Results[1]
-		if row.New and m.SkillProgress.IsSubclassSkill(row.Id) then
-			gotPath = true
-			check("A subclass skill arrives at level 1, no rarity", m.SkillProgress.Get(sub.Season, row.Id).Level == 1 and m.SkillProgress.Get(sub.Season, row.Id).Tier == nil)
-			break
-		end
-	end
-	check("A chosen path's skills can come up from wishes", gotPath)
-
-	local drained = ProfileTemplate.New()
-	drained.Season.HighestStage = 100
-	drained.Season.Currencies.Wishstones = 100000
-	for _ = 1, 30 do
-		Wishing.Wish(drained, "Skill", "Arcane", "Currency", 10, seeded(11))
-	end
-	check("Skill wishes never run dry: spare copies keep coming", select(1, Wishing.Wish(drained, "Skill", "Arcane", "Currency", 1, seeded(12))) == true)
-	local anyXP = 0
-	for _, st in pairs(drained.Season.SkillState) do
-		anyXP += (st.Copies or 0) + (st.Rank or 1) - 1
-	end
-	check("Spare skill copies are banked", anyXP > 0)
+	Consumables.Grant(sp, "SkillWish", 3)
+	local sok, sreason = Wishing.Wish(sp, "Skill", "Arcane", "Currency", 1, seeded(5))
+	check("Skill wishes are refused and spend nothing", sok == false and sreason == "BadArgs" and sp.Season.Currencies.Wishstones == 500)
+	check("Skill wishes are refused with tickets too", select(1, Wishing.Wish(sp, "Skill", "Arcane", "Ticket", 1, seeded(5))) == false)
 
 	print(("WishingTests done: %d passed, %d failed"):format(passed, failed))
 end

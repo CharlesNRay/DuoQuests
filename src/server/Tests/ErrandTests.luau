@@ -140,7 +140,7 @@ return function(modulesOverride)
 	check("Mabel has nothing more that day", select(2, Errands.Interact(profile, "Mabel", DAY + 100, fixed(1))) == "DoneToday")
 	local tickets = function()
 		for _, row in ipairs(m.Consumables.List(profile)) do
-			if row.Id == "SkillWish" then
+			if row.Id == "SkillTome" then
 				return row.Count or 0
 			end
 		end
