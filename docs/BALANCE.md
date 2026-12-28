@@ -1228,3 +1228,7 @@ draft price (600) the L70 shards bought ~155 copies = everything maxed, so CopyC
 aimed at the bar, together ~83 of the 115 a full 5-star bar needs (L70 is ~80-100 h of bot play). Shard income keeps growing
 with stage, so watch it past L80. The bot stars with copies but never buys copies with shards (frontier numbers below are a
 floor).
+
+L60 with stars (seed 1, companion, bot stars with copies only): Pyromancer stage 100 in 46.9 h (was 98), Sharpshooter 110 in
+44.0 h (was 110). Stars barely move the L60 frontier: by then a bar holds only a few stars. They matter later (L70+), and
+shard-bought copies (not in the bot) add more.
