@@ -55,7 +55,7 @@ return {
 	-- Level up, spends CopyCost[rank] copies for one level. RankXP / CopyXP (about the old average copy) gives the cost.
 	-- Old saves (Tier, XP, Copies by rarity) are turned into rank + copy count by SkillProgress on first read.
 	CopyXP = 25,
-	CopyShards = 5, -- a copy of a maxed skill pays this many Skill Shards
+	CopyShards = 120, -- a copy of a skill with every star pays this many Skill Shards (= ShardShop.SalvageShards; was 5 for a skill at level 120)
 	-- 2026-12-15 (owner: skills should matter like gear and pets): SKILL COLLECTION. Every level above 1 of every skill the
 	-- hero owns (worn or not) adds PerLevel to these stats, like the pet collection. Skill levels used to add damage to the
 	-- worn skills only (~0-6% of a hero's strength at L60 in the sim bot's SHARE lines); this makes every copy count.
@@ -64,4 +64,27 @@ return {
 	-- Skill Tomes (consumable "SkillTome" in Season.Stash): from stage bosses (every BossEvery-th frontier stage), dungeon full clears and
 	-- the daily quest bonus
 	Tomes = { Boss = 1, Dungeon = 1, DailyBonus = 2 },
+
+	-- 2026-12-28 (owner): SKILL STARS. Gold levels a skill (to the hero's level); spare COPIES give it stars, which gold
+	-- cannot buy. Star n costs Copies[n] spare copies of that skill (press Star up on the Skills page). Each star adds its
+	-- Boost (Combat/SkillBoost fields: Power, Cooldown, Duration, Strength); they add up. A copy won once the skill has
+	-- every star pays CopyShards Skill Shards instead.
+	Stars = {
+		Max = 5,
+		Copies = { 2, 3, 4, 6, 8 }, -- 23 copies from 0 to 5 stars
+		Boosts = {
+			{ Power = 0.06 }, -- ★1 +6% damage, heals, shields
+			{ Power = 0.06 }, -- ★2 +6%
+			{ Cooldown = 0.1 }, -- ★3 cooldown -10%
+			{ Power = 0.08 }, -- ★4 +8%
+			{ Power = 0.1, Duration = 1, Strength = 0.1 }, -- ★5 AWAKENED: +10%, its effects last 1 s longer and are 10% stronger
+		},
+	},
+	-- Skill Shards (earned from every stage clear, quests, the daily gift) buy a copy of ANY skill in the hero's wish pool
+	-- (class + path skills; a skill not owned yet is unlocked by it), so bad luck never blocks the one skill a build needs.
+	-- Spare copies of skills you do not want can be salvaged into shards.
+	ShardShop = {
+		CopyCost = 600, -- shards for one copy of a chosen skill
+		SalvageShards = 120, -- shards one spare copy gives when salvaged (1/5 of a bought copy)
+	},
 }

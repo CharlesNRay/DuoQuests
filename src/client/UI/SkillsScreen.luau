@@ -28,6 +28,25 @@ local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
 local Tips = require(script.Parent.Tips)
 local Short = require(Shared.Util.NumberFormat).Short
+local SkillCfg = require(Shared.Config.SkillProgress)
+local StarCfg, ShopCfg = SkillCfg.Stars, SkillCfg.ShardShop
+
+-- what `upto` stars add over `from` stars, as text ("+12% power, cooldown -10%"); "" when nothing
+local function starBoostText(upto, from)
+	local sum = {}
+	for i = (from or 0) + 1, math.min(upto or 0, StarCfg.Max) do
+		for k, v in pairs(StarCfg.Boosts[i] or {}) do
+			sum[k] = (sum[k] or 0) + v
+		end
+	end
+	local parts = {}
+	if sum.Power then table.insert(parts, ("+%d%% power"):format(math.floor(sum.Power * 100 + 0.5))) end
+	if sum.Cooldown then table.insert(parts, ("cooldown -%d%%"):format(math.floor(sum.Cooldown * 100 + 0.5))) end
+	if sum.Duration then table.insert(parts, ("effects +%gs"):format(sum.Duration)) end
+	if sum.Strength then table.insert(parts, ("effects +%d%% stronger"):format(math.floor(sum.Strength * 100 + 0.5))) end
+	if (upto or 0) >= StarCfg.Max and (from or 0) < StarCfg.Max and (from or 0) == StarCfg.Max - 1 then table.insert(parts, 1, "AWAKENED") end
+	return table.concat(parts, ", ")
+end
 local C = Kit.Colors
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -135,9 +154,10 @@ local function skillProps(me, id, extra)
 	local info = (me.SkillInfo or {})[id]
 	local props = extra or {}
 	if info then
-		if info.CanLevel then -- the same as the red dot on the tab (SkillProgress.AnyReady)
-			props.Badge = "+"
+		if info.CanStar then -- the same as the red dot on the tab (SkillProgress.AnyReady): a star is ready
+			props.Badge = "★"
 		end
+		props.Stars = info.Stars
 	end
 	return props
 end
@@ -441,7 +461,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 		local line = Kit.label({ Size = UDim2.new(1, 0, 0, 16), RichText = true, TextSize = 11, LayoutOrder = nextOrder(), Parent = pool,
 			Text = ("📚 Skill collection: %d levels  %s"):format(col.Levels or 0, Kit.tint(("+%.1f%% Attack and Health"):format(col.Percent or 0), C.Good)) })
 		Kit.Hover(line, function()
-			return "Every level above 1 of every skill you own adds Attack and Health, worn or not. Spare copies are worth levelling up."
+			return "Every level above 1 of every skill you own adds Attack and Health, worn or not. Gold levels skills; spare copies give them stars."
 		end)
 	end
 	section((if isPartner then "THEIR SKILLS" else "UNLOCKED") .. (if Kit.Touch then "  (tap one, then Equip)" else "  (drag onto a slot)"))
@@ -625,9 +645,13 @@ function SkillsScreen.Skills(container, state, call, extra)
 	if info and isOwned then
 		-- (2026-12-16) a skill levels up to the hero's level: gold, a spare copy or a Skill Tome
 		header = ("%s\n"):format(Kit.tint(("Level %d / %d  (your level caps it)"):format(info.Rank, info.Cap or info.MaxRank), C.Dim))
+		local stars = info.Stars or 0
+		local starLine = Kit.tint(string.rep("★", stars) .. string.rep("☆", (info.MaxStars or 5) - stars), Color3.fromRGB(255, 200, 70))
+		local boost = starBoostText(stars)
+		header ..= ("%s  %s\n"):format(starLine, Kit.tint(if boost ~= "" then boost else "no stars yet", C.Dim))
 	end
 	local attuneRow = tidesOn and isEquipped
-	local bottom = (if isOwned and not isPartner then 128 else 104)
+	local bottom = (if isOwned and not isPartner then 160 elseif not isOwned and not isPartner then 136 else 104)
 	Kit.label({ Size = UDim2.new(1, -16, 1, -(bottom + (if attuneRow then 30 else 0))), Position = UDim2.fromOffset(8, 6), Text = header .. Tips.Skill(selectedDef, level), RichText = true, TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = right })
 	if attuneRow then
 		-- attune this skill: None, then each element (free, any time, this season only)
@@ -674,7 +698,40 @@ function SkillsScreen.Skills(container, state, call, extra)
 		end
 	end
 
-	-- 2026-12-16 (owner): gold levels a skill up to your level; a spare copy of it or a Skill Tome is a level at once
+	-- 2026-12-28: Skill Shards buy a copy of this skill (unlocks it when not owned); spare copies salvage into shards
+	local function shardButtons(y, ownedRow)
+		local shards = me.Shards or 0
+		local inPool = table.find(Skills.Pool(me.ClassId, me.SubclassId), selectedId) ~= nil
+		local maxed = info and info.StarCost == nil
+		local canBuy = inPool and not maxed and shards >= ShopCfg.CopyCost
+		local buyBtn = actionButton(right, ("💠 Buy copy  %s"):format(Short(ShopCfg.CopyCost)), 0, if canBuy then C.Up else C.Panel, function()
+			if canBuy then
+				call("BuySkillCopy", selectedId)
+			end
+		end)
+		buyBtn.Size = UDim2.new(if ownedRow then 0.5 else 1, if ownedRow then -10 else -16, 0, 28)
+		buyBtn.Position = UDim2.new(0, 8, 1, y)
+		buyBtn.Active = canBuy
+		Kit.Hover(buyBtn, function()
+			local why = if not inPool then "\nNot in your wish pool (your path closes it)." elseif maxed then "\nThis skill has every star." else ""
+			return ("Skill Shards buy one copy of THIS skill%s. You have %s shards.\nShards come from every stage you clear, quests and the daily gift, and from salvaging copies.%s"):format(
+				if ownedRow then " (a spare copy, for its stars)" else " (unlocks it)", Short(shards), why)
+		end)
+		if ownedRow then
+			local canSalvage = info and info.CanSalvage
+			local salBtn = actionButton(right, ("Salvage copies  +%s"):format(Short((info and info.Copies or 0) * ShopCfg.SalvageShards)), 0, if canSalvage then C.Down else C.Panel, function()
+				if canSalvage then
+					call("SalvageSkillCopies", selectedId, "All")
+				end
+			end)
+			salBtn.Size = UDim2.new(0.5, -6, 0, 28)
+			salBtn.Position = UDim2.new(0.5, -2, 1, y)
+			salBtn.Active = canSalvage == true
+			Kit.Hover(salBtn, function() return ("Turn every spare copy of this skill into %d Skill Shards each. Use it on skills you do not play, then buy copies of the ones you do."):format(ShopCfg.SalvageShards) end)
+		end
+	end
+
+	-- 2026-12-16 (owner): gold levels a skill up to your level; a Skill Tome is a level at once
 	local function progressButtons()
 		if not info then
 			return
@@ -694,7 +751,7 @@ function SkillsScreen.Skills(container, state, call, extra)
 			end
 		end)
 		goldBtn.Size = UDim2.new(0.62, -10, 0, 28)
-		goldBtn.Position = UDim2.new(0, 8, 1, -118)
+		goldBtn.Position = UDim2.new(0, 8, 1, -150)
 		goldBtn.Active = info.CanGold == true
 		Kit.Hover(goldBtn, function() return "Gold raises the skill one level, up to your hero's level. Each level costs a bit more." end)
 		local maxBtn = actionButton(right, "Max", 0, if info.CanGold then C.Up else C.Panel, function()
@@ -703,27 +760,38 @@ function SkillsScreen.Skills(container, state, call, extra)
 			end
 		end)
 		maxBtn.Size = UDim2.new(0.38, -6, 0, 28)
-		maxBtn.Position = UDim2.new(0.62, -2, 1, -118)
+		maxBtn.Position = UDim2.new(0.62, -2, 1, -150)
 		maxBtn.Active = info.CanGold == true
 		Kit.Hover(maxBtn, function() return "As many levels as your gold buys, up to your hero's level." end)
-		local copyBtn = actionButton(right, ("Use copy (%d)"):format(info.Copies or 0), 0, if info.CanCopy then C.Up else C.Panel, function()
-			if info.CanCopy then
-				call("LevelUpSkill", selectedId, "Copy")
+		-- 2026-12-28: spare copies buy STARS (gold cannot)
+		local starText = if info.StarCost == nil then "★ All stars" else ("★ Star up  %d / %d"):format(info.Copies or 0, info.StarCost)
+		local starBtn = actionButton(right, starText, 0, if info.CanStar then C.Up else C.Panel, function()
+			if info.CanStar then
+				call("LevelUpSkill", selectedId, "Star")
 			end
 		end)
-		copyBtn.Size = UDim2.new(0.5, -10, 0, 28)
-		copyBtn.Position = UDim2.new(0, 8, 1, -86)
-		copyBtn.Active = info.CanCopy == true
-		Kit.Hover(copyBtn, function() return "A spare copy of this skill (from skill wishes) gives one level at once, free. Only below your hero's level: copies wait here until you level up." end)
+		starBtn.Size = UDim2.new(0.5, -10, 0, 28)
+		starBtn.Position = UDim2.new(0, 8, 1, -118)
+		starBtn.Active = info.CanStar == true
+		Kit.Hover(starBtn, function()
+			local lines = { "<b>Skill stars</b>: spare copies of this skill (skill wishes, or bought with shards) buy stars. Gold cannot." }
+			for i = 1, StarCfg.Max do
+				local mark = if i <= (info.Stars or 0) then "★" else "☆"
+				table.insert(lines, ("%s %d: %s  (%d copies)"):format(mark, i, starBoostText(i, i - 1), StarCfg.Copies[i]))
+			end
+			table.insert(lines, ("With every star, more copies pay %d shards each."):format(SkillCfg.CopyShards))
+			return table.concat(lines, "\n")
+		end)
 		local tomeBtn = actionButton(right, ("📘 Use tome (%d)"):format(info.Tomes or 0), 0, if info.CanTome then C.Up else C.Panel, function()
 			if info.CanTome then
 				call("LevelUpSkill", selectedId, "Tome")
 			end
 		end)
 		tomeBtn.Size = UDim2.new(0.5, -6, 0, 28)
-		tomeBtn.Position = UDim2.new(0.5, -2, 1, -86)
+		tomeBtn.Position = UDim2.new(0.5, -2, 1, -118)
 		tomeBtn.Active = info.CanTome == true
 		Kit.Hover(tomeBtn, function() return "A Skill Tome gives one level to ANY skill below your hero's level. Tomes come from stage bosses (first clear), dungeon full clears and the daily quest bonus." end)
+		shardButtons(-86, true)
 	end
 
 	if isEquipped then
@@ -752,6 +820,9 @@ function SkillsScreen.Skills(container, state, call, extra)
 		note(right, swapOut and ("Replaces " .. swapOut.DisplayName .. (if Kit.Touch then "." else ". Or drag the icon onto any slot.")) or "", -20, 18)
 	else
 		local picks = me.SkillPicks or 0
+		if not isPartner then
+			shardButtons(-130, false)
+		end
 		actionButton(right, ("Unlock with a pick  (%d)"):format(picks), 0, C.Up, function()
 			call("UnlockSkillWithPick", selectedId)
 		end).Position = UDim2.new(0, 8, 1, -98)

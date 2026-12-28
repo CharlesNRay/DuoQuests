@@ -495,11 +495,11 @@ function handlers.EquipSkills(player, profile, ids)
 	return ok, reason
 end
 
--- Skills grow by hand (2026-12-16): gold buys a level, a spare copy or a Skill Tome gives one at once; never past the
--- hero's level. how = "Gold" | "Copy" | "Tome" (nil = "Copy", the old button). "Gold" takes n (1..10, or "Max" = as many
--- as the gold and the hero's level allow).
+-- Skills grow by hand (2026-12-16): gold buys a level, a Skill Tome gives one at once; never past the hero's level.
+-- 2026-12-28: spare copies buy STARS ("Star"; "Copy" and nil are the old names for it). how = "Gold" | "Tome" | "Star".
+-- "Gold" takes n (1..10, or "Max" = as many as the gold and the hero's level allow).
 function handlers.LevelUpSkill(player, profile, abilityId, how, n)
-	if type(abilityId) ~= "string" or (how ~= nil and how ~= "Gold" and how ~= "Copy" and how ~= "Tome") then
+	if type(abilityId) ~= "string" or (how ~= nil and how ~= "Gold" and how ~= "Copy" and how ~= "Tome" and how ~= "Star") then
 		return false, "BadArgs"
 	end
 	local ok, reason
@@ -521,8 +521,32 @@ function handlers.LevelUpSkill(player, profile, abilityId, how, n)
 	elseif how == "Tome" then
 		ok, reason = SkillProgress.UseTome(profile, abilityId)
 	else
-		ok, reason = SkillProgress.UseCopy(profile, abilityId)
+		ok, reason = SkillProgress.StarUp(profile, abilityId)
 	end
+	if ok then
+		afterBuildChange(player)
+	end
+	return ok, reason
+end
+
+-- Skill Shards buy a copy of a chosen skill from the hero's wish pool (2026-12-28; unlocks it when not owned yet)
+function handlers.BuySkillCopy(player, profile, abilityId)
+	if type(abilityId) ~= "string" then
+		return false, "BadArgs"
+	end
+	local ok, reason = SkillProgress.BuyCopy(profile, abilityId)
+	if ok then
+		afterBuildChange(player)
+	end
+	return ok, reason
+end
+
+-- Salvage spare copies of a skill into Skill Shards: n = 1.. or "All"
+function handlers.SalvageSkillCopies(player, profile, abilityId, n)
+	if type(abilityId) ~= "string" or (n ~= "All" and type(n) ~= "number") then
+		return false, "BadArgs"
+	end
+	local ok, reason = SkillProgress.Salvage(profile, abilityId, n)
 	if ok then
 		afterBuildChange(player)
 	end

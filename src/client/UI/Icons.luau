@@ -3,7 +3,7 @@
 
 	  Icons.SkillKind(def)                  -> "Damage"|"AoE"|"Heal"|"Shield"|"Revive"|"Taunt"|"Buff"
 	  Icons.Skill(parent, def, props)       -> Frame: coloured tile + glyph, rarity border,
-	                                           optional level badge. props: Size, Position, Level, Tier (border colour = the tier you hold), Badge ("!" ready mark),
+	                                           optional level badge. props: Size, Position, Level, Stars (0-5, gold stars on top), Tier (border colour = the tier you hold), Badge ("!" ready mark),
 	                                           Locked (greys it out)
 	  Icons.PetSkill(parent, petId, props)  -> tile for a pet's own skill (Level = the pet's rank)
 	  Icons.Ultimate(parent, def, props)    -> same look for a party ultimate
@@ -112,6 +112,15 @@ local function tile(parent, color, glyph, border, props)
 		-- a "ready" mark: something here can be ranked up or upgraded
 		local b = Kit.label({ Size = UDim2.fromOffset(16, 16), Position = props.BadgePos or UDim2.new(1, -13, 0, -5), Text = props.Badge, TextSize = 12, Font = Enum.Font.GothamBlack, TextColor3 = Color3.fromRGB(255, 255, 255), BackgroundTransparency = 0, BackgroundColor3 = Kit.Colors.Bad, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 7, Parent = f })
 		Kit.corner(8).Parent = b
+	end
+	if props.Stars and props.Stars > 0 and not props.Locked then
+		-- skill stars (2026-12-28): small gold stars along the top edge (5 = awakened, brighter)
+		local starLabel = Kit.label({
+			Size = UDim2.new(1, 0, 0, 11), Position = UDim2.fromOffset(0, 1), Text = string.rep("★", props.Stars), TextSize = 10,
+			Font = Enum.Font.GothamBlack, TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = false, ZIndex = 3,
+			TextColor3 = if props.Stars >= 5 then Color3.fromRGB(255, 236, 120) else Color3.fromRGB(255, 200, 70), Parent = f,
+		})
+		Kit.new("UIStroke", { Color = Color3.fromRGB(40, 24, 0), Thickness = 1, Parent = starLabel })
 	end
 	if props.Level then
 		Kit.label({

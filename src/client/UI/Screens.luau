@@ -1092,7 +1092,7 @@ local function wishPoolOverlay(container, kind, tier, state, theme, onClose)
 	local scroll = Kit.new("ScrollingFrame", { Size = UDim2.new(1, -16, 1, -36), Position = UDim2.fromOffset(8, 32), BackgroundTransparency = 1, BorderSizePixel = 0, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ZIndex = 21, Parent = overlay })
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 6), Parent = scroll })
 	if kind == "Skill" then
-		Kit.label({ Size = UDim2.new(1, -8, 0, 28), Text = "Every skill below has the same chance on each wish. Spare copies of a skill you own level it up on the Skills page.", TextSize = 11, TextColor3 = C.Dim, ZIndex = 22, Parent = scroll })
+		Kit.label({ Size = UDim2.new(1, -8, 0, 28), Text = "Every skill below has the same chance on each wish. Spare copies of a skill you own give it STARS (Hero > Skills); Skill Shards buy a copy of the one you want.", TextSize = 11, TextColor3 = C.Dim, ZIndex = 22, Parent = scroll })
 	end
 	for _, group in ipairs(wishPool(kind, tier, state)) do
 		if not group.NoRarity then
@@ -1383,10 +1383,10 @@ function Screens.Wish(container, state, call, extra)
 			end
 		end
 	end
-	local pityText = if kind == "Skill" then ("Every skill wish is Rare or better. Guaranteed: Epic+ within %d"):format(info.LeftEpic)
+	local pityText = if kind == "Skill" then "Every skill of your class and path has the same chance."
 		else ("Guaranteed: Rare+ within %d wishes, Epic+ within %d%s (shared by both banners)"):format(info.LeftRare, info.LeftEpic, info.LeftLegendary and (", Legendary within " .. info.LeftLegendary) or "")
 	if kind == "Skill" then
-		pityText ..= ("\n%d skills not found yet - spare copies become skill XP"):format(info.Remaining or 0)
+		pityText ..= ("\n%d skills not found yet - spare copies give stars"):format(info.Remaining or 0)
 	end
 	
 	-- right: what you just got

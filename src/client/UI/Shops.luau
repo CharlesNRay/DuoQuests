@@ -276,8 +276,8 @@ function Shops.Blacksmith(container, state, call)
 end
 
 -- Skill Trainer ---------------------------------------------------------------
--- (2026-12-16, owner) gold levels a SKILL up to your hero's level (slot levels are gone, their gold was refunded). A spare
--- copy of the skill or a Skill Tome is a level at once (Hero > Skills).
+-- (2026-12-16, owner) gold levels a SKILL up to your hero's level (slot levels are gone, their gold was refunded). A Skill
+-- Tome is a level at once (Hero > Skills); spare copies give stars there (2026-12-28).
 function Shops.Trainer(container, state, call)
 	local me = state.Player
 	local Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.Abilities)

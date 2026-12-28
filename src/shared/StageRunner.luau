@@ -75,7 +75,7 @@ function StageRunner.NewParty(members)
 		local pet2Id, pet2Rank
 		local skillBoosts -- talent skill upgrades (Talents.Boosts)
 		if member.Profile then
-			skillBoosts = Talents.Boosts(member.Profile)
+			skillBoosts = SkillProgress.MergeBoosts(Talents.Boosts(member.Profile), SkillProgress.Boosts(member.Profile.Season)) -- + skill stars (2026-12-28)
 			local season = member.Profile.Season
 			classId, level = season.ClassId, season.Level
 			loadout = season.Loadouts[classId]

@@ -79,7 +79,7 @@ local function tagText(row)
 	elseif row.Upgrade then
 		return "▲ " .. tostring(row.Rarity)
 	elseif row.Copies then
-		return "+1 copy"
+		return "+1 copy ★"
 	end
 	if row.Shard then
 		return "+" .. tostring(row.Shards or 1) .. " shard"

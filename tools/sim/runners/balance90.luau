@@ -51,6 +51,16 @@ do
 		return ok, a, b2
 	end
 end
+-- SKILLCOPIES (2026-12-28, skill stars): copies won per kind of result, printed with the METRIC lines
+local skillGot = { New = 0, Copy = 0, Excess = 0 }
+do
+	local receive = m.SkillProgress.Receive
+	m.SkillProgress.Receive = function(season, id, rarity)
+		local got, amount = receive(season, id, rarity)
+		skillGot[got] = (skillGot[got] or 0) + 1
+		return got, amount
+	end
+end
 -- wish tickets (tutorial, bosses, Pet Store eggs): each ticket buys one wish on the best tier unlocked (2026-11-19)
 local function spendTickets(profile)
 	for _, kind in ipairs({ "Pet", "Skill" }) do
@@ -120,7 +130,7 @@ local function wishAll(profile)
 	end
 	for abilityId in pairs(if doSkill then profile.Season.OwnedAbilities else {}) do
 		m.SkillProgress.Consume(profile, abilityId, "All")
-		local n = 0 while m.SkillProgress.UseCopy(profile, abilityId) do n += 1 if n > 200 then error("skill copy loop") end end
+		local n = 0 while m.SkillProgress.StarUp(profile, abilityId) do n += 1 if n > 200 then error("skill star loop") end end
 	end
 	-- Skill Tomes (2026-12-16): each on the lowest skill of the bar that is below the hero's level
 	if doSkill then
@@ -981,6 +991,10 @@ local function sampleMetrics(classId, pathId, profile, team, stage, seed, ultima
 	for sid, r in pairs(statusSums) do table.insert(fx, ("%s=%.0f/%.0f"):format(sid, r[1] / N, r[2] / N)) end
 	table.sort(fx)
 	print(("STATUSFX	%s	%s	lv%d	%s"):format(classId, pathId, profile.Season.Level, table.concat(fx, " ")))
+	local owned = 0
+	for _ in pairs(profile.Season.OwnedAbilities or {}) do owned += 1 end
+	print(("SKILLCOPIES	%s	%s	lv%d	new=%d copies=%d excess=%d owned=%d shards=%d tomes=%d"):format(classId, pathId, profile.Season.Level,
+		skillGot.New or 0, skillGot.Copy or 0, skillGot.Excess or 0, owned, profile.Season.Currencies.Shards or 0, (profile.Season.Stash or {}).SkillTome or 0))
 end
 local function run(classId, pathId, seedBase, goalLevel)
 	lcg = 12345 + seedBase * 7919

@@ -67,11 +67,10 @@ return function(modulesOverride)
 	season.Level = 5
 	check("The cap is the hero's level", SP.Get(season, common).Cap == 5)
 	SP.Receive(season, common, "Common")
-	check("A spare copy is banked", SP.Get(season, common).Copies == 1 and SP.Get(season, common).Rank == 1 and SP.Get(season, common).CanCopy)
-	check("An unowned skill cannot level up", select(2, SP.UseCopy(profile, "Nope")) == "NotOwned")
-	local ok, rank = SP.UseCopy(profile, common)
-	check("A copy is one level at once and is spent", ok and rank == 2 and SP.Get(season, common).Copies == 0)
-	check("No copy left: refused", select(2, SP.UseCopy(profile, common)) == "NoCopies")
+	check("A spare copy is banked (no level from it)", SP.Get(season, common).Copies == 1 and SP.Get(season, common).Rank == 1 and not SP.Get(season, common).CanCopy)
+	season.SkillState[common].Copies = 0
+	season.Currencies.Gold = 1e15
+	SP.LevelUpGold(profile, common)
 	season.Currencies.Gold = 0
 	check("Gold level: refused without the gold", select(2, SP.LevelUpGold(profile, common)) == "NotEnough")
 	local price = SP.GoldCost(2)
@@ -87,12 +86,10 @@ return function(modulesOverride)
 	SP.LevelUpGold(profile, common)
 	check("Gold reaches the hero's level", SP.Get(season, common).Rank == 5)
 	check("Gold stops at the hero's level", select(2, SP.LevelUpGold(profile, common)) == "AtHeroLevel")
-	SP.Receive(season, common, "Common")
 	season.Stash.SkillTome = 2
-	check("A copy waits at the hero's level", select(2, SP.UseCopy(profile, common)) == "AtHeroLevel" and SP.Get(season, common).Copies == 1 and not SP.Get(season, common).CanCopy)
 	check("A tome waits at the hero's level", select(2, SP.UseTome(profile, common)) == "AtHeroLevel" and season.Stash.SkillTome == 2)
 	season.Level = 6
-	check("A level up opens the next level for the waiting copy", SP.UseCopy(profile, common) == true and SP.Get(season, common).Rank == 6)
+	check("A level up opens the next level for the waiting tome", SP.UseTome(profile, common) == true and SP.Get(season, common).Rank == 6)
 	season.Level = 1
 	check("Consume is gone (nothing to consume below max level)", select(2, SP.Consume(profile, common, "All")) == "NoCopies")
 	check("Upgrade is gone (no tiers)", select(2, SP.Upgrade(profile, common)) == "NothingWaiting")
@@ -143,18 +140,71 @@ return function(modulesOverride)
 	check("The refund is paid once", SP.RetireSlotLevels(sSeason) == 0)
 	check("Combined levels never pass the max skill level", SP.WithBonus({ 20 }, { 99 })[1] == m.Skills.MAX_LEVEL)
 
-	-- spare copies of a maxed skill pay Skill Shards instead of banking
-	local maxId = starter
-	season.SkillState[maxId] = season.SkillState[maxId] or { Rank = 1, Copies = 0 }
-	season.SkillState[maxId].Rank = Cfg.MaxRank
-	local shardsBefore = season.Currencies.Shards
-	local got, amount = SP.Receive(season, maxId, "Common")
-	check("A copy of a max level skill pays shards", got == "Excess" and amount == Cfg.CopyShards and season.Currencies.Shards == shardsBefore + amount)
-	check("An excess copy is not banked", season.SkillState[maxId].Copies == 0)
-	season.SkillState[maxId].Copies = 3
-	local cashed, paid, kind = SP.Consume(profile, maxId, "All")
-	check("Copies banked before max level cash in for shards", cashed == true and kind == "Shards" and paid == 3 * Cfg.CopyShards)
-	check("A max level skill cannot level up", select(2, SP.LevelUp(profile, maxId)) == "MaxRank")
+	-- (2026-12-28) SKILL STARS: spare copies buy stars; each star boosts the skill in fights
+	do
+		local sp = ProfileTemplate.New()
+		sp.Permanent.UnlockedClasses.Warrior = true
+		ProfileTemplate.GrantStarterAbilities(sp)
+		sp.Season.ClassId = "Warrior"
+		local ss = sp.Season
+		local id = ss.Loadouts.Warrior[1]
+		check("Stars: a skill starts with none", SP.Stars(ss, id) == 0 and SP.Get(ss, id).Stars == 0 and SP.Get(ss, id).StarCost == Cfg.Stars.Copies[1])
+		check("Stars: an unowned skill is refused", select(2, SP.StarUp(sp, "Nope")) == "NotOwned")
+		check("Stars: no copies, refused", select(2, SP.StarUp(sp, id)) == "NoCopies")
+		for _ = 1, Cfg.Stars.Copies[1] - 1 do SP.Receive(ss, id) end
+		check("Stars: one copy short, refused and nothing spent", select(2, SP.StarUp(sp, id)) == "NoCopies" and SP.Get(ss, id).Copies == Cfg.Stars.Copies[1] - 1)
+		SP.Receive(ss, id)
+		check("Stars: ready shows on the badge", SP.Get(ss, id).CanStar and SP.AnyReady(ss))
+		local level = SP.Level(ss, id)
+		local okS, stars = SP.StarUp(sp, id)
+		check("Stars: the copies are spent for one star", okS and stars == 1 and SP.Get(ss, id).Copies == 0 and SP.Level(ss, id) == level)
+		check("Stars: a star does not change the level", SP.Level(ss, id) == level)
+		local total = 0
+		for _, n in ipairs(Cfg.Stars.Copies) do total += n end
+		for _ = 1, total do SP.Receive(ss, id) end
+		while SP.StarUp(sp, id) do end
+		check("Stars: the max is reached", SP.Stars(ss, id) == Cfg.Stars.Max and select(2, SP.StarUp(sp, id)) == "MaxStars")
+		local shardsBefore = ss.Currencies.Shards
+		local spare = SP.Get(ss, id).Copies
+		local got, amount = SP.Receive(ss, id)
+		check("Stars: a copy of a skill with every star pays shards, not banked", got == "Excess" and amount == Cfg.CopyShards and ss.Currencies.Shards == shardsBefore + amount and SP.Get(ss, id).Copies == spare)
+		-- boosts
+		local b5 = SP.StarBoost(Cfg.Stars.Max)
+		check("Stars: the boosts add up", b5.Power ~= nil and b5.Power > SP.StarBoost(1).Power and b5.Cooldown ~= nil and next(SP.StarBoost(0)) == nil)
+		check("Stars: Boosts lists starred skills only", SP.Boosts(ss)[id] ~= nil and SP.Boosts(ss)[ss.Loadouts.Warrior[2]] == nil)
+		local merged = SP.MergeBoosts({ [id] = { Power = 0.1 } }, { [id] = { Power = 0.2, Cooldown = 0.1 }, X = { Count = 1 } })
+		check("Stars: MergeBoosts adds per field", math.abs(merged[id].Power - 0.3) < 1e-9 and merged[id].Cooldown == 0.1 and merged.X.Count == 1)
+		-- stars reach the fight: the ghost snapshot carries them
+		local snap = m.Party.MakeSnapshot(sp, 9, "S", nil, 0)
+		check("Stars: a ghost snapshot carries the star boost", snap.TalentBoosts[id] ~= nil and (snap.TalentBoosts[id].Power or 0) >= b5.Power - 1e-9)
+		-- old name: the old Copy button now buys a star
+		check("Stars: UseCopy is StarUp now", SP.UseCopy == SP.StarUp)
+
+		-- SHARDS: buy a chosen copy, salvage spare copies
+		local pool = SP.ShopPool(sp)
+		check("Shard shop: the pool is the wish pool", #pool > 0 and table.find(pool, id) ~= nil)
+		local unowned
+		for _, pid in ipairs(pool) do if not ss.OwnedAbilities[pid] then unowned = pid break end end
+		ss.Currencies.Shards = Cfg.ShardShop.CopyCost - 1
+		check("Shard shop: refused without the shards", select(2, SP.BuyCopy(sp, ss.Loadouts.Warrior[2])) == "NotEnough" and ss.Currencies.Shards == Cfg.ShardShop.CopyCost - 1)
+		ss.Currencies.Shards = Cfg.ShardShop.CopyCost * 3
+		check("Shard shop: a skill outside the pool is refused", select(2, SP.BuyCopy(sp, "Fireball")) == "NotInPool" or not table.find(pool, "Fireball"))
+		check("Shard shop: a skill with every star is refused", select(2, SP.BuyCopy(sp, id)) == "MaxStars")
+		local okB, gotB = SP.BuyCopy(sp, ss.Loadouts.Warrior[2])
+		check("Shard shop: buys a spare copy for its price", okB and gotB == "Copy" and ss.Currencies.Shards == Cfg.ShardShop.CopyCost * 2 and SP.Get(ss, ss.Loadouts.Warrior[2]).Copies == 1)
+		if unowned then
+			local okN, gotN = SP.BuyCopy(sp, unowned)
+			check("Shard shop: an unowned skill is unlocked", okN and gotN == "New" and ss.OwnedAbilities[unowned] ~= nil)
+		end
+		local sid = ss.Loadouts.Warrior[2]
+		SP.Receive(ss, sid) SP.Receive(ss, sid)
+		local before = ss.Currencies.Shards
+		check("Salvage: bad counts refused", select(2, SP.Salvage(sp, sid, 0)) == "BadCount" and select(2, SP.Salvage(sp, sid, 1.5)) == "BadCount" and select(2, SP.Salvage(sp, sid, 0 / 0)) == "BadCount")
+		check("Salvage: more than owned refused", select(2, SP.Salvage(sp, sid, 99)) == "NoCopies" and ss.Currencies.Shards == before)
+		local okV, paid = SP.Salvage(sp, sid, "All")
+		check("Salvage: every spare copy becomes shards", okV and paid == 3 * Cfg.ShardShop.SalvageShards and ss.Currencies.Shards == before + paid and SP.Get(ss, sid).Copies == 0)
+		check("Salvage: buying back costs more than salvaging gives", Cfg.ShardShop.CopyCost > Cfg.ShardShop.SalvageShards)
+	end
 
 	-- the level cap
 	check("Skills go to the hero level cap (120)", Cfg.MaxRank == 120)

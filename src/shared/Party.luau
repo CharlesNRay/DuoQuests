@@ -349,7 +349,7 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 			return mods
 		end)(),
 		Level = season.Level,
-		TalentBoosts = Talents.Boosts(profile), -- talent tree skill upgrades travel with the ghost too
+		TalentBoosts = SkillProgress.MergeBoosts(Talents.Boosts(profile), SkillProgress.Boosts(season)), -- talent tree skill upgrades + skill stars travel with the ghost too
 		Bonds = if season.Bonds then table.clone(season.Bonds) else nil, -- season mechanic Bonds: a ghost keeps its bonds
 		Frontier = season.HighestStage,
 		SlotLevels = SkillProgress.SlotLevelsFor(season, season.Loadouts[classId], classId),
