@@ -1232,3 +1232,22 @@ floor).
 L60 with stars (seed 1, companion, bot stars with copies only): Pyromancer stage 100 in 46.9 h (was 98), Sharpshooter 110 in
 44.0 h (was 110). Stars barely move the L60 frontier: by then a bar holds only a few stars. They matter later (L70+), and
 shard-bought copies (not in the bot) add more.
+
+## Skills off wishes: bot pace (2026-12-28)
+
+Skills now unlock at the stage 10/20/30... bosses and along the path (Shared/SkillUnlocks); every Wishstone goes to pet
+eggs. Same bot (`abl.sh <tag> 60 full <Path> companion`, seed 1), before (skill stars build) -> after:
+
+| Path | L40 frontier / hours | L50 frontier / hours |
+| --- | --- | --- |
+| Assassin | 51 / 8.8 -> 62 / 7.3 | 74 / 30.2 -> 90 / 14.7 |
+| Berserker | 50 / 14.2 -> 60 / 11.0 | 70 / 38.3 -> 80 / 23.4 |
+| Pyromancer | 61 / 11.1 -> 70 / 11.1 | 80 / 31.0 -> 95 / 27.4 |
+
+The old bot spent nearly all Wishstones on skill wishes (3 pet pulls from stones by L70); now it makes ~150 pet pulls by
+L50 (Assassin: Aurora rank 5 at L50, was rank 3 at L70). It owns FEWER skills (18 vs 25 at L50), so the speed-up is the
+pets (and shard-bought stars). docs/PETS_SEASONS.md assumed a real player puts 1/2-2/3 of Wishstones into pets.
+Probe with the egg price 9 instead of 6 (Assassin, `PATCH`): L40 57 / 9.8 h, L50 99 / 17.9 h: NOT slower, so the price
+alone does not explain it and one seed is too noisy to tune on. Price kept at 6. Open for the owner: the game is ~1.3-2x
+faster to L50 than before this change; run 3 seeds per path before picking a lever (Wishstone income, pet rank costs,
+star prices, enemy growth 50-100).
