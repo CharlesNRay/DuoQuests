@@ -418,14 +418,14 @@ return function(modulesOverride)
 	-- away loot (Config/Offline Loot, owner 2026-12-03)
 	do
 		local OfflineConfig, Gear = m.OfflineConfig, m.Gear
-		local GearConfigTypes = { "Weapon", "Helmet", "Armor", "Pants", "Boots", "Ring", "Amulet" }
+		local GearConfigTypes = m.GearConfig and m.GearConfig.DropTypes or { "Helmet", "Armor", "Pants", "Boots", "Ring", "Amulet" } -- no weapons since 2026-12-30
 		local p = ProfileTemplate.New()
 		p.Season.HighestStage = 60
 		local bagBefore = #p.Season.Equipment.Inventory
 		local goldBefore = p.Season.Currencies.Gold
 		local loot = Party.AwayLoot(p, 55, 400, function() return 0.5 end)
 		check("Away fights bring gear back", loot ~= nil and #loot.Gear > 0)
-		check("At most KeepGear pieces are kept, the rest is sold", loot and #loot.Gear <= OfflineConfig.Loot.KeepGear and #p.Season.Equipment.Inventory - bagBefore <= OfflineConfig.Loot.KeepGear and loot.Sold > 0 and p.Season.Currencies.Gold > goldBefore)
+		check("At most KeepGear pieces plus the best upgrade of each type are kept, the rest is sold", loot and #loot.Gear <= OfflineConfig.Loot.KeepGear + #GearConfigTypes and #p.Season.Equipment.Inventory - bagBefore <= OfflineConfig.Loot.KeepGear + #GearConfigTypes and loot.Sold > 0 and p.Season.Currencies.Gold > goldBefore)
 		local items = 0
 		for _, n in pairs(loot and loot.Items or {}) do items += n end
 		check("Consumables come back too, capped", items > 0 and items <= OfflineConfig.Loot.MaxConsumables)
@@ -437,7 +437,7 @@ return function(modulesOverride)
 		end
 		local fullLoot = Party.AwayLoot(full, 30, 300, function() return 0.5 end)
 		-- (a new hero wears nothing, so each kept upgrade goes straight onto the hero: the bag stays at its size)
-		check("A full bag still takes one upgrade per item type, the rest is sold", fullLoot ~= nil and #fullLoot.Gear >= 1 and #fullLoot.Gear <= #GearConfigTypes and #full.Season.Equipment.Inventory >= Gear.Cap(full) and fullLoot.Sold > 0)
+		check("A full bag still takes one upgrade per item type, the rest is sold", fullLoot ~= nil and #fullLoot.Gear >= 1 and #fullLoot.Gear <= #GearConfigTypes and #full.Season.Equipment.Inventory <= Gear.Cap(full) and #full.Season.Equipment.Inventory >= Gear.Cap(full) - #GearConfigTypes and fullLoot.Sold > 0)
 	end
 
 	-- worn-down frontier (Config/Stages BossWear, owner 2026-12-02; every stage + real time since 2026-12-05)

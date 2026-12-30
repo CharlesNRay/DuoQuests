@@ -244,8 +244,14 @@ function Activities.SpendKey(profile, now)
 	return true
 end
 
+-- gives back a key spent on a run that never started (a server error on its first floor)
+function Activities.RefundKey(profile)
+	local a = row(profile)
+	a.Keys = math.min((a.Keys or 0) + 1, maxKeys(profile))
+end
+
 -- paid once a day per dungeon, on its first full clear (gold in stage clears of the dungeon's stage)
-Activities.DailyBonus = { GoldClears = 40, Items = { SkillTome = 2, PetWish = 2, PetFood = 2 } }
+Activities.DailyBonus = { GoldClears = 40, Items = { SkillTome = 2, PetWish = 2, PetFood = 2, WeaponOre = require(script.Parent.Config.Weapon).Ore.Daily } }
 
 local function countWaves(events)
 	local n = 0
@@ -301,6 +307,10 @@ end
 
 local function chestFor(dungeon, floors, full)
 	local rewards = { Gold = math.floor(clearGold(dungeon.Stage) * Activities.GoldPerFloor * floors), Items = { PetFood = floors } }
+	local ore = require(script.Parent.Weapon).OreForFloors(dungeon.Stage, floors) -- 2026-12-30: account weapon ore
+	if ore > 0 then
+		rewards.Items.WeaponOre = ore
+	end
 	if floors >= 2 then
 		rewards.Items.PetFood = (rewards.Items.PetFood or 0) + 2
 	end

@@ -87,7 +87,7 @@ function Tips.Compare(item, gear)
 			after -= 1
 		end
 		local function step(n)
-			return n == (set.Need1 or 2) or n == (set.Need2 or 4) or n == (set.Need3 or 5)
+			return n == (set.Need1 or 2) or n == (set.Need2 or 4)
 		end
 		if after > before and step(after) then
 			setGain = { Set = set, Count = after }
@@ -111,7 +111,7 @@ end
 function Tips.Item(item, gear)
 	local cmp = Tips.Compare(item, gear)
 	local rarity = if item.SetId then "Set" else item.Rarity
-	local lines = { ("<b>%s</b>"):format(Kit.tint(item.Name, Kit.rarityColor(rarity))), dim(("%s  -  %s  -  from stage %d"):format(item.Slot, if item.SetId then "Set piece" else item.Rarity, item.Power)), Kit.tint(("IP %s"):format(Short(item.ItemPower or 0)), C.Accent) .. dim(("   Roll %d%%"):format(math.floor((item.Roll or 1) * 100 + 0.5))) }
+	local lines = { ("<b>%s</b>"):format(Kit.tint(item.Name, Kit.rarityColor(rarity))), dim(if item.Account then ("Account weapon  -  level %d  -  changes form with your class"):format(item.WeaponLevel or 1) else ("%s  -  %s  -  from stage %d"):format(item.Slot, if item.SetId then "Set piece" else item.Rarity, item.Power)), Kit.tint(("IP %s"):format(Short(item.ItemPower or 0)), C.Accent) .. dim(("   Roll %d%%"):format(math.floor((item.Roll or 1) * 100 + 0.5))) }
 	table.insert(lines, item.StatText or Gear.FormatStat(item.Stat, item.Value))
 	if item.SecondText and item.SecondText ~= "" then
 		table.insert(lines, item.SecondText .. dim("  (set piece second stat)"))

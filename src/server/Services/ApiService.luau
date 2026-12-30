@@ -49,6 +49,7 @@ local Remotes = require(Shared.Remotes)
 local Economy = require(Shared.Economy)
 local PetGear = require(Shared.PetGear)
 local Passives = require(Shared.Passives)
+local Weapon = require(Shared.Weapon) -- the account weapon (2026-12-30)
 local Progression = require(Shared.Progression)
 local Skills = require(Shared.Skills)
 local SkillProgress = require(Shared.SkillProgress)
@@ -197,6 +198,9 @@ local function heroSheetOf(profile)
 			for _, mod in ipairs(ClassMastery.Mods(profile, classId)) do
 				table.insert(mods, mod)
 			end
+			for _, mod in ipairs(Weapon.Mods(profile, classId)) do -- account weapon imprints
+				table.insert(mods, mod)
+			end
 			return mods
 		end)(),
 	})
@@ -236,6 +240,7 @@ local function buildState(player)
 	local season = profile.Season
 	local classId = season.ClassId
 	SkillProgress.RetireSlotLevels(season) -- (2026-12-16) the old Skill Trainer slot levels: gold back once per character
+	Weapon.Sync(profile) -- (2026-12-30) the account weapon: old saves move over, the hero's copy follows its level
 	SkillUnlocks.Sync(profile) -- (2026-12-28) skills unlock with progress; old skill wish tickets / picks / copies convert
 
 	local state = {
@@ -266,6 +271,7 @@ local function buildState(player)
 			SlotBase = table.clone((season.SlotLevels or {})[classId] or {}),
 			SkillInfo = SkillProgress.Info(season),
 			SkillTomes = season.Stash and season.Stash.SkillTome or 0,
+			Weapon = Weapon.Info(profile), -- the account weapon (Hero > Gear)
 			SkillCollection = (function() local c = SkillProgress.Collection(season) return { Levels = c.Levels, Percent = c.Percent } end)(),
 			SkillReady = SkillProgress.AnyReady(season),
 			SkillLocked = SkillUnlocks.Locked(profile), -- { [id] = stage to beat }
@@ -534,6 +540,16 @@ function handlers.LevelUpSkill(player, profile, abilityId, how, n)
 		afterBuildChange(player)
 	end
 	return ok, reason
+end
+
+-- the account weapon (2026-12-30): spend Weapon Ore, n levels (1..1000) or "Max"
+function handlers.WeaponLevelUp(player, profile, n)
+	local ok, levels, ore = Weapon.LevelUp(profile, n)
+	if ok then
+		afterBuildChange(player)
+		return true, { Levels = levels, Ore = ore, Level = Weapon.Level(profile) }
+	end
+	return false, levels
 end
 
 function handlers.RankUpSkill(player, profile, abilityId)
@@ -891,6 +907,13 @@ function handlers.RunStart(player, profile, id)
 	local ok, err = pcall(fightRunFloor, entry)
 	if not ok then
 		warn("[IdlePartyQuest] dungeon run start failed: " .. tostring(err))
+		for _, p in ipairs(players) do -- nothing was fought: every key spent on it comes back
+			local rp = run.Players[tostring(p.UserId)]
+			local prof = rp and rp.Paid and DataService.GetProfile(p)
+			if prof then
+				Activities.RefundKey(prof)
+			end
+		end
 		endRun(key)
 		return false, "ServerError"
 	end
@@ -1435,7 +1458,7 @@ function DEV_ACTIONS.Items(profile)
 		Consumables.Grant(profile, id, if id == "PetWish" or id == "SkillWish" then 12 else 3)
 	end
 	for i = 1, 12 do
-		local t = Gear.Types[(i - 1) % #Gear.Types + 1]
+		local t = Gear.DropTypes[(i - 1) % #Gear.DropTypes + 1]
 		Gear.Grant(profile, math.max(5, profile.Season.HighestStage) + i, { Slot = t, Rarity = if i % 5 == 0 then "Epic" elseif i % 2 == 0 then "Rare" else "Common" })
 	end
 	return "Shards, wishes, boosts and 12 gear"
@@ -1443,7 +1466,7 @@ end
 function DEV_ACTIONS.StageGear(profile)
 	-- an Epic piece of every type at the current frontier (two rings), then wear the best
 	local stage = profile.Season.HighestStage
-	for _, t in ipairs(Gear.Types) do
+	for _, t in ipairs(Gear.DropTypes) do
 		for _ = 1, if t == "Ring" then 2 else 1 do
 			Gear.Grant(profile, stage, { Slot = t, Rarity = "Epic", Roll = 1 })
 		end

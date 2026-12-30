@@ -221,6 +221,10 @@ local ACTIONS = {
 	function() return "SellBulk", Gear.SellBulk(profile, some({ "Common", "Rare", "Unlocked", "All" })) end,
 	function() return "Upgrade", Gear.Upgrade(profile, some(itemIds())) end,
 	function() return "UpgradeBag", Gear.UpgradeBag(profile) end,
+	-- the account weapon (2026-12-30)
+	function() require("./Weapon").GrantOre(profile.Season, some({ 0, 3, 50 })) return "WeaponOre", true end,
+	function() return "WeaponLevelUp", require("./Weapon").LevelUp(profile, some({ 1, 5, "Max", 0, -1, "x", 1e9 })) end,
+	function() return "WeaponSync", require("./Weapon").Sync(profile) ~= nil end,
 	function() return "Carve", Runes.Carve(profile, some(itemIds()), some(runeKeys()), rng:NextNumber() < 0.5) end,
 	function() return "RuneRoll", Runes.RollOnItem(profile, some(itemIds()), math.random) end,
 	function() return "RuneChoose", Runes.ChooseRoll(profile, some(itemIds()), rng:NextNumber() < 0.5) end,

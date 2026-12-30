@@ -136,7 +136,7 @@ return function(modulesOverride)
 	local other = Mercs.Get(p, ids[2])
 	other.Quality = 0.5
 	local stage = p.Season.HighestStage
-	Gear.Grant(p, stage, { Slot = "Weapon", Rarity = "Rare", Roll = 1 })
+	Gear.Grant(p, stage, { Slot = "Boots", Rarity = "Rare", Roll = 1 })
 	Gear.Grant(p, stage, { Slot = "Helmet", Rarity = "Rare", Roll = 1 })
 	local bagItems = p.Season.Equipment.Inventory
 	local lockedId, freeId = bagItems[#bagItems - 1].Id, bagItems[#bagItems].Id

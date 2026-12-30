@@ -101,6 +101,8 @@ function Progression.AddXP(season, amount)
 	while season.Level < Economy.MaxLevel and season.XP >= Progression.XPToNext(season.Level) do
 		season.XP -= Progression.XPToNext(season.Level)
 		season.Level += 1
+		local Weapon = require(script.Parent.Weapon) -- 2026-12-30: every level up brings Weapon Ore (Config/Weapon Ore.LevelUp)
+		Weapon.GrantOre(season, Weapon.OreForLevel(season.Level))
 		gained += 1
 	end
 	if season.Level >= Economy.MaxLevel then
@@ -179,6 +181,13 @@ function Progression.ApplyClear(profile, stage, rand)
 		season.StageRewardsClaimed[tostring(stage)] = true
 		-- 2026-12-16: a stage boss's first clear also gives Skill Tomes (one level for any skill below your level)
 		skillTomes = require(script.Parent.SkillProgress).GrantTomes(season, require(script.Parent.Config.SkillProgress).Tomes.Boss)
+	end
+
+	-- 2026-12-30: each new frontier stage gives Weapon Ore for the account weapon, a stage boss more (Config/Weapon Ore)
+	local Weapon = require(script.Parent.Weapon)
+	local weaponOre = 0
+	if stage >= season.HighestStage then
+		weaponOre = Weapon.GrantOre(season, Weapon.OreForStage(stage, Stages.IsBoss(stage)))
 	end
 
 	-- class mastery (kept every season): new frontier stages and first boss kills of the season
@@ -282,6 +291,7 @@ function Progression.ApplyClear(profile, stage, rand)
 	-- 2026-12-28: skills unlock with the frontier (stage bosses, the path's pace)
 	local newSkills = require(script.Parent.SkillUnlocks).Sync(profile)
 	local tutorialReward = Tutorial.PayIfSkipped(profile) -- a skipped tutorial still pays when the first boss falls
+	Weapon.Sync(profile) -- a level up raises the account weapon's level this hero uses
 
 	return {
 		Stage = stage,
@@ -293,6 +303,7 @@ function Progression.ApplyClear(profile, stage, rand)
 		SkillPicks = skillPicks,
 		NewSkills = if #newSkills > 0 then newSkills else nil,
 		SkillTomes = if skillTomes > 0 then skillTomes else nil,
+		WeaponOre = if weaponOre > 0 then weaponOre else nil,
 		PetsGained = petsGained,
 		Item = item,
 		ItemSoldFor = itemSoldFor,

@@ -48,13 +48,16 @@ local Gear = {
 		Amulet = { Stat = "DamageDealt", Base = 0.004, PerStage = 0.0008 },
 	},
 	Types = { "Weapon", "Helmet", "Armor", "Pants", "Boots", "Ring", "Amulet" },
+	-- what stages, bosses, chests and the pity can drop: no weapons since 2026-12-30 (the account weapon, Config/Weapon)
+	DropTypes = { "Helmet", "Armor", "Pants", "Boots", "Ring", "Amulet" },
 	-- Where things are WORN. Two rings, so a type can have more than one worn slot.
 	SlotOrder = { "Helmet", "Amulet", "Armor", "Weapon", "Pants", "Ring1", "Ring2", "Boots" },
 	WornType = { Helmet = "Helmet", Amulet = "Amulet", Armor = "Armor", Weapon = "Weapon", Pants = "Pants", Ring1 = "Ring", Ring2 = "Ring", Boots = "Boots" },
-	-- pieces of one set worn together that switch a bonus on (Bonus2, Bonus4, Bonus5; owner 2026-12-02: 5 set slots)
-	SetThresholds = { 2, 4, 5 },
-	-- Set pieces fit these five slots only; rings and amulets are always normal gear
-	SetSlots = { "Weapon", "Helmet", "Armor", "Pants", "Boots" },
+	-- pieces of one set worn together that switch a bonus on (Bonus2, Bonus4). 2026-12-30: sets are 4 pieces (the weapon
+	-- is the account weapon); the old 5-piece bonus joined the 4-piece one (Bonus4 = old Bonus4 + Bonus5)
+	SetThresholds = { 2, 4 },
+	-- Set pieces fit these four slots only; rings and amulets are always normal gear
+	SetSlots = { "Helmet", "Armor", "Pants", "Boots" },
 	-- a set piece's SECOND stat (fixed per set and slot, Sets[i].Second) is worth this share of a normal item of
 	-- that stat at the same power: same Item Power as normal gear, but more stats (docs/SETS_PLAN.md)
 	SecondShare = 0.5,
@@ -216,7 +219,9 @@ local FIVE = {
 local NOUNS = { Helmet = "Helm", Armor = "Mail", Pants = "Greaves", Boots = "Boots" }
 for index, set in ipairs(Gear.Sets) do
 	set.Second = SECOND[index]
-	set.Bonus5 = FIVE[index]
+	for _, mod in ipairs(FIVE[index]) do -- (2026-12-30) the old 5-piece bonus now comes with 4 pieces
+		table.insert(set.Bonus4, mod)
+	end
 	for slot, noun in pairs(NOUNS) do
 		set.Pieces[slot] = set.Pieces[slot] or (set.Name .. " " .. noun)
 	end

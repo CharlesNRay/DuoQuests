@@ -193,9 +193,11 @@ function Screens.Gear(container, state, call)
 			Icons.Item(r, item, { Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(8, 8) })
 			Kit.Hover(r, function() return Tips.Item(item, gear) end)
 			Kit.label({ Size = UDim2.new(1, -170, 1, 0), Position = UDim2.fromOffset(58, 0), Text = ("%s%s   [%s]\n%s%s   -   IP %s"):format(item.Name, (item.Upgrade or 0) > 0 and ("  +" .. item.Upgrade) or "", slotName, item.StatText, if item.SecondText then ", " .. item.SecondText else "", Short(item.ItemPower or 0)), TextColor3 = Kit.rarityColor(if item.SetId then "Set" else item.Rarity), Parent = r })
-			Kit.button({ Size = UDim2.fromOffset(92, 40), Position = UDim2.new(1, -100, 0.5, -20), Text = "Unequip", Parent = r }, function()
-				call("UnequipGear", slotName)
-			end)
+			if not item.Account then -- the account weapon never comes off
+				Kit.button({ Size = UDim2.fromOffset(92, 40), Position = UDim2.new(1, -100, 0.5, -20), Text = "Unequip", Parent = r }, function()
+					call("UnequipGear", slotName)
+				end)
+			end
 		else
 			Kit.label({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = slotName .. ": empty  (open the Bag to equip something)", TextColor3 = C.Dim, Parent = r })
 		end
@@ -206,7 +208,7 @@ function Screens.Gear(container, state, call)
 		if set.Worn >= 1 then
 			any = true
 			local r = row(scroll, 76)
-			Kit.label({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%s  (%d worn)%s\n%d: %s\n%d: %s\n%d: %s"):format(set.Name, set.Worn, if set.Dungeon then "  -  " .. set.Dungeon else "", set.Need1, set.Bonus2, set.Need2, set.Bonus4, set.Need3 or 5, set.Bonus5 or ""), TextColor3 = if set.Worn >= set.Need1 then C.Set else C.Dim, TextSize = 12, TextWrapped = true, Parent = r })
+			Kit.label({ Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), Text = ("%s  (%d worn)%s\n%d: %s\n%d: %s"):format(set.Name, set.Worn, if set.Dungeon then "  -  " .. set.Dungeon else "", set.Need1, set.Bonus2, set.Need2, set.Bonus4), TextColor3 = if set.Worn >= set.Need1 then C.Set else C.Dim, TextSize = 12, TextWrapped = true, Parent = r })
 		end
 	end
 	if not any then
@@ -349,8 +351,41 @@ local function stashTab(container, state, call, extra)
 			end
 		end
 	else
-		Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.new(0, 8, 1, -50), Text = "Spend it at the Wishing Tree in the plaza.", TextSize = 12, TextColor3 = C.Accent, Parent = detail })
+		Kit.label({ Size = UDim2.new(1, -16, 0, 40), Position = UDim2.new(0, 8, 1, -50), Text = if selRow.Kind == "Tome" then "Use it on a skill in Hero > Skills." elseif selRow.Kind == "Ore" then "Spend it on your weapon in Hero > Gear." else "Spend it at the Wishing Tree in the plaza.", TextSize = 12, TextColor3 = C.Accent, Parent = detail })
 	end
+end
+
+-- the account weapon (2026-12-30, Shared/Weapon): level with Weapon Ore, see the form's imprints
+local function weaponPane(detail, info, state, call)
+	local w = state.Player.Weapon
+	if w == nil then
+		return
+	end
+	local lines = {}
+	table.insert(lines, ("<b>Weapon level %d</b>%s"):format(w.Level, if w.Effective < w.Level then (" (this hero uses %d: its level caps it)"):format(w.Effective) else ""))
+	table.insert(lines, ("⛏ Weapon Ore: %s"):format(Short(w.Ore or 0)))
+	if w.Cost then
+		table.insert(lines, ("Next level: %d ore  -  Attack %s -> %s"):format(w.Cost, Short(math.floor(w.Attack or 0)), Short(math.floor(w.NextAttack or 0))))
+	else
+		table.insert(lines, Kit.tint(("At your hero's level (%d): level the hero to raise it further."):format(w.HeroLevel), C.Dim))
+	end
+	if w.Floor then
+		table.insert(lines, Kit.tint("Keeps the strength of your old weapon until its level passes it.", C.Dim))
+	end
+	table.insert(lines, Kit.tint("One weapon for the whole account: every hero uses it in its own class form. Ore: new stages, stage bosses, dungeon floors.", C.Dim))
+	table.insert(lines, "<b>Imprints of this form</b>")
+	for _, imp in ipairs(w.Imprints or {}) do
+		local text = ("%s %s (level %d): %s"):format(imp.Icon or "", imp.Name, imp.Level, imp.Text)
+		table.insert(lines, if imp.Open then Kit.tint(text, C.Good) else Kit.tint(text .. "  - locked", C.Dim))
+	end
+	Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, RichText = true, Text = table.concat(lines, "\n"), TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = info })
+	local can = w.Cost ~= nil and (w.Ore or 0) >= w.Cost
+	Kit.button({ Size = UDim2.new(0.6, -14, 0, 30), Position = UDim2.new(0, 10, 1, -38), Text = if w.Cost then ("Level up (%d ⛏)"):format(w.Cost) else "At hero level", TextSize = 13, BackgroundColor3 = if can then C.Accent else C.PanelLight, TextColor3 = if can then Color3.fromRGB(30, 24, 10) else C.Dim, Parent = detail }, function()
+		call("WeaponLevelUp", 1)
+	end)
+	Kit.button({ Size = UDim2.new(0.4, -6, 0, 30), Position = UDim2.new(0.6, 0, 1, -38), Text = "Max", TextSize = 13, BackgroundColor3 = if can then C.Good else C.PanelLight, TextColor3 = if can then C.Bg else C.Dim, Parent = detail }, function()
+		call("WeaponLevelUp", "Max")
+	end)
 end
 
 function Screens.Bag(container, state, call, extra)
@@ -442,6 +477,10 @@ function Screens.Bag(container, state, call, extra)
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = info })
 
 	Kit.label({ Size = UDim2.new(1, -6, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, RichText = true, Text = Tips.Item(item, gear), TextSize = 12, TextYAlignment = Enum.TextYAlignment.Top, Parent = info })
+	if item.Account then
+		weaponPane(detail, info, state, call)
+		return
+	end
 	-- the star: a locked piece is never sold (owner 2026-12-01)
 	local star = Kit.button({ Size = UDim2.fromOffset(44, 30), Position = UDim2.new(1, -54, 1, -38), Text = if item.Locked then "★" else "☆", TextSize = 18, BackgroundColor3 = if item.Locked then C.Accent else C.PanelLight, TextColor3 = if item.Locked then Color3.fromRGB(30, 24, 10) else C.Text, Parent = detail }, function()
 		call("LockGear", item.Id, not item.Locked)

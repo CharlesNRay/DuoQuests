@@ -107,7 +107,7 @@ return function(modulesOverride)
 	-- gold rolls (owner 2026-12-01)
 	local g = m.ProfileTemplate.New()
 	g.Season.ClassId = "Warrior"
-	local gearItem = m.Gear.Grant(g, 20, { Slot = "Weapon", Rarity = "Rare" })
+	local gearItem = m.Gear.Grant(g, 20, { Slot = "Armor", Rarity = "Rare" })
 	m.Gear.Equip(g, gearItem.Id) -- (2026-12-15) rolls are on worn pieces (the slot) only
 	local cost = Runes.RollCost(g)
 	check("A roll costs gold", cost >= m.RunesConfig.Roll.MinCost)

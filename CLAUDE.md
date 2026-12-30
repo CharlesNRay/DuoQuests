@@ -529,6 +529,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   skills already grow by rarity: Common 8%/combat level, Epic 10%, Legendary 12%, `Config/Rarities` PowerPerLevel). Priest has its own
   interrupt now: new path skill **Rebuke** (Common, 10 s, light holy hit, `Interrupts`), first in `PathOrder.Priest` = comes with
   the pick (icon 🤫 until a picture is uploaded: `image_map.py` "silenced", NOT rendered/uploaded).
+- **Account weapon 2026-12-30** (tests green, NOT seen in Studio; docs/ACCOUNT_WEAPON.md "As built"): one weapon per account
+  (`Permanent.Weapon.Level`, `Config/Weapon`, `Shared/Weapon`), in every hero's Weapon slot as an `Account = true` item kept
+  in step by `Weapon.Sync` ("Heirloom Blade/Longbow/Staff/Mace/Daggers/Grimoire"); can't be unequipped, weapons no longer
+  drop (`Config/Gear.DropTypes`, weapon rewards sell at once), sets are 4 pieces (old 5-piece bonus joined Bonus4). Levels
+  with Weapon Ore (stash item: new stages, stage bosses, dungeon floors, daily bonus, run card "Ore Cache") up to the
+  hero's level; a hero uses min(weapon level, hero level). Imprints per class at 20/40/60/80 (stat mods, `Weapon.Mods` in
+  the 3 ExtraMods paths). Rune + Blacksmith upgrades stay on the slot (no Arcane Dust). Old saves: worn weapon converted,
+  `Season.WeaponFloor` keeps its strength, bag weapons sold. UI Hero > Gear weapon pane, handler `WeaponLevelUp`.
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

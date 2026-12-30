@@ -346,6 +346,9 @@ function Party.MakeSnapshot(profile, userId, name, previous, now)
 			for _, mod in ipairs(ClassMastery.Mods(profile, classId)) do
 				table.insert(mods, mod)
 			end
+			for _, mod in ipairs(require(script.Parent.Weapon).Mods(profile, classId)) do -- account weapon imprints
+				table.insert(mods, mod)
+			end
 			return mods
 		end)(),
 		Level = season.Level,

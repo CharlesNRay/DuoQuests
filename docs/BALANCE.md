@@ -1283,3 +1283,18 @@ are exactly as strong as before at combat level 40 (skill level 120): Fireball 1
 1.7 + 0.148/level, Summon Imp 0.85 + 0.074/level. With Epic skills already growing 10%/level against Common 8%, Meteor and
 Explosive Arrow pass their starter earlier now. Priest got its own interrupt (Rebuke, at the path pick). Bot to L30, seed 1:
 Pyromancer stage 23 in 3.3 h (was 19 in 3.5 h), Sharpshooter 19 in 3.3 h. The gearless PacingTests pair ends at 13-15 (was ~15; bar now 13).
+
+## Account weapon (2026-12-30)
+
+Weapons no longer drop; every hero wears the account weapon (docs/ACCOUNT_WEAPON.md "As built"). Bot, seed 1, partner
+companion, before -> after:
+
+| Path | L40 | L50 |
+| --- | --- | --- |
+| Assassin | 61 / 8.0 h -> 60 / 7.7 h | 91 / 21.1 h -> 90 / 18.1 h |
+| Berserker | 57 / 13.6 h -> 61 / 11.0 h | (run not finished) |
+| Pyromancer | 67 / 10.1 h -> 66 / 9.4 h | 110 / 21.1 h -> 101 / 24.8 h |
+
+`WEAPON` lines: weapon level = hero level at every checkpoint (10/20/30/40), with 60-70 spare ore at L40 (capped by the
+hero's level). The first try (ore from stages only) left the weapon at level 10-14 at hero level 30, because early heroes
+level faster than they push stages (L30 at stage 18-30): level ups now pay ore too.

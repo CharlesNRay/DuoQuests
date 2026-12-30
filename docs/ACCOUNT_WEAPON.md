@@ -3,7 +3,8 @@
 Owner 2026-12-28: "Maybe we can make weapons another unique aspect of the game?" then "yes ... one weapon that changes form".
 Plan agreed: ONE weapon per account. It takes the form of the class you play (Warrior blade, Ranger longbow, Mage staff,
 Cleric mace, Rogue daggers, Summoner grimoire). It is not a second gacha: it grows from play, mostly dungeon runs.
-NOT built yet: this is the draft to build from. Questions for the owner are at the end.
+BUILT 2026-12-30 (owner: "go ahead and build the account weapon"): see "As built" at the end; it differs from this draft
+where noted there.
 
 ## What changes
 
@@ -49,3 +50,39 @@ imprints, enchant. Hero > Gear shows the weapon with a small "account weapon" ta
 1. Weapon level capped by hero level, or its own track (can run ahead of a fresh alt)?
 2. Do imprints go to EVERY form at once (one weapon level feeds all classes) or does each form level separately?
 3. Keep a premium angle (weapon skins only) or none at all?
+
+## As built (2026-12-30; tests green, NOT seen in Studio)
+
+The owner said "go ahead and build" without answering the three questions, so these were picked (easy to change):
+1. **Capped by hero level.** The weapon level is account-wide (`Permanent.Weapon.Level`), but you can only level it up to
+   the level of the hero you play, and each hero uses min(weapon level, hero level). A new alt's weapon grows with the
+   alt by itself (no ore needed until it passes the account level).
+2. **One level opens every form's imprints** (levels 20 / 40 / 60 / 80).
+3. **No premium angle** for now (weapon skins could come later).
+
+Changed from the draft:
+- **No Arcane Dust / separate enchant.** The Weapon slot keeps its rune (Rune Carver) and Blacksmith upgrades like every
+  other worn slot (owner rule 2026-12-15: runes and upgrades belong to the slot). They stay per hero.
+- **Sets are 4 pieces** (Helmet / Armor / Pants / Boots); the old 5-piece bonus was added to the 4-piece bonus, so a full
+  set still gives everything it gave.
+
+Pieces:
+- `Config/Weapon` (curves, ore costs and income, imprints), `Shared/Weapon` (Sync, LevelUp, Mods, Info).
+- The hero's Weapon slot holds an item with `Account = true` (its `Mult` replaces the rarity multiplier in `Gear.StatOf`);
+  `Weapon.Sync` keeps it in step (GetState, every stage clear, character select, login). It cannot be unequipped,
+  Equip best keeps it, weapon drops are sold at once (`Gear.Grant`), stage/boss/pity drops never roll weapons
+  (`Config/Gear.DropTypes`).
+- Strength: Common stage 1 weapon at level 1, ~Epic weapon of stage 90 at level 60 (`PowerAnchors`, `MultAnchors`),
+  rarity colour Common -> Legendary at 120.
+- Ore (`WeaponOre`, a stash item of the hero that found it, not giftable): each hero level reached 1 + level/25
+  (`Progression.AddXP`), each new frontier stage 1, a stage boss first clear +2 + stage/20, each dungeon floor
+  1 + dungeon stage/25, the dungeon daily bonus 5, run loot card "Ore Cache" 8. Cost per level 1 + level/10. Without
+  dungeons that is ~90% of what keeping up with the hero costs (heroes level faster than they push stages early: the bot
+  was L30 at stage 18, and stage ore alone left the weapon at level 10); dungeons make up the rest.
+- Old saves: the worn weapon becomes the account weapon (keeps Id, rune, upgrades), raises the account level as far as the
+  hero's level allows and keeps its base Attack as a floor (`Season.WeaponFloor`) until the level passes it; weapons in
+  the bag are sold.
+- Imprint mods ride with the hero, ghosts and fights (ApiService hero sheet, `Party.MakeSnapshot`, `StageRunner`);
+  companions and mercs get none (mercs wear a copy of the weapon like the other gear).
+- UI: Hero > Gear, click the weapon: level, ore, Level up / Max, the form's imprints (locked ones dim).
+- Handler `WeaponLevelUp(n | "Max")`. Bot spends all ore before Equip best and prints `WEAPON` lines.

@@ -8,6 +8,7 @@
 	            "PetFood" use it on a pet to give it XP
 	            "Ticket"  a wish ticket, spent at the Wishing Tree in the plaza
 	            "Tome"    a Skill Tome: one level for any skill below your level (Hero > Skills; SkillProgress.UseTome)
+	            "Ore"     Weapon Ore: levels the account weapon (Hero > Gear; Weapon.LevelUp)
 	  Effects   Buff only: { Stat, Mode = "Mul"|"Add", Value }. Stats XPGain / GoldGain change rewards,
 	            the rest are combat stats (StatCalc).
 	  Duration  seconds a Buff lasts (using another one extends it, up to MaxStack seconds)
@@ -22,7 +23,7 @@ return {
 	DropChance = 0.1, -- per won fight
 	BossDropChance = 0.6,
 
-	Order = { "XPTonic", "PowerElixir", "IronTonic", "HasteDraught", "PetFood", "GrandPetFood", "PetWish", "SkillTome" }, -- (SkillWish retired 2026-12-28: old tickets become Pet Wishes)
+	Order = { "XPTonic", "PowerElixir", "IronTonic", "HasteDraught", "PetFood", "GrandPetFood", "PetWish", "SkillTome", "WeaponOre" }, -- (SkillWish retired 2026-12-28: old tickets become Pet Wishes)
 
 	Defs = {
 		XPTonic = {
@@ -71,6 +72,11 @@ return {
 		SkillTome = {
 			Id = "SkillTome", DisplayName = "Skill Tome", Kind = "Tome", Glyph = "📘", Rarity = "Rare",
 			Description = "One level for any skill below your level. Use it on the skill in Hero > Skills.",
+		},
+		-- 2026-12-30: the account weapon levels with ore (Shared/Weapon, Config/Weapon Ore)
+		WeaponOre = {
+			Id = "WeaponOre", DisplayName = "Weapon Ore", Kind = "Ore", Glyph = "⛏", Rarity = "Uncommon",
+			Description = "Levels your account weapon. New stages, stage bosses and dungeon floors give it. Spend it in Hero > Gear.",
 		},
 	},
 }

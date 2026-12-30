@@ -51,7 +51,7 @@ return function(modulesOverride)
 	-- drops
 	check("A high roll means no drop", Gear.RollDrop(3, true, 0, fixed(0.99)) == nil)
 	local drop = Gear.RollDrop(3, true, 0, fixed(0.0, 0.0, 0.0))
-	check("A low roll drops a common weapon", drop ~= nil and drop.Rarity == "Common" and drop.Slot == "Weapon")
+	check("A low roll drops a common piece of the first drop type (no weapons since 2026-12-30)", drop ~= nil and drop.Rarity == "Common" and drop.Slot == GearConfig.DropTypes[1] and drop.Slot ~= "Weapon")
 	check("Early stages never drop Rare or better", Gear.RollDrop(3, true, 0, fixed(0.0, 0.999, 0.9)).Rarity == "Uncommon")
 	check("Stage 50 drops Epics at the top of the roll", Gear.RollDrop(50, true, 0, fixed(0.0, 0.9, 0.9)).Rarity == "Epic")
 	check("Stage 80 can drop Legendary", Gear.RollDrop(80, true, 0, fixed(0.0, 0.999, 0.9)).Rarity == "Legendary")
@@ -75,13 +75,13 @@ return function(modulesOverride)
 
 	-- drops lean toward item types without a recent upgrade (Config/Gear SlotLean, owner 2026-12-02)
 	local even = Gear.SlotWeights(nil)
-	check("With no history every item type weighs the same", even.Weapon == 1 and even.Boots == 1 and even.Amulet == 1)
+	check("With no history every item type weighs the same", even.Weapon == nil and even.Helmet == 1 and even.Boots == 1 and even.Amulet == 1)
 	local season = {}
 	for _ = 1, 10 do
-		Gear.NoteSlotDrop(season, "Weapon", true)
+		Gear.NoteSlotDrop(season, "Helmet", true)
 	end
 	local leaned = Gear.SlotWeights(season.SlotDry)
-	check("Types that keep missing out weigh more, the one that just upgraded weighs 1", leaned.Weapon == 1 and leaned.Boots > 2 and leaned.Boots <= 1 + GearConfig.SlotLean.Max)
+	check("Types that keep missing out weigh more, the one that just upgraded weighs 1", leaned.Helmet == 1 and leaned.Boots > 2 and leaned.Boots <= 1 + GearConfig.SlotLean.Max)
 	Gear.NoteSlotDrop(season, "Boots", false)
 	check("A drop that is no upgrade does not reset its type", season.SlotDry.Boots == 11)
 	local bootsWeights = { Weapon = 1, Helmet = 1, Armor = 1, Pants = 1, Boots = 100, Ring = 1, Amulet = 1 }
@@ -102,9 +102,9 @@ return function(modulesOverride)
 	end
 	check("Stage drops never roll a set piece", noSet)
 	local sets = Gear.SetFor(1)
-	check("Set definitions have 2, 4 and 5 piece bonuses", sets ~= nil and sets.Pieces ~= nil and sets.Bonus2 ~= nil and sets.Bonus4 ~= nil and sets.Bonus5 ~= nil)
+	check("Set definitions have 2 and 4 piece bonuses (the old 5-piece bonus joined the 4)", sets ~= nil and sets.Pieces ~= nil and sets.Bonus2 ~= nil and sets.Bonus4 ~= nil and #sets.Bonus4 >= 4 and sets.Bonus5 == nil)
 	local piece = Gear.SetDrop(3, fixed(0.99, 0.5))
-	check("A set drop is a set piece in one of the five set slots", piece.Rarity == "Set" and piece.SetId == 3 and piece.Slot == "Boots" and piece.Keep == true)
+	check("A set drop is a set piece in one of the four set slots", piece.Rarity == "Set" and piece.SetId == 3 and piece.Slot == "Boots" and piece.Keep == true)
 	for _, slotName in ipairs(GearConfig.SetSlots) do
 		check("Set slot " .. slotName .. " has a second stat", Gear.SetFor(3).Second[slotName] ~= nil)
 	end
@@ -125,27 +125,27 @@ return function(modulesOverride)
 	check("Rarer and later items have more Item Power", Gear.ItemPower({ Slot = "Weapon", Rarity = "Epic", Power = 40 }) > Gear.ItemPower({ Slot = "Weapon", Rarity = "Common", Power = 40 }) and Gear.ItemPower({ Slot = "Weapon", Rarity = "Common", Power = 40 }) > ipW)
 	local fresh = ProfileTemplate.New()
 	check("A new profile has no weapon until the starter is given", fresh.Season.Equipment.Equipped.Weapon == nil)
-	check("The starter weapon is given once", Gear.EnsureStarter(fresh) == true and fresh.Season.Equipment.Equipped.Weapon.Rarity == "Common" and Gear.EnsureStarter(fresh) == false)
+	check("The account weapon is given once", Gear.EnsureStarter(fresh) == true and fresh.Season.Equipment.Equipped.Weapon.Rarity == "Common" and fresh.Season.Equipment.Equipped.Weapon.Account and Gear.EnsureStarter(fresh) == false)
 	local withBag = ProfileTemplate.New()
-	Gear.Grant(withBag, 4, { Slot = "Weapon", Rarity = "Common" })
-	check("No starter when a weapon is already in the bag", Gear.EnsureStarter(withBag) == false)
+	Gear.Grant(withBag, 4, { Slot = "Armor", Rarity = "Common" })
+	check("A bag piece does not stop the account weapon", Gear.EnsureStarter(withBag) == true and withBag.Season.Equipment.Equipped.Weapon.Account)
 	local sorted = ProfileTemplate.New()
 	Gear.Grant(sorted, 3, { Slot = "Armor", Rarity = "Common" })
-	Gear.Grant(sorted, 30, { Slot = "Weapon", Rarity = "Epic" })
+	Gear.Grant(sorted, 30, { Slot = "Armor", Rarity = "Epic" })
 	Gear.Grant(sorted, 12, { Slot = "Amulet", Rarity = "Rare" })
 	local listed = Gear.List(sorted).Inventory
-	check("The bag lists the strongest item first", listed[1].ItemPower >= listed[2].ItemPower and listed[2].ItemPower >= listed[3].ItemPower and listed[1].Slot == "Weapon")
+	check("The bag lists the strongest item first", listed[1].ItemPower >= listed[2].ItemPower and listed[2].ItemPower >= listed[3].ItemPower and listed[1].Slot == "Armor")
 
 	-- bag, equip, sell
 	local profile = ProfileTemplate.New()
-	local item1 = Gear.Grant(profile, 10, { Slot = "Weapon", Rarity = "Common" })
-	local item2 = Gear.Grant(profile, 30, { Slot = "Weapon", Rarity = "Rare" })
+	local item1 = Gear.Grant(profile, 10, { Slot = "Armor", Rarity = "Common" })
+	local item2 = Gear.Grant(profile, 30, { Slot = "Armor", Rarity = "Rare" })
 	check("Items get unique ids", item1.Id ~= item2.Id and #profile.Season.Equipment.Inventory == 2)
-	check("Equipping moves an item out of the bag", Gear.Equip(profile, item1.Id) and profile.Season.Equipment.Equipped.Weapon.Id == item1.Id and #profile.Season.Equipment.Inventory == 1)
-	check("Equipping over a slot returns the old item to the bag", Gear.Equip(profile, item2.Id) and profile.Season.Equipment.Equipped.Weapon.Id == item2.Id and profile.Season.Equipment.Inventory[1].Id == item1.Id)
+	check("Equipping moves an item out of the bag", Gear.Equip(profile, item1.Id) and profile.Season.Equipment.Equipped.Armor.Id == item1.Id and #profile.Season.Equipment.Inventory == 1)
+	check("Equipping over a slot returns the old item to the bag", Gear.Equip(profile, item2.Id) and profile.Season.Equipment.Equipped.Armor.Id == item2.Id and profile.Season.Equipment.Inventory[1].Id == item1.Id)
 	check("Unknown items are refused", select(2, Gear.Equip(profile, "nope")) == "NotFound")
-	check("Unequip puts it back", Gear.Unequip(profile, "Weapon") and profile.Season.Equipment.Equipped.Weapon == nil and #profile.Season.Equipment.Inventory == 2)
-	check("Unequipping an empty slot is refused", select(2, Gear.Unequip(profile, "Weapon")) == "Empty" and select(2, Gear.Unequip(profile, "Cape")) == "BadSlot")
+	check("Unequip puts it back", Gear.Unequip(profile, "Armor") and profile.Season.Equipment.Equipped.Armor == nil and #profile.Season.Equipment.Inventory == 2)
+	check("Unequipping an empty slot is refused", select(2, Gear.Unequip(profile, "Armor")) == "Empty" and select(2, Gear.Unequip(profile, "Cape")) == "BadSlot")
 	local gold = profile.Season.Currencies.Gold
 	local ok, paid = Gear.Sell(profile, item1.Id)
 	check("Selling pays gold and removes the item", ok and profile.Season.Currencies.Gold == gold + paid and paid > 0 and #profile.Season.Equipment.Inventory == 1)
@@ -209,7 +209,7 @@ return function(modulesOverride)
 
 	-- blacksmith + merchant -------------------------------------------------------
 	local up = ProfileTemplate.New()
-	local sword = Gear.Grant(up, 10, { Slot = "Weapon", Rarity = "Common" })
+	local sword = Gear.Grant(up, 10, { Slot = "Armor", Rarity = "Common" })
 	Gear.Equip(up, sword.Id) -- (2026-12-15) the Blacksmith upgrades worn pieces (the slot) only
 	local _, base = Gear.StatOf(sword)
 	local cost = Gear.UpgradeCost(sword)
@@ -234,27 +234,27 @@ return function(modulesOverride)
 	check("Upgrading an unknown item fails", select(2, Gear.Upgrade(up, "nope")) == "NotFound")
 	-- upgrade levels move with the slot (owner 2026-11-27)
 	local mover = ProfileTemplate.New()
-	local oldSword = Gear.Grant(mover, 10, { Slot = "Weapon", Rarity = "Common", Roll = 1 })
+	local oldSword = Gear.Grant(mover, 10, { Slot = "Armor", Rarity = "Common", Roll = 1 })
 	Gear.Equip(mover, oldSword.Id)
 	oldSword.Upgrade = 7
-	local newSword = Gear.Grant(mover, 30, { Slot = "Weapon", Rarity = "Common", Roll = 1 })
+	local newSword = Gear.Grant(mover, 30, { Slot = "Armor", Rarity = "Common", Roll = 1 })
 	check("A better base piece counts as an upgrade even against an upgraded one", Gear.IsUpgrade(mover.Season.Equipment.Equipped, newSword))
 	Gear.Equip(mover, newSword.Id)
 	check("Equipping a new piece takes the old piece's upgrade level", newSword.Upgrade == 7 and (oldSword.Upgrade or 0) == 0)
 	local best = ProfileTemplate.New()
-	local worn = Gear.Grant(best, 10, { Slot = "Weapon", Rarity = "Common", Roll = 1 })
+	local worn = Gear.Grant(best, 10, { Slot = "Armor", Rarity = "Common", Roll = 1 })
 	Gear.Equip(best, worn.Id)
 	worn.Upgrade = 10
-	local drop = Gear.Grant(best, 30, { Slot = "Weapon", Rarity = "Common", Roll = 1 })
+	local drop = Gear.Grant(best, 30, { Slot = "Armor", Rarity = "Common", Roll = 1 })
 	Gear.EquipBest(best)
-	check("Equip best swaps to the better base piece and keeps the upgrades", best.Season.Equipment.Equipped.Weapon == drop and drop.Upgrade == 10)
+	check("Equip best swaps to the better base piece and keeps the upgrades", best.Season.Equipment.Equipped.Armor == drop and drop.Upgrade == 10)
 
 	local shop = ProfileTemplate.New()
-	local worn = Gear.Grant(shop, 30, { Slot = "Weapon", Rarity = "Epic" })
+	local worn = Gear.Grant(shop, 30, { Slot = "Armor", Rarity = "Epic" })
 	Gear.Equip(shop, worn.Id)
 	local c1 = Gear.Grant(shop, 5, { Slot = "Armor", Rarity = "Common" })
 	local c2 = Gear.Grant(shop, 6, { Slot = "Amulet", Rarity = "Common" })
-	local weak = Gear.Grant(shop, 1, { Slot = "Weapon", Rarity = "Uncommon" })
+	local weak = Gear.Grant(shop, 1, { Slot = "Armor", Rarity = "Uncommon" })
 	local keep = Gear.Grant(shop, 6, { Slot = "Armor", Rarity = "Common" })
 	keep.Upgrade = 1 -- an upgraded piece in the bag (from before upgrades belonged to the slot)
 	local goldBefore = shop.Season.Currencies.Gold
@@ -270,7 +270,7 @@ return function(modulesOverride)
 	check("An empty or bad rarity list is refused", select(2, Gear.SellBulk(multi, {})) == "BadMode" and select(2, Gear.SellBulk(multi, { "Mythic" })) == "BadMode")
 	-- locking (owner 2026-12-01): a locked piece is never sold; Sell all takes everything else in the bag
 	local locker = ProfileTemplate.New()
-	local wornL = Gear.Grant(locker, 10, { Slot = "Weapon", Rarity = "Rare" })
+	local wornL = Gear.Grant(locker, 10, { Slot = "Armor", Rarity = "Rare" })
 	Gear.Equip(locker, wornL.Id)
 	local starred = Gear.Grant(locker, 5, { Slot = "Armor", Rarity = "Common" })
 	Gear.Grant(locker, 5, { Slot = "Armor", Rarity = "Epic" })
@@ -280,7 +280,7 @@ return function(modulesOverride)
 	check("Ticked rarities skip a locked piece", select(2, Gear.SellBulk(locker, { "Common" })) == 0)
 	local okAll, countAll = Gear.SellBulk(locker, "All")
 	check("Sell all sells every unlocked bag item and keeps the locked one and the worn one", okAll and countAll == 2 and #locker.Season.Equipment.Inventory == 1
-		and locker.Season.Equipment.Inventory[1].Id == starred.Id and locker.Season.Equipment.Equipped.Weapon ~= nil)
+		and locker.Season.Equipment.Inventory[1].Id == starred.Id and locker.Season.Equipment.Equipped.Armor ~= nil)
 	Gear.SetLocked(locker, starred.Id, false)
 	check("An unlocked piece sells again", Gear.Sell(locker, starred.Id) == true)
 	local bagger = ProfileTemplate.New()
@@ -305,11 +305,12 @@ return function(modulesOverride)
 
 	-- hero sheet -------------------------------------------------------------------
 	local sheet = Hero.Sheet({ ClassId = "Warrior", Level = 10, Gear = shop.Season.Equipment.Equipped })
-	check("The hero sheet lists stats and gear", sheet and #sheet.Stats >= 6 and sheet.Gear.Weapon ~= nil)
+	check("The hero sheet lists stats and gear", sheet and #sheet.Stats >= 6 and sheet.Gear.Armor ~= nil)
 
 	-- eight worn slots, two rings ------------------------------------------------------
 	local kit = ProfileTemplate.New()
-	local types = { "Weapon", "Helmet", "Armor", "Pants", "Boots", "Ring", "Ring", "Amulet" }
+	local types = { "Helmet", "Armor", "Pants", "Boots", "Ring", "Ring", "Amulet" }
+	Gear.EnsureStarter(kit) -- the Weapon slot holds the account weapon
 	for _, t in ipairs(types) do
 		local it = Gear.Grant(kit, 10, { Slot = t, Rarity = "Common" })
 		Gear.Equip(kit, it.Id)
@@ -329,7 +330,7 @@ return function(modulesOverride)
 	table.insert(old.Season.Equipment.Inventory, { Id = "g2", Slot = "Trinket", Rarity = "Common", Power = 3 })
 	Gear.Migrate(old)
 	check("Old Trinkets become Amulets", old.Season.Equipment.Equipped.Amulet ~= nil and old.Season.Equipment.Equipped.Trinket == nil and old.Season.Equipment.Inventory[1].Slot == "Amulet")
-	check("Set bonuses need 2, 4 and 5 pieces", GearConfig.SetThresholds[1] == 2 and GearConfig.SetThresholds[2] == 4 and GearConfig.SetThresholds[3] == 5)
+	check("Set bonuses need 2 and 4 pieces", GearConfig.SetThresholds[1] == 2 and GearConfig.SetThresholds[2] == 4 and GearConfig.SetThresholds[3] == nil)
 
 	-- the Stash and timed boosts ---------------------------------------------------------
 	local C = m.Consumables
@@ -398,7 +399,7 @@ return function(modulesOverride)
 		Gear.Grant(fullProfile, 10, { Slot = "Boots", Rarity = "Common", Roll = 1 })
 	end
 	check("A full bag sells a plain drop", select(2, Gear.Grant(fullProfile, 10, { Slot = "Boots", Rarity = "Common", Roll = 1 })) ~= nil and #fullProfile.Season.Equipment.Inventory == fullCap)
-	local keptItem, keptSold = Gear.Grant(fullProfile, 60, { Slot = "Weapon", Rarity = "Epic", Roll = 1, Keep = true })
+	local keptItem, keptSold = Gear.Grant(fullProfile, 60, { Slot = "Armor", Rarity = "Epic", Roll = 1, Keep = true })
 	check("A lucky find takes the place of the weakest piece, the bag stays at its size", keptSold == nil and #fullProfile.Season.Equipment.Inventory == fullCap and (function()
 		for _, it in ipairs(fullProfile.Season.Equipment.Inventory) do
 			if it.Id == keptItem.Id then return true end

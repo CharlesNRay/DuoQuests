@@ -44,16 +44,16 @@ return function(modulesOverride)
 	end
 
 	local p, e = fresh()
-	local weak, strong = item("Weapon", "Common", 1), item("Weapon", "Epic", 20)
-	e.Equipped.Weapon = weak
+	local weak, strong = item("Armor", "Common", 1), item("Armor", "Epic", 20)
+	e.Equipped.Armor = weak
 	e.Inventory = { strong, item("Helmet", "Rare", 10) }
 	local ok, changed = Gear.EquipBest(p)
-	check("The stronger weapon is worn and the weak one goes to the bag", ok and e.Equipped.Weapon == strong and table.find(e.Inventory, weak) ~= nil)
+	check("The stronger armor is worn and the weak one goes to the bag", ok and e.Equipped.Armor == strong and table.find(e.Inventory, weak) ~= nil)
 	check("Empty slots get the best item of their type", e.Equipped.Helmet ~= nil and changed == 2)
 	check("No item is lost or copied", total(e) == 3)
 
 	local again, none = Gear.EquipBest(p)
-	check("Running it again changes nothing", again and none == 0 and e.Equipped.Weapon == strong)
+	check("Running it again changes nothing", again and none == 0 and e.Equipped.Armor == strong)
 
 	local p2, e2 = fresh()
 	local r1, r2, r3 = item("Ring", "Common", 1), item("Ring", "Epic", 20), item("Ring", "Rare", 10)
@@ -70,11 +70,11 @@ return function(modulesOverride)
 	check("A tie keeps what is already worn", e3.Equipped.Boots == a and tie == 0)
 
 	local p4, e4 = fresh()
-	e4.Equipped.Weapon = strong
+	e4.Equipped.Armor = strong
 	e4.Equipped.Ring1 = r2
-	e4.Inventory = { item("Weapon", "Common", 2) }
+	e4.Inventory = { item("Armor", "Common", 2) }
 	Gear.EquipBest(p4)
-	check("Better worn gear stays put and a worn ring keeps its slot", e4.Equipped.Weapon == strong and e4.Equipped.Ring1 == r2 and total(e4) == 3)
+	check("Better worn gear stays put and a worn ring keeps its slot", e4.Equipped.Armor == strong and e4.Equipped.Ring1 == r2 and total(e4) == 3)
 
 	print(("EquipBestTests done: %d passed, %d failed"):format(passed, failed))
 	return failed == 0

@@ -101,6 +101,9 @@ function StageRunner.NewParty(members)
 			for _, mod in ipairs(ClassMastery.Mods(member.Profile, classId)) do
 				table.insert(extraMods, mod)
 			end
+			for _, mod in ipairs(require(script.Parent.Weapon).Mods(member.Profile, classId)) do -- account weapon imprints
+				table.insert(extraMods, mod)
+			end
 		else
 			local snapshot = member.Snapshot
 			classId, level = snapshot.ClassId, snapshot.Level

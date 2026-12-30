@@ -287,6 +287,10 @@ local function equipBest(profile, classId)
 	end
 end
 local function equipGear(profile)
+	-- the account weapon (2026-12-30): spend all Weapon Ore
+	local Weapon = require("./Weapon")
+	Weapon.LevelUp(profile, "Max")
+	Weapon.Sync(profile)
 	m.Gear.EquipBest(profile) -- the real "Equip best" button
 	local eq = profile.Season.Equipment
 	for i = #eq.Inventory, 1, -1 do m.Gear.Sell(profile, eq.Inventory[i].Id) end
@@ -987,6 +991,9 @@ local function sampleMetrics(classId, pathId, profile, team, stage, seed, ultima
 		local row = sums[member.Id] or {}
 		local parts = {}
 		for _, k in ipairs(METRIC_KEYS) do table.insert(parts, ("%s=%.0f"):format(k, (row[k] or 0) / N)) end
+		if profile.Permanent and profile.Permanent.Weapon then -- the account weapon vs the hero (2026-12-30)
+			print(("WEAPON	%s	%s	lv%d	wl%d	ore%d"):format(classId, pathId, profile.Season.Level, profile.Permanent.Weapon.Level, require("./Weapon").Ore(profile.Season)))
+		end
 		print(("METRIC	%s	%s	lv%d	fr%d	st%d	h%.2f	win%.2f	dur%.1f	esc%.1f	%s	%s	%s"):format(classId, pathId, profile.Season.Level, profile.Season.HighestStage, stage, clock / 3600, wins / N, secs / N, enemyScale, member.Id, cls, table.concat(parts, " ")))
 	end
 	local fx = {}

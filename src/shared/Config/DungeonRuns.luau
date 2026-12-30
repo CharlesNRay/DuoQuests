@@ -33,5 +33,6 @@ return {
 		{ Id = "Feast", Name = "Pet Treats", Icon = "🍖", Text = "4 Pet Food", Items = { PetFood = 4 } },
 		{ Id = "Tome", Name = "Old Tome", Icon = "📘", Text = "1 Skill Tome", Items = { SkillTome = 1 } },
 		{ Id = "Armory", Name = "Armory Crate", Icon = "🛡", Text = "an Epic gear piece", Gear = { Rarity = "Epic", Bonus = 2 } },
+		{ Id = "Ore", Name = "Ore Cache", Icon = "⛏", Text = "8 Weapon Ore", Items = { WeaponOre = 8 } }, -- 2026-12-30: the account weapon
 	},
 }

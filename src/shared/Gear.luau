@@ -12,7 +12,7 @@
 
 	  Gear.StatOf(item)                     -> stat name, value
 	  Gear.ItemPower(item)                  -> one comparable number for any item (stat / base stat * 10)
-	  Gear.EnsureStarter(profile)           gives a wooden-sword-level Common weapon if you own no weapon at all
+	  Gear.EnsureStarter(profile)           every hero wears the account weapon (Weapon.Sync)
 	  Gear.Name(item, classId?)             -> display name (class themed)
 	  Gear.Mods(equipped)                   -> list of { Stat, Mode = "Add", Value } for StatCalc
 	  Gear.RollDrop(stage, isFrontier, itemRarityBonus, rand)  -> { Slot, Rarity } or nil
@@ -85,6 +85,7 @@ end
 
 Gear.WornSlots = Config.SlotOrder
 Gear.Types = Config.Types
+Gear.DropTypes = Config.DropTypes -- no weapons (2026-12-30: the account weapon, Shared/Weapon)
 
 local STAT_LABELS_SHORT = { Haste = "Haste", MaxHealth = "Health", Attack = "Attack", Defense = "Defense", AttackSpeed = "Atk speed", CritChance = "Crit chance", DamageDealt = "Damage" }
 local PERCENT_STATS = { CritChance = true, DamageDealt = true, Haste = true }
@@ -158,7 +159,9 @@ function Gear.StatOf(item)
 	if slot == nil then
 		return nil, 0
 	end
-	local mult = if item.Rarity == "Set" then Gear.SetMult(item.Power) else Config.RarityMult[item.Rarity] or 1
+	local mult = if item.Account and item.Mult then item.Mult -- the account weapon (Shared/Weapon) carries its own multiplier
+		elseif item.Rarity == "Set" then Gear.SetMult(item.Power)
+		else Config.RarityMult[item.Rarity] or 1
 	local upgrade = Gear.UpgradeMult(item.Upgrade)
 	local power = item.Power or 1
 	local soft = Config.PercentSoft
@@ -212,21 +215,12 @@ function Gear.Migrate(profile)
 	end
 end
 
--- Everybody starts with a weapon. Safe to call every login: it only acts when you own no weapon.
+-- Everybody wears the account weapon (2026-12-30, Shared/Weapon). Safe to call every login.
 function Gear.EnsureStarter(profile)
 	Gear.Migrate(profile)
-	local equipment = bag(profile)
-	if equipment.Equipped.Weapon then
-		return false
-	end
-	for _, item in ipairs(equipment.Inventory) do
-		if item.Slot == "Weapon" then
-			return false
-		end
-	end
-	equipment.NextId = (equipment.NextId or 0) + 1
-	equipment.Equipped.Weapon = { Id = "g" .. equipment.NextId, Slot = "Weapon", Rarity = "Common", Power = 1 }
-	return true
+	local had = bag(profile).Equipped.Weapon ~= nil
+	require(script.Parent.Weapon).Sync(profile)
+	return not had
 end
 
 -- A set piece of `setId` for one of the five set slots, at item power `power` (a dungeon's reward, Activities)
@@ -313,6 +307,9 @@ function Gear.DescribeMods(mods)
 end
 
 function Gear.Name(item, classId)
+	if item.Account then
+		return require(script.Parent.Weapon).Name(classId)
+	end
 	if item.SetId then
 		local def, loop = Gear.SetFor(item.SetId)
 		local piece = def.Pieces[item.Slot] or (def.Name .. " " .. item.Slot)
@@ -346,10 +343,10 @@ function Gear.Mods(equipped)
 			end
 		end
 	end
-	-- set bonuses: 2, 4 and 5 pieces of one set
+	-- set bonuses: 2 and 4 pieces of one set
 	for setId, count in pairs(Gear.SetCounts(equipped)) do
 		local def = Gear.SetFor(setId)
-		for index, key in ipairs({ "Bonus2", "Bonus4", "Bonus5" }) do
+		for index, key in ipairs({ "Bonus2", "Bonus4" }) do
 			if count >= Config.SetThresholds[index] then
 				for _, mod in ipairs(def[key] or {}) do
 					table.insert(mods, table.clone(mod))
@@ -392,7 +389,7 @@ end
 function Gear.SlotWeights(slotDry)
 	local lean = Config.SlotLean
 	local weights = {}
-	for _, itemType in ipairs(Config.Types) do
+	for _, itemType in ipairs(Config.DropTypes) do
 		local dry = slotDry and slotDry[itemType] or 0
 		weights[itemType] = 1 + (if lean then math.min(lean.Max, lean.PerDrop * dry) else 0)
 	end
@@ -402,7 +399,7 @@ end
 -- After a gear drop (or a pity drop): the type that brought an upgrade starts again at 0, every other type waits one more
 function Gear.NoteSlotDrop(season, itemType, upgraded)
 	season.SlotDry = season.SlotDry or {}
-	for _, t in ipairs(Config.Types) do
+	for _, t in ipairs(Config.DropTypes) do
 		if t == itemType and upgraded then
 			season.SlotDry[t] = 0
 		else
@@ -421,20 +418,20 @@ function Gear.RollDrop(stage, isFrontier, itemRarityBonus, rand, slotWeights)
 	end
 	local slotFor = function()
 		if slotWeights == nil then
-			return Config.Types[math.min(#Config.Types, math.floor(rand() * #Config.Types) + 1)]
+			return Config.DropTypes[math.min(#Config.DropTypes, math.floor(rand() * #Config.DropTypes) + 1)]
 		end
 		local total = 0
-		for _, t in ipairs(Config.Types) do
+		for _, t in ipairs(Config.DropTypes) do
 			total += slotWeights[t] or 1
 		end
 		local roll, running = rand() * total, 0
-		for _, t in ipairs(Config.Types) do
+		for _, t in ipairs(Config.DropTypes) do
 			running += slotWeights[t] or 1
 			if roll < running then
 				return t
 			end
 		end
-		return Config.Types[#Config.Types]
+		return Config.DropTypes[#Config.DropTypes]
 	end
 	-- (until 2026-12-02 some drops turned out to be a piece of the zone's set; sets only come from dungeons now)
 	-- rarity roll: weights come from the stage (blended between the anchors in Config.Drop); the
@@ -490,7 +487,7 @@ function Gear.PityDrop(equipped, stage)
 		end
 	end
 	local slot, lowest = nil, Config.Pity.BelowPar
-	for _, itemType in ipairs(Config.Types) do
+	for _, itemType in ipairs(Config.DropTypes) do
 		local par = select(2, Gear.StatOf({ Slot = itemType, Rarity = rarity, Power = stage, Roll = 1 }))
 		local worn = Gear.Replaced(equipped, itemType)
 		local ratio = if worn then select(2, Gear.StatOf(worn)) / math.max(par, 1e-9) else 0
@@ -522,6 +519,12 @@ function Gear.Grant(profile, stage, drop)
 	local equipment = bag(profile)
 	equipment.NextId = (equipment.NextId or 0) + 1
 	local item = { Id = "g" .. equipment.NextId, Slot = drop.Slot, Rarity = drop.Rarity, Power = stage, SetId = drop.SetId, Roll = drop.Roll }
+	if item.Slot == "Weapon" then -- no weapon pieces since the account weapon (2026-12-30): sold at once
+		local gold = Gear.SellValue(item)
+		profile.Season.Currencies.Gold += gold
+		item.AutoSold = true
+		return item, gold
+	end
 	if Gear.AutoSells(profile, item, drop.Keep) then
 		local gold = Gear.SellValue(item)
 		profile.Season.Currencies.Gold += gold
@@ -560,7 +563,7 @@ end
 function Gear.FillEmpty(profile)
 	local equipment = bag(profile)
 	for _, slotName in ipairs(Config.SlotOrder) do
-		if equipment.Equipped[slotName] == nil then
+		if equipment.Equipped[slotName] == nil and slotName ~= "Weapon" then
 			local best, bestValue = nil, -math.huge
 			for _, item in ipairs(equipment.Inventory) do
 				if Config.WornType[slotName] == item.Slot then
@@ -628,6 +631,9 @@ function Gear.Equip(profile, itemId, wornSlot)
 	local index, item = findInBag(equipment, itemId)
 	if not index then
 		return false, "NotFound"
+	end
+	if item.Slot == "Weapon" or wornSlot == "Weapon" then
+		return false, "AccountWeapon" -- the Weapon slot always holds the account weapon
 	end
 	-- pick the worn slot: the one asked for (if it takes this type), a free one, else the weaker one
 	local target
@@ -716,6 +722,13 @@ function Gear.EquipBest(profile)
 		table.insert(types[itemType], slotName)
 	end
 	for itemType, slots in pairs(types) do
+		if itemType == "Weapon" then -- the account weapon stays (Shared/Weapon)
+			if oldSlot.Weapon then
+				newEquipped.Weapon = oldSlot.Weapon
+				used[oldSlot.Weapon.Id] = true
+			end
+			continue
+		end
 		local candidates = {}
 		for _, item in ipairs(pool) do
 			if item.Slot == itemType then
@@ -802,6 +815,9 @@ function Gear.Unequip(profile, slotName)
 	local item = equipment.Equipped[slotName]
 	if not item then
 		return false, "Empty"
+	end
+	if item.Account then
+		return false, "AccountWeapon"
 	end
 	if #equipment.Inventory >= Gear.Cap(profile) then
 		return false, "BagFull"
@@ -897,6 +913,7 @@ local function row(item, classId, cap)
 		Id = item.Id, Slot = item.Slot, Rarity = item.Rarity, Name = Gear.Name(item, classId), Power = item.Power, Stat = stat, Value = value,
 		ItemPower = Gear.ItemPower(item), StatText = Gear.FormatStat(stat, value), SecondText = if item.SetId then Gear.FormatStat(Gear.SecondOf(item)) else nil, SellValue = Gear.SellValue(item), SetId = item.SetId, SetName = setName, Locked = item.Locked == true,
 		BaseValue = select(2, Gear.BaseStat(item)),
+		Account = item.Account or nil, WeaponLevel = item.Level, -- the account weapon (Shared/Weapon)
 		Roll = item.Roll or 1, Upgrade = item.Upgrade or 0, MaxUpgrade = cap, UpgradeCost = cost, NextValue = nextValue,
 		Rune = if item.Rune then { Stat = item.Rune.Stat, Tier = item.Rune.Tier, Value = item.Rune.Value, Label = Runes.Label(item.Rune) } else nil,
 		RunePending = if item.RunePending then { Stat = item.RunePending.Stat, Tier = item.RunePending.Tier, Value = item.RunePending.Value, Label = Runes.Label(item.RunePending) } else nil,
@@ -930,10 +947,8 @@ function Gear.Sets(profile)
 			Worn = counts[setId] or 0,
 			Need1 = Config.SetThresholds[1],
 			Need2 = Config.SetThresholds[2],
-			Need3 = Config.SetThresholds[3],
 			Bonus2 = Gear.DescribeMods(def.Bonus2),
 			Bonus4 = Gear.DescribeMods(def.Bonus4),
-			Bonus5 = Gear.DescribeMods(def.Bonus5 or {}),
 			Second = table.concat(second, ", "),
 		})
 	end
