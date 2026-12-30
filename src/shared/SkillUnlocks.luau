@@ -34,16 +34,41 @@ function SkillUnlocks.ClassOrder(classId)
 	if class == nil then
 		return {}
 	end
-	if U.ClassOrder[classId] then
-		return U.ClassOrder[classId]
-	end
 	local starters = {}
 	for _, id in ipairs(class.DefaultLoadout) do
 		starters[id] = true
 	end
-	local out = {}
+	local out, seen = {}, {}
+	-- Unlocks.ClassOrder[classId] first (weakest first, from runners/skillorder.luau), then any pool skill it misses
+	for _, id in ipairs(U.ClassOrder[classId] or {}) do
+		if table.find(class.AbilityPool, id) and not starters[id] and not seen[id] then
+			seen[id] = true
+			table.insert(out, id)
+		end
+	end
 	for _, id in ipairs(class.AbilityPool) do
-		if not starters[id] then
+		if not starters[id] and not seen[id] then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- a path's skills in unlock order: Unlocks.PathOrder[pathId] (weakest first), then any skill of the path it misses
+function SkillUnlocks.PathOrder(def)
+	local listed = U.PathOrder and U.PathOrder[def.Id]
+	if listed == nil then
+		return def.Skills or {}
+	end
+	local out, seen = {}, {}
+	for _, id in ipairs(listed) do
+		if table.find(def.Skills or {}, id) and not seen[id] then
+			seen[id] = true
+			table.insert(out, id)
+		end
+	end
+	for _, id in ipairs(def.Skills or {}) do
+		if not seen[id] then
 			table.insert(out, id)
 		end
 	end
@@ -77,7 +102,7 @@ function SkillUnlocks.Schedule(profile)
 	if current then
 		for _, def in ipairs(Subclasses.Chain(current)) do
 			local base = pathBase(season, def.Id)
-			for j, id in ipairs(def.Skills or {}) do
+			for j, id in ipairs(SkillUnlocks.PathOrder(def)) do
 				if Abilities[id] then
 					local stage = if j <= U.PathAtPick then 0 else base + (j - U.PathAtPick) * U.PathEvery
 					table.insert(out, { Id = id, Stage = stage, Path = def.Id })

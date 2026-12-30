@@ -219,7 +219,7 @@ return function(modulesOverride)
 		pp.Season.Level = 30
 		pp.Season.HighestStage = 46
 		check("Unlocks: the path pick works", (m.Subclasses.Choose(pp, "Warrior", "Berserker")))
-		local pskills = m.Subclasses.Defs.Berserker.Skills
+		local pskills = SU.PathOrder(m.Subclasses.Defs.Berserker)
 		check("Unlocks: the path's first two skills come at the pick", pp.Season.OwnedAbilities[pskills[1]] ~= nil and pp.Season.OwnedAbilities[pskills[2]] ~= nil and not pp.Season.OwnedAbilities[pskills[3]])
 		check("Unlocks: the pick remembers the frontier", pp.Season.PathUnlockFrom.Berserker == 46)
 		check("Unlocks: the third path skill waits for stage 50", SU.Locked(pp)[pskills[3]] == 50 and SU.Locked(pp)[pskills[4]] == 60)
@@ -235,6 +235,18 @@ return function(modulesOverride)
 		late.Season.HighestStage = 95
 		m.Subclasses.Choose(late, "Warrior", "Berserker")
 		check("Unlocks: a late pick gets the next path skill 10 stages on, not all at once", SU.Locked(late)[pskills[3]] == 100 and late.Season.OwnedAbilities[pskills[3]] == nil)
+		-- 2026-12-30 (owner): stronger skills unlock later (Unlocks.ClassOrder / PathOrder, weakest first)
+		local wOrder = SU.ClassOrder("Warrior")
+		check("Unlock order: the configured order is used", wOrder[1] == Cfg.Unlocks.ClassOrder.Warrior[1] and wOrder[#wOrder] == "RallyingCry")
+		local poolCount = 0
+		for _, id in ipairs(m.Classes.Warrior.AbilityPool) do
+			if not table.find(m.Classes.Warrior.DefaultLoadout, id) then poolCount += 1 end
+		end
+		check("Unlock order: every non-starter pool skill is listed once", #wOrder == poolCount)
+		local fakePath = { Id = "NoSuchPathOrder", Skills = { "A", "B" } }
+		check("Unlock order: a path without an order keeps its own", SU.PathOrder(fakePath)[1] == "A")
+		local bOrder = SU.PathOrder(m.Subclasses.Defs.Berserker)
+		check("Unlock order: the path order holds every path skill", #bOrder == #m.Subclasses.Defs.Berserker.Skills and bOrder[1] == Cfg.Unlocks.PathOrder.Berserker[1])
 		-- old saves: tickets, picks and copies convert
 		local old = ProfileTemplate.New()
 		old.Season.Currencies.SkillPicks = 3

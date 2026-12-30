@@ -66,12 +66,12 @@ return function(modulesOverride)
 	check("Skills of a path are not owned before choosing", not profile.Season.OwnedAbilities.BloodFrenzy)
 	check("They cannot be bought before choosing", select(2, Economy.UnlockAbility(profile, "Warrior", "Cleave")) == "NotInPool")
 	check("Choosing works", Subclasses.Choose(profile, "Warrior", "Berserker") and Subclasses.Current(profile, "Warrior") == "Berserker")
-	check("The first skill is granted free", profile.Season.OwnedAbilities.BloodFrenzy == true)
+	check("The first skill is granted free", profile.Season.OwnedAbilities.BerserkersRage == true)
 	check("The other path cannot be taken afterwards", select(2, Subclasses.Choose(profile, "Warrior", "Guardian")) == "NotAvailable" and #Subclasses.Available(profile, "Warrior") == 0)
 	check("The other path's skills stay locked", select(2, Economy.UnlockAbility(profile, "Warrior", "Bulwark")) == "NotInPool")
-	check("The path opens its first two skills at the pick (2026-12-28)", profile.Season.OwnedAbilities.Cleave == true)
+	check("The path opens its first two skills at the pick (2026-12-28)", profile.Season.OwnedAbilities.Recklessness == true)
 	check("The class pool shows them", table.find(Skills.Pool("Warrior", "Berserker"), "ExecutionerStrike") ~= nil and table.find(Skills.Pool("Warrior"), "ExecutionerStrike") == nil)
-	check("A loadout can use a path skill", Economy.Equip(profile, "Warrior", { "BloodFrenzy", "Cleave", "Whirlwind", "IronSkin" }))
+	check("A loadout can use a path skill", Economy.Equip(profile, "Warrior", { "BerserkersRage", "Recklessness", "Whirlwind", "IronSkin" }))
 	check("A skill the path closes cannot be equipped (Berserker: Taunt)", select(1, Economy.Equip(profile, "Warrior", { "BloodFrenzy", "Taunt" })) == false)
 	check("A path skill cannot be equipped unowned", select(1, Economy.Equip(profile, "Warrior", { "ExecutionerStrike", "Cleave", "Taunt", "IronSkin" })) == false)
 
@@ -144,7 +144,7 @@ return function(modulesOverride)
 
 	-- ghosts keep the path
 	local snap = Party.MakeSnapshot(profile, 1, "P", nil, 0)
-	check("A ghost snapshot carries the subclass and its skills", snap.SubclassId == "Berserker" and snap.Owned.BloodFrenzy == true and snap.Owned.Cleave == true)
+	check("A ghost snapshot carries the subclass and its skills", snap.SubclassId == "Berserker" and snap.Owned.BerserkersRage == true and snap.Owned.Recklessness == true)
 
 	-- branches: a deeper tier stacks on its parent (data-only extension)
 	Config.Defs.TestWarlord = { Id = "TestWarlord", Class = "Warrior", Parent = "Berserker", UnlockLevel = 60, Mods = { { Stat = "Attack", Mode = "Mul", Value = 0.1 } }, Skills = {}, DisplayName = "T", Description = "" }

@@ -517,6 +517,14 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   card pick after the replay closes, end card ("DUNGEON CLEARED!" / "RUN OVER"). The old one-fight `DungeonRun` handler
   still exists (the sim bot uses it). Not built yet: cross-server queue, an active button in fights, weapon materials,
   leader "party cards", bot runs.
+- **Stronger skills unlock later 2026-12-30** (tests green, 66 suites; NOT seen in Studio): owner: nobody should get the best skill
+  early and keep it forever. `Config/SkillProgress.Unlocks.ClassOrder` + new `PathOrder` (weakest first; `SkillUnlocks.PathOrder`,
+  missing ids fall back to pool / path order) from `tools/sim/runners/skillorder.luau` (skill alone in the bar, damage + healing +
+  shields + status value per second; ~30 min for all classes, `-a Mage` for one). Survival skills (revive, escape) read ~0 and come
+  SECOND, so the stage 10 boss still gives a working skill (Last Stand first made the gearless pacing pair stall). Beastmaster set by
+  hand (the measure misses pet damage): Beast Command + Sic 'Em at the pick. Noted, not changed: some STARTERS are their class's
+  strongest skill (Mage Fireball 48 vs Meteor 45, Ranger Power Shot 39 vs Explosive Arrow 36, Summoner Imp 41 ~ Wraith Swarm 42);
+  Priest has no interrupt of its own (the path closes Smite; was so before).
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

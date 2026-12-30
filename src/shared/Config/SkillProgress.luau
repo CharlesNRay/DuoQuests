@@ -94,7 +94,35 @@ return {
 		PathAtPick = 2,
 		PathFrom = 40,
 		PathEvery = 10,
-		ClassOrder = {}, -- [classId] = { ids... } to override AbilityPool order
+		-- 2026-12-30 (owner): stronger skills unlock LATER, so nobody gets the best one early and keeps it forever.
+		-- Weakest first, from tools/sim/runners/skillorder.luau (damage + healing + shields + status value per second, the
+		-- skill alone in the bar). Survival skills (revive, escape, emergency shields) measure ~0 (situational, not
+		-- what a player keeps forever): they come SECOND, so the stage 10 boss still gives a skill that does something. Missing ids fall back to AbilityPool / path order.
+		ClassOrder = {
+			Warrior = { "ShieldWall", "LastStand", "CrushingBlow", "RallyingCry" },
+			Cleric = { "GroupHeal", "Resurrection", "Judgment", "DivineShield", "Purify", "GuardianAngel" },
+			Mage = { "ArcaneBlast", "ManaShield", "ChainLightning", "Meteor" },
+			Ranger = { "RapidFire", "Evasion", "HuntersMark", "ExplosiveArrow" },
+			Rogue = { "Shadowstep", "Smokescreen", "Vanish", "Flurry" },
+			Summoner = { "Devour", "BoneArmor", "CallTitan", "WraithSwarm" },
+		},
+		-- [pathId] = weakest first; the first PathAtPick come with the pick. Beastmaster is set by hand: the measure does
+		-- not see pet damage (its pet commands read ~0), so Beast Command + Sic 'Em come at the pick (the path's idea)
+		-- and the two skills that measured strongest even without pets (Rend, Pack Howl) come last.
+		PathOrder = {
+			Beastmaster = { "GuardianBeast", "SicEm", "CallOfTheWild", "AlphaCall", "PackTakedown", "FeralBond", "NaturesBond", "Stampede", "Rend", "PackHowl" },
+			Berserker = { "BerserkersRage", "Recklessness", "SkullSplitter", "BloodFrenzy", "Bloodthirst", "ExecutionerStrike", "Rampage", "RagingStrike", "Cleave" },
+			Guardian = { "Provoke", "HoldTheLine", "UnbreakableVow", "Intervene", "LastBastion", "Bulwark", "ShieldCharge", "Retribution", "ShieldSlam" },
+			Priest = { "HolyWard", "HolyAegis", "CleansingLight", "PrayerOfHealing", "Beacon", "DivineHymn", "Sanctuary", "Mend", "Renewal" },
+			Templar = { "RighteousFury", "HammerOfJustice", "SealOfLight", "DivineSmite", "DivineStorm", "CrusaderStrike", "Verdict", "Consecration", "HolyWrath" },
+			FrostWeaver = { "ColdSnap", "IceBarrier", "DeepFreeze", "FrostArmor", "FrostNova", "Glacier", "Shatter", "FrozenOrb", "Avalanche", "IceLance", "Frostbolt" },
+			Pyromancer = { "Combustion", "Firestorm", "Inferno", "Pyroblast", "PhoenixFire", "FlameWave", "LivingBomb", "Ignite", "Scorch" },
+			Sharpshooter = { "CalledShot", "TrickShot", "Quickdraw", "SnipersNest", "Kneecap", "DeadEye", "AimedShot", "Headshot", "Barrage" },
+			Duelist = { "EnGarde", "Feint", "Parry", "CoupDeGrace", "Fleche", "Disarm", "Lunge", "Riposte", "BladeDance" },
+			Assassin = { "KidneyShot", "ColdBlood", "Assassinate", "Envenom", "Ambush", "Garrote", "Execute", "DeathMark", "ShadowStrike" },
+			Necromancer = { "UnholyFrenzy", "DeathGrip", "BoneWall", "CorpseExplosion", "BoneSpear", "Plague", "ArmyOfTheDead", "DeathCoil", "RaiseDead" },
+			SpiritCaller = { "SpiritWalk", "AncestralWard", "SpiritLink", "SpiritStorm", "GuardianSpirit", "SpiritBolt", "AncestralCall", "TotemOfVigor", "Hex" },
+		},
 	},
 	-- Retired 2026-12-28 with skill wishes: held SkillWish tickets become PetWish (x1), held skill picks PetWish (x2)
 	Retired = { SkillWishToPetWish = 1, SkillPickToPetWish = 2 },
