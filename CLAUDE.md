@@ -524,7 +524,11 @@ Renamed 2026-11-23: only player-visible text says Idle Party Quest (menu title, 
   SECOND, so the stage 10 boss still gives a working skill (Last Stand first made the gearless pacing pair stall). Beastmaster set by
   hand (the measure misses pet damage): Beast Command + Sic 'Em at the pick. Noted, not changed: some STARTERS are their class's
   strongest skill (Mage Fireball 48 vs Meteor 45, Ranger Power Shot 39 vs Explosive Arrow 36, Summoner Imp 41 ~ Wraith Swarm 42);
-  Priest has no interrupt of its own (the path closes Smite; was so before).
+  Later 2026-12-30 (owner, tests green, NOT seen in Studio): those 3 starters start 15% weaker and grow faster, equal to before at
+  combat level 40 (Fireball Multiplier 1.53 + `LevelBonus` 0.0986, Power Shot 1.7 + 0.148/level, Summon Imp Power 0.85 + 0.074;
+  skills already grow by rarity: Common 8%/combat level, Epic 10%, Legendary 12%, `Config/Rarities` PowerPerLevel). Priest has its own
+  interrupt now: new path skill **Rebuke** (Common, 10 s, light holy hit, `Interrupts`), first in `PathOrder.Priest` = comes with
+  the pick (icon 🤫 until a picture is uploaded: `image_map.py` "silenced", NOT rendered/uploaded).
 - **NO RESET AT LAUNCH (owner 2026-12-14)**: early access progress and purchases are kept through the official launch
   (2027-01-10). The refund ledger below is switched OFF (`Config/Premium.EarlyAccess` Record/Redeem false), the shop
   notice says everything is kept. NEVER change `Config/DataStores.Prefix` once public players are in. Open (owner): a

@@ -116,6 +116,7 @@ return {
 		CleansingLight = { Glyph = "🛁", Color = { 170, 140, 110 }, Image = "rbxthumb://type=Asset&id=78197377095878&w=150&h=150" },
 		DivineHymn = { Glyph = "🎼", Color = { 170, 140, 110 }, Image = "rbxthumb://type=Asset&id=109663556904276&w=150&h=150" },
 		Beacon = { Glyph = "🚨", Color = { 170, 140, 110 }, Image = "rbxthumb://type=Asset&id=82549234755095&w=150&h=150" },
+		Rebuke = { Glyph = "🤫", Color = { 170, 140, 110 } },
 		CrusaderStrike = { Glyph = "🏳", Color = { 170, 140, 110 }, Image = "rbxthumb://type=Asset&id=72198350879523&w=150&h=150" },
 		Consecration = { Glyph = "⛲", Color = { 170, 140, 110 }, Image = "rbxthumb://type=Asset&id=133278960126411&w=150&h=150" },
 		RighteousFury = { Glyph = "🌻", Color = { 170, 140, 110 }, Image = "rbxthumb://type=Asset&id=109184203902596&w=150&h=150" },

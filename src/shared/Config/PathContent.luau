@@ -226,6 +226,9 @@ add({
 		{ heal("AllAllies", 2.0, 0.15), shield("AllAllies", 0.1, 6) }, { Conditions = { AllyHealthBelow = 0.5 } }),
 	skill("Beacon", "Beacon of Light", "Cleric", "Priest", "Epic", 20, 12, "Lights a beacon: every ally takes more healing for a while, and the weakest is healed now.",
 		{ status("AllAllies", "Beacon", 8), heal("LowestAlly", 1.5, 0.11) }, { Conditions = { AllyHealthBelow = 0.7 } }),
+	-- 2026-12-30 (owner): the Priest closes Smite, so it gets its own interrupt (comes with the path pick)
+	skill("Rebuke", "Rebuke", "Cleric", "Priest", "Common", 10, 6, "A sharp holy word at one enemy: light damage. Interrupts a boss wind-up.",
+		{ hit("Primary", 1.0, 0.07, { DamageType = "Magical" }) }, { Interrupts = true, Reach = "Any", Element = "Holy" }),
 
 	skill("CrusaderStrike", "Crusader Strike", "Cleric", "Templar", "Common", 5, 3, "A holy strike. Combo: adds a layer of Judged.",
 		{ hit("Primary", 2.0, 0.14), status("Primary", "Judged", 10) }),
@@ -478,7 +481,7 @@ local Paths = {
 	Priest = {
 		Closes = { "Judgment", "Smite" },
 		ClosesPassives = { "Devotion" },
-		Skills = { "Mend", "PrayerOfHealing", "HolyWard", "CleansingLight", "DivineHymn", "Beacon" },
+		Skills = { "Mend", "PrayerOfHealing", "HolyWard", "CleansingLight", "DivineHymn", "Beacon", "Rebuke" },
 		Passives = { "Benediction", "Serenity", "Grace", "Faith" },
 	},
 	Templar = {

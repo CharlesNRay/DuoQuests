@@ -113,7 +113,7 @@ return {
 			Beastmaster = { "GuardianBeast", "SicEm", "CallOfTheWild", "AlphaCall", "PackTakedown", "FeralBond", "NaturesBond", "Stampede", "Rend", "PackHowl" },
 			Berserker = { "BerserkersRage", "Recklessness", "SkullSplitter", "BloodFrenzy", "Bloodthirst", "ExecutionerStrike", "Rampage", "RagingStrike", "Cleave" },
 			Guardian = { "Provoke", "HoldTheLine", "UnbreakableVow", "Intervene", "LastBastion", "Bulwark", "ShieldCharge", "Retribution", "ShieldSlam" },
-			Priest = { "HolyWard", "HolyAegis", "CleansingLight", "PrayerOfHealing", "Beacon", "DivineHymn", "Sanctuary", "Mend", "Renewal" },
+			Priest = { "Rebuke", "HolyWard", "HolyAegis", "CleansingLight", "PrayerOfHealing", "Beacon", "DivineHymn", "Sanctuary", "Mend", "Renewal" },
 			Templar = { "RighteousFury", "HammerOfJustice", "SealOfLight", "DivineSmite", "DivineStorm", "CrusaderStrike", "Verdict", "Consecration", "HolyWrath" },
 			FrostWeaver = { "ColdSnap", "IceBarrier", "DeepFreeze", "FrostArmor", "FrostNova", "Glacier", "Shatter", "FrozenOrb", "Avalanche", "IceLance", "Frostbolt" },
 			Pyromancer = { "Combustion", "Firestorm", "Inferno", "Pyroblast", "PhoenixFire", "FlameWave", "LivingBomb", "Ignite", "Scorch" },

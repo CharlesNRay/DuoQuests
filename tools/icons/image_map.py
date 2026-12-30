@@ -25,7 +25,7 @@ SKILL_IMAGES = {
     "Sanctuary": "slumbering-sanctuary", "Renewal": "sprout", "HolyAegis": "templar-shield",
     "HolyWrath": "sunbeams", "Verdict": "scales", "DivineSmite": "sun-radiations",
     "Resurgence": "sunrise", "HolyCrusade": "templar-eye",
-    "Mend": "heart-plus", "PrayerOfHealing": "prayer", "HolyWard": "barrier", "CleansingLight": "candle-light",
+    "Mend": "heart-plus", "PrayerOfHealing": "prayer", "HolyWard": "barrier", "CleansingLight": "candle-light", "Rebuke": "silenced",
     "DivineHymn": "music-spell", "Beacon": "lighthouse",
     "CrusaderStrike": "crossed-swords", "Consecration": "holy-symbol", "RighteousFury": "fire-silhouette",
     "HammerOfJustice": "thor-hammer", "SealOfLight": "wax-seal", "DivineStorm": "spinning-sword",

@@ -68,6 +68,7 @@ SKILLS = {
     "CleansingLight": ("🛁", (170, 140, 110)),
     "DivineHymn": ("🎼", (170, 140, 110)),
     "Beacon": ("🚨", (170, 140, 110)),
+    "Rebuke": ("🤫", (170, 140, 110)),
     "CrusaderStrike": ("🏳", (170, 140, 110)),
     "Consecration": ("⛲", (170, 140, 110)),
     "RighteousFury": ("🌻", (170, 140, 110)),

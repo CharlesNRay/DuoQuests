@@ -1277,3 +1277,9 @@ Bot, seed 1, `abl.sh <tag> 50 full <Path> companion` (before -> after; same up t
 | Pyromancer | 70 / 11.1 h -> 67 / 10.1 h | 95 / 27.4 h -> 110 / 21.1 h |
 
 A bit slower to L40 (the path pick now gives its two weakest skills); L50 is mixed (one seed, noise is bigger than the change).
+
+Follow-up (owner, same day): the 3 starters that were their class's strongest now start 15% weaker and grow faster, so they
+are exactly as strong as before at combat level 40 (skill level 120): Fireball 1.53 x (1 + 0.0986/level), Power Shot
+1.7 + 0.148/level, Summon Imp 0.85 + 0.074/level. With Epic skills already growing 10%/level against Common 8%, Meteor and
+Explosive Arrow pass their starter earlier now. Priest got its own interrupt (Rebuke, at the path pick). Bot to L30, seed 1:
+Pyromancer stage 23 in 3.3 h (was 19 in 3.5 h), Sharpshooter 19 in 3.3 h. The gearless PacingTests pair ends at 13-15 (was ~15; bar now 13).

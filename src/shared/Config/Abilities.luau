@@ -406,8 +406,11 @@ local Abilities = {
 		Rarity = "Common",
 		Cooldown = 5,
 		Element = "Fire",
+		-- 2026-12-30 (owner): a starter that is its class's strongest skill starts 15% weaker and grows faster: same at
+		-- combat level 40 (skill level 120) as before, so the later skills overtake it early on
+		LevelBonus = 0.0986, -- (Common 0.08: 1.8 x 4.12 = 1.53 x 4.85 at combat level 40)
 		Effects = {
-			{ Type = "Damage", Target = "Primary", Multiplier = 1.8, DamageType = "Magical" },
+			{ Type = "Damage", Target = "Primary", Multiplier = 1.53, DamageType = "Magical" },
 			{ Type = "ApplyStatus", Target = "Primary", Status = "Burning", Duration = 8, PerLevel = { Duration = 0.3 } },
 		},
 	},
@@ -1561,7 +1564,9 @@ local Abilities = {
 		CooldownPerLevel = -0.2,
 		MinCooldown = 3,
 		Effects = {
-			{ Type = "Damage", Target = "Primary", Multiplier = 2.0, PerLevel = { Multiplier = 0.14 } },
+			-- 2026-12-30 (owner): a starter that is its class's strongest skill starts 15% weaker and grows faster: same at
+			-- combat level 40 (skill level 120) as before, so the later skills overtake it early on
+			{ Type = "Damage", Target = "Primary", Multiplier = 1.7, PerLevel = { Multiplier = 0.148 } }, -- (was 2.0 + 0.14)
 			{ Type = "ApplyStatus", Target = "Primary", Status = "Bleeding", Duration = 7, PerLevel = { Duration = 0.3 } },
 		},
 	},
@@ -2026,7 +2031,9 @@ local Abilities = {
 		Conditions = { SelfHealthAbove = 0.35, MinionsBelow = { Id = "Imp", Max = 3 } },
 		Effects = {
 			{ Type = "SpendHealth", Fraction = 0.05 },
-			{ Type = "Raise", MinionId = "Imp", Count = 1, Max = 3, Power = 1, PerLevel = { Power = 0.07 } },
+			-- 2026-12-30 (owner): a starter that is its class's strongest skill starts 15% weaker and grows faster: same at
+			-- combat level 40 (skill level 120) as before, so the later skills overtake it early on
+			{ Type = "Raise", MinionId = "Imp", Count = 1, Max = 3, Power = 0.85, PerLevel = { Power = 0.074 } }, -- (was 1 + 0.07)
 			{ Type = "ApplyStatus", Target = "Primary", Status = "Burning", Duration = 6, PerLevel = { Duration = 0.1 } },
 		},
 	},

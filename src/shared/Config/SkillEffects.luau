@@ -199,6 +199,7 @@ return {
 		Mend = A({ Heal = "Bloom", Color = { 120, 230, 150 }, Color2 = { 220, 255, 220 } }),
 		PrayerOfHealing = A({ Heal = "Bloom", Color = { 150, 240, 170 }, Color2 = { 240, 255, 230 } }),
 		HolyWard = A({ Shield = "Barrier", Color = { 250, 235, 160 } }),
+		Rebuke = A({ Hit = "Pillar", Color = { 255, 245, 200 }, Color2 = { 255, 220, 120 } }),
 		CleansingLight = A({ Heal = "Spiral", Color = { 170, 230, 255 }, Color2 = { 255, 255, 255 } }),
 		DivineHymn = A({ Heal = "Spiral", Shield = "Bubble", Color = { 255, 245, 190 }, Color2 = { 255, 255, 240 } }),
 		Beacon = A({ Heal = "Spiral", Color = { 255, 230, 140 }, Color2 = { 255, 255, 220 } }),
