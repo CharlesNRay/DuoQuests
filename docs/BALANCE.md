@@ -1292,7 +1292,7 @@ companion, before -> after:
 | Path | L40 | L50 |
 | --- | --- | --- |
 | Assassin | 61 / 8.0 h -> 60 / 7.7 h | 91 / 21.1 h -> 90 / 18.1 h |
-| Berserker | 57 / 13.6 h -> 61 / 11.0 h | (run not finished) |
+| Berserker | 57 / 13.6 h -> 61 / 11.0 h | 90 / 30.4 h -> 90 / 26.6 h |
 | Pyromancer | 67 / 10.1 h -> 66 / 9.4 h | 110 / 21.1 h -> 101 / 24.8 h |
 
 `WEAPON` lines: weapon level = hero level at every checkpoint (10/20/30/40), with 60-70 spare ore at L40 (capped by the
