@@ -1251,3 +1251,29 @@ Probe with the egg price 9 instead of 6 (Assassin, `PATCH`): L40 57 / 9.8 h, L50
 alone does not explain it and one seed is too noisy to tune on. Price kept at 6. Open for the owner: the game is ~1.3-2x
 faster to L50 than before this change; run 3 seeds per path before picking a lever (Wishstone income, pet rank costs,
 star prices, enemy growth 50-100).
+
+## Stronger skills unlock later (2026-12-30)
+
+Owner: nobody should get the best skill early and keep it forever. Class and path skills now unlock weakest first
+(`Config/SkillProgress.Unlocks.ClassOrder` / `PathOrder`), measured by `tools/sim/runners/skillorder.luau` (the skill alone
+in the bar, L60 hero with 3 companions: damage + healing + shields + status value per second, boss stage and pack stage).
+Survival skills (Resurrection, Last Stand, Mana Shield, Evasion...) read ~0 and come second, so the stage 10 boss still gives
+a skill that works (Last Stand first made the gearless PacingTests pair stall under stage 14). Beastmaster set by hand.
+
+Strongest per class (now last): Warrior Rallying Cry, Cleric Guardian Angel, Mage Meteor, Ranger Explosive Arrow, Rogue Flurry,
+Summoner Wraith Swarm. Paths end with Cleave, Shield Slam, Renewal, Holy Wrath, Frostbolt, Scorch, Barrage, Blade Dance,
+Shadow Strike, Raise Dead, Hex, Pack Howl.
+
+NOT changed: some starters are their class's strongest skill (Mage Fireball 48 vs Meteor 45, Ranger Power Shot 39 vs Explosive
+Arrow 36, Summoner Imp 41 vs Wraith Swarm 42), so those classes keep a top skill from level 1. Priest has no interrupt of its
+own (the path closes Smite; it was so before).
+
+Bot, seed 1, `abl.sh <tag> 50 full <Path> companion` (before -> after; same up to L30):
+
+| Path | L40 | L50 |
+|---|---|---|
+| Assassin | 62 / 7.3 h -> 61 / 8.0 h | 90 / 14.7 h -> 91 / 21.1 h |
+| Berserker | 60 / 11.0 h -> 57 / 13.6 h | 80 / 23.4 h -> 90 / 30.4 h |
+| Pyromancer | 70 / 11.1 h -> 67 / 10.1 h | 95 / 27.4 h -> 110 / 21.1 h |
+
+A bit slower to L40 (the path pick now gives its two weakest skills); L50 is mixed (one seed, noise is bigger than the change).
